@@ -509,7 +509,7 @@ index a729da1..4c6ff54 100644
 +   (void)device;
 +   uint64_t submit_seq = tu_tls_submit_seq;
 +   if (!submit_seq)
-+      submit_seq = __atomic_add_fetch(&tu_phase1_auto_submit_seq, 1, __ATOMIC_RELAXED);
++      submit_seq = (1ULL << 63) | __atomic_add_fetch(&tu_phase1_auto_submit_seq, 1, __ATOMIC_RELAXED);
 +
 +   simple_mtx_lock(&tu_phase1_corr_lock);
 +   for (uint32_t i = 0; i < cmdbuf_count; ++i) {
