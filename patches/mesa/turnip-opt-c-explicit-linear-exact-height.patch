@@ -1,0 +1,120 @@
+diff --git a/src/freedreno/fdl/freedreno_layout.h b/src/freedreno/fdl/freedreno_layout.h
+--- a/src/freedreno/fdl/freedreno_layout.h
++++ b/src/freedreno/fdl/freedreno_layout.h
+@@ -104,6 +104,7 @@
+ 
+    bool is_3d;
+    bool is_mutable;
++   bool no_linear_height4_pad;
+ 
+    /* Whether to force extra padding between layers in order to help emulate
+     * standard sparse tiling.
+diff --git a/src/freedreno/fdl/fd6_layout.c b/src/freedreno/fdl/fd6_layout.c
+--- a/src/freedreno/fdl/fd6_layout.c
++++ b/src/freedreno/fdl/fd6_layout.c
+@@ -288,7 +288,7 @@
+        * The pitch is already sufficiently aligned, but height
+        * may not be. note this only matters if last level is linear
+        */
+-      if (level == params->mip_levels - 1)
++      if (level == params->mip_levels - 1 && !params->no_linear_height4_pad)
+          nblocksy = align(nblocksy, 4);
+ 
+       slice->offset = offset + layout->size;
+diff --git a/src/freedreno/vulkan/tu_image.h b/src/freedreno/vulkan/tu_image.h
+--- a/src/freedreno/vulkan/tu_image.h
++++ b/src/freedreno/vulkan/tu_image.h
+@@ -55,6 +55,10 @@
+    /* Maximum width/height of tiles for use with this image, or ~0 if no constraints. */
+    uint32_t max_tile_w_constraint_fdm;
+    uint32_t max_tile_h_constraint_fdm;
++
++   /* OPT-C: true when last-level linear height-4 padding was omitted for an explicit-layout
++    * non-attachment/non-storage 2D sampled image (guards clear_image_event_blit). */
++   bool no_linear_height4_pad;
+ };
+ VK_DEFINE_NONDISP_HANDLE_CASTS(tu_image, vk.base, VkImage, VK_OBJECT_TYPE_IMAGE)
+ 
+diff --git a/src/freedreno/vulkan/tu_image.cc b/src/freedreno/vulkan/tu_image.cc
+--- a/src/freedreno/vulkan/tu_image.cc
++++ b/src/freedreno/vulkan/tu_image.cc
+@@ -120,6 +120,19 @@
+    default:
+       return format;
+    }
++}
++
++static bool
++tu_darwin_explicit_linear_exact_height(void)
++{
++   static int cached = -1;
++   int val = __atomic_load_n(&cached, __ATOMIC_RELAXED);
++   if (val < 0) {
++      const char *env = getenv("TU_EXPLICIT_LINEAR_EXACT_HEIGHT");
++      val = (env && strcmp(env, "0") == 0) ? 0 : 1;
++      __atomic_store_n(&cached, val, __ATOMIC_RELAXED);
++   }
++   return val != 0;
+ }
+ 
+ static bool
+@@ -744,6 +757,39 @@
+       layout->tile_mode = tile_mode;
+       layout->ubwc = ubwc_enabled;
+ 
++      /* OPT-C: omit last-level linear align(nblocksy, 4) over-allocation ONLY when all 8
++       * safety invariants hold simultaneously (explicit DRM_FORMAT_MOD_LINEAR single-plane
++       * uncompressed 2D 1-mip/1-layer/1-sample sampled/transfer-only image, no attachment/
++       * storage/host-transfer/sparse/FDM/block-view usage). TP clamps to [0, height0-1] and
++       * r2d 2D blits operate over exact texels alone (clear_image_event_blit is also disabled
++       * via image->no_linear_height4_pad). */
++      const bool exact_linear_height =
++         tu_darwin_explicit_linear_exact_height() &&
++         plane_layouts != NULL &&
++         modifier == DRM_FORMAT_MOD_LINEAR &&
++         tile_mode == TILE6_LINEAR &&
++         !ubwc_enabled &&
++         image->vk.image_type == VK_IMAGE_TYPE_2D &&
++         image->vk.mip_levels == 1 &&
++         image->vk.array_layers == 1 &&
++         image->vk.extent.depth == 1 &&
++         image->vk.samples == VK_SAMPLE_COUNT_1_BIT &&
++         tu6_plane_count(image->vk.format) == 1 &&
++         !vk_format_is_depth_or_stencil(image->vk.format) &&
++         util_format_get_blockheight(format) == 1 &&
++         (image->vk.usage & VK_IMAGE_USAGE_SAMPLED_BIT) != 0 &&
++         (image->vk.usage & ~(VK_IMAGE_USAGE_SAMPLED_BIT |
++                              VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
++                              VK_IMAGE_USAGE_TRANSFER_DST_BIT)) == 0 &&
++         !(image->vk.create_flags &
++           (VK_IMAGE_CREATE_SPARSE_BINDING_BIT |
++            VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT |
++            VK_IMAGE_CREATE_SUBSAMPLED_BIT_EXT |
++            VK_IMAGE_CREATE_FRAGMENT_DENSITY_MAP_OFFSET_BIT_EXT |
++            VK_IMAGE_CREATE_BLOCK_TEXEL_VIEW_COMPATIBLE_BIT));
++      if (exact_linear_height)
++         image->no_linear_height4_pad = true;
++
+       struct fdl_image_params params = {
+          .format = format,
+          .nr_samples = image->vk.samples,
+@@ -757,6 +803,7 @@
+          .force_ubwc = force_ubwc,
+          .is_3d = image->vk.image_type == VK_IMAGE_TYPE_3D,
+          .is_mutable = is_mutable,
++         .no_linear_height4_pad = exact_linear_height,
+          .sparse = image->vk.create_flags &
+             VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT,
+          .force_disable_linear_fallback = force_disable_linear_fallback,
+diff --git a/src/freedreno/vulkan/tu_clear_blit.cc b/src/freedreno/vulkan/tu_clear_blit.cc
+--- a/src/freedreno/vulkan/tu_clear_blit.cc
++++ b/src/freedreno/vulkan/tu_clear_blit.cc
+@@ -4423,6 +4423,8 @@
+ use_generic_clear_for_image_clear(struct tu_cmd_buffer *cmd,
+                                   struct tu_image *image)
+ {
++   if (image->no_linear_height4_pad)
++      return false;
+    const struct fd_dev_info *info = cmd->device->physical_device->info;
+    return info->props.has_generic_clear &&
+           /* Clearing VK_FORMAT_R8G8_* with fast-clear value, certain
