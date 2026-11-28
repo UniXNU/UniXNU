@@ -16,26 +16,26 @@ with BINDM_INHERIT_DEVVP and let vfs_devvp() report the lower APFS mount's devvp
  	native_owner_addon_sbin_status = status;
  }
  
++/* gpu-bundle-system=1: 1 both mounts made, 0 not asked, 0x1000 + errno the cover failed, else the errno of the union. */
++volatile int native_gpu_bundle_system_view = 0;
 +static int
 +native_gpubundle_system_bind(proc_t p, user_addr_t scratch, const char *source, const char *point, int flags)
 +{
-+	struct mount_args request = {.type = scratch + 0xa00, .path = scratch + 0xa20, .flags = MNT_RDONLY | flags,
-+	    .data = scratch + 0xb00};
++	struct mount_args request = {.type = scratch + 0x400, .path = scratch + 0x440, .flags = MNT_RDONLY | flags, .data = scratch + 0x540};
 +	int32_t result = 0;
 +	int error;
 +	if ((error = copyout("bindfs", request.type, 7)) || (error = copyout(point, request.path, strlen(point) + 1)) ||
 +	    (error = copyout(source, request.data, strlen(source) + 1))) {
 +		return error;
 +	}
-+	/* Mode 2: BINDM_FORCE_ROOT | BINDM_INHERIT_DEVVP so Sandbox.kext rootless sees the backing APFS device. */
++	/*
++	 * Value 2 marks ONLY the /Library/GPUBundles -> /System/Library/Extensions union mount with BINDM_INHERIT_DEVVP.
++	 */
 +	native_bindfs_boot_mount = 2;
 +	error = mount(p, &request, &result);
 +	native_bindfs_boot_mount = 0;
 +	return error;
 +}
-+
-+/* gpu-bundle-system=1: 1 both mounts made, 0 not asked, 0x1000 + errno the cover failed, else the errno of the union. */
-+volatile int native_gpu_bundle_system_view = 0;
  static void
  native_owner_macos_gpu_addon(proc_t p, user_addr_t scratch)
  {
@@ -80,6 +80,14 @@ with BINDM_INHERIT_DEVVP and let vfs_devvp() report the lower APFS mount's devvp
  #define BINDM_CASEINSENSITIVE 0x0000000000000002
  
  typedef int (*vop_t)(void *);
+@@ -139,6 +142,7 @@
+ void bind_hashrem(struct bind_node * xp);
+ 
+ int bindfs_getbackingvnode(vnode_t in_vp, vnode_t* out_vpp);
++vnode_t bindfs_boot_lower_devvp(mount_t mp);
+ 
+ #define BINDVPTOLOWERVP(vp) (VTOBIND(vp)->bind_lowervp)
+ #define BINDVPTOLOWERVID(vp) (VTOBIND(vp)->bind_lowervid)
 --- a/bsd/miscfs/bindfs/bind_vfsops.c
 +++ b/bsd/miscfs/bindfs/bind_vfsops.c
 @@ -232,6 +232,9 @@ bindfs_mount(struct mount * mp, __unused vnode_t devvp, user_addr_t user_data, v
@@ -92,17 +100,7 @@ with BINDM_INHERIT_DEVVP and let vfs_devvp() report the lower APFS mount's devvp
  	}
  
  	error = bindfs_vfs_getlowerattr(vnode_mount(lowerrootvp), &vfa, ctx);
-@@ -355,7 +358,9 @@ bindfs_unmount(struct mount * mp, int mntflags, __unused vfs_context_t ctx)
- 
- 	/* no more vnodes, so tear down the mountpoint */
- 
-+	mount_lock(mp);
- 	vfs_setfsprivate(mp, NULL);
-+	mount_unlock(mp);
- 
- 	vnode_getalways(mntdata->bindm_lowerrootvp);
- 	vnode_rele(mntdata->bindm_lowerrootvp);
-@@ -554,3 +559,25 @@ struct vfsops bindfs_vfsops = {
+@@ -554,3 +557,25 @@ struct vfsops bindfs_vfsops = {
  	.vfs_sysctl             = NULL,
  	.vfs_setattr            = NULL,
  };
