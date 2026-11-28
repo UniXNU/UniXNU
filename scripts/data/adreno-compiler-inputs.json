@@ -72,7 +72,8 @@
     "patches/mesa/turnip-darwin-runtime-capabilities.patch",
     "patches/mesa/turnip-darwin-timeline-wait-many.patch",
     "patches/mesa/turnip-phase1-observation.patch",
-    "patches/mesa/turnip-opt-b1-dynamic-feedback-rp-reset.patch"
+    "patches/mesa/turnip-opt-b1-dynamic-feedback-rp-reset.patch",
+    "patches/mesa/turnip-obs3-submit-manifest.patch"
   ],
   "integer_fma_reference": {
     "repository": "https://github.com/ucb-bar/berkeley-softfloat-3",

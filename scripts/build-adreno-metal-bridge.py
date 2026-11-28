@@ -35,6 +35,7 @@ PATCHES = [ROOT / 'drivers/AdrenoMetal/bridge/patches' / name for name in [
     '0001-runtime-phase1-observation.patch',
     '0002-runtime-obs5-correlation-and-fusion.patch',
     '0003-runtime-opt-b1-dynamic-feedback-loop.patch',
+    '0004-runtime-obs3-manifest-and-inv-im.patch',
 ]]
 
 
