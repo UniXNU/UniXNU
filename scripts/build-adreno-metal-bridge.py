@@ -41,6 +41,8 @@ PATCHES = [ROOT / 'drivers/AdrenoMetal/bridge/patches' / name for name in [
     '0007-runtime-opt-fb-inpass.patch',
     '0008-runtime-m4-6-safety-cpuprof-ic3.patch',
     '0009-runtime-m4-7-cpu-ic3-dontcare.patch',
+    '0010-runtime-m4-8-impw-seed-skip-and-over-gpu-gen.patch',
+    '0011-runtime-m4-8-obs3-fast-reject.patch',
 ]]
 
 
