@@ -38,6 +38,7 @@ PATCHES = [ROOT / 'drivers/AdrenoMetal/bridge/patches' / name for name in [
     '0004-runtime-obs3-manifest-and-inv-im.patch',
     '0005-runtime-opt-fe-state-dedup.patch',
     '0006-runtime-opt-pf-pass-fusion.patch',
+    '0007-runtime-opt-fb-inpass.patch',
 ]]
 
 
