@@ -1,0 +1,626 @@
+diff --git a/src/freedreno/vulkan/tu_autotune.cc b/src/freedreno/vulkan/tu_autotune.cc
+index d748039..1beeb97 100644
+--- a/src/freedreno/vulkan/tu_autotune.cc
++++ b/src/freedreno/vulkan/tu_autotune.cc
+@@ -1777,6 +1777,22 @@ tu_autotune::get_optimal_mode(struct tu_cmd_buffer *cmd_buffer, rp_ctx_t *rp_ctx
+    if (pass->has_fdm)
+       return render_mode::GMEM;
+ 
++   /* M4.7 P0-3b: trivial single-color 1-sample non-DS LOAD+STORE pass with <= 1 draw
++    * always pays >= 2x full-surface bandwidth in GMEM vs <= 1x in SYSMEM. Return SYSMEM
++    * immediately without rp_key hashing or history lookup unless PREFER_GMEM/PREEMPT_OPTIMIZE. */
++   if (!config.is_enabled(algorithm::PREFER_GMEM) &&
++       !config.test(mod_flag::PREEMPT_OPTIMIZE) &&
++       rp_state->drawcall_count <= 1 &&
++       pass->subpass_count == 1 &&
++       pass->attachment_count == 1 &&
++       pass->attachments[0].samples == VK_SAMPLE_COUNT_1_BIT &&
++       !vk_format_is_depth_or_stencil(pass->attachments[0].format) &&
++       pass->attachments[0].load &&
++       pass->attachments[0].store &&
++       !pass->attachments[0].will_be_resolved) {
++      return render_mode::SYSMEM;
++   }
++
+    /* SYSMEM is always a safe default mode when we can't fully engage the autotuner. From testing, we know that for an
+     * incorrect decision towards SYSMEM tends to be far less impactful than an incorrect decision towards GMEM, which
+     * can cause significant performance issues.
+diff --git a/src/freedreno/vulkan/tu_clear_blit.cc b/src/freedreno/vulkan/tu_clear_blit.cc
+index 21fa4fa..84c3673 100644
+--- a/src/freedreno/vulkan/tu_clear_blit.cc
++++ b/src/freedreno/vulkan/tu_clear_blit.cc
+@@ -5094,7 +5094,7 @@ tu_clear_attachments(struct tu_cmd_buffer *cmd,
+     * Don't use the GMEM path if we are in a custom resolve.
+     */
+    if (cmd->state.predication_active || cmd->state.gmem_layout == TU_GMEM_LAYOUT_COUNT ||
+-       subpass->custom_resolve) {
++       subpass->custom_resolve || cmd->state.rp.static_sysmem) {
+       tu_clear_sysmem_attachments<CHIP>(cmd, attachmentCount, pAttachments, rectCount, pRects);
+       return;
+    }
+diff --git a/src/freedreno/vulkan/tu_cmd_buffer.cc b/src/freedreno/vulkan/tu_cmd_buffer.cc
+index d475ed8..5527b29 100644
+--- a/src/freedreno/vulkan/tu_cmd_buffer.cc
++++ b/src/freedreno/vulkan/tu_cmd_buffer.cc
+@@ -1436,7 +1436,7 @@ use_sysmem_rendering(struct tu_cmd_buffer *cmd,
+    /* Preserve encoder facts across executions, recompute each decision's local evidence. */
+    cmd->state.rp.gmem_disable_mask &= TU_GMEM_OBS_STATIC_FEEDBACK |
+       TU_GMEM_OBS_DYNAMIC_FEEDBACK | TU_GMEM_OBS_NON_FB_BARRIER;
+-   if (!cmd->state.tiling->possible)
++   if (!cmd->state.rp.static_sysmem && !cmd->state.tiling->possible)
+       cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_TILE_FIT;
+    if (cmd->state.rp.has_tess)
+       cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_TESS;
+@@ -1448,6 +1448,26 @@ use_sysmem_rendering(struct tu_cmd_buffer *cmd,
+       return sysmem;
+    };
+ 
++   /* M4.7 P0-3b: BeginRendering already proved SYSMEM and skipped GMEM setup/loads. */
++   if (cmd->state.rp.static_sysmem) {
++      if (cmd->state.render_areas[0].extent.width == 0 ||
++          cmd->state.render_areas[0].extent.height == 0) {
++         cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_EMPTY_AREA;
++         cmd->state.rp.gmem_disable_reason = "Render area is empty";
++         return select(1, true);
++      }
++      if (cmd->state.rp.has_tess) {
++         cmd->state.rp.gmem_disable_reason = "Uses tessellation shaders";
++         return select(2, true);
++      }
++      if (cmd->state.rp.disable_gmem) {
++         return select(3, true);
++      }
++      cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_FORCED_SYSMEM;
++      cmd->state.rp.gmem_disable_reason = "TU_DEBUG(SYSMEM)";
++      return select(9, true);
++   }
++
+    /* can't fit attachments into gmem */
+    if (!cmd->state.tiling->possible) {
+       cmd->state.rp.gmem_disable_reason = "Can't fit attachments into gmem";
+@@ -3050,7 +3070,9 @@ tu_set_input_attachments(struct tu_cmd_buffer *cmd, const struct tu_subpass *sub
+ 
+    tu_cs_emit_pkt7(cs, CP_SET_DRAW_STATE, 6);
+    tu_cs_emit_draw_state(cs, TU_DRAW_STATE_INPUT_ATTACHMENTS_GMEM,
+-                         tu_emit_input_attachments<CHIP>(cmd, subpass, true));
++                         cmd->state.rp.static_sysmem
++                            ? (struct tu_draw_state) {}
++                            : tu_emit_input_attachments<CHIP>(cmd, subpass, true));
+    tu_cs_emit_draw_state(cs, TU_DRAW_STATE_INPUT_ATTACHMENTS_SYSMEM,
+                          tu_emit_input_attachments<CHIP>(cmd, subpass, false));
+ }
+@@ -4879,15 +4901,20 @@ static void tu_reset_render_pass(struct tu_cmd_buffer *cmd_buffer)
+    cmd_buffer->state.dirty |= TU_CMD_DIRTY_LRZ;
+ 
+    /* Patchpoints have been executed */
+-   util_dynarray_clear(&cmd_buffer->fdm_bin_patchpoints);
+-   ralloc_free(cmd_buffer->patchpoints_ctx);
+-   cmd_buffer->patchpoints_ctx = NULL;
++   if (unlikely(cmd_buffer->fdm_bin_patchpoints.size != 0))
++      util_dynarray_clear(&cmd_buffer->fdm_bin_patchpoints);
++   if (unlikely(cmd_buffer->patchpoints_ctx != NULL)) {
++      ralloc_free(cmd_buffer->patchpoints_ctx);
++      cmd_buffer->patchpoints_ctx = NULL;
++   }
+ 
+    /* Discard RP trace contents */
+-   u_trace_disable_event_range(cmd_buffer->trace_renderpass_start,
+-                               u_trace_end_iterator(&cmd_buffer->rp_trace));
+-   cmd_buffer->trace_renderpass_start =
+-      u_trace_end_iterator(&cmd_buffer->rp_trace);
++   if (unlikely(u_trace_enabled(&cmd_buffer->device->trace_context))) {
++      u_trace_disable_event_range(cmd_buffer->trace_renderpass_start,
++                                  u_trace_end_iterator(&cmd_buffer->rp_trace));
++      cmd_buffer->trace_renderpass_start =
++         u_trace_end_iterator(&cmd_buffer->rp_trace);
++   }
+ }
+ 
+ static VkResult
+@@ -5268,8 +5295,6 @@ tu_BeginCommandBuffer(VkCommandBuffer commandBuffer,
+                                         cmd_buffer->state.subpass->color_count);
+          cmd_buffer->state.dirty |= TU_CMD_DIRTY_SUBPASS;
+ 
+-         cmd_buffer->patchpoints_ctx = ralloc_context(NULL);
+-
+          /* We can't set the gmem layout here, because the state.pass only has
+           * to be compatible (same formats/sample counts) with the primary's
+           * renderpass, rather than exactly equal.
+@@ -7502,8 +7527,9 @@ tu_emit_subpass_begin_sysmem(struct tu_cmd_buffer *cmd)
+    }
+ 
+    struct tu_cs *cs = &cmd->draw_cs;
++   const bool need_cond = !subpass->custom_resolve && !cmd->state.rp.static_sysmem;
+ 
+-   if (!subpass->custom_resolve)
++   if (need_cond)
+       tu_cond_exec_start(cs, CP_COND_EXEC_0_RENDER_MODE_SYSMEM);
+ 
+    tu6_emit_sysmem_unresolves<CHIP>(cmd, cs, cmd->state.subpass);
+@@ -7517,7 +7543,7 @@ tu_emit_subpass_begin_sysmem(struct tu_cmd_buffer *cmd)
+          tu_clear_sysmem_attachment<CHIP>(cmd, cs, i);
+    }
+ 
+-   if (!subpass->custom_resolve)
++   if (need_cond)
+       tu_cond_exec_end(cs); /* sysmem */
+ }
+ 
+@@ -7703,7 +7729,8 @@ tu_emit_subpass_begin(struct tu_cmd_buffer *cmd)
+    struct tu_resolve_group resolve_group = {};
+ 
+    tu_emit_subpass_custom_resolve<CHIP>(cmd);
+-   tu_emit_subpass_begin_gmem<CHIP>(cmd, &resolve_group);
++   if (!cmd->state.rp.static_sysmem)
++      tu_emit_subpass_begin_gmem<CHIP>(cmd, &resolve_group);
+    tu_emit_subpass_begin_sysmem<CHIP>(cmd);
+    if (cmd->device->physical_device->info->props.has_generic_clear) {
+       tu7_emit_subpass_clear(cmd, &resolve_group);
+@@ -7853,11 +7880,50 @@ tu_CmdBeginRenderPass2(VkCommandBuffer commandBuffer,
+                              pass, cmd->state.subpass);
+    tu_renderpass_begin(cmd);
+    tu_emit_subpass_begin<CHIP>(cmd);
+-
+-   cmd->patchpoints_ctx = ralloc_context(NULL);
+ }
+ TU_GENX(tu_CmdBeginRenderPass2);
+ 
++static bool
++tu_dynamic_rendering_static_sysmem(struct tu_cmd_buffer *cmd,
++                                   const VkRenderingInfo *pRenderingInfo)
++{
++   if (pRenderingInfo->flags &
++       (VK_RENDERING_RESUMING_BIT |
++        VK_RENDERING_SUSPENDING_BIT |
++        VK_RENDERING_CONTENTS_SECONDARY_COMMAND_BUFFERS_BIT))
++      return false;
++
++   if (cmd->state.pass->has_fdm || cmd->state.pass->subpass_count != 1)
++      return false;
++
++   if (tu_pass_has_no_linear_height4_pad_attachment(cmd)) {
++      cmd->state.rp.disable_gmem = true;
++      cmd->state.rp.gmem_disable_reason = "no_linear_height4_pad attachment";
++      return true;
++   }
++
++   if (!cmd->state.per_layer_render_area &&
++       (cmd->state.render_areas[0].extent.width == 0 ||
++        cmd->state.render_areas[0].extent.height == 0))
++      return true;
++
++   const char sheng_mode = tu_thread_render_mode ? tu_thread_render_mode : tu_sheng_render_mode();
++   const bool forced_sysmem = sheng_mode == 'g' ? false : sheng_mode == 's' ? true : TU_DEBUG(SYSMEM);
++   if (!forced_sysmem)
++      return false;
++
++   if (sheng_mode != 's') {
++      for (unsigned i = 0; i < cmd->state.pass->attachment_count; i++) {
++         const struct tu_image_view *iview = cmd->state.attachments[i];
++         if (iview && !(iview->image->vk.create_flags & VK_IMAGE_CREATE_SPARSE_BINDING_BIT) &&
++             iview->image->mem && iview->image->mem->lazy && !iview->image->mem->bo)
++            return false;
++      }
++   }
++
++   return true;
++}
++
+ template <chip CHIP>
+ VKAPI_ATTR void VKAPI_CALL
+ tu_CmdBeginRendering(VkCommandBuffer commandBuffer,
+@@ -7992,7 +8058,19 @@ tu_CmdBeginRendering(VkCommandBuffer commandBuffer,
+       return;
+    }
+ 
+-   tu_choose_gmem_layout(cmd);
++   const bool static_sysmem = tu_dynamic_rendering_static_sysmem(cmd, pRenderingInfo);
++   cmd->state.rp.static_sysmem = static_sysmem;
++   if (static_sysmem) {
++      cmd->state.gmem_layout = TU_GMEM_LAYOUT_FULL;
++      cmd->state.gmem_layout_divisor = 1;
++      struct tu_tiling_config *tiling = &cmd->state.framebuffer->tiling[0];
++      tiling->tile0 = (VkExtent2D) { 0, 0 };
++      tiling->possible = false;
++      tiling->vsc.tile_count = (VkExtent2D) { 0, 0 };
++      cmd->state.tiling = tiling;
++   } else {
++      tu_choose_gmem_layout(cmd);
++   }
+ 
+    cmd->state.renderpass_cache.pending_flush_bits =
+       cmd->state.cache.pending_flush_bits;
+@@ -8044,7 +8122,6 @@ tu_CmdBeginRendering(VkCommandBuffer commandBuffer,
+                              cmd->state.pass, cmd->state.subpass);
+ 
+    if (!resuming) {
+-      cmd->patchpoints_ctx = ralloc_context(NULL);
+       tu_emit_subpass_begin<CHIP>(cmd);
+    }
+ 
+@@ -10593,6 +10670,129 @@ tu_CmdEndRenderPass2(VkCommandBuffer commandBuffer,
+    cmd_buffer->state.total_renderpasses++;
+ }
+ 
++/* M4.7 P0-3b: True DONT_CARE store hook for dynamic rendering.
++ * Called right before vkCmdEndRendering on final encoder close (never on
++ * mid-pass suspend/interrupt) once the final Metal store actions are known.
++ * Clears store / store_stencil on cmd->dynamic_pass attachments and updates
++ * all derived pass state (cond_store_allowed, has_cond_load_store,
++ * gmem_bandwidth_per_pixel, allow_ib2_skipping, and lrz.store).
++ * Zero Vulkan ABI change; resolved via dlsym from libvulkan_freedreno.dylib. */
++extern "C" __attribute__((visibility("default"))) void
++tu_darwin_set_renderpass_store_dontcare(VkCommandBuffer cmd_buf,
++                                        uint32_t color_mask,
++                                        bool depth_dontcare,
++                                        bool stencil_dontcare);
++extern "C" __attribute__((visibility("default"))) void
++tu_darwin_set_renderpass_store_dontcare(VkCommandBuffer cmd_buf,
++                                        uint32_t color_mask,
++                                        bool depth_dontcare,
++                                        bool stencil_dontcare)
++{
++   if (!cmd_buf)
++      return;
++   if (!color_mask && !depth_dontcare && !stencil_dontcare)
++      return;
++
++   VK_FROM_HANDLE(tu_cmd_buffer, cmd, cmd_buf);
++   if (cmd->state.pass != &cmd->dynamic_pass || !cmd->state.subpass ||
++       cmd->state.suspending || cmd->state.suspend_resume == SR_IN_PRE_CHAIN)
++      return;
++
++   struct tu_render_pass *pass = &cmd->dynamic_pass;
++   struct tu_subpass *subpass = &cmd->dynamic_subpasses[0];
++   bool changed = false;
++
++   uint32_t mask = color_mask;
++   while (mask) {
++      unsigned i = u_bit_scan(&mask);
++      if (i >= subpass->color_count)
++         break;
++      uint32_t a = subpass->color_attachments[i].attachment;
++      if (a == VK_ATTACHMENT_UNUSED)
++         continue;
++      if (a >= pass->user_attachment_count) {
++         uint32_t user_a = pass->attachments[a].user_att;
++         if (user_a < pass->user_attachment_count && pass->attachments[user_a].store) {
++            pass->attachments[user_a].store = false;
++            changed = true;
++         }
++         if (subpass->resolve_attachments && i < subpass->resolve_count &&
++             subpass->resolve_attachments[i].attachment == user_a) {
++            subpass->resolve_attachments[i].attachment = VK_ATTACHMENT_UNUSED;
++            pass->attachments[a].will_be_resolved = false;
++            changed = true;
++         }
++      } else if (pass->attachments[a].store) {
++         pass->attachments[a].store = false;
++         changed = true;
++      }
++   }
++
++   uint32_t ds = subpass->depth_stencil_attachment.attachment;
++   if ((depth_dontcare || stencil_dontcare) && ds != VK_ATTACHMENT_UNUSED) {
++      uint32_t target = ds >= pass->user_attachment_count
++         ? pass->attachments[ds].user_att : ds;
++      if (target < pass->attachment_count) {
++         struct tu_render_pass_attachment *att = &pass->attachments[target];
++         switch (att->format) {
++         case VK_FORMAT_D24_UNORM_S8_UINT:
++            if ((!subpass->depth_used || depth_dontcare) &&
++                (!subpass->stencil_used || stencil_dontcare) && att->store) {
++               att->store = false;
++               changed = true;
++            }
++            break;
++         case VK_FORMAT_S8_UINT:
++            if (stencil_dontcare && att->store) {
++               att->store = false;
++               changed = true;
++            }
++            break;
++         case VK_FORMAT_D32_SFLOAT_S8_UINT:
++            if (depth_dontcare && att->store) {
++               att->store = false;
++               changed = true;
++            }
++            if (stencil_dontcare && att->store_stencil) {
++               att->store_stencil = false;
++               changed = true;
++            }
++            break;
++         default:
++            if (depth_dontcare && att->store) {
++               att->store = false;
++               changed = true;
++            }
++            break;
++         }
++
++         if (ds >= pass->user_attachment_count &&
++             !att->store && !att->store_stencil &&
++             subpass->resolve_depth_stencil &&
++             subpass->resolve_attachments &&
++             subpass->resolve_count > subpass->color_count) {
++            uint32_t idx = subpass->color_count;
++            if (subpass->resolve_attachments[idx].attachment == target) {
++               subpass->resolve_attachments[idx].attachment = VK_ATTACHMENT_UNUSED;
++               subpass->resolve_depth_stencil = false;
++               pass->attachments[ds].will_be_resolved = false;
++               changed = true;
++            }
++         }
++
++         if (!att->store && cmd->state.lrz.store &&
++             cmd->state.lrz.image_view &&
++             cmd->state.attachments &&
++             cmd->state.attachments[target] == cmd->state.lrz.image_view) {
++            cmd->state.lrz.store = false;
++         }
++      }
++   }
++
++   if (changed)
++      tu_render_pass_update_store_state(cmd->device, pass);
++}
++
+ VKAPI_ATTR void VKAPI_CALL
+ tu_CmdEndRendering2EXT(VkCommandBuffer commandBuffer,
+                        const VkRenderingEndInfoEXT *pRenderingEndInfo)
+diff --git a/src/freedreno/vulkan/tu_cmd_buffer.h b/src/freedreno/vulkan/tu_cmd_buffer.h
+index 084c95c..cef939a 100644
+--- a/src/freedreno/vulkan/tu_cmd_buffer.h
++++ b/src/freedreno/vulkan/tu_cmd_buffer.h
+@@ -313,6 +313,7 @@ struct tu_render_pass_state
+    bool has_vtx_stats_query_in_rp;
+    bool has_zpass_done_sample_count_write_in_rp;
+    bool disable_gmem;
++   bool static_sysmem;
+    uint32_t gmem_disable_mask;
+    uint8_t autotune_obs, phase1_decision;
+    bool sysmem_single_prim_mode;
+@@ -772,9 +773,11 @@ tu_attachment_gmem_offset(struct tu_cmd_buffer *cmd,
+                           uint32_t layer)
+ {
+    assert(cmd->state.gmem_layout < TU_GMEM_LAYOUT_COUNT);
+-   return att->gmem_offset[cmd->state.gmem_layout] +
+-      layer * cmd->state.tiling->tile0.width * cmd->state.tiling->tile0.height *
+-      att->cpp;
++   uint32_t off = att->gmem_offset[cmd->state.gmem_layout];
++   if (unlikely(layer != 0))
++      off += layer * cmd->state.tiling->tile0.width *
++             cmd->state.tiling->tile0.height * att->cpp;
++   return off;
+ }
+ 
+ static inline uint32_t
+@@ -783,9 +786,11 @@ tu_attachment_gmem_offset_stencil(struct tu_cmd_buffer *cmd,
+                                   uint32_t layer)
+ {
+    assert(cmd->state.gmem_layout < TU_GMEM_LAYOUT_COUNT);
+-   return att->gmem_offset_stencil[cmd->state.gmem_layout] +
+-      layer * cmd->state.tiling->tile0.width * cmd->state.tiling->tile0.height *
+-      att->samples;
++   uint32_t off = att->gmem_offset_stencil[cmd->state.gmem_layout];
++   if (unlikely(layer != 0))
++      off += layer * cmd->state.tiling->tile0.width *
++             cmd->state.tiling->tile0.height * att->samples;
++   return off;
+ }
+ 
+ void tu_render_pass_state_merge(struct tu_render_pass_state *dst,
+@@ -936,6 +941,8 @@ _tu_create_fdm_bin_patchpoint(struct tu_cmd_buffer *cmd,
+                               void *state,
+                               unsigned state_size)
+ {
++   if (unlikely(!cmd->patchpoints_ctx))
++      cmd->patchpoints_ctx = ralloc_context(NULL);
+    void *data = ralloc_size(cmd->patchpoints_ctx, state_size);
+    memcpy(data, state, state_size);
+    assert(cs->writeable);
+diff --git a/src/freedreno/vulkan/tu_device.cc b/src/freedreno/vulkan/tu_device.cc
+index 5b6da93..0a76094 100644
+--- a/src/freedreno/vulkan/tu_device.cc
++++ b/src/freedreno/vulkan/tu_device.cc
+@@ -4363,7 +4363,10 @@ tu_setup_dynamic_framebuffer(struct tu_cmd_buffer *cmd_buffer,
+          view->image->max_tile_h_constraint_fdm;
+    }
+ 
+-   tu_framebuffer_init_tiling_config(framebuffer, cmd_buffer->device, pass);
++   /* M4.7 P0-3b: defer tiling/VSC computation until tu_choose_gmem_layout picks
++    * the single needed layout (and skip it altogether on static-sysmem passes). */
++   framebuffer->initd_divisor = 0;
++   framebuffer->tiling_init_mask = 0;
+ }
+ 
+ VkResult
+diff --git a/src/freedreno/vulkan/tu_device.h b/src/freedreno/vulkan/tu_device.h
+index 8c344e9..0e3f976 100644
+--- a/src/freedreno/vulkan/tu_device.h
++++ b/src/freedreno/vulkan/tu_device.h
+@@ -593,6 +593,7 @@ struct tu_framebuffer
+    uint32_t max_tile_w_constraint;
+    uint32_t max_tile_h_constraint;
+    uint32_t initd_divisor; /* The tile divisors up to this have been initialized, for lazy init. */
++   uint8_t tiling_init_mask; /* Bitmask of TU_GMEM_LAYOUT_* initialized at divisor 1. */
+    struct tu_tiling_config tiling[TU_GMEM_LAYOUT_COUNT * TU_GMEM_LAYOUT_DIVISOR_MAX];
+ 
+    uint32_t attachment_count;
+diff --git a/src/freedreno/vulkan/tu_pass.cc b/src/freedreno/vulkan/tu_pass.cc
+index 23f76a6..ca74a28 100644
+--- a/src/freedreno/vulkan/tu_pass.cc
++++ b/src/freedreno/vulkan/tu_pass.cc
+@@ -741,6 +741,42 @@ tu_render_pass_gmem_config(struct tu_render_pass *pass,
+    if (pass->attachment_count == 0)
+       return;
+ 
++   /* M4.7 P0-3b: O(1) fast path for single non-D32S8 GMEM attachment (common
++    * dynamic-rendering case); avoids VLAs and nested allocation loops with
++    * identical gmem_pixels/gmem_offset results. */
++   if (pass->attachment_count == 1 &&
++       pass->attachments[0].gmem &&
++       pass->attachments[0].format != VK_FORMAT_D32_SFLOAT_S8_UINT) {
++      struct tu_render_pass_attachment *att = &pass->attachments[0];
++      uint32_t block_align_shift = 3;
++      uint32_t tile_align_w = phys_dev->info->tile_align_w;
++      if (att->cpp == 1 && tile_align_w % 64 != 0) {
++         tile_align_w *= 2;
++         block_align_shift -= 1;
++      }
++      uint32_t gmem_align =
++         (1u << block_align_shift) * tile_align_w * phys_dev->info->tile_align_h;
++      pass->tile_align_w = tile_align_w;
++      pass->min_cpp = att->cpp;
++      uint32_t align = MAX2(1u, att->cpp >> block_align_shift);
++      for (enum tu_gmem_layout layout = (enum tu_gmem_layout) 0;
++           layout < TU_GMEM_LAYOUT_COUNT;
++           layout = (enum tu_gmem_layout)(layout + 1)) {
++         uint32_t gmem_size = layout == TU_GMEM_LAYOUT_FULL
++                                 ? phys_dev->usable_gmem_size_gmem
++                                 : phys_dev->config_gmem.color_ccu_offset;
++         uint32_t gmem_blocks = gmem_size / gmem_align;
++         uint32_t nblocks = MAX2(gmem_blocks & ~(align - 1u), align);
++         if (nblocks > gmem_blocks) {
++            pass->gmem_pixels[layout] = 0;
++         } else {
++            pass->gmem_pixels[layout] = nblocks * gmem_align / att->cpp;
++            att->gmem_offset[layout] = 0;
++         }
++      }
++      return;
++   }
++
+    for (enum tu_gmem_layout layout = (enum tu_gmem_layout) 0;
+         layout < TU_GMEM_LAYOUT_COUNT;
+         layout = (enum tu_gmem_layout)(layout + 1)) {
+@@ -875,6 +911,32 @@ tu_render_pass_bandwidth_config(struct tu_render_pass *pass)
+    }
+ }
+ 
++void
++tu_render_pass_update_store_state(struct tu_device *device,
++                                  struct tu_render_pass *pass)
++{
++   /* Recompute derived fields that depend on att->store / att->store_stencil.
++    * Note: gmem_pixels[] and att->gmem_offset[] depend only on att->gmem/cpp
++    * (not att->store), and gmem_offset[cmd->state.gmem_layout] is already
++    * emitted in draw_cs, so they must remain untouched. Also preserve each
++    * attachment's cond_load_allowed because GMEM load CP_COND_REG_EXEC was
++    * already emitted into draw_cs at BeginRendering time. */
++   tu_render_pass_check_ib2_skip(pass);
++
++   if (!device->physical_device->info->props.has_generic_clear) {
++      bool any_cond = false;
++      for (uint32_t i = 0; i < pass->attachment_count; i++) {
++         struct tu_render_pass_attachment *att = &pass->attachments[i];
++         att->cond_store_allowed =
++            (att->store || att->store_stencil) && !att->clear_mask;
++         any_cond |= att->cond_load_allowed | att->cond_store_allowed;
++      }
++      pass->has_cond_load_store = any_cond;
++   }
++
++   tu_render_pass_bandwidth_config(pass);
++}
++
+ static void
+ attachment_set_ops(struct tu_device *device,
+                    struct tu_render_pass_attachment *att,
+diff --git a/src/freedreno/vulkan/tu_pass.h b/src/freedreno/vulkan/tu_pass.h
+index 2a2a80c..7918f10 100644
+--- a/src/freedreno/vulkan/tu_pass.h
++++ b/src/freedreno/vulkan/tu_pass.h
+@@ -174,6 +174,9 @@ VK_DEFINE_NONDISP_HANDLE_CASTS(tu_render_pass, base, VkRenderPass,
+ void tu_setup_dynamic_render_pass(struct tu_cmd_buffer *cmd_buffer,
+                                   const VkRenderingInfo *pRenderingInfo);
+ 
++void tu_render_pass_update_store_state(struct tu_device *device,
++                                       struct tu_render_pass *pass);
++
+ void tu_setup_dynamic_inheritance(struct tu_cmd_buffer *cmd_buffer,
+                                   const VkCommandBufferInheritanceRenderingInfo *info);
+ 
+diff --git a/src/freedreno/vulkan/tu_util.cc b/src/freedreno/vulkan/tu_util.cc
+index 598c3dc..50a715c 100644
+--- a/src/freedreno/vulkan/tu_util.cc
++++ b/src/freedreno/vulkan/tu_util.cc
+@@ -514,34 +514,44 @@ tu_tiling_config_update_binning(struct tu_vsc_config *vsc, const struct tu_devic
+       vsc->binning_useful = false;
+ }
+ 
++static void
++tu_framebuffer_init_tiling_layout(struct tu_framebuffer *fb,
++                                  const struct tu_device *device,
++                                  const struct tu_render_pass *pass,
++                                  enum tu_gmem_layout gmem_layout)
++{
++   struct tu_tiling_config *tiling = &fb->tiling[gmem_layout];
++   tu_tiling_config_update_tile_layout(fb, device, pass, gmem_layout);
++   if (!tiling->possible)
++      return;
++
++   struct tu_vsc_config *vsc = &tiling->vsc;
++   tu_tiling_config_update_pipe_layout(vsc, device, pass->has_fdm);
++   tu_tiling_config_update_pipes(vsc, device);
++   tu_tiling_config_update_binning(vsc, device);
++
++   if (pass->has_fdm) {
++      struct tu_vsc_config *fdm_offset_vsc = &tiling->fdm_offset_vsc;
++      fdm_offset_vsc->tile_count = (VkExtent2D) {
++         vsc->tile_count.width + 1, vsc->tile_count.height + 1
++      };
++      tu_tiling_config_update_pipe_layout(fdm_offset_vsc, device, true);
++      tu_tiling_config_update_pipes(fdm_offset_vsc, device);
++      tu_tiling_config_update_binning(fdm_offset_vsc, device);
++   }
++}
++
+ void
+ tu_framebuffer_init_tiling_config(struct tu_framebuffer *fb,
+                                   const struct tu_device *device,
+                                   const struct tu_render_pass *pass)
+ {
+    for (int gmem_layout = 0; gmem_layout < TU_GMEM_LAYOUT_COUNT; gmem_layout++) {
+-      struct tu_tiling_config *tiling = &fb->tiling[gmem_layout];
+-      tu_tiling_config_update_tile_layout(fb, device, pass,
+-                                          (enum tu_gmem_layout) gmem_layout);
+-      if (!tiling->possible)
+-         continue;
+-
+-      struct tu_vsc_config *vsc = &tiling->vsc;
+-      tu_tiling_config_update_pipe_layout(vsc, device, pass->has_fdm);
+-      tu_tiling_config_update_pipes(vsc, device);
+-      tu_tiling_config_update_binning(vsc, device);
+-
+-      if (pass->has_fdm) {
+-         struct tu_vsc_config *fdm_offset_vsc = &tiling->fdm_offset_vsc;
+-         fdm_offset_vsc->tile_count = (VkExtent2D) {
+-            vsc->tile_count.width + 1, vsc->tile_count.height + 1
+-         };
+-         tu_tiling_config_update_pipe_layout(fdm_offset_vsc, device, true);
+-         tu_tiling_config_update_pipes(fdm_offset_vsc, device);
+-         tu_tiling_config_update_binning(fdm_offset_vsc, device);
+-      }
++      tu_framebuffer_init_tiling_layout(fb, device, pass,
++                                        (enum tu_gmem_layout) gmem_layout);
+    }
+ 
++   fb->tiling_init_mask = (1u << TU_GMEM_LAYOUT_COUNT) - 1u;
+    fb->initd_divisor = 1;
+ }
+ 
+@@ -555,6 +565,13 @@ tu_framebuffer_get_tiling_config(struct tu_framebuffer *fb,
+    assert(divisor >= 1 && divisor <= TU_GMEM_LAYOUT_DIVISOR_MAX);
+    assert(divisor == 1 || !pass->has_fdm); /* For FDM, it's expected that FDM alone will be sufficient to
+                                               appropriately size the tiles for the framebuffer.*/
++   if (!(fb->tiling_init_mask & (1u << gmem_layout))) {
++      tu_framebuffer_init_tiling_layout(fb, device, pass,
++                                        (enum tu_gmem_layout) gmem_layout);
++      fb->tiling_init_mask |= (1u << gmem_layout);
++      if (fb->initd_divisor == 0)
++         fb->initd_divisor = 1;
++   }
+    struct tu_tiling_config *tiling = &fb->tiling[(TU_GMEM_LAYOUT_COUNT * (divisor - 1)) + gmem_layout];
+ 
+    if (divisor > fb->initd_divisor) {

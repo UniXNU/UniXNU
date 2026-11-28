@@ -40,6 +40,7 @@ PATCHES = [ROOT / 'drivers/AdrenoMetal/bridge/patches' / name for name in [
     '0006-runtime-opt-pf-pass-fusion.patch',
     '0007-runtime-opt-fb-inpass.patch',
     '0008-runtime-m4-6-safety-cpuprof-ic3.patch',
+    '0009-runtime-m4-7-cpu-ic3-dontcare.patch',
 ]]
 
 
