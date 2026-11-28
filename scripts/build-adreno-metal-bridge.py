@@ -43,6 +43,7 @@ PATCHES = [ROOT / 'drivers/AdrenoMetal/bridge/patches' / name for name in [
     '0009-runtime-m4-7-cpu-ic3-dontcare.patch',
     '0010-runtime-m4-8-impw-seed-skip-and-over-gpu-gen.patch',
     '0011-runtime-m4-8-obs3-fast-reject.patch',
+    '0012-runtime-m6-wired-memory-reclaim.patch',
 ]]
 
 

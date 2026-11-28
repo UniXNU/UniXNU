@@ -1,0 +1,248 @@
+diff --git a/src/freedreno/vulkan/tu_knl_darwin.cc b/src/freedreno/vulkan/tu_knl_darwin.cc
+index 0e9a667..5cf9556 100644
+--- a/src/freedreno/vulkan/tu_knl_darwin.cc
++++ b/src/freedreno/vulkan/tu_knl_darwin.cc
+@@ -140,8 +140,44 @@ struct darwin_retire_state {
+    pthread_t fence_watcher_thread;
+    pthread_cond_t fence_watcher_cond;
+    struct tu_device *fence_watcher_dev;
++   bool trim_timer_armed;
+ };
+-static struct darwin_retire_state *darwin_stats_state;   /* for tu_darwin_bo_cache_stats */
++static pthread_mutex_t darwin_stats_lock = PTHREAD_MUTEX_INITIALIZER;
++static struct darwin_retire_state *darwin_stats_state;   /* protected by darwin_stats_lock */
++
++static uint64_t
++darwin_env_mb_to_bytes(const char *name)
++{
++   const char *v = getenv(name);
++   if (!v || !*v)
++      return 0;
++   char *end = NULL;
++   unsigned long long mb = strtoull(v, &end, 10);
++   if (end == v || mb == 0 || mb > (UINT64_MAX >> 20))
++      return 0;
++   return (uint64_t)mb << 20;
++}
++
++static uint64_t
++darwin_bo_cache_max_bo_bytes(void)
++{
++   static const uint64_t limit = darwin_env_mb_to_bytes("TU_DARWIN_BO_CACHE_MAX_BO_MB");
++   return limit;
++}
++
++static uint64_t
++darwin_bo_cache_max_bytes(void)
++{
++   static const uint64_t limit = darwin_env_mb_to_bytes("TU_DARWIN_BO_CACHE_MAX_MB");
++   return limit;
++}
++
++static bool
++darwin_bo_cache_idle_trim_enabled(void)
++{
++   static const bool enabled = debug_get_bool_option("TU_DARWIN_BO_CACHE_IDLE_TRIM", false);
++   return enabled;
++}
+ /* [0] kernel_alloc_attempts, [1] darwin_bo_init_host calls, [2] darwin_bo_init_host ns */
+ extern "C" { uint64_t tu_darwin_bo_obs_counters[3] = {}; }
+ 
+@@ -149,10 +185,13 @@ extern "C" __attribute__((visibility("default"))) void tu_darwin_bo_cache_stats(
+ extern "C" __attribute__((visibility("default"))) void
+ tu_darwin_bo_cache_stats(uint64_t out[8])
+ {
+-   struct darwin_retire_state *retire = darwin_stats_state;
+    memset(out, 0, 8 * sizeof(uint64_t));
+-   if (!retire)
++   pthread_mutex_lock(&darwin_stats_lock);
++   struct darwin_retire_state *retire = darwin_stats_state;
++   if (!retire) {
++      pthread_mutex_unlock(&darwin_stats_lock);
+       return;
++   }
+    pthread_mutex_lock(&retire->lock);
+    out[0] = retire->cache_stats.lookups;
+    out[1] = retire->cache_stats.hits;
+@@ -163,6 +202,7 @@ tu_darwin_bo_cache_stats(uint64_t out[8])
+    out[6] = retire->cache_stats.bytes_peak;
+    out[7] = darwin_va_holes();
+    pthread_mutex_unlock(&retire->lock);
++   pthread_mutex_unlock(&darwin_stats_lock);
+ }
+ 
+ /* The priority the driver was last given for this process (NativeAdrenoMethodSetPriority). */
+@@ -668,10 +708,15 @@ darwin_cache_evict(struct tu_device *dev, struct darwin_retire_state *retire, un
+    return VK_SUCCESS;
+ }
+ 
++static void darwin_arm_idle_trim_locked(struct darwin_retire_state *retire);
++
+ /* Called under retire->lock with a BO whose fence completed. True: the cache took it whole. */
+ static bool
+ darwin_cache_put(struct tu_device *dev, struct darwin_retire_state *retire, const struct darwin_retired_bo *bo)
+ {
++   const uint64_t max_cache_bytes = darwin_bo_cache_max_bytes();
++   if (max_cache_bytes && bo->size > max_cache_bytes)
++      return false;
+    if (retire->cache_count == retire->cache_capacity) {
+       const unsigned capacity = retire->cache_capacity ? retire->cache_capacity * 2 : 64;
+       struct darwin_cached_bo *cache = (struct darwin_cached_bo *)realloc(retire->cache, capacity * sizeof(*cache));
+@@ -686,6 +731,30 @@ darwin_cache_put(struct tu_device *dev, struct darwin_retire_state *retire, cons
+    if (retire->cache_bytes > retire->cache_stats.bytes_peak)
+       retire->cache_stats.bytes_peak = retire->cache_bytes;
+    ++retire->cache_stats.inserts;
++   if (max_cache_bytes) {
++      uint64_t min_stamp = 0;
++      while (retire->cache_bytes > max_cache_bytes && retire->cache_count > 0) {
++         int oldest = -1;
++         for (unsigned i = 0; i < retire->cache_count; ++i) {
++            if (retire->cache[i].stamp <= min_stamp)
++               continue;
++            if (oldest < 0 || retire->cache[i].stamp < retire->cache[oldest].stamp)
++               oldest = (int)i;
++         }
++         if (oldest < 0)
++            break;
++         const uint64_t stamp = retire->cache[oldest].stamp;
++         VkResult ev = darwin_cache_evict(dev, retire, (unsigned)oldest);
++         if (ev == VK_NOT_READY) {
++            min_stamp = stamp;
++            continue;
++         }
++         if (ev != VK_SUCCESS)
++            break;
++      }
++   }
++   if (darwin_bo_cache_idle_trim_enabled() && retire->cache_count > 0)
++      darwin_arm_idle_trim_locked(retire);
+    return true;
+ }
+ 
+@@ -836,6 +905,71 @@ darwin_collect_retired(struct tu_device *dev, bool opportunistic)
+    return result;
+ }
+ 
++static void
++darwin_idle_trim_cb(void *ctx)
++{
++   struct darwin_retire_state *expected = (struct darwin_retire_state *)ctx;
++   pthread_mutex_lock(&darwin_stats_lock);
++   if (darwin_stats_state != expected || !expected || !expected->fence_watcher_dev) {
++      pthread_mutex_unlock(&darwin_stats_lock);
++      return;
++   }
++   pthread_mutex_lock(&expected->lock);
++   expected->trim_timer_armed = false;
++   if (expected->failure == VK_SUCCESS) {
++      darwin_reap_locked(expected->fence_watcher_dev, expected);
++      darwin_cache_trim(expected->fence_watcher_dev, expected);
++   }
++   if (expected->failure == VK_SUCCESS && (expected->cache_count > 0 || expected->count > 0))
++      darwin_arm_idle_trim_locked(expected);
++   pthread_mutex_unlock(&expected->lock);
++   pthread_mutex_unlock(&darwin_stats_lock);
++}
++
++/* Called under retire->lock. Schedules a one-shot 2 s idle trim pass when entries remain. */
++static void
++darwin_arm_idle_trim_locked(struct darwin_retire_state *retire)
++{
++   if (retire->trim_timer_armed)
++      return;
++   retire->trim_timer_armed = true;
++   dispatch_after_f(dispatch_time(DISPATCH_TIME_NOW, 2LL * NSEC_PER_SEC),
++                    dispatch_get_global_queue(QOS_CLASS_UTILITY, 0),
++                    retire, darwin_idle_trim_cb);
++}
++
++extern "C" __attribute__((visibility("default"))) uint64_t tu_darwin_bo_cache_trim(uint64_t max_age_s);
++extern "C" __attribute__((visibility("default"))) uint64_t
++tu_darwin_bo_cache_trim(uint64_t max_age_s)
++{
++   pthread_mutex_lock(&darwin_stats_lock);
++   struct darwin_retire_state *retire = darwin_stats_state;
++   if (!retire || !retire->fence_watcher_dev) {
++      pthread_mutex_unlock(&darwin_stats_lock);
++      return 0;
++   }
++   pthread_mutex_lock(&retire->lock);
++   struct tu_device *dev = retire->fence_watcher_dev;
++   uint64_t evicted = 0;
++   if (retire->failure == VK_SUCCESS) {
++      darwin_reap_locked(dev, retire);
++      const uint64_t before = retire->cache_bytes;
++      if (max_age_s == 0) {
++         darwin_cache_flush(dev, retire);
++      } else {
++         const uint64_t now = (uint64_t)(os_time_get_nano() / 1000000000);
++         for (unsigned i = retire->cache_count; i-- > 0;) {
++            if (now >= retire->cache[i].freed_s && now - retire->cache[i].freed_s >= max_age_s)
++               darwin_cache_evict(dev, retire, i);
++         }
++      }
++      evicted = before > retire->cache_bytes ? before - retire->cache_bytes : 0;
++   }
++   pthread_mutex_unlock(&retire->lock);
++   pthread_mutex_unlock(&darwin_stats_lock);
++   return evicted;
++}
++
+ static VkResult
+ darwin_map_failure(struct tu_device *dev, uint64_t handle, uint64_t iova,
+                    uint64_t size, kern_return_t map_error, bool own_iova = true)
+@@ -871,7 +1005,9 @@ darwin_bo_init(struct tu_device *dev, struct vk_object_base *base,
+    /* TU_DARWIN_BO_CACHE=0 turns the cache off (the host checks of the release paths need every free to reach the kernel). */
+    static const bool cache_enabled = debug_get_bool_option("TU_DARWIN_BO_CACHE", true);
+    /* A lazy BO lies at its sparse VMA's range (darwin_sparse_vma_init) and goes back with that range, never to the cache. */
+-   const bool cacheable = cache_enabled && !(flags & TU_BO_ALLOC_REPLAYABLE) && !lazy_vma;
++   const uint64_t max_bo_bytes = darwin_bo_cache_max_bo_bytes();
++   const bool cacheable = cache_enabled && !(flags & TU_BO_ALLOC_REPLAYABLE) && !lazy_vma &&
++                          (!max_bo_bytes || size <= max_bo_bytes);
+    const bool read_only = !!(flags & TU_BO_ALLOC_GPU_READ_ONLY);
+    uint64_t alloc_size = cacheable ? darwin_size_class(size) : size;
+ 
+@@ -1211,7 +1347,11 @@ darwin_bo_finish(struct tu_device *dev, struct tu_bo *bo)
+                                gone.darwin_token, fence, gone.darwin_alloc_size != 0, gone.darwin_read_only};
+       ++retire->count;
+       ++retire->enqueued;
+-      darwin_reap_locked(dev, retire);
++      if (darwin_reap_locked(dev, retire) == VK_SUCCESS && darwin_bo_cache_idle_trim_enabled()) {
++         darwin_cache_trim(dev, retire);
++         if (retire->cache_count > 0 || retire->count > 0)
++            darwin_arm_idle_trim_locked(retire);
++      }
+    } else if (retire->failure == VK_SUCCESS) {
+       /* No reusable range is reported on error. The kernel still owns the handle
+        * and view; connection teardown must drain them, even if this record cannot fit. */
+@@ -2125,7 +2265,9 @@ darwin_device_init(struct tu_device *dev)
+    }
+    retire->fence_watcher_dev = dev;
+    dev->darwin_retire = retire;
++   pthread_mutex_lock(&darwin_stats_lock);
+    darwin_stats_state = retire;
++   pthread_mutex_unlock(&darwin_stats_lock);
+    darwin_watch_memory_pressure();
+    retire->pressure_seen = p_atomic_read(&darwin_memory_pressure);
+    return VK_SUCCESS;
+@@ -2136,6 +2278,12 @@ darwin_device_finish(struct tu_device *dev)
+ {
+    struct darwin_retire_state *retire = (struct darwin_retire_state *)dev->darwin_retire;
+    if (retire) {
++      /* Clear darwin_stats_state under darwin_stats_lock BEFORE closing connection or destroying locks
++       * so concurrent idle trim timers or tu_darwin_bo_cache_trim/stats calls never UAF retire. */
++      pthread_mutex_lock(&darwin_stats_lock);
++      if (darwin_stats_state == retire)
++         darwin_stats_state = NULL;
++      pthread_mutex_unlock(&darwin_stats_lock);
+       pthread_mutex_lock(&dev->submit_mutex);
+       bool join_watcher = retire->fence_watcher_started;
+       retire->fence_watcher_stop = true;
+@@ -2156,7 +2304,6 @@ darwin_device_finish(struct tu_device *dev)
+                    retire->count, (unsigned long long)retire->pressure_waits);
+       if (retire->cache_stats.lookups)
+          darwin_cache_log(retire);
+-      darwin_stats_state = NULL;
+       pthread_mutex_destroy(&retire->lock);
+       free(retire->entries);
+       free(retire->cache);
