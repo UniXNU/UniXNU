@@ -90,7 +90,7 @@ with BINDM_INHERIT_DEVVP and let vfs_devvp() report the lower APFS mount's devvp
  #define BINDVPTOLOWERVID(vp) (VTOBIND(vp)->bind_lowervid)
 --- a/bsd/miscfs/bindfs/bind_vfsops.c
 +++ b/bsd/miscfs/bindfs/bind_vfsops.c
-@@ -232,6 +232,9 @@ bindfs_mount(struct mount * mp, __unused vnode_t devvp, user_addr_t user_data, v
+@@ -232,6 +232,9 @@
  	xmp->bindm_flags = BINDM_CASEINSENSITIVE; /* default to case insensitive */
  	if (native_bindfs_boot_mount) {
  		xmp->bindm_flags |= BINDM_FORCE_ROOT;
@@ -100,7 +100,7 @@ with BINDM_INHERIT_DEVVP and let vfs_devvp() report the lower APFS mount's devvp
  	}
  
  	error = bindfs_vfs_getlowerattr(vnode_mount(lowerrootvp), &vfa, ctx);
-@@ -554,3 +557,25 @@ struct vfsops bindfs_vfsops = {
+@@ -556,3 +559,27 @@
  	.vfs_sysctl             = NULL,
  	.vfs_setattr            = NULL,
  };
@@ -110,7 +110,7 @@ with BINDM_INHERIT_DEVVP and let vfs_devvp() report the lower APFS mount's devvp
 +{
 +	vnode_t devvp = NULLVP;
 +
-+	if (mp == NULL || mp->mnt_vtable != &bindfs_vfsops) {
++	if (mp == NULL || mp->mnt_op != &bindfs_vfsops) {
 +		return NULLVP;
 +	}
 +
