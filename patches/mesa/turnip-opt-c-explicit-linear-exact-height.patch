@@ -30,7 +30,7 @@ diff --git a/src/freedreno/vulkan/tu_image.h b/src/freedreno/vulkan/tu_image.h
     uint32_t max_tile_h_constraint_fdm;
 +
 +   /* OPT-C: true when last-level linear height-4 padding was omitted for an explicit-layout
-+    * non-attachment/non-storage 2D sampled image (guards clear_image_event_blit). */
++    * host-imported non-attachment/non-storage 2D sampled image (guards clear_image_event_blit). */
 +   bool no_linear_height4_pad;
  };
  VK_DEFINE_NONDISP_HANDLE_CASTS(tu_image, vk.base, VkImage, VK_OBJECT_TYPE_IMAGE)
@@ -58,22 +58,31 @@ diff --git a/src/freedreno/vulkan/tu_image.cc b/src/freedreno/vulkan/tu_image.cc
  }
  
  static bool
-@@ -744,6 +757,39 @@
+@@ -744,6 +757,49 @@
        layout->tile_mode = tile_mode;
        layout->ubwc = ubwc_enabled;
  
-+      /* OPT-C: omit last-level linear align(nblocksy, 4) over-allocation ONLY when all 8
-+       * safety invariants hold simultaneously (explicit DRM_FORMAT_MOD_LINEAR single-plane
-+       * uncompressed 2D 1-mip/1-layer/1-sample sampled/transfer-only image, no attachment/
-+       * storage/host-transfer/sparse/FDM/block-view usage). TP clamps to [0, height0-1] and
-+       * r2d 2D blits operate over exact texels alone (clear_image_event_blit is also disabled
-+       * via image->no_linear_height4_pad). */
++      /* OPT-C: omit last-level linear align(nblocksy, 4) over-allocation ONLY when all
++       * safety invariants hold simultaneously: explicit DRM_FORMAT_MOD_LINEAR host-external
++       * single-plane 1x1-block hit color format (BGRA8 UNORM/SRGB, RGBA16F), 2D 1-mip/1-layer/
++       * 1-sample sampled/transfer-only usage (no attachment/storage/host-transfer/sparse/FDM/
++       * block-view flags). TP clamps to [0, height0-1], r2d blits operate over exact texels,
++       * and clear_image_event_blit is disabled via image->no_linear_height4_pad. */
++      const bool optc_format_ok =
++         image->vk.format == VK_FORMAT_B8G8R8A8_UNORM ||
++         image->vk.format == VK_FORMAT_B8G8R8A8_SRGB ||
++         image->vk.format == VK_FORMAT_R16G16B16A16_SFLOAT;
++      const VkExternalMemoryHandleTypeFlags host_ext_mask =
++         VK_EXTERNAL_MEMORY_HANDLE_TYPE_HOST_ALLOCATION_BIT_EXT |
++         VK_EXTERNAL_MEMORY_HANDLE_TYPE_HOST_MAPPED_FOREIGN_MEMORY_BIT_EXT;
 +      const bool exact_linear_height =
 +         tu_darwin_explicit_linear_exact_height() &&
 +         plane_layouts != NULL &&
 +         modifier == DRM_FORMAT_MOD_LINEAR &&
 +         tile_mode == TILE6_LINEAR &&
 +         !ubwc_enabled &&
++         (image->vk.external_handle_types & host_ext_mask) != 0 &&
++         optc_format_ok &&
 +         image->vk.image_type == VK_IMAGE_TYPE_2D &&
 +         image->vk.mip_levels == 1 &&
 +         image->vk.array_layers == 1 &&
@@ -81,6 +90,7 @@ diff --git a/src/freedreno/vulkan/tu_image.cc b/src/freedreno/vulkan/tu_image.cc
 +         image->vk.samples == VK_SAMPLE_COUNT_1_BIT &&
 +         tu6_plane_count(image->vk.format) == 1 &&
 +         !vk_format_is_depth_or_stencil(image->vk.format) &&
++         util_format_get_blockwidth(format) == 1 &&
 +         util_format_get_blockheight(format) == 1 &&
 +         (image->vk.usage & VK_IMAGE_USAGE_SAMPLED_BIT) != 0 &&
 +         (image->vk.usage & ~(VK_IMAGE_USAGE_SAMPLED_BIT |
@@ -98,7 +108,7 @@ diff --git a/src/freedreno/vulkan/tu_image.cc b/src/freedreno/vulkan/tu_image.cc
        struct fdl_image_params params = {
           .format = format,
           .nr_samples = image->vk.samples,
-@@ -757,6 +803,7 @@
+@@ -757,6 +813,7 @@
           .force_ubwc = force_ubwc,
           .is_3d = image->vk.image_type == VK_IMAGE_TYPE_3D,
           .is_mutable = is_mutable,
