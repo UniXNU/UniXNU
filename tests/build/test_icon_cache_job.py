@@ -127,6 +127,39 @@ class IconCacheJob(unittest.TestCase):
         finally:
             os.chmod(bad, 0o755)
 
+    def test_skips_unreadable_sip_datavault_siblings_in_user_folder(self):
+        system, index, user, dock, pipelines = self.stores()
+        user_dir = user.parent.parent
+        # Replicate real macOS SIP DataVault siblings inside user 0/ and C/ that broke find(1) in run-m49-full-1.
+        dv_zero = user_dir / '0/com.apple.ScreenTimeAgent'
+        dv_cache = user_dir / 'C/com.apple.WebKit.GPU.Sandbox'
+        (dv_zero / 'locked').parent.mkdir(parents=True, exist_ok=True)
+        (dv_zero / 'locked').write_text('sip\n')
+        (dv_cache / 'locked').parent.mkdir(parents=True, exist_ok=True)
+        (dv_cache / 'locked').write_text('sip\n')
+        os.chmod(dv_zero, 0o000)
+        os.chmod(dv_cache, 0o000)
+        try:
+            self.build('{"component": "six"}\n')
+            restarted = self.root / 'restarted_dv.log'
+            command = (
+                RUNTIME.ICON_CACHE_FUNCTION
+                + f'restart_icon_services() {{ printf "restarted\n" >> "{restarted}"; }}\n'
+                + 'clear_stale_icon_caches "$1"'
+            )
+            res = subprocess.run(['/bin/sh', '-c', command, 'test', str(self.root)],
+                                 capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, f'stderr={res.stderr!r}')
+            self.assertFalse(system.exists() or index.exists() or user.exists())
+            self.assertTrue(dock.exists() and pipelines.exists())
+            self.assertEqual(restarted.read_text().strip(), 'restarted')
+            self.assertTrue((self.root / STAMP).read_text().strip())
+        finally:
+            os.chmod(dv_zero, 0o755)
+            os.chmod(dv_cache, 0o755)
+            self.assertTrue((dv_zero / 'locked').exists())
+            self.assertTrue((dv_cache / 'locked').exists())
+
     def test_manual_session_gate_controls_execution(self):
         self.stores()
         self.build('{"component": "five"}\n')

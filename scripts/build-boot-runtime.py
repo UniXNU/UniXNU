@@ -285,10 +285,21 @@ clear_stale_icon_caches() (
     /bin/rm -rf "$root/Library/Caches/com.apple.iconservices.store" || exit 1
     folders="$root/private/var/folders"
     if [ -d "$folders" ]; then
-        /usr/bin/find -P "$folders" -maxdepth 4 \
-            -path "$folders/zz" -prune -o \
-            \( -path "$folders/*/*/C/com.apple.iconservices" -o -path "$folders/*/*/C/com.apple.iconservices.store" \) \
-            -execdir /bin/rm -rf -- {} + || exit 1
+        for bucket in "$folders"/*; do
+            [ -d "$bucket" ] || continue
+            [ ! -L "$bucket" ] || continue
+            [ "${bucket##*/}" != "zz" ] || continue
+            [ -r "$bucket" ] && [ -x "$bucket" ] || exit 1
+            for sub in "$bucket"/*; do
+                [ -d "$sub" ] || continue
+                [ ! -L "$sub" ] || continue
+                [ -r "$sub" ] && [ -x "$sub" ] || exit 1
+                for target in "$sub/C/com.apple.iconservices" "$sub/C/com.apple.iconservices.store"; do
+                    [ -e "$target" ] || [ -L "$target" ] || continue
+                    /bin/rm -rf -- "$target" || exit 1
+                done
+            done
+        done
     fi
     restart_icon_services || exit 1
     /bin/mv -f "$stamp" "$marker"
