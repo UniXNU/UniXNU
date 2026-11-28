@@ -77,7 +77,8 @@
     "patches/mesa/turnip-opt-c-explicit-linear-exact-height.patch",
     "patches/mesa/turnip-m47-sysmem-and-dontcare-fastpath.patch",
     "patches/mesa/turnip-m48-impw-seed-skip-and-surface-gen.patch",
-    "patches/mesa/turnip-darwin-bo-cache-trim.patch"
+    "patches/mesa/turnip-darwin-bo-cache-trim.patch",
+    "patches/mesa/turnip-m49-r21-and-abi-fixes.patch"
   ],
   "integer_fma_reference": {
     "repository": "https://github.com/ucb-bar/berkeley-softfloat-3",
