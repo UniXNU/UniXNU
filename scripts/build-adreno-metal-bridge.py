@@ -34,6 +34,7 @@ if subprocess.check_output(['git', '-C', str(SOURCE), 'rev-parse', 'HEAD'], text
 PATCHES = [ROOT / 'drivers/AdrenoMetal/bridge/patches' / name for name in [
     '0001-runtime-phase1-observation.patch',
     '0002-runtime-obs5-correlation-and-fusion.patch',
+    '0003-runtime-opt-b1-dynamic-feedback-loop.patch',
 ]]
 
 
