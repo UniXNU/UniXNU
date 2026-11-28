@@ -269,7 +269,8 @@ ICON_CACHE_FUNCTION = r"""restart_icon_services() {
 
 clear_stale_icon_caches() (
     root=$1
-    build="$root/Library/GPUBundles/NativeAdrenoMetal.bundle/Contents/Resources/gpu-build.json"
+    build="$root/System/Library/Extensions/NativeAdrenoMetal.bundle/Contents/Resources/gpu-build.json"
+    [ -f "$build" ] || build="$root/Library/GPUBundles/NativeAdrenoMetal.bundle/Contents/Resources/gpu-build.json"
     state="$root/private/var/db/unixnu"
     marker="$state/icon-cache-build"
     [ -f "$build" ] || exit 0
@@ -479,7 +480,8 @@ def main():
         if request.get('target') == 'macos27' and addon is not None:
             jobs = work / 'desktop-jobs'
             jobs.mkdir()
-            command = ("source='/Library/GPUBundles/Shader Cache.app'; "
+            command = ("source='/System/Library/Extensions/Shader Cache.app'; "
+                       "[ -d \"$source\" ] || source='/Library/GPUBundles/Shader Cache.app'; "
                        "destination='/Applications/Shader Cache.app'; "
                        '[ -d "$source" ] || exit 1; /bin/mkdir -p /Applications; '
                        'if [ -L "$destination" ] || [ ! -e "$destination" ]; then '
