@@ -1,5 +1,9 @@
 # GopFramebuffer
 
+::: warning LLM-Docs 进度与 PR 同步要求
+修改 `GopFramebuffer` 或提交显示与直扫相关 PR 前，先查阅 [UniXNU/LLM-Docs](https://github.com/UniXNU/LLM-Docs) 中的当前进度、启动参数、直扫不变量和已知边界。提交 GPU 或显示栈相关 PR 时必须按 [CONTRIBUTING.md](https://github.com/UniXNU/LLM-Docs/blob/main/CONTRIBUTING.md) 同步更新 `UniXNU/LLM-Docs` 并在两个 PR 中互链。
+:::
+
 先按[适配流程](/zh/porting/display)准备板级输入、修改源码、接入构建并逐步验证。
 
 使用固件 GOP 交接的 framebuffer 呈现。

@@ -1,5 +1,9 @@
 # GopFramebuffer
 
+::: warning LLM-Docs progress and PR requirement
+Before modifying `GopFramebuffer` or submitting a display or scanout pull request, check [UniXNU/LLM-Docs](https://github.com/UniXNU/LLM-Docs) for current progress, boot arguments, direct-scanout invariants, and known limits. Any GPU or display pull request must update `UniXNU/LLM-Docs` and cross-link both pull requests per [CONTRIBUTING.md](https://github.com/UniXNU/LLM-Docs/blob/main/CONTRIBUTING.md).
+:::
+
 Start with the [adaptation procedure](/porting/display) for board inputs, source changes, build integration and verification order.
 
 Framebuffer presentation using the firmware GOP handoff.

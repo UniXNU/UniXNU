@@ -25,6 +25,7 @@ UniXNU/
 | `UniXNU-<device>` | 板级 DTS、外设、组件选择、分区和打包 |
 | 组件仓库 | 驱动、库、加载器和工具 |
 | `uefi-<device>` | UEFI 平台集成 |
+| [`UniXNU/LLM-Docs`](https://github.com/UniXNU/LLM-Docs) | GPU 与显示栈进度跟踪、开发指南、启动参数、测试报告、已知边界及原生 Metal 架构文档 |
 
 文档源码、导航、翻译、资源、配置和部署工作流均由 `UniXNU` 维护。每个维护中的仓库
 包含简洁的 README 和根目录 `AGENTS.md`，链接到相关站点页面。
@@ -55,7 +56,8 @@ UniXNU/
 3. 将 SoC 操作和资源放在 SoC 仓库，板级策略放在设备仓库。
 4. 记录源码身份、版本、依赖、构建命令、输出和运行时标识符。
 5. 同步更新使用者、README、根目录 `AGENTS.md` 和中英文站点页面。
-6. 运行受影响的构建命令，分别记录主机和硬件结果。
+6. 涉及 GPU 或显示栈改动时，先查阅 [UniXNU/LLM-Docs](https://github.com/UniXNU/LLM-Docs)，并按 [CONTRIBUTING.md](https://github.com/UniXNU/LLM-Docs/blob/main/CONTRIBUTING.md) 同步更新进度、在代码 PR 与文档 PR 中互链。
+7. 运行受影响的构建命令，分别记录主机和硬件结果。
 
 规范名称使用硬件范围、协议或功能。仓库改名保留提交历史和固定版本。
 兼容别名按官方源码身份解析，社区源码保持自己的身份。

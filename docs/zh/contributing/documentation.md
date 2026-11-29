@@ -113,3 +113,7 @@ VitePress 在内部链接断开时构建失败。
 
 移植页面的适配步骤只链接其他移植页面。`drivers/` 下的组件页面属于参考内容，
 从[技术参考](/zh/reference/)进入。
+
+## GPU 开发进度 {#gpu-records}
+
+GPU 与显示栈的开发进度、启动参数参考、优化路线、测试报告、已知边界及原生 Metal 架构方案维护在 [UniXNU/LLM-Docs](https://github.com/UniXNU/LLM-Docs)。开展 GPU 或显示栈工作前先检索该仓库，避免重复实现或重复踩坑；向 `UniXNU` 仓库提交 GPU 或显示栈相关 PR 时，必须按 [CONTRIBUTING.md](https://github.com/UniXNU/LLM-Docs/blob/main/CONTRIBUTING.md) 同步更新 `UniXNU/LLM-Docs` 并在两个 PR 中互链。

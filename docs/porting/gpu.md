@@ -1,5 +1,9 @@
 # GPU and Metal adaptation
 
+::: warning Read LLM-Docs before GPU work or pull requests
+Check [UniXNU/LLM-Docs](https://github.com/UniXNU/LLM-Docs) before starting GPU or display work to review current progress, boot arguments, architecture notes, known limits, and rejected paths. When opening a GPU or display pull request in any `UniXNU` repository, update the progress in `UniXNU/LLM-Docs` and cross-link both pull requests per [CONTRIBUTING.md](https://github.com/UniXNU/LLM-Docs/blob/main/CONTRIBUTING.md).
+:::
+
 Complete [platform DMA](/porting/platform) and basic [display presentation](/porting/display)
 first. The runtime path is Metal → AdrenoMetal → metal2vulkan → Turnip →
 Darwin KMD → Adreno740 → A740.

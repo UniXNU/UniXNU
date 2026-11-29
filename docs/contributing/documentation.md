@@ -119,3 +119,7 @@ the English and Chinese editions.
 
 A porting page links other porting pages for adaptation steps. Component pages
 under `drivers/` are reference and are reached from [Technical reference](/reference/).
+
+## GPU development records {#gpu-records}
+
+GPU and display development progress, boot arguments, optimization roadmaps, test reports, known limits, and native-metal architecture notes are maintained in [UniXNU/LLM-Docs](https://github.com/UniXNU/LLM-Docs). Before starting GPU or display work, search that repository to avoid repeating solved issues or rejected approaches. Every GPU or display pull request to `UniXNU` repositories must update `UniXNU/LLM-Docs` and cross-link both pull requests per [CONTRIBUTING.md](https://github.com/UniXNU/LLM-Docs/blob/main/CONTRIBUTING.md).

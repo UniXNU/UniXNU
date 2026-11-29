@@ -25,6 +25,7 @@ UniXNU/
 | `UniXNU-<device>` | Board DTS, peripherals, selected components, partitions, packaging |
 | Component repositories | Drivers, libraries, loaders, tools |
 | `uefi-<device>` | UEFI platform integration |
+| [`UniXNU/LLM-Docs`](https://github.com/UniXNU/LLM-Docs) | GPU and display progress tracker, guides, boot arguments, test reports, known limits, and native-metal architecture docs |
 
 The site source, navigation, translations, assets, configuration, and deployment
 workflow are maintained in `UniXNU`. Each maintained repository has a concise
@@ -59,7 +60,8 @@ files stay in the target output tree.
 3. Put SoC operations and resources in the SoC repository and board policy in the device repository.
 4. Record source identity, revision, dependencies, build command, outputs, and runtime identifiers.
 5. Update consumers, README, root `AGENTS.md`, and English/Chinese site pages together.
-6. Run the affected build commands and record host and hardware results separately.
+6. For GPU or display changes, read [UniXNU/LLM-Docs](https://github.com/UniXNU/LLM-Docs) first, update the progress per [CONTRIBUTING.md](https://github.com/UniXNU/LLM-Docs/blob/main/CONTRIBUTING.md), and cross-link the code and documentation pull requests.
+7. Run the affected build commands and record host and hardware results separately.
 
 Canonical names use hardware scope, protocol, or function. Repository renames
 preserve history and pinned revisions. Compatibility aliases use official source

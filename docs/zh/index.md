@@ -33,5 +33,5 @@ hero:
 ---
 
 ::: info 文档状态
-文档随源码修订。具体细节以构建报告和仓库为准。
+文档随源码修订。具体细节以构建报告和仓库为准。GPU 与显示栈开发进度、启动参数、已知边界及 PR 同步规范请先阅读 [UniXNU/LLM-Docs](https://github.com/UniXNU/LLM-Docs)。
 :::

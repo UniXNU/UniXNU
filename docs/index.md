@@ -33,5 +33,5 @@ hero:
 ---
 
 ::: info Documentation status
-The documentation is revised with the source. For a specific detail, check the linked build report or repository.
+The documentation is revised with the source. For a specific detail, check the linked build report or repository. For GPU and display development progress, boot arguments, known limits, and pull request sync rules, read [UniXNU/LLM-Docs](https://github.com/UniXNU/LLM-Docs).
 :::

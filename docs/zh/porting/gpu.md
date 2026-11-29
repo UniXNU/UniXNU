@@ -1,5 +1,9 @@
 # GPU 与 Metal 适配
 
+::: warning 开发或提交 GPU 相关 PR 前先阅读 LLM-Docs
+开工或提交 GPU 与显示栈相关 PR 前，先查阅 [UniXNU/LLM-Docs](https://github.com/UniXNU/LLM-Docs) 中的当前进度、启动参数、架构路线、已知边界和已证伪方案。向 `UniXNU` 仓库提交 GPU 或显示栈相关 PR 时，必须按 [CONTRIBUTING.md](https://github.com/UniXNU/LLM-Docs/blob/main/CONTRIBUTING.md) 同步更新 `UniXNU/LLM-Docs` 进度并在两个 PR 中互链。
+:::
+
 先完成[平台 DMA](/zh/porting/platform)和基础[显示呈现](/zh/porting/display)。
 运行路径为 Metal → AdrenoMetal → metal2vulkan → Turnip → Darwin KMD → Adreno740 → A740。
 
