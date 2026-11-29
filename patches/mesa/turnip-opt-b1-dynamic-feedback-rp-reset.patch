@@ -1,0 +1,21 @@
+diff --git a/src/freedreno/vulkan/tu_cmd_buffer.cc b/src/freedreno/vulkan/tu_cmd_buffer.cc
+index 6f46916..f058050 100644
+--- a/src/freedreno/vulkan/tu_cmd_buffer.cc
++++ b/src/freedreno/vulkan/tu_cmd_buffer.cc
+@@ -3161,6 +3161,16 @@ tu_renderpass_begin(struct tu_cmd_buffer *cmd)
+    BITSET_SET(cmd->vk.dynamic_graphics_state.dirty,
+               MESA_VK_DYNAMIC_IA_PRIMITIVE_RESTART_ENABLE);
+ 
++   /* OPT-B1: tu_cmd_render clears cmd->state.rp (including disable_gmem) at
++    * renderpass end, while dynamic feedback_loops persists across renderpasses
++    * in the same command buffer. Re-dirty the dynamic feedback bit so
++    * tu6_draw_common re-applies disable_gmem on consecutive feedback passes.
++    */
++   if (cmd->vk.dynamic_graphics_state.feedback_loops) {
++      BITSET_SET(cmd->vk.dynamic_graphics_state.dirty,
++                 MESA_VK_DYNAMIC_ATTACHMENT_FEEDBACK_LOOP_ENABLE);
++   }
++
+    cmd->state.fdm_enabled = cmd->state.pass->has_fdm;
+ 
+    cmd->state.fdm_subsampled = false;

@@ -32,6 +32,20 @@ SOURCE = args.source.resolve()
 if subprocess.check_output(['git', '-C', str(SOURCE), 'rev-parse', 'HEAD'], text=True).strip() != PIN:
     raise SystemExit('Translator revision differs from the qualified source pin')
 PATCHES = [ROOT / 'drivers/AdrenoMetal/bridge/patches' / name for name in [
+    '0001-runtime-phase1-observation.patch',
+    '0002-runtime-obs5-correlation-and-fusion.patch',
+    '0003-runtime-opt-b1-dynamic-feedback-loop.patch',
+    '0004-runtime-obs3-manifest-and-inv-im.patch',
+    '0005-runtime-opt-fe-state-dedup.patch',
+    '0006-runtime-opt-pf-pass-fusion.patch',
+    '0007-runtime-opt-fb-inpass.patch',
+    '0008-runtime-m4-6-safety-cpuprof-ic3.patch',
+    '0009-runtime-m4-7-cpu-ic3-dontcare.patch',
+    '0010-runtime-m4-8-impw-seed-skip-and-over-gpu-gen.patch',
+    '0011-runtime-m4-8-obs3-fast-reject.patch',
+    '0012-runtime-m6-wired-memory-reclaim.patch',
+    '0013-runtime-m49-over-seed-audit-fixes.patch',
+    '0014-runtime-m65-compact-descriptor-pool-and-slabs.patch',
 ]]
 
 

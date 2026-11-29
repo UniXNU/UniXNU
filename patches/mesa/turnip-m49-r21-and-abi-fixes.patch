@@ -1,0 +1,234 @@
+diff --git a/src/freedreno/vulkan/tu_knl_darwin.cc b/src/freedreno/vulkan/tu_knl_darwin.cc
+index 5cf9556..258ad92 100644
+--- a/src/freedreno/vulkan/tu_knl_darwin.cc
++++ b/src/freedreno/vulkan/tu_knl_darwin.cc
+@@ -56,6 +56,12 @@ static struct {
+    uint32_t last_fence;
+    NativeAdrenoAbiDeviceInfo info;
+    NativeAdrenoAbiParams params;
++   /* M4.9 R2-1: Read-only shared fence/status page mapped via IOConnectMapMemory64. */
++   const NativeAdrenoSharedStatus *status_page;
++   mach_vm_address_t status_page_addr;
++   uint32_t cached_fault_epoch;
++   uint32_t cached_suspends;
++   uint32_t status_epoch_valid;
+ } dw = { .lock = PTHREAD_MUTEX_INITIALIZER };
+ 
+ /* Preserve the native handle, CPU view and IOVA until the captured ring fence
+@@ -305,6 +311,27 @@ dw_open_connection(struct tu_instance *instance)
+       dw_priority_known = true;
+       (void)dw_call(NativeAdrenoMethodSetPriority, &priority, sizeof(priority), NULL, 0);
+    }
++   dw.status_page = NULL;
++   dw.status_page_addr = 0;
++   __atomic_store_n(&dw.status_epoch_valid, 0u, __ATOMIC_RELEASE);
++   if (dw.params.flags & NativeAdrenoParamsStatusPage) {
++      mach_vm_address_t sp_addr = 0;
++      mach_vm_size_t sp_size = 0;
++      kern_return_t sp_kr = IOConnectMapMemory64(dw.conn, NativeAdrenoStatusPageType,
++                                                 mach_task_self(), &sp_addr, &sp_size,
++                                                 kIOMapAnywhere);
++      if (sp_kr == KERN_SUCCESS && sp_addr && sp_size >= sizeof(NativeAdrenoSharedStatus)) {
++         const NativeAdrenoSharedStatus *sp = (const NativeAdrenoSharedStatus *)(uintptr_t)sp_addr;
++         if (sp->magic == NativeAdrenoStatusPageMagic && sp->version == NativeAdrenoStatusPageVer) {
++            dw.status_page_addr = sp_addr;
++            dw.status_page = sp;
++         } else {
++            IOConnectUnmapMemory64(dw.conn, NativeAdrenoStatusPageType, mach_task_self(), sp_addr);
++         }
++      } else if (sp_kr == KERN_SUCCESS && sp_addr) {
++         IOConnectUnmapMemory64(dw.conn, NativeAdrenoStatusPageType, mach_task_self(), sp_addr);
++      }
++   }
+    return VK_SUCCESS;
+ }
+ 
+@@ -367,10 +394,42 @@ tu_darwin_frame_diagnostic(uint32_t method,const void *data,uint32_t bytes)
+    return dw_call(method,data,bytes,NULL,0)==KERN_SUCCESS;
+ }
+ 
++static bool
++dw_read_shared_status(NativeAdrenoSharedStatus *out)
++{
++   const NativeAdrenoSharedStatus *p = dw.status_page;
++   if (!p || !out)
++      return false;
++   for (int i = 0; i < 4; ++i) {
++      uint32_t s1 = __atomic_load_n(&p->seq, __ATOMIC_ACQUIRE);
++      if (s1 & 1u)
++         continue;
++      out->flags           = __atomic_load_n(&p->flags, __ATOMIC_RELAXED);
++      out->submitted       = __atomic_load_n(&p->submitted, __ATOMIC_RELAXED);
++      out->global_retired  = __atomic_load_n(&p->global_retired, __ATOMIC_RELAXED);
++      out->ring_retired[0] = __atomic_load_n(&p->ring_retired[0], __ATOMIC_RELAXED);
++      out->ring_retired[1] = __atomic_load_n(&p->ring_retired[1], __ATOMIC_RELAXED);
++      out->fault_epoch     = __atomic_load_n(&p->fault_epoch, __ATOMIC_RELAXED);
++      out->suspends        = __atomic_load_n(&p->suspends, __ATOMIC_RELAXED);
++      out->recovery_epoch  = __atomic_load_n(&p->recovery_epoch, __ATOMIC_RELAXED);
++      __atomic_thread_fence(__ATOMIC_ACQUIRE);
++      if (__atomic_load_n(&p->seq, __ATOMIC_RELAXED) == s1)
++         return true;
++   }
++   return false;
++}
++
+ static void
+ dw_close_connection(void)
+ {
+    if (dw.open) {
++      if (dw.status_page) {
++         mach_vm_address_t sp_addr = dw.status_page_addr;
++         dw.status_page = NULL;
++         dw.status_page_addr = 0;
++         __atomic_store_n(&dw.status_epoch_valid, 0u, __ATOMIC_RELEASE);
++         IOConnectUnmapMemory64(dw.conn, NativeAdrenoStatusPageType, mach_task_self(), sp_addr);
++      }
+       IOServiceClose(dw.conn);
+       dw.conn = 0;
+       dw.open = false;
+@@ -392,12 +451,37 @@ static VkResult
+ dw_wait_fence_raw(struct tu_device *dev, uint32_t fence, uint64_t abs_timeout_ns)
+ {
+    for (;;) {
+-      uint64_t now = os_time_get_nano();
+       /* The rest of the wait, at most 100 ms a call: the kernel sleeps between fence interrupts until the fence or the
+        * timeout. One 1 ms slice a call made a frame's wait several IOKit calls (i553: 258682 waits in 166 s, 97 % timed out). */
+       uint64_t slice = 100000000; /* 100 ms */
+-      if (abs_timeout_ns != UINT64_MAX)
++      if (abs_timeout_ns == 0) {
++         slice = 0;
++      } else if (abs_timeout_ns != UINT64_MAX) {
++         uint64_t now = os_time_get_nano();
+          slice = abs_timeout_ns > now ? MIN2(abs_timeout_ns - now, slice) : 0;
++      }
++      /* M4.9 R2-1: 0-trap userspace fast path via RO shared fence/status page. */
++      if (fence != 0 && __atomic_load_n(&dw.status_epoch_valid, __ATOMIC_ACQUIRE)) {
++         NativeAdrenoSharedStatus s = {};
++         if (dw_read_shared_status(&s) &&
++             !(s.flags & NativeAdrenoStatusPoisoned) &&
++             s.fault_epoch == __atomic_load_n(&dw.cached_fault_epoch, __ATOMIC_RELAXED) &&
++             s.suspends == __atomic_load_n(&dw.cached_suspends, __ATOMIC_RELAXED) &&
++             (int32_t)(s.submitted - fence) >= 0) {
++            /* 1. Guaranteed software-retired (release(*job) + acquireImportedScoped dc civac done). */
++            if ((int32_t)(s.global_retired - fence) >= 0)
++               return VK_SUCCESS;
++            /* 2. Guaranteed in-flight non-blocking poll while IRQ retirement is active. */
++            if (slice == 0 && (s.flags & NativeAdrenoStatusIrqRetire)) {
++               uint32_t max_ring_ret = s.ring_retired[0];
++               if ((s.flags & NativeAdrenoStatusPreemption) &&
++                   (int32_t)(s.ring_retired[1] - max_ring_ret) > 0)
++                  max_ring_ret = s.ring_retired[1];
++               if ((int32_t)(max_ring_ret - fence) < 0)
++                  return VK_TIMEOUT;
++            }
++         }
++      }
+       NativeAdrenoAbiWaitFence req = {.fence = fence, .timeout_ns = slice};
+       kern_return_t kr = dw_call(NativeAdrenoMethodWaitFence, &req, sizeof(req), NULL, 0);
+       if (kr == KERN_SUCCESS)
+@@ -2096,16 +2180,36 @@ darwin_submit_chunk(struct tu_queue *queue, const NativeAdrenoAbiSubmitBuffer *e
+          complete = false;
+          reasons |= VK_DARWIN_MANIFEST_REASON_CHUNK_SPLIT_UNIXNU;
+       }
+-      const bool send_cpu_tags = submit->has_cpu_tags &&
+-                                 ((dw.params.flags & NativeAdrenoParamsSubmitManifestSeed) != 0);
+-      mreq.manifest_flags = NativeAdrenoManifestFlagHasManifest |
+-                            (complete ? NativeAdrenoManifestFlagComplete : 0u) |
+-                            (send_cpu_tags ? NativeAdrenoManifestFlagHasCpuTags : 0u) |
+-                            ((reasons & NativeAdrenoManifestReasonMask) << NativeAdrenoManifestReasonShift);
+-      mreq.access_count = MIN2(submit->access_count, (uint32_t)NativeAdrenoAbiMaxManifestAccesses);
+-      mreq.manifest_seq = submit->manifest_seq;
+-      if (mreq.access_count)
+-         memcpy(mreq.accesses, submit->accesses, mreq.access_count * sizeof(mreq.accesses[0]));
++      const bool kernel_has_seed = (dw.params.flags & NativeAdrenoParamsSubmitManifestSeed) != 0;
++      if (kernel_has_seed) {
++         /* M4.8/M4.9 kernel: ALWAYS send HasCpuTags + 40 x 24 B NativeAdrenoAbiSubmitAccess layout. */
++         mreq.manifest_flags = NativeAdrenoManifestFlagHasManifest |
++                               (complete ? NativeAdrenoManifestFlagComplete : 0u) |
++                               NativeAdrenoManifestFlagHasCpuTags |
++                               ((reasons & NativeAdrenoManifestReasonMask) << NativeAdrenoManifestReasonShift);
++         mreq.access_count = MIN2(submit->access_count, (uint32_t)NativeAdrenoAbiMaxManifestAccesses);
++         mreq.manifest_seq = submit->manifest_seq;
++         for (uint32_t i = 0; i < mreq.access_count; ++i) {
++            mreq.accesses[i] = submit->accesses[i];
++            if (!submit->has_cpu_tags)
++               mreq.accesses[i].cpu_tag = 0;
++         }
++      } else {
++         /* Legacy M4.7 kernel (bit 3 only): pack 60 x 16 B NativeAdrenoAbiSubmitAccessLegacy (HasCpuTags = 0). */
++         mreq.manifest_flags = NativeAdrenoManifestFlagHasManifest |
++                               (complete ? NativeAdrenoManifestFlagComplete : 0u) |
++                               ((reasons & NativeAdrenoManifestReasonMask) << NativeAdrenoManifestReasonShift);
++         mreq.access_count = MIN2(submit->access_count, (uint32_t)NativeAdrenoAbiMaxManifestLegacyAccesses);
++         mreq.manifest_seq = submit->manifest_seq;
++         NativeAdrenoAbiSubmitAccessLegacy legacy[NativeAdrenoAbiMaxManifestLegacyAccesses];
++         for (uint32_t i = 0; i < mreq.access_count; ++i) {
++            legacy[i].handle = submit->accesses[i].handle;
++            legacy[i].offset_pages = submit->accesses[i].offset_pages;
++            legacy[i].pages_and_flags = submit->accesses[i].pages_and_flags;
++         }
++         if (mreq.access_count)
++            memcpy(mreq.accesses, legacy, mreq.access_count * sizeof(legacy[0]));
++      }
+    }
+ 
+    for (;;) {
+@@ -2270,6 +2374,17 @@ darwin_device_init(struct tu_device *dev)
+    pthread_mutex_unlock(&darwin_stats_lock);
+    darwin_watch_memory_pressure();
+    retire->pressure_seen = p_atomic_read(&darwin_memory_pressure);
++   /* M4.9 R2-1: Read status page BEFORE initial GetStatus so cached_fault_epoch <= GetStatus epoch. */
++   NativeAdrenoSharedStatus sp_init = {};
++   if (dw_read_shared_status(&sp_init) && !(sp_init.flags & NativeAdrenoStatusPoisoned)) {
++      NativeAdrenoAbiStatus init_st = {};
++      if (dw_call(NativeAdrenoMethodGetStatus, NULL, 0, &init_st, sizeof(init_st)) == KERN_SUCCESS) {
++         dev->fault_count = init_st.faults;
++         __atomic_store_n(&dw.cached_fault_epoch, sp_init.fault_epoch, __ATOMIC_RELAXED);
++         __atomic_store_n(&dw.cached_suspends, sp_init.suspends, __ATOMIC_RELAXED);
++         __atomic_store_n(&dw.status_epoch_valid, 1u, __ATOMIC_RELEASE);
++      }
++   }
+    return VK_SUCCESS;
+ }
+ 
+@@ -2325,6 +2440,11 @@ darwin_device_get_gpu_timestamp(struct tu_device *dev, uint64_t *ts)
+ static int
+ darwin_device_get_suspend_count(struct tu_device *dev, uint64_t *suspend_count)
+ {
++   NativeAdrenoSharedStatus snap = {};
++   if (dw_read_shared_status(&snap) && !(snap.flags & NativeAdrenoStatusPoisoned)) {
++      *suspend_count = snap.suspends;
++      return 0;
++   }
+    NativeAdrenoAbiStatus reply = {};
+    if (dw_call(NativeAdrenoMethodGetStatus, NULL, 0, &reply, sizeof(reply)) != KERN_SUCCESS)
+       *suspend_count = 0;
+@@ -2345,6 +2465,15 @@ tu_darwin_restarts(void)
+ static VkResult
+ darwin_device_check_status(struct tu_device *device)
+ {
++   NativeAdrenoSharedStatus snap = {};
++   const bool have_snap = dw_read_shared_status(&snap);
++   if (have_snap &&
++       __atomic_load_n(&dw.status_epoch_valid, __ATOMIC_ACQUIRE) &&
++       !(snap.flags & NativeAdrenoStatusPoisoned) &&
++       snap.fault_epoch == __atomic_load_n(&dw.cached_fault_epoch, __ATOMIC_RELAXED) &&
++       snap.suspends == __atomic_load_n(&dw.cached_suspends, __ATOMIC_RELAXED)) {
++      return VK_SUCCESS;
++   }
+    NativeAdrenoAbiStatus reply = {};
+    kern_return_t kr = dw_call(NativeAdrenoMethodGetStatus, NULL, 0, &reply, sizeof(reply));
+    if (kr == kIOReturnUnsupported)
+@@ -2360,6 +2489,12 @@ darwin_device_check_status(struct tu_device *device)
+       p_atomic_add(&darwin_restarts, (uint32_t)(reply.faults - device->fault_count));
+       device->fault_count = reply.faults;
+    }
++   /* Snapshot was captured BEFORE dw_call(GetStatus), so cached_fault_epoch <= observed kernel epoch. */
++   if (have_snap && !(snap.flags & NativeAdrenoStatusPoisoned)) {
++      __atomic_store_n(&dw.cached_fault_epoch, snap.fault_epoch, __ATOMIC_RELAXED);
++      __atomic_store_n(&dw.cached_suspends, snap.suspends, __ATOMIC_RELAXED);
++      __atomic_store_n(&dw.status_epoch_valid, 1u, __ATOMIC_RELEASE);
++   }
+    return VK_SUCCESS;
+ }
+ 

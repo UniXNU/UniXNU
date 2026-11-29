@@ -70,7 +70,16 @@
     "patches/mesa/turnip-darwin-sweep-retired-on-cache-miss.patch",
     "patches/mesa/turnip-darwin-bo-finish-clears-under-lock.patch",
     "patches/mesa/turnip-darwin-runtime-capabilities.patch",
-    "patches/mesa/turnip-darwin-timeline-wait-many.patch"
+    "patches/mesa/turnip-darwin-timeline-wait-many.patch",
+    "patches/mesa/turnip-phase1-observation.patch",
+    "patches/mesa/turnip-opt-b1-dynamic-feedback-rp-reset.patch",
+    "patches/mesa/turnip-obs3-submit-manifest.patch",
+    "patches/mesa/turnip-opt-c-explicit-linear-exact-height.patch",
+    "patches/mesa/turnip-m47-sysmem-and-dontcare-fastpath.patch",
+    "patches/mesa/turnip-m48-impw-seed-skip-and-surface-gen.patch",
+    "patches/mesa/turnip-darwin-bo-cache-trim.patch",
+    "patches/mesa/turnip-m49-r21-and-abi-fixes.patch",
+    "patches/mesa/mesa-darwin-os-misc-sysctl.patch"
   ],
   "integer_fma_reference": {
     "repository": "https://github.com/ucb-bar/berkeley-softfloat-3",

@@ -6,19 +6,45 @@ sandbox profiles of the WebKit GPU process and of replayd allow code to be mappe
 shown over /System/Library/Extensions as a union and /Library/GPUBundles is covered by an empty directory; the files and
 their rootless protection are the same ones. Without the argument nothing changes.
 
-Has not run on hardware.
+M4.8/M4.9 (3D-0): Sandbox.kext::_match_rootless -> _rootless_protect_mount reads the cached rootless_protection field from
+vfs_mntlabel(mp), which is written ONLY by Sandbox.kext::_hook_mount_label_associate(cred, x1=mp, x2=mntlabel). That hook
+ignores x2 and reads vfs_mntlabel(x1) + _mount_has_backing_rdev(x1) -> vfs_devvp(x1) -> _rootless_protect_device(rdev).
+Because vfs_syscalls.c runs mac_mount_label_associate() before VFS_MOUNT() (while xmp == NULL) and bind_vfsops.c:289 passes
+vnode_mount(lowerrootvp) as x1 instead of mp, vfs_mntlabel(bindfs_mp)->rootless_protection stayed 0 -> UNTRUSTED.
+Mark ONLY the /Library/GPUBundles -> /System/Library/Extensions boot mount (native_bindfs_boot_mount == 2) with
+BINDM_INHERIT_DEVVP, pass mp as x1 in bind_vfsops.c:289 for BINDM_INHERIT_DEVVP mounts so Sandbox updates vfs_mntlabel(mp),
+and let vfs_devvp() report the covered MNT_ROOTFS mount's devvp (rootdev, falling back to lowerrootvp's mount) without
+assigning mp->mnt_devvp on bindfs.
 --- a/bsd/kern/kern_exec.c
 +++ b/bsd/kern/kern_exec.c
-@@ -9479,6 +9479,8 @@
+@@ -9479,6 +9479,26 @@
  	native_owner_addon_sbin_status = status;
  }
  
 +/* gpu-bundle-system=1: 1 both mounts made, 0 not asked, 0x1000 + errno the cover failed, else the errno of the union. */
 +volatile int native_gpu_bundle_system_view = 0;
++static int
++native_gpubundle_system_bind(proc_t p, user_addr_t scratch, const char *source, const char *point, int flags)
++{
++	struct mount_args request = {.type = scratch + 0x400, .path = scratch + 0x440, .flags = MNT_RDONLY | flags, .data = scratch + 0x540};
++	int32_t result = 0;
++	int error;
++	if ((error = copyout("bindfs", request.type, 7)) || (error = copyout(point, request.path, strlen(point) + 1)) ||
++	    (error = copyout(source, request.data, strlen(source) + 1))) {
++		return error;
++	}
++	/*
++	 * Value 2 marks ONLY the /Library/GPUBundles -> /System/Library/Extensions union mount with BINDM_INHERIT_DEVVP.
++	 */
++	native_bindfs_boot_mount = 2;
++	error = mount(p, &request, &result);
++	native_bindfs_boot_mount = 0;
++	return error;
++}
  static void
  native_owner_macos_gpu_addon(proc_t p, user_addr_t scratch)
  {
-@@ -9495,6 +9497,28 @@
+@@ -9495,6 +9515,28 @@
  	if (!native_gpu_addon_status) {
  		vnode_put(probe);
  		native_gpu_addon_stage = 5;
@@ -34,7 +60,7 @@ Has not run on hardware.
 +		static const char empty[] = "/private/var/ngpu/no-bundles";
 +		struct mkdir_args request = {.path = scratch + 0xc00, .mode = 0755};
 +		int32_t result = 0;
-+		int error = native_cryptex_os_bind(p, scratch, "/Library/GPUBundles", "/System/Library/Extensions", MNT_UNION);
++		int error = native_gpubundle_system_bind(p, scratch, "/Library/GPUBundles", "/System/Library/Extensions", MNT_UNION);
 +		int cover = -1;
 +		if (!error) {
 +			cover = copyout(empty, request.path, sizeof(empty));
@@ -47,3 +73,118 @@ Has not run on hardware.
  	}
  	printf("owner Data: GPU addon %d files, %d written, %d same, %d failed (%d); GPUBundles stage %d, status %d, protected %d (%d)\n",
  	    native_gpu_addon_files, native_gpu_addon_written, native_gpu_addon_same, native_gpu_addon_failed, native_gpu_addon_error,
+--- a/bsd/miscfs/bindfs/bindfs.h
++++ b/bsd/miscfs/bindfs/bindfs.h
+@@ -84,6 +84,9 @@
+ /* Owner boot overlay (native_bindfs_boot_mount): report every file as owned by root:wheel. The backing directory is owner data made
+  * without root; launchd and the loader expect system-directory content to be root owned. Mode bits are left as they are. */
+ #define BINDM_FORCE_ROOT 0x80000000ULL
++/* Boot-only GPU bundle union mount (native_bindfs_boot_mount == 2): expose the lower APFS mount's devvp via vfs_devvp()
++ * without assigning mp->mnt_devvp on bindfs, so Sandbox.kext rootless validation sees the backing APFS device. */
++#define BINDM_INHERIT_DEVVP 0x40000000ULL
+ #define BINDM_CASEINSENSITIVE 0x0000000000000002
+ 
+ typedef int (*vop_t)(void *);
+@@ -139,6 +142,7 @@
+ void bind_hashrem(struct bind_node * xp);
+ 
+ int bindfs_getbackingvnode(vnode_t in_vp, vnode_t* out_vpp);
++vnode_t bindfs_boot_lower_devvp(mount_t mp);
+ 
+ #define BINDVPTOLOWERVP(vp) (VTOBIND(vp)->bind_lowervp)
+ #define BINDVPTOLOWERVID(vp) (VTOBIND(vp)->bind_lowervid)
+--- a/bsd/miscfs/bindfs/bind_vfsops.c
++++ b/bsd/miscfs/bindfs/bind_vfsops.c
+@@ -232,6 +232,9 @@
+ 	xmp->bindm_flags = BINDM_CASEINSENSITIVE; /* default to case insensitive */
+ 	if (native_bindfs_boot_mount) {
+ 		xmp->bindm_flags |= BINDM_FORCE_ROOT;
++		if (native_bindfs_boot_mount == 2) {
++			xmp->bindm_flags |= BINDM_INHERIT_DEVVP;
++		}
+ 	}
+ 
+ 	error = bindfs_vfs_getlowerattr(vnode_mount(lowerrootvp), &vfa, ctx);
+@@ -286,7 +289,9 @@
+ 
+ 	/* Associate the mac label information from the mirrored filesystem with the
+ 	 * mirror */
+-	MAC_PERFORM(mount_label_associate, cred, vnode_mount(lowerrootvp), vfs_mntlabel(mp));
++	MAC_PERFORM(mount_label_associate, cred,
++	    (xmp->bindm_flags & BINDM_INHERIT_DEVVP) ? mp : vnode_mount(lowerrootvp),
++	    vfs_mntlabel(mp));
+ 
+ 	BINDFSDEBUG("lower %s, alias at %s\n", sp->f_mntfromname, sp->f_mntonname);
+ 	return 0;
+@@ -556,3 +561,43 @@
+ 	.vfs_sysctl             = NULL,
+ 	.vfs_setattr            = NULL,
+ };
++
++vnode_t
++bindfs_boot_lower_devvp(mount_t mp)
++{
++	vnode_t devvp = NULLVP;
++
++	if (mp == NULL || mp->mnt_op != &bindfs_vfsops) {
++		return NULLVP;
++	}
++
++	mount_lock(mp);
++	struct bind_mount *xmp = MOUNTTOBINDMOUNT(mp);
++	if (xmp != NULL && (xmp->bindm_flags & BINDM_INHERIT_DEVVP)) {
++		mount_t backing_mp = NULL;
++		/*
++		 * Prefer the covered MNT_ROOTFS mount (whose devvp is rootdev) so Sandbox.kext's
++		 * _rootless_protect_device() recognizes this union over /System/Library/Extensions
++		 * even when Data lives on a separate APFS container; fall back to lowerrootvp's mount.
++		 */
++		mount_t cov = (mp->mnt_vnodecovered != NULLVP) ? mp->mnt_vnodecovered->v_mount : NULL;
++		for (int depth = 0; cov != NULL && depth < 4; depth++) {
++			if (cov != mp && (cov->mnt_flag & MNT_ROOTFS) && cov->mnt_devvp != NULLVP) {
++				backing_mp = cov;
++				break;
++			}
++			cov = (cov->mnt_vnodecovered != NULLVP) ? cov->mnt_vnodecovered->v_mount : NULL;
++		}
++		if (backing_mp == NULL && xmp->bindm_lowerrootvp != NULLVP) {
++			backing_mp = vnode_mount(xmp->bindm_lowerrootvp);
++		}
++		if (backing_mp != NULL && backing_mp != mp && backing_mp->mnt_devvp != NULLVP) {
++			vnode_t cand = backing_mp->mnt_devvp;
++			if (vnode_get(cand) == 0) {
++				devvp = cand;
++			}
++		}
++	}
++	mount_unlock(mp);
++	return devvp;
++}
+--- a/bsd/vfs/kpi_vfs.c
++++ b/bsd/vfs/kpi_vfs.c
+@@ -887,6 +887,10 @@ vfs_fsprivate(mount_t mp)
+  * Similarly, this routine should only be called if there is some guarantee that
+  * the mount itself is still valid.
+  */
++#if BINDFS
++extern vnode_t bindfs_boot_lower_devvp(mount_t mp);
++#endif
++
+ vnode_t
+ vfs_devvp(mount_t mp)
+ {
+@@ -895,6 +899,14 @@ vfs_devvp(mount_t mp)
+ 	if ((vp != NULLVP) && (vnode_get(vp) == 0)) {
+ 		return vp;
+ 	}
++#if BINDFS
++	if (vp == NULLVP) {
++		vp = bindfs_boot_lower_devvp(mp);
++		if (vp != NULLVP) {
++			return vp;
++		}
++	}
++#endif
+ 
+ 	return NULLVP;
+ }

@@ -1,0 +1,834 @@
+diff --git a/src/freedreno/vulkan/tu_cmd_buffer.cc b/src/freedreno/vulkan/tu_cmd_buffer.cc
+index a729da1..4c6ff54 100644
+--- a/src/freedreno/vulkan/tu_cmd_buffer.cc
++++ b/src/freedreno/vulkan/tu_cmd_buffer.cc
+@@ -9,6 +9,10 @@
+  */
+ 
+ #include "tu_cmd_buffer.h"
++#include <stdlib.h>
++#include <string.h>
++#include <time.h>
++#include <unistd.h>
+ 
+ #include "vk_common_entrypoints.h"
+ #include "vk_log.h"
+@@ -1393,6 +1397,18 @@ tu_sheng_set_thread_render_mode(char mode)
+    tu_thread_render_mode = mode;
+ }
+ 
++enum tu_gmem_obs_bits {
++   TU_GMEM_OBS_STATIC_FEEDBACK  = 1u << 0,
++   TU_GMEM_OBS_DYNAMIC_FEEDBACK = 1u << 1,
++   TU_GMEM_OBS_NON_FB_BARRIER   = 1u << 2,
++   TU_GMEM_OBS_TILE_FIT         = 1u << 3,
++   TU_GMEM_OBS_EMPTY_AREA       = 1u << 4,
++   TU_GMEM_OBS_TESS             = 1u << 5,
++   TU_GMEM_OBS_XFB_OR_QUERY     = 1u << 6,
++   TU_GMEM_OBS_NO_BINNING       = 1u << 7,
++   TU_GMEM_OBS_FORCED_SYSMEM    = 1u << 8,
++};
++
+ static bool
+ use_sysmem_rendering(struct tu_cmd_buffer *cmd,
+                      tu_autotune::rp_ctx_t *rp_ctx,
+@@ -1404,10 +1420,25 @@ use_sysmem_rendering(struct tu_cmd_buffer *cmd,
+    const char sheng_mode = tu_thread_render_mode ? tu_thread_render_mode : tu_sheng_render_mode();
+    const bool forced_sysmem = sheng_mode == 'g' ? false : sheng_mode == 's' ? true : TU_DEBUG(SYSMEM);
+ 
++   /* Preserve encoder facts across executions, recompute each decision's local evidence. */
++   cmd->state.rp.gmem_disable_mask &= TU_GMEM_OBS_STATIC_FEEDBACK |
++      TU_GMEM_OBS_DYNAMIC_FEEDBACK | TU_GMEM_OBS_NON_FB_BARRIER;
++   if (!cmd->state.tiling->possible)
++      cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_TILE_FIT;
++   if (cmd->state.rp.has_tess)
++      cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_TESS;
++   if (forced_sysmem)
++      cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_FORCED_SYSMEM;
++   cmd->state.rp.autotune_obs = 0;
++   auto select = [&](uint8_t reason, bool sysmem) {
++      cmd->state.rp.phase1_decision = reason;
++      return sysmem;
++   };
++
+    /* can't fit attachments into gmem */
+    if (!cmd->state.tiling->possible) {
+       cmd->state.rp.gmem_disable_reason = "Can't fit attachments into gmem";
+-      return true;
++      return select(0, true);
+    }
+ 
+    /* Use sysmem for empty render areas */
+@@ -1415,33 +1446,36 @@ use_sysmem_rendering(struct tu_cmd_buffer *cmd,
+       for (unsigned i = 0; i < tu_fdm_num_layers(cmd); i++) {
+          if (cmd->state.render_areas[i].extent.width == 0 ||
+              cmd->state.render_areas[i].extent.height == 0) {
++            cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_EMPTY_AREA;
+             cmd->state.rp.gmem_disable_reason = "Render area is empty";
+-            return true;
++            return select(1, true);
+          }
+       }
+    } else if (cmd->state.render_areas[0].extent.width == 0 ||
+               cmd->state.render_areas[0].extent.height == 0) {
++      cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_EMPTY_AREA;
+       cmd->state.rp.gmem_disable_reason = "Render area is empty";
+-      return true;
++      return select(1, true);
+    }
+ 
+    if (cmd->state.rp.has_tess) {
+       cmd->state.rp.gmem_disable_reason = "Uses tessellation shaders";
+-      return true;
++      return select(2, true);
+    }
+ 
+    if (cmd->state.rp.disable_gmem) {
+       /* gmem_disable_reason is set where disable_gmem is set. */
+-      return true;
++      return select(3, true);
+    }
+ 
+    const struct tu_vsc_config *vsc = tu_vsc_config(cmd, cmd->state.tiling);
+ 
+    /* XFB is incompatible with non-hw binning GMEM rendering, see use_hw_binning */
+    if (cmd->state.rp.xfb_used && !vsc->binning_possible) {
++      cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_XFB_OR_QUERY;
+       cmd->state.rp.gmem_disable_reason =
+          "XFB is incompatible with non-hw binning GMEM rendering";
+-      return true;
++      return select(4, true);
+    }
+ 
+    /* QUERY_TYPE_PRIMITIVES_GENERATED is incompatible with non-hw binning
+@@ -1450,20 +1484,22 @@ use_sysmem_rendering(struct tu_cmd_buffer *cmd,
+    if ((cmd->state.rp.has_prim_generated_query_in_rp ||
+         cmd->state.prim_generated_query_running_before_rp) &&
+        !vsc->binning_possible) {
++      cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_XFB_OR_QUERY;
+       cmd->state.rp.gmem_disable_reason =
+          "QUERY_TYPE_PRIMITIVES_GENERATED is incompatible with non-hw binning GMEM rendering";
+-      return true;
++      return select(5, true);
+    }
+ 
+    if ((TU_DEBUG(GMEM) || sheng_mode == 'g') && !forced_sysmem) {
+       cmd->state.rp.gmem_disable_reason = "TU_DEBUG(GMEM)";
+-      return false;
++      return select(6, false);
+    }
+ 
+    /* This is a case where it's better to avoid GMEM, too many tiles but no HW binning possible. */
+    if (!vsc->binning_possible && vsc->binning_useful) {
++      cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_NO_BINNING;
+       cmd->state.rp.gmem_disable_reason = "Too many tiles and HW binning is not possible";
+-      return true;
++      return select(7, true);
+    }
+ 
+    /* An attachment in lazily allocated memory that has none yet (a transient attachment, Metal's memoryless texture) keeps none in
+@@ -1477,21 +1513,22 @@ use_sysmem_rendering(struct tu_cmd_buffer *cmd,
+       const struct tu_image_view *iview = cmd->state.attachments[i];
+       if (iview && !(iview->image->vk.create_flags & VK_IMAGE_CREATE_SPARSE_BINDING_BIT) && iview->image->mem &&
+           iview->image->mem->lazy && !iview->image->mem->bo)
+-         return false;
++         return select(8, false);
+    }
+ 
+    if (forced_sysmem) {
+       cmd->state.rp.gmem_disable_reason = "TU_DEBUG(SYSMEM)";
+-      return true;
++      return select(9, true);
+    }
+ 
+    tu_autotune::render_mode optimal_mode =
+       cmd->device->autotune->get_optimal_mode(cmd, rp_ctx, rp_key);
+    bool use_sysmem = optimal_mode == tu_autotune::render_mode::SYSMEM;
++   cmd->state.rp.autotune_obs = use_sysmem ? 2 : 1;
+    if (use_sysmem)
+       cmd->state.rp.gmem_disable_reason = "Autotune selected sysmem";
+ 
+-   return use_sysmem;
++   return select(10, use_sysmem);
+ }
+ 
+ /* Optimization: there is no reason to load gmem if there is no
+@@ -4115,15 +4152,6 @@ struct tu_pass_rec {
+ static_assert(sizeof(struct tu_pass_rec) == 72, "pass record");
+ static struct tu_pass_rec tu_pass_ring[512];
+ 
+-/* The host's diagnostics switch (SHENG_DIAG, set by the plugin from diag=1): without it no pass is stamped or kept in the ring. */
+-static bool
+-tu_pass_trace_on(void)
+-{
+-   static int on = -1;
+-   if (on < 0)
+-      on = getenv("SHENG_DIAG") != NULL;
+-   return on;
+-}
+ static uint32_t tu_pass_seq;
+ static struct tu_device *tu_pass_ts_dev;
+ static struct tu_bo *tu_pass_ts_bo;
+@@ -4310,6 +4338,460 @@ tu_render_mode_stats(uint64_t out[8])
+       out[i] = p_atomic_read(&tu_render_mode_counts[i]);
+ }
+ 
++/* TU1 v1: 1 total, 2 GMEM, 3..5 tuner (not run/GMEM/SYSMEM),
++ * 6..14 observed predicate hits (14 is a force request), 15..16 passes
++ * and kpx with only static feedback OBSERVED, 17 static+barrier, 18 any
++ * linear colour view, 19/20 compressed/uncompressed colour view uses,
++ * 21..23 kernel allocation attempts / host attempts / host ns, 24 stamps,
++ * 25 early exits before all hardware constraints were checked, 26..36
++ * actual exit: tile, empty, tess, encoder disable, XFB, query, force GMEM,
++ * no binning, transient GMEM, force SYSMEM, autotuner. */
++static uint64_t tu_phase1_obs_counts[37];
++/* TU2 v2 (36 u64): lossless cross-layer (m2v x Turnip) intersection counters. */
++static uint64_t tu_phase1_obs_v2_counts[36];
++#ifdef __APPLE__
++extern "C" uint64_t tu_darwin_bo_obs_counters[3];
++#endif
++
++struct tu_phase1_corr_tag {
++   uint32_t pid;
++   uint32_t proc_role;
++   uint64_t cb_seq;
++   uint64_t encoder_seq;
++   uint32_t resumed_pass_idx;
++   uint32_t m2v_flags;
++   uint32_t scene_id;
++   uint32_t frame_id;
++};
++
++struct tu_phase1_corr_header {
++   char     magic[8];
++   uint32_t version;
++   uint32_t record_size;
++   uint32_t pid;
++   uint32_t proc_role;
++   uint64_t total_written;
++   uint32_t record_count;
++   uint32_t dropped;
++};
++static_assert(sizeof(struct tu_phase1_corr_header) == 40, "P1CORR01 header must be 40B");
++
++struct tu_phase1_corr_record {
++   uint64_t record_us;
++   uint64_t submit_seq;
++   uint64_t cb_seq;
++   uint64_t encoder_seq;
++   uint64_t gpu_begin_ns;
++   uint64_t gpu_end_ns;
++   uint32_t tu_pass_seq;
++   uint32_t resumed_pass_idx;
++   uint32_t kernel_fence;
++   uint32_t m2v_flags;
++   uint32_t tu_disable_mask;
++   uint32_t scene_id;
++   uint32_t frame_id;
++   uint16_t width;
++   uint16_t height;
++   uint16_t draw_count;
++   uint8_t  tu_decision;
++   uint8_t  tu_flags;
++   uint32_t reserved;
++};
++static_assert(sizeof(struct tu_phase1_corr_record) == 88, "P1CORR01 record must be 88B");
++
++struct tu_phase1_corr_ref {
++   uint32_t slot;
++   uint32_t tu_pass_seq;
++};
++
++static constexpr uint32_t TU_PHASE1_CORR_CAP = 4096u;
++static struct tu_phase1_corr_record tu_phase1_corr_ring[TU_PHASE1_CORR_CAP];
++static uint64_t tu_phase1_corr_written = 0;
++static uint32_t tu_phase1_corr_seq = 0;
++static uint64_t tu_phase1_auto_submit_seq = 0;
++static simple_mtx_t tu_phase1_corr_lock = SIMPLE_MTX_INITIALIZER;
++static struct tu_device *tu_phase1_ts_dev = NULL;
++static struct tu_bo *tu_phase1_ts_bo = NULL;
++static simple_mtx_t tu_phase1_ts_lock = SIMPLE_MTX_INITIALIZER;
++
++static thread_local struct tu_phase1_corr_tag tu_tls_corr_tag = {};
++static thread_local bool tu_tls_corr_tag_valid = false;
++static thread_local uint64_t tu_tls_submit_seq = 0;
++
++static uint32_t
++tu_phase1_detect_proc_role(void)
++{
++   static uint32_t cached = 0;
++   uint32_t role = __atomic_load_n(&cached, __ATOMIC_RELAXED);
++   if (role)
++      return role;
++#ifdef __APPLE__
++   const char *name = getprogname();
++   if (name && (!strcmp(name, "WindowServer") || !strcmp(name, "backboardd")))
++      role = 1;
++   else if (name && strstr(name, "Obs5Bench") != NULL)
++      role = 2;
++   else if (getenv("SHENG_PHASE1_OUT") != NULL)
++      role = 2;
++   else
++      role = 3;
++#else
++   role = 3;
++#endif
++   __atomic_store_n(&cached, role, __ATOMIC_RELAXED);
++   return role;
++}
++
++static inline uint64_t
++tu_phase1_now_us(void)
++{
++#ifdef __APPLE__
++   return clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1000ull;
++#else
++   struct timespec ts = {};
++   clock_gettime(CLOCK_MONOTONIC, &ts);
++   return (uint64_t)ts.tv_sec * 1000000ull + (uint64_t)ts.tv_nsec / 1000ull;
++#endif
++}
++
++static uint64_t
++tu_phase1_ts_slot(struct tu_cmd_buffer *cmd, uint32_t slot)
++{
++   struct tu_device *dev = cmd->device;
++   if (!p_atomic_read(&tu_phase1_ts_bo)) {
++      simple_mtx_lock(&tu_phase1_ts_lock);
++      if (!tu_phase1_ts_bo && !tu_phase1_ts_dev) {
++         tu_phase1_ts_dev = dev;
++         struct tu_bo *bo = NULL;
++         if (tu_bo_init_new(dev, NULL, &bo, TU_PHASE1_CORR_CAP * 16u,
++                            TU_BO_ALLOC_INTERNAL_RESOURCE, "phase1 corr timestamps") == VK_SUCCESS) {
++            if (tu_bo_map(dev, bo, NULL) == VK_SUCCESS) {
++               memset(bo->map, 0, TU_PHASE1_CORR_CAP * 16u);
++               p_atomic_set(&tu_phase1_ts_bo, bo);
++            } else {
++               tu_bo_finish(dev, bo);
++            }
++         }
++      }
++      simple_mtx_unlock(&tu_phase1_ts_lock);
++   }
++   struct tu_bo *bo = p_atomic_read(&tu_phase1_ts_bo);
++   if (!bo || tu_phase1_ts_dev != dev)
++      return 0;
++   uint64_t *words = (uint64_t *) bo->map + (size_t)slot * 2u;
++   words[0] = 0;
++   words[1] = 0;
++   return bo->iova + (uint64_t)slot * 16ull;
++}
++
++extern "C" __attribute__((visibility("default"))) void tu_darwin_phase1_set_pass_tag(const struct tu_phase1_corr_tag *tag);
++extern "C" void
++tu_darwin_phase1_set_pass_tag(const struct tu_phase1_corr_tag *tag)
++{
++   if (tag) {
++      tu_tls_corr_tag = *tag;
++      tu_tls_corr_tag_valid = true;
++   } else {
++      tu_tls_corr_tag_valid = false;
++   }
++}
++
++extern "C" __attribute__((visibility("default"))) void tu_darwin_phase1_set_submit_seq(uint64_t submit_seq);
++extern "C" void
++tu_darwin_phase1_set_submit_seq(uint64_t submit_seq)
++{
++   tu_tls_submit_seq = submit_seq;
++}
++
++static inline void
++tu_obs_add(unsigned slot, uint64_t value = 1)
++{
++   __atomic_fetch_add(&tu_phase1_obs_counts[slot], value, __ATOMIC_RELAXED);
++}
++
++static inline void
++tu_obs_v2_add(unsigned slot, uint64_t value = 1)
++{
++   __atomic_fetch_add(&tu_phase1_obs_v2_counts[slot], value, __ATOMIC_RELAXED);
++}
++
++static uint64_t
++tu_note_phase1_obs(struct tu_cmd_buffer *cmd, bool sysmem)
++{
++   const auto &rp = cmd->state.rp;
++   const uint32_t mask = rp.gmem_disable_mask;
++   const auto extent = cmd->state.render_areas[0].extent;
++   const uint64_t area_px = (uint64_t)extent.width * (uint64_t)extent.height;
++   const uint64_t kpx = area_px / 1000ull;
++   const bool only_static_fb = sysmem && (mask == TU_GMEM_OBS_STATIC_FEEDBACK);
++   const bool static_and_barrier = (mask & TU_GMEM_OBS_STATIC_FEEDBACK) && (mask & TU_GMEM_OBS_NON_FB_BARRIER);
++   const bool is_large = area_px >= 65536ull;
++
++   tu_obs_add(1);
++   if (!sysmem)
++      tu_obs_add(2);
++   tu_obs_add(3 + rp.autotune_obs);
++   for (unsigned b = 0; b < 9; ++b) {
++      if (mask & (1u << b))
++         tu_obs_add(6 + b);
++   }
++   if (only_static_fb) {
++      tu_obs_add(15);
++      tu_obs_add(16, kpx);
++   }
++   if (static_and_barrier)
++      tu_obs_add(17);
++   if (rp.phase1_decision <= 6)
++      tu_obs_add(25);
++   tu_obs_add(26 + rp.phase1_decision);
++
++   uint64_t compressed = 0, uncompressed = 0;
++   bool any_linear = false;
++   for (unsigned pass = 0; pass < cmd->state.pass->subpass_count; ++pass) {
++      const auto &sub = cmd->state.pass->subpasses[pass];
++      for (unsigned i = 0; i < sub.color_count; ++i) {
++         const auto a = sub.color_attachments[i].attachment;
++         if (a == VK_ATTACHMENT_UNUSED)
++            continue;
++         const auto *view = cmd->state.attachments[a];
++         if (!view || !view->image)
++            continue;
++         // A combined YCbCr view can expand COLOR into several plane bits.
++         // Count exactly its selected planes, one occurrence per subpass colour use.
++         u_foreach_bit(aspect, view->vk.aspects) {
++            const auto plane = tu6_plane_index(view->image->vk.format, 1u << aspect);
++            const auto *layout = &view->image->layout[plane];
++            const auto mip = view->vk.base_mip_level;
++            any_linear |= fdl_tile_mode(layout, mip) == TILE6_LINEAR;
++            if (fdl_ubwc_enabled(layout, mip))
++               ++compressed;
++            else
++               ++uncompressed;
++         }
++      }
++   }
++   if (any_linear) tu_obs_add(18);
++   if (compressed) tu_obs_add(19, compressed);
++   if (uncompressed) tu_obs_add(20, uncompressed);
++
++   /* TU2 lossless cross-layer counters + bounded P1CORR01 ring. */
++   const bool tagged = tu_tls_corr_tag_valid;
++   const struct tu_phase1_corr_tag tag = tagged ? tu_tls_corr_tag : (struct tu_phase1_corr_tag){};
++   if (tagged) {
++      tu_obs_v2_add(3);
++      if (tag.resumed_pass_idx == 0)
++         tu_obs_v2_add(5);
++      else
++         tu_obs_v2_add(6);
++
++      const uint32_t mf = tag.m2v_flags;
++      if (mf & 0x08u) {
++         /* unresolved */
++         tu_obs_v2_add(23);
++         if (only_static_fb) tu_obs_v2_add(24);
++         if (is_large) tu_obs_v2_add(25);
++         tu_obs_v2_add(26, kpx);
++      } else if (mf & 0x06u) {
++         /* feedback */
++         tu_obs_v2_add(15);
++         if (!sysmem) tu_obs_v2_add(16);
++         if (only_static_fb) tu_obs_v2_add(17);
++         if (static_and_barrier) tu_obs_v2_add(18);
++         if (is_large) tu_obs_v2_add(19);
++         if (is_large && only_static_fb) tu_obs_v2_add(20);
++         tu_obs_v2_add(21, kpx);
++         if (only_static_fb) tu_obs_v2_add(22, kpx);
++      } else if ((mf & 0x20u) || (mf & 0x0Fu) == 0) {
++         /* empty */
++         tu_obs_v2_add(27);
++         if (only_static_fb) tu_obs_v2_add(28);
++         if (is_large) tu_obs_v2_add(29);
++         tu_obs_v2_add(30, kpx);
++      } else {
++         /* plain */
++         tu_obs_v2_add(7);
++         if (!sysmem) tu_obs_v2_add(8);
++         if (only_static_fb) tu_obs_v2_add(9);
++         if (static_and_barrier) tu_obs_v2_add(10);
++         if (is_large) tu_obs_v2_add(11);
++         if (is_large && only_static_fb) tu_obs_v2_add(12);
++         tu_obs_v2_add(13, kpx);
++         if (only_static_fb) tu_obs_v2_add(14, kpx);
++      }
++      if (mf & 0x40u) {
++         /* FUSIBLE_WITH_PREV_ENCODER */
++         tu_obs_v2_add(31);
++         if (!sysmem) tu_obs_v2_add(32);
++         if (only_static_fb) tu_obs_v2_add(33);
++      }
++   } else {
++      tu_obs_v2_add(4);
++   }
++
++   struct tu_phase1_corr_record rec = {};
++   rec.record_us = tu_phase1_now_us();
++   rec.cb_seq = tagged ? tag.cb_seq : 0;
++   rec.encoder_seq = tagged ? tag.encoder_seq : 0;
++   rec.resumed_pass_idx = tagged ? tag.resumed_pass_idx : 0;
++   rec.m2v_flags = tagged ? tag.m2v_flags : 0;
++   rec.tu_disable_mask = mask;
++   rec.scene_id = tagged ? tag.scene_id : 0;
++   rec.frame_id = tagged ? tag.frame_id : 0;
++   rec.width = (uint16_t)MIN2(extent.width, 0xffffu);
++   rec.height = (uint16_t)MIN2(extent.height, 0xffffu);
++   rec.draw_count = (uint16_t)MIN2(rp.drawcall_count, 0xffffu);
++   rec.tu_decision = rp.phase1_decision;
++   rec.tu_flags = (uint8_t)((sysmem ? 1u : 0u) |
++                            (any_linear ? 2u : 0u) |
++                            (compressed ? 4u : 0u));
++
++   uint32_t slot = 0;
++   uint32_t pass_seq = 0;
++   simple_mtx_lock(&tu_phase1_corr_lock);
++   pass_seq = ++tu_phase1_corr_seq;
++   if (pass_seq == 0)
++      pass_seq = ++tu_phase1_corr_seq;
++   slot = (uint32_t)(tu_phase1_corr_written % TU_PHASE1_CORR_CAP);
++   rec.tu_pass_seq = pass_seq;
++   tu_phase1_corr_ring[slot] = rec;
++   tu_phase1_corr_written++;
++   simple_mtx_unlock(&tu_phase1_corr_lock);
++
++   struct tu_phase1_corr_ref ref = { slot, pass_seq };
++   util_dynarray_append(&cmd->phase1_corr_refs, ref);
++
++   if (cmd->device->phase1_pass_stamps)
++      return tu_phase1_ts_slot(cmd, slot);
++   return 0;
++}
++
++void
++tu_phase1_note_submit(struct tu_device *device,
++                      struct tu_cmd_buffer **cmd_buffers,
++                      uint32_t cmdbuf_count,
++                      uint32_t kernel_fence)
++{
++   (void)device;
++   uint64_t submit_seq = tu_tls_submit_seq;
++   if (!submit_seq)
++      submit_seq = (1ULL << 63) | __atomic_add_fetch(&tu_phase1_auto_submit_seq, 1, __ATOMIC_RELAXED);
++
++   simple_mtx_lock(&tu_phase1_corr_lock);
++   for (uint32_t i = 0; i < cmdbuf_count; ++i) {
++      struct tu_cmd_buffer *cb = cmd_buffers[i];
++      if (!cb)
++         continue;
++      util_dynarray_foreach(&cb->phase1_corr_refs, struct tu_phase1_corr_ref, ref) {
++         struct tu_phase1_corr_record &rec = tu_phase1_corr_ring[ref->slot];
++         if (rec.tu_pass_seq == ref->tu_pass_seq) {
++            rec.submit_seq = submit_seq;
++            rec.kernel_fence = kernel_fence;
++         }
++      }
++   }
++   simple_mtx_unlock(&tu_phase1_corr_lock);
++}
++
++extern "C" __attribute__((visibility("default"))) uint32_t tu_darwin_phase1_obs_snapshot(uint64_t *, uint32_t);
++extern "C" uint32_t
++tu_darwin_phase1_obs_snapshot(uint64_t *out, uint32_t cap)
++{
++   if (!out || !cap)
++      return 0;
++   const uint32_t n = MIN2(cap, 37u);
++   out[0] = 1;
++   for (unsigned i = 1; i < n; ++i) {
++      const uint64_t *counter = &tu_phase1_obs_counts[i];
++#ifdef __APPLE__
++      if (i >= 21 && i <= 23)
++         counter = &tu_darwin_bo_obs_counters[i - 21];
++#endif
++      out[i] = __atomic_load_n(counter, __ATOMIC_RELAXED);
++   }
++   return n;
++}
++
++extern "C" __attribute__((visibility("default"))) uint32_t tu_darwin_phase1_obs_v2_snapshot(uint64_t *, uint32_t);
++extern "C" uint32_t
++tu_darwin_phase1_obs_v2_snapshot(uint64_t *out, uint32_t cap)
++{
++   if (!out || !cap)
++      return 0;
++   const uint32_t n = MIN2(cap, 36u);
++   uint64_t snap[36] = {};
++   snap[0] = 2;
++   snap[1] = (uint64_t)getpid();
++   snap[2] = (uint64_t)tu_phase1_detect_proc_role();
++   for (unsigned i = 3; i <= 33; ++i)
++      snap[i] = __atomic_load_n(&tu_phase1_obs_v2_counts[i], __ATOMIC_RELAXED);
++   simple_mtx_lock(&tu_phase1_corr_lock);
++   const uint64_t written = tu_phase1_corr_written;
++   simple_mtx_unlock(&tu_phase1_corr_lock);
++   snap[34] = written;
++   snap[35] = written > TU_PHASE1_CORR_CAP ? written - TU_PHASE1_CORR_CAP : 0;
++   memcpy(out, snap, n * sizeof(uint64_t));
++   return n;
++}
++
++extern "C" __attribute__((visibility("default"))) uint32_t
++tu_darwin_phase1_corr_snapshot(void *out_buf, uint32_t max_bytes,
++                               uint64_t *out_total_written, uint64_t *out_dropped);
++extern "C" uint32_t
++tu_darwin_phase1_corr_snapshot(void *out_buf, uint32_t max_bytes,
++                               uint64_t *out_total_written, uint64_t *out_dropped)
++{
++   if (out_total_written) *out_total_written = 0;
++   if (out_dropped) *out_dropped = 0;
++   if (!out_buf || max_bytes < sizeof(struct tu_phase1_corr_header))
++      return 0;
++
++   const uint32_t max_recs = (max_bytes - (uint32_t)sizeof(struct tu_phase1_corr_header)) /
++                             (uint32_t)sizeof(struct tu_phase1_corr_record);
++   struct tu_phase1_corr_record *dst =
++      (struct tu_phase1_corr_record *)((uint8_t *)out_buf + sizeof(struct tu_phase1_corr_header));
++
++   struct tu_bo *ts_bo = p_atomic_read(&tu_phase1_ts_bo);
++   struct tu_device *ts_dev = tu_phase1_ts_dev;
++
++   simple_mtx_lock(&tu_phase1_corr_lock);
++   const uint64_t total_written = tu_phase1_corr_written;
++   const uint32_t avail = (uint32_t)MIN2(total_written, (uint64_t)TU_PHASE1_CORR_CAP);
++   const uint32_t count = MIN2(avail, max_recs);
++   const uint64_t dropped = total_written > TU_PHASE1_CORR_CAP ? total_written - TU_PHASE1_CORR_CAP : 0;
++   const uint64_t start_idx = total_written - count;
++   for (uint32_t i = 0; i < count; ++i) {
++      const uint32_t slot = (uint32_t)((start_idx + i) % TU_PHASE1_CORR_CAP);
++      struct tu_phase1_corr_record rec = tu_phase1_corr_ring[slot];
++      if (ts_bo && ts_dev) {
++         const volatile uint64_t *words = (const volatile uint64_t *)ts_bo->map + (size_t)slot * 2u;
++         const uint64_t begin = words[0];
++         const uint64_t end = words[1];
++         if (begin && end && end >= begin) {
++            rec.gpu_begin_ns = tu_device_ticks_to_ns(ts_dev, begin);
++            rec.gpu_end_ns = tu_device_ticks_to_ns(ts_dev, end);
++            rec.tu_flags |= (1u << 3);
++         }
++      }
++      dst[i] = rec;
++   }
++   simple_mtx_unlock(&tu_phase1_corr_lock);
++
++   struct tu_phase1_corr_header hdr = {};
++   memcpy(hdr.magic, "P1CORR01", 8);
++   hdr.version = 1;
++   hdr.record_size = (uint32_t)sizeof(struct tu_phase1_corr_record);
++   hdr.pid = (uint32_t)getpid();
++   hdr.proc_role = tu_phase1_detect_proc_role();
++   hdr.total_written = total_written;
++   hdr.record_count = count;
++   hdr.dropped = (uint32_t)MIN2(dropped, 0xffffffffull);
++   memcpy(out_buf, &hdr, sizeof(hdr));
++
++   if (out_total_written) *out_total_written = total_written;
++   if (out_dropped) *out_dropped = dropped;
++   return (uint32_t)(sizeof(hdr) + (size_t)count * sizeof(struct tu_phase1_corr_record));
++}
++
+ template <chip CHIP>
+ void
+ tu_cmd_render(struct tu_cmd_buffer *cmd_buffer,
+@@ -4322,8 +4804,14 @@ tu_cmd_render(struct tu_cmd_buffer *cmd_buffer,
+ 
+    tu_autotune::rp_ctx_t rp_ctx = NULL;
+    const bool sysmem = use_sysmem_rendering(cmd_buffer, &rp_ctx, rp_key);
+-   const uint32_t seq = tu_pass_trace_on() ? tu_note_render_mode(cmd_buffer, sysmem) : 0;
+-   const uint64_t stamps = seq ? tu_pass_ts_slot(cmd_buffer, seq) : 0;
++   uint64_t obs_stamps = 0;
++   if (cmd_buffer->device->phase1_obs)
++      obs_stamps = tu_note_phase1_obs(cmd_buffer, sysmem);
++   const bool trace_pass = cmd_buffer->device->trace_passes;
++   const uint32_t seq = trace_pass ? tu_note_render_mode(cmd_buffer, sysmem) : 0;
++   const uint64_t stamps = obs_stamps ? obs_stamps : (seq && cmd_buffer->device->phase1_pass_stamps ? tu_pass_ts_slot(cmd_buffer, seq) : 0);
++   if (obs_stamps)
++      tu_obs_add(24, 2);
+    if (stamps)
+       tu_pass_stamp<CHIP>(&cmd_buffer->cs, stamps);
+    if (sysmem)
+@@ -4495,6 +4983,7 @@ tu_cmd_buffer_destroy(struct vk_command_buffer *vk_cmd_buffer)
+ 
+    util_dynarray_fini(&cmd_buffer->vis_stream_bos);
+    util_dynarray_fini(&cmd_buffer->vis_stream_cs_bos);
++   util_dynarray_fini(&cmd_buffer->phase1_corr_refs);
+ 
+    vk_command_buffer_finish(&cmd_buffer->vk);
+    vk_free(&cmd_buffer->vk.pool->alloc, cmd_buffer);
+@@ -4594,6 +5083,7 @@ tu_reset_cmd_buffer(struct vk_command_buffer *vk_cmd_buffer,
+ 
+    util_dynarray_clear(&cmd_buffer->vis_stream_bos);
+    util_dynarray_clear(&cmd_buffer->vis_stream_cs_bos);
++   util_dynarray_clear(&cmd_buffer->phase1_corr_refs);
+ }
+ 
+ const struct vk_command_buffer_ops tu_cmd_buffer_ops = {
+@@ -5697,6 +6187,8 @@ tu_bind_fs(struct tu_cmd_buffer *cmd, struct tu_shader *fs)
+ static void
+ tu_pipeline_update_rp_state(struct tu_cmd_state *cmd_state)
+ {
++   if (cmd_state->pipeline_disable_gmem)
++      cmd_state->rp.gmem_disable_mask |= TU_GMEM_OBS_STATIC_FEEDBACK;
+    if (cmd_state->pipeline_disable_gmem &&
+        !cmd_state->rp.disable_gmem) {
+       /* VK_EXT_attachment_feedback_loop_layout allows feedback loop to involve
+@@ -6428,6 +6920,7 @@ tu_render_pass_state_merge(struct tu_render_pass_state *dst,
+    dst->has_vtx_stats_query_in_rp |= src->has_vtx_stats_query_in_rp;
+    dst->has_zpass_done_sample_count_write_in_rp |= src->has_zpass_done_sample_count_write_in_rp;
+    dst->disable_gmem |= src->disable_gmem;
++   dst->gmem_disable_mask |= src->gmem_disable_mask;
+    dst->sysmem_single_prim_mode |= src->sysmem_single_prim_mode;
+    dst->draw_cs_writes_to_cond_pred |= src->draw_cs_writes_to_cond_pred;
+    dst->shared_viewport |= src->shared_viewport;
+@@ -8628,7 +9121,7 @@ tu6_draw_common(struct tu_cmd_buffer *cmd,
+    /* Fill draw stats for autotuner */
+    rp->drawcall_count++;
+ 
+-   if (tu_pass_trace_on()) {
++   if (cmd->device->trace_passes) {
+       const struct tu_shader *fs = cmd->state.shaders[MESA_SHADER_FRAGMENT];
+       if (fs && fs->variant && fs->variant->info.instrs_count >= rp->fs_instrs) {
+          const struct ir3_info *info = &fs->variant->info;
+@@ -8774,6 +9267,8 @@ tu6_draw_common(struct tu_cmd_buffer *cmd,
+ 
+    if (BITSET_TEST(cmd->vk.dynamic_graphics_state.dirty,
+                    MESA_VK_DYNAMIC_ATTACHMENT_FEEDBACK_LOOP_ENABLE)) {
++      if (cmd->vk.dynamic_graphics_state.feedback_loops)
++         cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_DYNAMIC_FEEDBACK;
+       if (cmd->vk.dynamic_graphics_state.feedback_loops &&
+           !cmd->state.rp.disable_gmem) {
+          perf_debug(
+@@ -10272,6 +10767,7 @@ tu_barrier(struct tu_cmd_buffer *cmd,
+        */
+       if ((srcStage & ~framebuffer_space_stages) ||
+           (dstStage & ~framebuffer_space_stages)) {
++         cmd->state.rp.gmem_disable_mask |= TU_GMEM_OBS_NON_FB_BARRIER;
+          cmd->state.rp.disable_gmem = true;
+          cmd->state.rp.gmem_disable_reason = "Non-framebuffer-space barrier";
+       }
+diff --git a/src/freedreno/vulkan/tu_cmd_buffer.h b/src/freedreno/vulkan/tu_cmd_buffer.h
+index 71d4745..084c95c 100644
+--- a/src/freedreno/vulkan/tu_cmd_buffer.h
++++ b/src/freedreno/vulkan/tu_cmd_buffer.h
+@@ -313,6 +313,8 @@ struct tu_render_pass_state
+    bool has_vtx_stats_query_in_rp;
+    bool has_zpass_done_sample_count_write_in_rp;
+    bool disable_gmem;
++   uint32_t gmem_disable_mask;
++   uint8_t autotune_obs, phase1_decision;
+    bool sysmem_single_prim_mode;
+ 
+    /* This is set if, at any point in the render pass, we were not able to
+@@ -680,6 +682,7 @@ struct tu_cmd_buffer
+    struct util_dynarray vis_stream_patchpoints;
+    struct util_dynarray vis_stream_bos;
+    struct util_dynarray vis_stream_cs_bos;
++   struct util_dynarray phase1_corr_refs;
+ 
+    struct util_dynarray cb_control_points;
+ 
+@@ -983,6 +986,12 @@ void
+ tu7_set_thread_both_patchpoint(struct tu_cmd_buffer *cmd,
+                                struct tu_cs *cs);
+ 
++void
++tu_phase1_note_submit(struct tu_device *device,
++                      struct tu_cmd_buffer **cmd_buffers,
++                      uint32_t cmdbuf_count,
++                      uint32_t kernel_fence);
++
+ /* For bin offsetting we want to do "Euclidean division," where the remainder
+  * (i.e. the offset of the bin) is always positive. Unfortunately C/C++
+  * remainder and division don't do this, so we have to implement it ourselves.
+diff --git a/src/freedreno/vulkan/tu_device.cc b/src/freedreno/vulkan/tu_device.cc
+index 527a4d4..5b6da93 100644
+--- a/src/freedreno/vulkan/tu_device.cc
++++ b/src/freedreno/vulkan/tu_device.cc
+@@ -8,6 +8,7 @@
+  */
+ 
+ #include "tu_device.h"
++#include <stdlib.h>
+ 
+ #include "drm-uapi/drm_fourcc.h"
+ #include "git_sha1.h"
+@@ -2857,6 +2858,12 @@ tu_CreateDevice(VkPhysicalDevice physicalDevice,
+                                "vk_device_init failed");
+    }
+ 
++   const char *obs = getenv("SHENG_PHASE1_OBS");
++   const char *stamps = getenv("SHENG_PHASE1_STAMPS");
++   const char *diag = getenv("SHENG_DIAG");
++   device->trace_passes = diag && strcmp(diag, "1") == 0;
++   device->phase1_obs = obs && strcmp(obs, "1") == 0;
++   device->phase1_pass_stamps = !device->phase1_obs || (stamps && strcmp(stamps, "1") == 0);
+    device->instance = physical_device->instance;
+    device->physical_device = physical_device;
+    device->device_idx = device->physical_device->device_count++;
+diff --git a/src/freedreno/vulkan/tu_device.h b/src/freedreno/vulkan/tu_device.h
+index 356ab86..8c344e9 100644
+--- a/src/freedreno/vulkan/tu_device.h
++++ b/src/freedreno/vulkan/tu_device.h
+@@ -485,6 +485,7 @@ struct tu_device
+    #endif
+ 
+    bool use_z24uint_s8uint;
++   bool phase1_obs, phase1_pass_stamps, trace_passes;
+    bool use_lrz;
+ 
+    struct fd_rd_output rd_output;
+diff --git a/src/freedreno/vulkan/tu_knl_darwin.cc b/src/freedreno/vulkan/tu_knl_darwin.cc
+index be9c50e..b5089b4 100644
+--- a/src/freedreno/vulkan/tu_knl_darwin.cc
++++ b/src/freedreno/vulkan/tu_knl_darwin.cc
+@@ -142,6 +142,8 @@ struct darwin_retire_state {
+    struct tu_device *fence_watcher_dev;
+ };
+ static struct darwin_retire_state *darwin_stats_state;   /* for tu_darwin_bo_cache_stats */
++/* [0] kernel_alloc_attempts, [1] darwin_bo_init_host calls, [2] darwin_bo_init_host ns */
++extern "C" { uint64_t tu_darwin_bo_obs_counters[3] = {}; }
+ 
+ extern "C" __attribute__((visibility("default"))) void tu_darwin_bo_cache_stats(uint64_t out[8]);
+ extern "C" __attribute__((visibility("default"))) void
+@@ -929,6 +931,8 @@ darwin_bo_init(struct tu_device *dev, struct vk_object_base *base,
+       if (result != VK_SUCCESS)
+          return result;
+ 
++      if (dev->phase1_obs)
++         __atomic_fetch_add(&tu_darwin_bo_obs_counters[0], 1, __ATOMIC_RELAXED);
+       NativeAdrenoAbiBoAlloc alloc = {.bytes = alloc_size, .align_log2 = 12, .contiguous = 0};
+       NativeAdrenoAbiBoAllocReply reply = {};
+       kern_return_t kr = dw_call(NativeAdrenoMethodBoAlloc, &alloc, sizeof(alloc), &reply, sizeof(reply));
+@@ -1007,6 +1011,18 @@ darwin_bo_init(struct tu_device *dev, struct vk_object_base *base,
+ static VkResult
+ darwin_bo_init_host(struct tu_device *dev, struct tu_bo **out_bo, void *pointer, uint64_t size)
+ {
++   struct obs_host_timer {
++      bool active;
++      uint64_t start;
++      explicit obs_host_timer(bool on) : active(on), start(on ? clock_gettime_nsec_np(CLOCK_UPTIME_RAW) : 0) {
++         if (active)
++            __atomic_fetch_add(&tu_darwin_bo_obs_counters[1], 1, __ATOMIC_RELAXED);
++      }
++      ~obs_host_timer() {
++         if (active)
++            __atomic_fetch_add(&tu_darwin_bo_obs_counters[2], clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - start, __ATOMIC_RELAXED);
++      }
++   } obs_timer(dev->phase1_obs);
+    if (!(dw.params.flags & NativeAdrenoParamsHostImport))
+       return vk_error(dev, VK_ERROR_INVALID_EXTERNAL_HANDLE);
+    VkResult collected = darwin_collect_retired(dev);
+diff --git a/src/freedreno/vulkan/tu_queue.cc b/src/freedreno/vulkan/tu_queue.cc
+index ec07654..fd0cd12 100644
+--- a/src/freedreno/vulkan/tu_queue.cc
++++ b/src/freedreno/vulkan/tu_queue.cc
+@@ -576,6 +576,9 @@ queue_submit(struct vk_queue *_queue, struct vk_queue_submit *vk_submit)
+       goto out;
+    }
+ 
++   if (device->phase1_obs && cmdbuf_count)
++      tu_phase1_note_submit(device, cmd_buffers, cmdbuf_count, (uint32_t)queue->fence);
++
+    tu_debug_bos_print_stats(device);
+ 
+    if (u_trace_submission_data) {

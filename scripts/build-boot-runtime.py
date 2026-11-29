@@ -269,7 +269,8 @@ ICON_CACHE_FUNCTION = r"""restart_icon_services() {
 
 clear_stale_icon_caches() (
     root=$1
-    build="$root/Library/GPUBundles/NativeAdrenoMetal.bundle/Contents/Resources/gpu-build.json"
+    build="$root/System/Library/Extensions/NativeAdrenoMetal.bundle/Contents/Resources/gpu-build.json"
+    [ -f "$build" ] || build="$root/Library/GPUBundles/NativeAdrenoMetal.bundle/Contents/Resources/gpu-build.json"
     state="$root/private/var/db/unixnu"
     marker="$state/icon-cache-build"
     [ -f "$build" ] || exit 0
@@ -284,9 +285,21 @@ clear_stale_icon_caches() (
     /bin/rm -rf "$root/Library/Caches/com.apple.iconservices.store" || exit 1
     folders="$root/private/var/folders"
     if [ -d "$folders" ]; then
-        /usr/bin/find -P "$folders" -mindepth 4 -maxdepth 4 \
-            \( -path '*/C/com.apple.iconservices' -o -path '*/C/com.apple.iconservices.store' \) \
-            -execdir /bin/rm -rf -- {} + || exit 1
+        for bucket in "$folders"/*; do
+            [ -d "$bucket" ] || continue
+            [ ! -L "$bucket" ] || continue
+            [ "${bucket##*/}" != "zz" ] || continue
+            [ -r "$bucket" ] && [ -x "$bucket" ] || exit 1
+            for sub in "$bucket"/*; do
+                [ -d "$sub" ] || continue
+                [ ! -L "$sub" ] || continue
+                [ -r "$sub" ] && [ -x "$sub" ] || exit 1
+                for target in "$sub/C/com.apple.iconservices" "$sub/C/com.apple.iconservices.store"; do
+                    [ -e "$target" ] || [ -L "$target" ] || continue
+                    /bin/rm -rf -- "$target" || exit 1
+                done
+            done
+        done
     fi
     restart_icon_services || exit 1
     /bin/mv -f "$stamp" "$marker"
@@ -479,7 +492,8 @@ def main():
         if request.get('target') == 'macos27' and addon is not None:
             jobs = work / 'desktop-jobs'
             jobs.mkdir()
-            command = ("source='/Library/GPUBundles/Shader Cache.app'; "
+            command = ("source='/System/Library/Extensions/Shader Cache.app'; "
+                       "[ -d \"$source\" ] || source='/Library/GPUBundles/Shader Cache.app'; "
                        "destination='/Applications/Shader Cache.app'; "
                        '[ -d "$source" ] || exit 1; /bin/mkdir -p /Applications; '
                        'if [ -L "$destination" ] || [ ! -e "$destination" ]; then '

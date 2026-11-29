@@ -1,0 +1,347 @@
+diff --git a/src/freedreno/fdl/fd6_layout.c b/src/freedreno/fdl/fd6_layout.c
+index 65c2054..ead5976 100644
+--- a/src/freedreno/fdl/fd6_layout.c
++++ b/src/freedreno/fdl/fd6_layout.c
+@@ -120,6 +120,7 @@ fdl6_layout_image(struct fdl_layout *layout, const struct fd_dev_info *info,
+    layout->nr_samples = params->nr_samples;
+    layout->layer_first = !params->is_3d;
+    layout->is_mutable = params->is_mutable;
++   layout->no_linear_height4_pad = params->no_linear_height4_pad;
+ 
+    layout->ubwc = params->ubwc;
+    layout->tile_mode = params->tile_mode;
+@@ -288,7 +289,7 @@ fdl6_layout_image(struct fdl_layout *layout, const struct fd_dev_info *info,
+        * The pitch is already sufficiently aligned, but height
+        * may not be. note this only matters if last level is linear
+        */
+-      if (level == params->mip_levels - 1)
++      if (level == params->mip_levels - 1 && !params->no_linear_height4_pad)
+          nblocksy = align(nblocksy, 4);
+ 
+       slice->offset = offset + layout->size;
+diff --git a/src/freedreno/fdl/fd6_view.cc b/src/freedreno/fdl/fd6_view.cc
+index c56a830..a0d2ff9 100644
+--- a/src/freedreno/fdl/fd6_view.cc
++++ b/src/freedreno/fdl/fd6_view.cc
+@@ -534,7 +534,9 @@ fdl6_view_init(struct fdl6_view *view, const struct fdl_layout **layouts,
+    view->width = width;
+    view->height = height;
+    view->need_y2_align =
+-      tile_mode == TILE6_LINEAR && args->base_miplevel != layout->mip_levels - 1;
++      tile_mode == TILE6_LINEAR &&
++      (args->base_miplevel != layout->mip_levels - 1 ||
++       layout->no_linear_height4_pad);
+ 
+    view->ubwc_enabled = ubwc_enabled;
+    /* Mutability changes how a tiled image's swap is stored (MUTABLEEN above, only set for TILE6_3). A linear image keeps its
+diff --git a/src/freedreno/fdl/freedreno_layout.h b/src/freedreno/fdl/freedreno_layout.h
+index d0e482d..fdde1f8 100644
+--- a/src/freedreno/fdl/freedreno_layout.h
++++ b/src/freedreno/fdl/freedreno_layout.h
+@@ -104,6 +104,7 @@ struct fdl_image_params {
+ 
+    bool is_3d;
+    bool is_mutable;
++   bool no_linear_height4_pad;
+ 
+    /* Whether to force extra padding between layers in order to help emulate
+     * standard sparse tiling.
+@@ -142,6 +143,7 @@ struct fdl_layout {
+    bool layer_first : 1; /* see above description */
+    bool tile_all : 1;
+    bool is_mutable : 1;
++   bool no_linear_height4_pad : 1;
+ 
+    /* Note that for tiled textures, beyond a certain mipmap level (ie.
+     * when width is less than block size) things switch to linear.  In
+diff --git a/src/freedreno/vulkan/tu_clear_blit.cc b/src/freedreno/vulkan/tu_clear_blit.cc
+index 5d5573c..21fa4fa 100644
+--- a/src/freedreno/vulkan/tu_clear_blit.cc
++++ b/src/freedreno/vulkan/tu_clear_blit.cc
+@@ -4423,6 +4423,8 @@ static bool
+ use_generic_clear_for_image_clear(struct tu_cmd_buffer *cmd,
+                                   struct tu_image *image)
+ {
++   if (image->no_linear_height4_pad)
++      return false;
+    const struct fd_dev_info *info = cmd->device->physical_device->info;
+    return info->props.has_generic_clear &&
+           /* Clearing VK_FORMAT_R8G8_* with fast-clear value, certain
+@@ -5277,13 +5279,35 @@ tu_CmdClearAttachments(VkCommandBuffer commandBuffer,
+       tu_lrz_disable_during_renderpass<CHIP>(cmd, "CmdClearAttachments");
+    }
+ 
++   bool has_no_height4_pad = false;
++   if (cmd->device->physical_device->info->props.has_generic_clear &&
++       cmd->state.attachments && cmd->state.subpass) {
++      const struct tu_subpass *subpass = cmd->state.subpass;
++      for (uint32_t i = 0; i < attachmentCount; i++) {
++         uint32_t a = VK_ATTACHMENT_UNUSED;
++         if (pAttachments[i].aspectMask & VK_IMAGE_ASPECT_COLOR_BIT) {
++            uint32_t c = pAttachments[i].colorAttachment;
++            if (c < subpass->color_count)
++               a = subpass->color_attachments[c].attachment;
++         } else {
++            a = subpass->depth_stencil_attachment.attachment;
++         }
++         if (a != VK_ATTACHMENT_UNUSED && cmd->state.attachments[a] &&
++             cmd->state.attachments[a]->image->no_linear_height4_pad) {
++            has_no_height4_pad = true;
++            break;
++         }
++      }
++   }
++
+    if (cmd->device->physical_device->info->props.has_generic_clear &&
+        /* Both having predication and not knowing layout could be solved
+         * by cs patching, which is exactly what prop driver is doing.
+         * We don't implement it because we don't expect a reasonable impact.
+         */
+        !(cmd->state.predication_active ||
+-         cmd->state.gmem_layout == TU_GMEM_LAYOUT_COUNT)) {
++         cmd->state.gmem_layout == TU_GMEM_LAYOUT_COUNT ||
++         has_no_height4_pad)) {
+       tu_clear_attachments_generic(cmd, attachmentCount, pAttachments, rectCount, pRects);
+    } else {
+       tu_clear_attachments<CHIP>(cmd, attachmentCount, pAttachments,
+@@ -5771,6 +5795,8 @@ fdm_apply_load_coords(struct tu_cmd_buffer *cmd,
+ bool
+ tu_attachment_unpadded(struct tu_cmd_buffer *cmd, const struct tu_image_view *iview)
+ {
++   if (iview->image->no_linear_height4_pad)
++      return true;
+    const struct fd_dev_info *info = cmd->device->physical_device->info;
+    const struct fdl_layout *layout = &iview->image->layout[0];
+    if (layout->tile_mode != TILE6_LINEAR ||
+diff --git a/src/freedreno/vulkan/tu_cmd_buffer.cc b/src/freedreno/vulkan/tu_cmd_buffer.cc
+index f058050..d475ed8 100644
+--- a/src/freedreno/vulkan/tu_cmd_buffer.cc
++++ b/src/freedreno/vulkan/tu_cmd_buffer.cc
+@@ -1409,6 +1409,19 @@ enum tu_gmem_obs_bits {
+    TU_GMEM_OBS_FORCED_SYSMEM    = 1u << 8,
+ };
+ 
++static bool
++tu_pass_has_no_linear_height4_pad_attachment(const struct tu_cmd_buffer *cmd)
++{
++   if (!cmd->state.pass || !cmd->state.attachments)
++      return false;
++   for (unsigned i = 0; i < cmd->state.pass->attachment_count; i++) {
++      const struct tu_image_view *iview = cmd->state.attachments[i];
++      if (iview && iview->image && iview->image->no_linear_height4_pad)
++         return true;
++   }
++   return false;
++}
++
+ static bool
+ use_sysmem_rendering(struct tu_cmd_buffer *cmd,
+                      tu_autotune::rp_ctx_t *rp_ctx,
+@@ -1463,6 +1476,12 @@ use_sysmem_rendering(struct tu_cmd_buffer *cmd,
+       return select(2, true);
+    }
+ 
++   if (tu_pass_has_no_linear_height4_pad_attachment(cmd)) {
++      cmd->state.rp.disable_gmem = true;
++      cmd->state.rp.gmem_disable_reason = "no_linear_height4_pad attachment";
++      return select(3, true);
++   }
++
+    if (cmd->state.rp.disable_gmem) {
+       /* gmem_disable_reason is set where disable_gmem is set. */
+       return select(3, true);
+@@ -3181,6 +3200,10 @@ tu_renderpass_begin(struct tu_cmd_buffer *cmd)
+                     VK_IMAGE_CREATE_SUBSAMPLED_BIT_EXT)) {
+          cmd->state.fdm_subsampled = true;
+       }
++      if (iview && iview->image && iview->image->no_linear_height4_pad) {
++         cmd->state.rp.disable_gmem = true;
++         cmd->state.rp.gmem_disable_reason = "no_linear_height4_pad attachment";
++      }
+    }
+ }
+ 
+@@ -7457,14 +7480,29 @@ template <chip CHIP>
+ static void
+ tu_emit_subpass_begin_sysmem(struct tu_cmd_buffer *cmd)
+ {
+-   if (cmd->device->physical_device->info->props.has_generic_clear &&
+-       !cmd->state.subpass->unresolve_count)
+-      return;
+-
+-   struct tu_cs *cs = &cmd->draw_cs;
++   const bool has_generic_clear =
++      cmd->device->physical_device->info->props.has_generic_clear;
+    const struct tu_subpass *subpass = cmd->state.subpass;
+    uint32_t subpass_idx = subpass - cmd->state.pass->subpasses;
+ 
++   if (has_generic_clear && !subpass->unresolve_count) {
++      bool has_non_generic_clear = false;
++      for (uint32_t i = 0; i < cmd->state.pass->attachment_count; ++i) {
++         const struct tu_render_pass_attachment *att =
++            &cmd->state.pass->attachments[i];
++         if (att->clear_mask && att->first_subpass_idx == subpass_idx &&
++             cmd->state.attachments[i] &&
++             cmd->state.attachments[i]->image->no_linear_height4_pad) {
++            has_non_generic_clear = true;
++            break;
++         }
++      }
++      if (!has_non_generic_clear)
++         return;
++   }
++
++   struct tu_cs *cs = &cmd->draw_cs;
++
+    if (!subpass->custom_resolve)
+       tu_cond_exec_start(cs, CP_COND_EXEC_0_RENDER_MODE_SYSMEM);
+ 
+@@ -7472,7 +7510,10 @@ tu_emit_subpass_begin_sysmem(struct tu_cmd_buffer *cmd)
+ 
+    for (uint32_t i = 0; i < cmd->state.pass->attachment_count; ++i) {
+       struct tu_render_pass_attachment *att = &cmd->state.pass->attachments[i];
+-      if (att->clear_mask && att->first_subpass_idx == subpass_idx)
++      if (att->clear_mask && att->first_subpass_idx == subpass_idx &&
++          (!has_generic_clear ||
++           (cmd->state.attachments[i] &&
++            cmd->state.attachments[i]->image->no_linear_height4_pad)))
+          tu_clear_sysmem_attachment<CHIP>(cmd, cs, i);
+    }
+ 
+@@ -7504,7 +7545,9 @@ tu7_emit_subpass_clear(struct tu_cmd_buffer *cmd, struct tu_resolve_group *resol
+    for (uint32_t i = 0; i < cmd->state.pass->attachment_count; ++i) {
+       struct tu_render_pass_attachment *att =
+          &cmd->state.pass->attachments[i];
+-      if (att->clear_mask && att->first_subpass_idx == subpass_idx) {
++      if (att->clear_mask && att->first_subpass_idx == subpass_idx &&
++          !(cmd->state.attachments[i] &&
++            cmd->state.attachments[i]->image->no_linear_height4_pad)) {
+          if (!emitted_scissor && emit_blit_scissor) {
+             tu6_emit_blit_scissor(cmd, cs, 0, false);
+             emitted_scissor = true;
+diff --git a/src/freedreno/vulkan/tu_image.cc b/src/freedreno/vulkan/tu_image.cc
+index 8b0aef1..dc205d7 100644
+--- a/src/freedreno/vulkan/tu_image.cc
++++ b/src/freedreno/vulkan/tu_image.cc
+@@ -122,6 +122,32 @@ tu_format_for_aspect(enum pipe_format format, VkImageAspectFlags aspect_mask)
+    }
+ }
+ 
++static bool
++tu_darwin_explicit_linear_exact_height(void)
++{
++   static int cached = -1;
++   int val = __atomic_load_n(&cached, __ATOMIC_RELAXED);
++   if (val < 0) {
++      const char *env = getenv("TU_EXPLICIT_LINEAR_EXACT_HEIGHT");
++      val = (env && strcmp(env, "0") == 0) ? 0 : 1;
++      __atomic_store_n(&cached, val, __ATOMIC_RELAXED);
++   }
++   return val != 0;
++}
++
++static bool
++tu_darwin_explicit_linear_exact_height_rt(void)
++{
++   static int cached = -1;
++   int val = __atomic_load_n(&cached, __ATOMIC_RELAXED);
++   if (val < 0) {
++      const char *env = getenv("TU_EXPLICIT_LINEAR_EXACT_HEIGHT_RT");
++      val = (env && strcmp(env, "1") == 0) ? 1 : 0;
++      __atomic_store_n(&cached, val, __ATOMIC_RELAXED);
++   }
++   return val != 0;
++}
++
+ static bool
+ tu_is_r8g8(enum pipe_format format)
+ {
+@@ -744,6 +770,64 @@ tu_image_init(struct tu_device *device, struct tu_image *image,
+       layout->tile_mode = tile_mode;
+       layout->ubwc = ubwc_enabled;
+ 
++      /* OPT-C / P0-5c: omit last-level linear align(nblocksy, 4) over-allocation ONLY when
++       * height0 % 4 != 0 and all safety invariants hold simultaneously: explicit
++       * DRM_FORMAT_MOD_LINEAR host-external single-plane 1x1-block color format
++       * (BGRA8 UNORM/SRGB, RGBA16F), 2D 1-mip/1-layer/1-sample, no storage/depth-stencil/
++       * host-transfer/sparse/FDM/block-view flags. By default only sampled/transfer usage
++       * is accepted; when TU_EXPLICIT_LINEAR_EXACT_HEIGHT_RT=1, COLOR_ATTACHMENT /
++       * INPUT_ATTACHMENT (+ ATTACHMENT_FEEDBACK_LOOP_EXT) are also accepted because
++       * no_linear_height4_pad forces sysmem rendering (bypassing 16x4 GMEM load/store
++       * BLIT_EVENT blocks), disables all BLIT_EVENT_CLEAR / generic-clear paths, and
++       * keeps RB window scissor / r2d CP_BLIT / TP clamped to [0, height0 - 1]. */
++      const bool optc_format_ok =
++         image->vk.format == VK_FORMAT_B8G8R8A8_UNORM ||
++         image->vk.format == VK_FORMAT_B8G8R8A8_SRGB ||
++         image->vk.format == VK_FORMAT_R16G16B16A16_SFLOAT;
++      const VkExternalMemoryHandleTypeFlags host_ext_mask =
++         VK_EXTERNAL_MEMORY_HANDLE_TYPE_HOST_ALLOCATION_BIT_EXT |
++         VK_EXTERNAL_MEMORY_HANDLE_TYPE_HOST_MAPPED_FOREIGN_MEMORY_BIT_EXT;
++      const bool optc_rt_ok = tu_darwin_explicit_linear_exact_height_rt();
++      const VkImageUsageFlags optc_required_usage =
++         VK_IMAGE_USAGE_SAMPLED_BIT |
++         (optc_rt_ok ? (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
++                        VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT) : 0);
++      const VkImageUsageFlags optc_allowed_usage =
++         VK_IMAGE_USAGE_SAMPLED_BIT |
++         VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
++         VK_IMAGE_USAGE_TRANSFER_DST_BIT |
++         (optc_rt_ok ? (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
++                        VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT |
++                        VK_IMAGE_USAGE_ATTACHMENT_FEEDBACK_LOOP_BIT_EXT) : 0);
++      const bool exact_linear_height =
++         tu_darwin_explicit_linear_exact_height() &&
++         plane_layouts != NULL &&
++         modifier == DRM_FORMAT_MOD_LINEAR &&
++         tile_mode == TILE6_LINEAR &&
++         !ubwc_enabled &&
++         (image->vk.external_handle_types & host_ext_mask) != 0 &&
++         optc_format_ok &&
++         image->vk.image_type == VK_IMAGE_TYPE_2D &&
++         image->vk.mip_levels == 1 &&
++         image->vk.array_layers == 1 &&
++         image->vk.extent.depth == 1 &&
++         image->vk.samples == VK_SAMPLE_COUNT_1_BIT &&
++         tu6_plane_count(image->vk.format) == 1 &&
++         !vk_format_is_depth_or_stencil(image->vk.format) &&
++         util_format_get_blockwidth(format) == 1 &&
++         util_format_get_blockheight(format) == 1 &&
++         (height0 & 3u) != 0 &&
++         (image->vk.usage & optc_required_usage) != 0 &&
++         (image->vk.usage & ~optc_allowed_usage) == 0 &&
++         !(image->vk.create_flags &
++           (VK_IMAGE_CREATE_SPARSE_BINDING_BIT |
++            VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT |
++            VK_IMAGE_CREATE_SUBSAMPLED_BIT_EXT |
++            VK_IMAGE_CREATE_FRAGMENT_DENSITY_MAP_OFFSET_BIT_EXT |
++            VK_IMAGE_CREATE_BLOCK_TEXEL_VIEW_COMPATIBLE_BIT));
++      if (exact_linear_height)
++         image->no_linear_height4_pad = true;
++
+       struct fdl_image_params params = {
+          .format = format,
+          .nr_samples = image->vk.samples,
+@@ -757,6 +841,7 @@ tu_image_init(struct tu_device *device, struct tu_image *image,
+          .force_ubwc = force_ubwc,
+          .is_3d = image->vk.image_type == VK_IMAGE_TYPE_3D,
+          .is_mutable = is_mutable,
++         .no_linear_height4_pad = exact_linear_height,
+          .sparse = image->vk.create_flags &
+             VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT,
+          .force_disable_linear_fallback = force_disable_linear_fallback,
+diff --git a/src/freedreno/vulkan/tu_image.h b/src/freedreno/vulkan/tu_image.h
+index fe6678e..6668966 100644
+--- a/src/freedreno/vulkan/tu_image.h
++++ b/src/freedreno/vulkan/tu_image.h
+@@ -55,6 +55,11 @@ struct tu_image
+    /* Maximum width/height of tiles for use with this image, or ~0 if no constraints. */
+    uint32_t max_tile_w_constraint_fdm;
+    uint32_t max_tile_h_constraint_fdm;
++
++   /* OPT-C / P0-5c: true when last-level linear align(nblocksy, 4) padding was omitted
++    * (height0 % 4 != 0) on an explicit-layout host-external linear image. Guards all
++    * 16x4 BLIT_EVENT / generic-clear paths and forces sysmem rendering when used as RT. */
++   bool no_linear_height4_pad;
+ };
+ VK_DEFINE_NONDISP_HANDLE_CASTS(tu_image, vk.base, VkImage, VK_OBJECT_TYPE_IMAGE)
+ 

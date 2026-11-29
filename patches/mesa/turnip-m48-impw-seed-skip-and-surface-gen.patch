@@ -1,0 +1,254 @@
+diff --git a/src/freedreno/vulkan/tu_knl.cc b/src/freedreno/vulkan/tu_knl.cc
+index cb34697..b6ccbe0 100644
+--- a/src/freedreno/vulkan/tu_knl.cc
++++ b/src/freedreno/vulkan/tu_knl.cc
+@@ -328,12 +328,14 @@ tu_submit_begin_command_buffer(struct tu_device *dev, void *submit)
+ void
+ tu_submit_set_manifest(struct tu_device *dev, void *submit,
+                        bool has_manifest, bool complete,
++                       bool has_cpu_tags,
+                        uint32_t reasons, uint64_t seq,
+                        const struct vk_darwin_access_entry *entries,
+                        uint32_t entry_count)
+ {
+    if (dev->instance->knl->submit_set_manifest)
+       dev->instance->knl->submit_set_manifest(dev, submit, has_manifest, complete,
++                                              has_cpu_tags,
+                                               reasons, seq, entries, entry_count);
+ }
+ 
+diff --git a/src/freedreno/vulkan/tu_knl.h b/src/freedreno/vulkan/tu_knl.h
+index d7f70b4..299b644 100644
+--- a/src/freedreno/vulkan/tu_knl.h
++++ b/src/freedreno/vulkan/tu_knl.h
+@@ -174,6 +174,7 @@ struct tu_knl {
+    void (*submit_begin_command_buffer)(struct tu_device *device, void *_submit);
+    void (*submit_set_manifest)(struct tu_device *device, void *_submit,
+                                bool has_manifest, bool complete,
++                               bool has_cpu_tags,
+                                uint32_t reasons, uint64_t seq,
+                                const struct vk_darwin_access_entry *entries,
+                                uint32_t entry_count);
+@@ -349,6 +350,7 @@ struct vk_darwin_access_entry;
+ void
+ tu_submit_set_manifest(struct tu_device *dev, void *submit,
+                        bool has_manifest, bool complete,
++                       bool has_cpu_tags,
+                        uint32_t reasons, uint64_t seq,
+                        const struct vk_darwin_access_entry *entries,
+                        uint32_t entry_count);
+diff --git a/src/freedreno/vulkan/tu_knl_darwin.cc b/src/freedreno/vulkan/tu_knl_darwin.cc
+index c9b4ed0..0e9a667 100644
+--- a/src/freedreno/vulkan/tu_knl_darwin.cc
++++ b/src/freedreno/vulkan/tu_knl_darwin.cc
+@@ -1229,6 +1229,7 @@ struct tu_darwin_queue_submit {
+    struct util_dynarray starts;   /* uint32_t: the index in commands where a command buffer that sets up its own state begins */
+    bool     has_manifest;
+    bool     manifest_complete;
++   bool     has_cpu_tags;
+    uint32_t manifest_reasons;
+    uint64_t manifest_seq;
+    uint32_t access_count;
+@@ -1242,6 +1243,21 @@ tu_darwin_supports_submit_manifest(void)
+    return (dw.conn && (dw.params.flags & NativeAdrenoParamsSubmitManifest)) ? 1u : 0u;
+ }
+ 
++extern "C" __attribute__((visibility("default"))) uint64_t tu_darwin_query_surface_gen(uint64_t raw_memory);
++extern "C" __attribute__((visibility("default"))) uint64_t
++tu_darwin_query_surface_gen(uint64_t raw_memory)
++{
++   if (!raw_memory || !dw.conn || !(dw.params.flags & NativeAdrenoParamsSubmitManifestSeed))
++      return 0;
++   VK_FROM_HANDLE(tu_device_memory, mem, (VkDeviceMemory)(uintptr_t)raw_memory);
++   if (!mem || !mem->bo || !mem->bo->darwin_handle)
++      return 0;
++   NativeAdrenoAbiSurfaceGenQuery req = { .handle = mem->bo->darwin_handle };
++   NativeAdrenoAbiSurfaceGenReply rep = {};
++   kern_return_t kr = dw_call(NativeAdrenoMethodGetSurfaceGen, &req, sizeof(req), &rep, sizeof(rep));
++   return kr == KERN_SUCCESS ? rep.gen : 0;
++}
++
+ /* Submissions that took more than one kernel submission: [0] such submissions, [1] cuts made where a command buffer begins, [2] cuts
+  * made inside a command stream (no command buffer began within reach), [3] the most indirect buffers one submission had.
+  */
+@@ -1281,6 +1297,7 @@ darwin_submit_begin_command_buffer(struct tu_device *device, void *_submit)
+ static void
+ darwin_submit_set_manifest(struct tu_device *device, void *_submit,
+                            bool has_manifest, bool complete,
++                           bool has_cpu_tags,
+                            uint32_t reasons, uint64_t seq,
+                            const struct vk_darwin_access_entry *entries,
+                            uint32_t entry_count)
+@@ -1289,6 +1306,7 @@ darwin_submit_set_manifest(struct tu_device *device, void *_submit,
+    struct tu_darwin_queue_submit *submit = (struct tu_darwin_queue_submit *)_submit;
+    submit->has_manifest = has_manifest;
+    submit->manifest_complete = has_manifest && complete;
++   submit->has_cpu_tags = has_manifest && has_cpu_tags;
+    submit->manifest_reasons = reasons & 0xffu;
+    submit->manifest_seq = seq;
+    submit->access_count = 0;
+@@ -1321,6 +1339,7 @@ darwin_submit_set_manifest(struct tu_device *device, void *_submit,
+       if (e->access & VK_DARWIN_ACCESS_WRITE_BIT_UNIXNU)
+          acc_bits |= NativeAdrenoAccessFlagWrite;
+       const uint64_t handle = mem->bo->darwin_handle;
++      const uint64_t etag = submit->has_cpu_tags ? e->cpu_tag : 0ull;
+       bool merged = false;
+       for (uint32_t j = 0; j < submit->access_count; j++) {
+          if (submit->accesses[j].handle != handle)
+@@ -1338,6 +1357,8 @@ darwin_submit_set_manifest(struct tu_device *device, void *_submit,
+             const uint32_t prev_acc = submit->accesses[j].pages_and_flags & ~NativeAdrenoAccessPageCountMask;
+             submit->accesses[j].offset_pages = (uint32_t)new_off;
+             submit->accesses[j].pages_and_flags = (uint32_t)new_cnt | prev_acc | acc_bits;
++            if (submit->accesses[j].cpu_tag != etag)
++               submit->accesses[j].cpu_tag = 0ull;
+          }
+          merged = true;
+          break;
+@@ -1352,6 +1373,7 @@ darwin_submit_set_manifest(struct tu_device *device, void *_submit,
+          dst.handle = handle;
+          dst.offset_pages = (uint32_t)off_p;
+          dst.pages_and_flags = (uint32_t)cnt_p | acc_bits;
++         dst.cpu_tag = etag;
+       }
+    }
+ }
+@@ -1934,8 +1956,11 @@ darwin_submit_chunk(struct tu_queue *queue, const NativeAdrenoAbiSubmitBuffer *e
+          complete = false;
+          reasons |= VK_DARWIN_MANIFEST_REASON_CHUNK_SPLIT_UNIXNU;
+       }
++      const bool send_cpu_tags = submit->has_cpu_tags &&
++                                 ((dw.params.flags & NativeAdrenoParamsSubmitManifestSeed) != 0);
+       mreq.manifest_flags = NativeAdrenoManifestFlagHasManifest |
+                             (complete ? NativeAdrenoManifestFlagComplete : 0u) |
++                            (send_cpu_tags ? NativeAdrenoManifestFlagHasCpuTags : 0u) |
+                             ((reasons & NativeAdrenoManifestReasonMask) << NativeAdrenoManifestReasonShift);
+       mreq.access_count = MIN2(submit->access_count, (uint32_t)NativeAdrenoAbiMaxManifestAccesses);
+       mreq.manifest_seq = submit->manifest_seq;
+diff --git a/src/freedreno/vulkan/tu_queue.cc b/src/freedreno/vulkan/tu_queue.cc
+index ad94c9c..dae37df 100644
+--- a/src/freedreno/vulkan/tu_queue.cc
++++ b/src/freedreno/vulkan/tu_queue.cc
+@@ -569,6 +569,7 @@ queue_submit(struct vk_queue *_queue, struct vk_queue_submit *vk_submit)
+    tu_submit_set_manifest(device, submit,
+                           vk_submit->darwin_has_manifest,
+                           vk_submit->darwin_manifest_complete,
++                          vk_submit->darwin_manifest_has_cpu_tags,
+                           vk_submit->darwin_manifest_reasons,
+                           vk_submit->darwin_manifest_seq,
+                           vk_submit->darwin_manifest_entries,
+diff --git a/src/vulkan/runtime/vk_queue.c b/src/vulkan/runtime/vk_queue.c
+index a5ed093..e73aeb1 100644
+--- a/src/vulkan/runtime/vk_queue.c
++++ b/src/vulkan/runtime/vk_queue.c
+@@ -230,6 +230,7 @@ vk_darwin_manifest_insert_entry(struct vk_darwin_access_entry *entries,
+                                 uint32_t *count,
+                                 bool *complete,
+                                 uint32_t *reasons,
++                                bool has_cpu_tags,
+                                 const struct vk_darwin_access_entry *in)
+ {
+    if (in->reserved != 0 || in->size == 0 || (in->access & 3u) == 0 ||
+@@ -238,6 +239,7 @@ vk_darwin_manifest_insert_entry(struct vk_darwin_access_entry *entries,
+       *reasons |= VK_DARWIN_MANIFEST_REASON_UNRESOLVED_OBJ_UNIXNU;
+       return;
+    }
++   const uint64_t in_tag = has_cpu_tags ? in->cpu_tag : 0ull;
+    const uint64_t in_end = in->offset + in->size;
+    for (uint32_t i = 0; i < *count; i++) {
+       if (entries[i].memory != in->memory)
+@@ -248,6 +250,8 @@ vk_darwin_manifest_insert_entry(struct vk_darwin_access_entry *entries,
+       entries[i].offset = new_off;
+       entries[i].size = new_end - new_off;
+       entries[i].access |= (in->access & 3u);
++      if (entries[i].cpu_tag != in_tag)
++         entries[i].cpu_tag = 0ull;
+       return;
+    }
+    if (*count >= VK_DARWIN_MANIFEST_MAX_ENTRIES_UNIXNU) {
+@@ -260,6 +264,7 @@ vk_darwin_manifest_insert_entry(struct vk_darwin_access_entry *entries,
+    entries[*count].size = in->size;
+    entries[*count].access = in->access & 3u;
+    entries[*count].reserved = 0;
++   entries[*count].cpu_tag = in_tag;
+    (*count)++;
+ }
+ 
+@@ -581,6 +586,8 @@ vk_queue_submits_merge(struct vk_queue *queue,
+       merged->darwin_manifest_complete =
+          first->darwin_has_manifest && second->darwin_has_manifest &&
+          first->darwin_manifest_complete && second->darwin_manifest_complete;
++      merged->darwin_manifest_has_cpu_tags =
++         first->darwin_manifest_has_cpu_tags && second->darwin_manifest_has_cpu_tags;
+       merged->darwin_manifest_reasons =
+          first->darwin_manifest_reasons | second->darwin_manifest_reasons |
+          ((!first->darwin_has_manifest || !second->darwin_has_manifest)
+@@ -606,6 +613,7 @@ vk_queue_submits_merge(struct vk_queue *queue,
+                                             &merged->darwin_manifest_count,
+                                             &merged->darwin_manifest_complete,
+                                             &merged->darwin_manifest_reasons,
++                                            merged->darwin_manifest_has_cpu_tags,
+                                             &first->darwin_manifest_entries[i]);
+          }
+          for (uint32_t i = 0; i < second->darwin_manifest_count; i++) {
+@@ -613,6 +621,7 @@ vk_queue_submits_merge(struct vk_queue *queue,
+                                             &merged->darwin_manifest_count,
+                                             &merged->darwin_manifest_complete,
+                                             &merged->darwin_manifest_reasons,
++                                            merged->darwin_manifest_has_cpu_tags,
+                                             &second->darwin_manifest_entries[i]);
+          }
+       }
+@@ -1003,10 +1012,14 @@ vk_queue_submit_create(struct vk_queue *queue,
+    if (man != NULL) {
+       submit->darwin_has_manifest = true;
+       submit->darwin_manifest_complete = (man->complete != 0);
++      submit->darwin_manifest_has_cpu_tags =
++         (man->reserved & VK_DARWIN_MANIFEST_FLAG_HAS_CPU_TAGS_UNIXNU) != 0;
+       submit->darwin_manifest_reasons = man->incompleteFlags & 0xffu;
+       submit->darwin_manifest_seq = man->manifestSeq;
+-      if (man->reserved != 0 || (man->entryCount > 0 && man->pEntries == NULL)) {
++      if ((man->reserved & ~VK_DARWIN_MANIFEST_FLAG_HAS_CPU_TAGS_UNIXNU) != 0 ||
++          (man->entryCount > 0 && man->pEntries == NULL)) {
+          submit->darwin_manifest_complete = false;
++         submit->darwin_manifest_has_cpu_tags = false;
+          submit->darwin_manifest_reasons |= VK_DARWIN_MANIFEST_REASON_UNRESOLVED_OBJ_UNIXNU;
+       } else if (man->entryCount > 0) {
+          const uint32_t cap = MIN2(man->entryCount, VK_DARWIN_MANIFEST_MAX_ENTRIES_UNIXNU);
+@@ -1023,6 +1036,7 @@ vk_queue_submit_create(struct vk_queue *queue,
+                                             &submit->darwin_manifest_count,
+                                             &submit->darwin_manifest_complete,
+                                             &submit->darwin_manifest_reasons,
++                                            submit->darwin_manifest_has_cpu_tags,
+                                             &man->pEntries[i]);
+          }
+       }
+diff --git a/src/vulkan/runtime/vk_queue.h b/src/vulkan/runtime/vk_queue.h
+index 90356a7..8254c6a 100644
+--- a/src/vulkan/runtime/vk_queue.h
++++ b/src/vulkan/runtime/vk_queue.h
+@@ -270,7 +270,8 @@ vk_queue_is_lost(struct vk_queue *queue)
+ #define VK_STRUCTURE_TYPE_DARWIN_SUBMIT_ACCESS_MANIFEST_UNIXNU ((VkStructureType)0x7F00A101)
+ #define VK_DARWIN_ACCESS_READ_BIT_UNIXNU  (1u << 0)
+ #define VK_DARWIN_ACCESS_WRITE_BIT_UNIXNU (1u << 1)
+-#define VK_DARWIN_MANIFEST_MAX_ENTRIES_UNIXNU 60u
++#define VK_DARWIN_MANIFEST_MAX_ENTRIES_UNIXNU 40u
++#define VK_DARWIN_MANIFEST_FLAG_HAS_CPU_TAGS_UNIXNU     (1u << 0)
+ #define VK_DARWIN_MANIFEST_REASON_UNRESOLVED_OBJ_UNIXNU (1u << 3)
+ #define VK_DARWIN_MANIFEST_REASON_TRUNCATED_UNIXNU      (1u << 4)
+ #define VK_DARWIN_MANIFEST_REASON_NO_MANIFEST_UNIXNU    (1u << 6)
+@@ -282,6 +283,7 @@ struct vk_darwin_access_entry {
+    uint64_t       size;
+    uint32_t       access;
+    uint32_t       reserved;
++   uint64_t       cpu_tag;
+ };
+ 
+ struct vk_darwin_submit_access_manifest {
+@@ -330,6 +332,7 @@ struct vk_queue_submit {
+ 
+    bool     darwin_has_manifest;
+    bool     darwin_manifest_complete;
++   bool     darwin_manifest_has_cpu_tags;
+    uint32_t darwin_manifest_reasons;
+    uint32_t darwin_manifest_count;
+    uint64_t darwin_manifest_seq;
