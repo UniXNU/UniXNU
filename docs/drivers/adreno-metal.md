@@ -171,3 +171,5 @@ With `diag=1`, encoding batch end records (type 14, phase 3) store encoding-thre
 The Darwin backend selects cached-coherent memory only when the kernel advertises `NativeAdrenoParamsOwnedCoherent`, matching its CPU mapping mode. Calibrated timestamps use the native GMU timestamp ABI after a successful monotonic clock probe. DEBUG logs record both capability sources. The local coherent-memory test profile requires `gpu-owned-coherent=1`; device rendering remains to be qualified.
 
 Genshin兼容修复包含未提交FIFO预留清理、压缩采样资产用途及分离D32／S8附件。运行时按每个aspect复制深度／模板快照；主机回归检查原始平面、绘制、采样与提前释放。Uke集成镜像已通过用户大世界验收；上游移植使用独立构建记录。
+
+深度／模板复制按Load／Store、aspect与舍入区域裁剪，同命令缓冲内连续pass保留组合图像；其他编码器、事件与commit前物化。原生feedback保留为独立opt-in比较；宿主固定负载的复制数字与Uke帧时间分别报告。

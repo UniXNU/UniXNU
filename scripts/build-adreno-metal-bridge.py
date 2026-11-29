@@ -49,6 +49,7 @@ PATCHES = [ROOT / 'drivers/AdrenoMetal/bridge/patches' / name for name in [
     '0090-discard-uncommitted-queue-reservations.patch',
     '0091-compressed-unknown-texture-usage.patch',
     '0092-depth-stencil-attachment-read-shadows.patch',
+    '0093-opt-in-native-depth-stencil-feedback.patch',
 ]]
 
 

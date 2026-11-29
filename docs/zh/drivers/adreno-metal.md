@@ -147,3 +147,5 @@ python3 scripts/check-native-metal-frontend-host.py
 Darwin后端依据`NativeAdrenoParamsOwnedCoherent`枚举cached/coherent内存，与CPU映射模式保持一致。校准时间戳在原生GMU时钟探测成功后启用。DEBUG日志记录内存和时钟能力来源。本地一致性内存测试配置需要`gpu-owned-coherent=1`，渲染仍待实机验证。
 
 Genshin兼容修复包含未提交FIFO预留清理、压缩采样资产用途及分离D32／S8附件。运行时按每个aspect复制深度／模板快照；主机回归检查原始平面、绘制、采样与提前释放。Uke集成镜像已通过用户大世界验收；上游移植使用独立构建记录。
+
+深度／模板复制按Load／Store、aspect与舍入区域裁剪，同命令缓冲内连续pass保留组合图像；其他编码器、事件与commit前物化。原生feedback保留为独立opt-in比较；宿主固定负载的复制数字与Uke帧时间分别报告。
