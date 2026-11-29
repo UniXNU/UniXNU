@@ -1,0 +1,379 @@
+diff --git a/src/freedreno/vulkan/tu_clear_blit.cc b/src/freedreno/vulkan/tu_clear_blit.cc
+index 5d2a973..9b117cd 100644
+--- a/src/freedreno/vulkan/tu_clear_blit.cc
++++ b/src/freedreno/vulkan/tu_clear_blit.cc
+@@ -543,7 +543,7 @@ r2d_src_stencil(struct tu_cmd_buffer *cmd,
+ {
+    tu_cs_emit_pkt4(cs, TPL1_A2D_SRC_TEXTURE_INFO(CHIP,).reg, 5);
+    tu_cs_emit(cs, tu_image_view_stencil(iview, TPL1_A2D_SRC_TEXTURE_INFO) & ~A6XX_TPL1_A2D_SRC_TEXTURE_INFO_FLAGS);
+-   tu_cs_emit(cs, iview->view.TPL1_A2D_SRC_TEXTURE_SIZE);
++   tu_cs_emit(cs, tu_stencil_fdl_view(iview)->TPL1_A2D_SRC_TEXTURE_SIZE);
+    tu_cs_emit_qw(cs, iview->stencil_base_addr + iview->stencil_layer_size * layer);
+    tu_cs_emit(cs, TPL1_A2D_SRC_TEXTURE_PITCH(CHIP, .pitch = iview->stencil_pitch).value);
+ }
+@@ -1633,7 +1633,8 @@ r3d_src_stencil(struct tu_cmd_buffer *cmd,
+ {
+    uint32_t desc[FDL6_TEX_CONST_DWORDS];
+ 
+-   memcpy(desc, iview->view.descriptor, sizeof(desc));
++   const struct fdl6_view *stencil = tu_stencil_fdl_view(iview);
++   memcpy(desc, stencil->descriptor, sizeof(desc));
+    uint64_t va = iview->stencil_base_addr;
+ 
+    /* Separate stencil is linear even if depth is not: */
+@@ -2424,6 +2425,8 @@ event_blit_setup(struct tu_cs *cs,
+ struct event_blit_dst_view {
+    const struct tu_image *image;
+    const struct fdl6_view *view;
++   const struct fdl6_view *stencil_view;
++   bool native_separate;
+ 
+    uint32_t layer;
+ 
+@@ -2438,12 +2441,14 @@ static event_blit_dst_view
+ blt_view_from_tu_view(const struct tu_image_view *iview,
+                       uint32_t layer)
+ {
+-   struct event_blit_dst_view blt_view;
++   struct event_blit_dst_view blt_view = {};
++   blt_view.stencil_view = tu_stencil_fdl_view(iview);
++   blt_view.native_separate = iview->native_stencil != NULL;
+    blt_view.image = iview->image;
+    blt_view.view = &iview->view;
+    blt_view.layer = layer;
+ 
+-   if (iview->image->vk.format == VK_FORMAT_D32_SFLOAT_S8_UINT) {
++   if (tu_view_has_separate_ds(iview)) {
+       blt_view.depth_addr =
+          iview->depth_base_addr + iview->depth_layer_size * layer;
+       blt_view.depth_pitch = iview->depth_pitch;
+@@ -2465,7 +2470,7 @@ event_blit_run(struct tu_cmd_buffer *cmd,
+                bool gmem_transfer = false)
+ {
+    tu_cs_emit_pkt4(cs, REG_A6XX_RB_RESOLVE_SYSTEM_BUFFER_INFO, 4);
+-   if (blt_view->image->vk.format == VK_FORMAT_D32_SFLOAT_S8_UINT) {
++   if (blt_view->native_separate || blt_view->image->vk.format == VK_FORMAT_D32_SFLOAT_S8_UINT) {
+       if (!separate_stencil) {
+          tu_cs_emit(cs, tu_fdl_view_depth(blt_view->view, RB_RESOLVE_SYSTEM_BUFFER_INFO));
+          tu_cs_emit_qw(cs, blt_view->depth_addr);
+@@ -2474,7 +2479,7 @@ event_blit_run(struct tu_cmd_buffer *cmd,
+          tu_cs_emit_pkt4(cs, REG_A6XX_RB_RESOLVE_SYSTEM_FLAG_BUFFER_BASE, 3);
+          tu_cs_image_flag_ref(cs, blt_view->view, blt_view->layer);
+       } else {
+-         tu_cs_emit(cs, tu_fdl_view_stencil(blt_view->view, RB_RESOLVE_SYSTEM_BUFFER_INFO) &
++         tu_cs_emit(cs, tu_fdl_view_stencil(blt_view->stencil_view ? blt_view->stencil_view : blt_view->view, RB_RESOLVE_SYSTEM_BUFFER_INFO) &
+                            ~A6XX_RB_RESOLVE_SYSTEM_BUFFER_INFO_FLAGS);
+          tu_cs_emit_qw(cs, blt_view->stencil_addr);
+          tu_cs_emit(cs, A6XX_RB_RESOLVE_SYSTEM_BUFFER_PITCH(blt_view->stencil_pitch).value);
+@@ -5344,7 +5349,8 @@ clear_sysmem_attachment(struct tu_cmd_buffer *cmd,
+       format = PIPE_FORMAT_R32_UINT;
+    }
+ 
+-   ops->setup(cmd, cs, format, format, clear_mask, 0, true, iview->view.ubwc_enabled,
++   const bool compressed = separate_ds && vk_format == VK_FORMAT_S8_UINT ? false : iview->view.ubwc_enabled;
++   ops->setup(cmd, cs, format, format, clear_mask, 0, true, compressed,
+               cmd->state.pass->attachments[a].samples,
+               cmd->state.pass->attachments[a].samples);
+    if (!cmd->state.per_layer_render_area) {
+@@ -5654,7 +5660,7 @@ tu_emit_blit(struct tu_cmd_buffer *cmd,
+    /* BLIT_EVENT_STORE_AND_CLEAR would presumably swallow the
+     * BLIT_EVENT_CLEAR at the start of a renderpass, and be more efficient.
+     */
+-   if (blit_event_type == BLIT_EVENT_STORE && clear_value &&
++   if (blit_event_type == BLIT_EVENT_STORE && clear_value && !iview->native_stencil &&
+        attachment->clear_mask &&
+        use_generic_clear_for_image_clear(cmd, iview->image)) {
+       blit_event_type = BLIT_EVENT_STORE_AND_CLEAR;
+@@ -5835,7 +5841,7 @@ load_3d_blit(struct tu_cmd_buffer *cmd,
+ 
+    const struct tu_framebuffer *fb = cmd->state.framebuffer;
+    enum pipe_format format = iview->view.format;
+-   if (iview->image->vk.format == VK_FORMAT_D32_SFLOAT_S8_UINT) {
++   if (tu_view_has_separate_ds(iview)) {
+       if (separate_stencil)
+          format = PIPE_FORMAT_S8_UINT;
+       else
+@@ -5870,7 +5876,7 @@ load_3d_blit(struct tu_cmd_buffer *cmd,
+ 
+       r3d_dst_gmem<CHIP>(cmd, cs, iview, att, separate_stencil, i);
+ 
+-      if (iview->image->vk.format == VK_FORMAT_D32_SFLOAT_S8_UINT) {
++      if (tu_view_has_separate_ds(iview)) {
+          if (separate_stencil)
+             r3d_src_stencil<CHIP>(cmd, cs, iview, i, VK_FILTER_NEAREST);
+          else
+@@ -6024,7 +6030,7 @@ store_cp_blit(struct tu_cmd_buffer *cmd,
+                           dst_iview->view.ubwc_enabled,
+                           true);
+ 
+-   if (dst_iview->image->vk.format == VK_FORMAT_D32_SFLOAT_S8_UINT) {
++   if (tu_view_has_separate_ds(dst_iview)) {
+       if (!separate_stencil) {
+          r2d_dst_depth(cs, dst_iview, layer);
+       } else {
+@@ -6144,7 +6150,7 @@ store_3d_blit(struct tu_cmd_buffer *cmd,
+ 
+    r3d_coords(cmd, cs, render_area->offset, render_area->offset, render_area->extent);
+ 
+-   if (dst_iview->image->vk.format == VK_FORMAT_D32_SFLOAT_S8_UINT) {
++   if (tu_view_has_separate_ds(dst_iview)) {
+       if (!separate_stencil) {
+          r3d_dst_depth<CHIP>(cs, dst_iview, layer);
+       } else {
+@@ -6645,7 +6651,7 @@ blit_subsampled_apron(struct tu_cmd_buffer *cmd,
+ 
+    r3d_coords_multi(cmd, cs, dst_coord, src_coord, count);
+ 
+-   if (iview->image->vk.format == VK_FORMAT_D32_SFLOAT_S8_UINT) {
++   if (tu_view_has_separate_ds(iview)) {
+       if (vk_format == VK_FORMAT_D32_SFLOAT) {
+          r3d_src_stencil<CHIP>(cmd, cs, iview, layer, VK_FILTER_NEAREST);
+          r3d_dst_stencil<CHIP>(cs, iview, layer);
+@@ -6673,7 +6679,7 @@ tu_blit_subsampled_apron(struct tu_cmd_buffer *cmd,
+                          const tu_rect2d_float *src_coord,
+                          unsigned count)
+ {
+-   if (iview->image->vk.format == VK_FORMAT_D32_SFLOAT_S8_UINT) {
++   if (tu_view_has_separate_ds(iview)) {
+       blit_subsampled_apron<CHIP>(cmd, cs, iview, VK_FORMAT_D32_SFLOAT, layer,
+                                   dst_coord, src_coord, count);
+       blit_subsampled_apron<CHIP>(cmd, cs, iview, VK_FORMAT_S8_UINT, layer,
+diff --git a/src/freedreno/vulkan/tu_cmd_buffer.cc b/src/freedreno/vulkan/tu_cmd_buffer.cc
+index a314868..492be14 100644
+--- a/src/freedreno/vulkan/tu_cmd_buffer.cc
++++ b/src/freedreno/vulkan/tu_cmd_buffer.cc
+@@ -2982,6 +2982,8 @@ tu_emit_input_attachments(struct tu_cmd_buffer *cmd,
+       }
+ 
+       if (i % 2 == 1 && att->format == VK_FORMAT_D32_SFLOAT_S8_UINT) {
++         if (iview->native_stencil)
++            memcpy(dst, tu_stencil_fdl_view(iview)->descriptor, sizeof(dst));
+          tu_desc_set_format<CHIP>(dst, FMT6_8_UINT);
+          tu_desc_set_min_line_offset<CHIP>(dst, 0);
+          tu_desc_set_tex_line_offset<CHIP>(dst, iview->stencil_pitch);
+@@ -5166,12 +5168,23 @@ tu_create_cmd_buffer(struct vk_command_pool *pool,
+    return VK_SUCCESS;
+ }
+ 
++static void
++tu_native_ds_pairs_finish(struct tu_cmd_buffer *cmd)
++{
++   while (cmd->native_ds_pairs) {
++      struct tu_native_ds_pair *pair = cmd->native_ds_pairs;
++      cmd->native_ds_pairs = pair->next;
++      vk_free(&cmd->vk.pool->alloc, pair);
++   }
++}
++
+ static void
+ tu_cmd_buffer_destroy(struct vk_command_buffer *vk_cmd_buffer)
+ {
+    struct tu_cmd_buffer *cmd_buffer =
+       container_of(vk_cmd_buffer, struct tu_cmd_buffer, vk);
+ 
++   tu_native_ds_pairs_finish(cmd_buffer);
+    tu_cs_finish(&cmd_buffer->cs);
+    tu_cs_finish(&cmd_buffer->draw_cs);
+    tu_cs_finish(&cmd_buffer->tile_store_cs);
+@@ -5253,6 +5266,7 @@ tu_reset_cmd_buffer(struct vk_command_buffer *vk_cmd_buffer,
+    if (TU_DEBUG_START(CHECK_CMD_BUFFER_STATUS))
+       status_check_result = tu_cmd_buffer_status_check_idle(cmd_buffer);
+ 
++    tu_native_ds_pairs_finish(cmd_buffer);
+     vk_command_buffer_reset(&cmd_buffer->vk);
+ 
+     if (TU_DEBUG_START(CHECK_CMD_BUFFER_STATUS) &&
+@@ -11593,3 +11607,87 @@ tu_flush_buffer_write_cp(VkCommandBuffer commandBuffer)
+    struct tu_cache_state *cache = &cmd->state.cache;
+    tu_flush_for_access(cache, TU_ACCESS_CP_WRITE, (enum tu_cmd_access_mask)0);
+ }
++
++
++VKAPI_ATTR uint32_t VKAPI_CALL
++tu_CheckNativeSplitDSV1(VkDevice _device, const VkRenderingInfo *info)
++{
++   VK_FROM_HANDLE(tu_device, device, _device);
++   if (!info || info->pNext || info->flags || info->viewMask || info->layerCount != 1 ||
++       !info->pDepthAttachment || !info->pStencilAttachment ||
++       info->pDepthAttachment->pNext || info->pStencilAttachment->pNext ||
++       info->pDepthAttachment->resolveMode || info->pStencilAttachment->resolveMode ||
++       info->pDepthAttachment->resolveImageView || info->pStencilAttachment->resolveImageView ||
++       fd_dev_gen(&device->physical_device->dev_id) != 7)
++      return 0;
++   VK_FROM_HANDLE(tu_image_view, d, info->pDepthAttachment->imageView);
++   VK_FROM_HANDLE(tu_image_view, s, info->pStencilAttachment->imageView);
++   if (!d || !s || d->native_stencil || s->native_stencil ||
++       d->vk.base.device != &device->vk || s->vk.base.device != &device->vk ||
++       d->vk.format != VK_FORMAT_D32_SFLOAT || s->vk.format != VK_FORMAT_S8_UINT ||
++       d->image->vk.format != VK_FORMAT_D32_SFLOAT || s->image->vk.format != VK_FORMAT_S8_UINT ||
++       d->image == s->image || !d->image->iova || !s->image->iova ||
++       d->image->vk.image_type != VK_IMAGE_TYPE_2D || s->image->vk.image_type != VK_IMAGE_TYPE_2D ||
++       d->image->vk.create_flags & (VK_IMAGE_CREATE_SPARSE_BINDING_BIT | VK_IMAGE_CREATE_SUBSAMPLED_BIT_EXT) ||
++       s->image->vk.create_flags & (VK_IMAGE_CREATE_SPARSE_BINDING_BIT | VK_IMAGE_CREATE_SUBSAMPLED_BIT_EXT) ||
++       d->vk.view_type != VK_IMAGE_VIEW_TYPE_2D ||
++       s->vk.view_type != VK_IMAGE_VIEW_TYPE_2D || d->vk.level_count != 1 || s->vk.level_count != 1 ||
++       d->vk.layer_count != 1 || s->vk.layer_count != 1 ||
++       d->image->vk.samples != VK_SAMPLE_COUNT_1_BIT || s->image->vk.samples != VK_SAMPLE_COUNT_1_BIT ||
++       d->vk.extent.width != s->vk.extent.width || d->vk.extent.height != s->vk.extent.height ||
++       !(d->vk.usage & VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT) ||
++       !(s->vk.usage & VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT) ||
++       d->image->vk.tiling != VK_IMAGE_TILING_OPTIMAL || s->image->vk.tiling != VK_IMAGE_TILING_OPTIMAL)
++      return 0;
++   const uint32_t dp = tu6_plane_index(d->image->vk.format, VK_IMAGE_ASPECT_DEPTH_BIT);
++   const uint32_t sp = tu6_plane_index(s->image->vk.format, VK_IMAGE_ASPECT_STENCIL_BIT);
++   if (d->image->layout[dp].tile_mode != TILE6_3 || s->image->layout[sp].tile_mode != TILE6_3 ||
++       s->image->layout[sp].ubwc || d->image->no_linear_height4_pad || s->image->no_linear_height4_pad ||
++       info->renderArea.offset.x < 0 || info->renderArea.offset.y < 0 ||
++       !info->renderArea.extent.width || !info->renderArea.extent.height ||
++       uint64_t(info->renderArea.offset.x) + info->renderArea.extent.width > d->vk.extent.width ||
++       uint64_t(info->renderArea.offset.y) + info->renderArea.extent.height > d->vk.extent.height)
++      return 0;
++   return 1;
++}
++
++VKAPI_ATTR void VKAPI_CALL
++tu_CmdBeginNativeSplitDSV1(VkCommandBuffer command, const VkRenderingInfo *info)
++{
++   VK_FROM_HANDLE(tu_cmd_buffer, cmd, command);
++   if (!tu_CheckNativeSplitDSV1(tu_device_to_handle(cmd->device), info)) {
++      vk_command_buffer_set_error(&cmd->vk, VK_ERROR_FEATURE_NOT_PRESENT);
++      return;
++   }
++   VK_FROM_HANDLE(tu_image_view, depth, info->pDepthAttachment->imageView);
++   VK_FROM_HANDLE(tu_image_view, stencil, info->pStencilAttachment->imageView);
++   struct tu_native_ds_pair *pair = (struct tu_native_ds_pair *)vk_alloc(
++      &cmd->vk.pool->alloc, sizeof(*pair), 8, VK_SYSTEM_ALLOCATION_SCOPE_COMMAND);
++   if (!pair) {
++      vk_command_buffer_set_error(&cmd->vk, VK_ERROR_OUT_OF_HOST_MEMORY);
++      return;
++   }
++   pair->next = cmd->native_ds_pairs;
++   cmd->native_ds_pairs = pair;
++   pair->view = *depth;
++   pair->view.native_stencil = stencil;
++   pair->view.vk.format = VK_FORMAT_D32_SFLOAT_S8_UINT;
++   pair->view.vk.view_format = VK_FORMAT_D32_SFLOAT_S8_UINT;
++   pair->view.vk.aspects = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
++   const struct fdl_layout *dl = &depth->image->layout[tu6_plane_index(depth->image->vk.format, VK_IMAGE_ASPECT_DEPTH_BIT)];
++   const struct fdl_layout *sl = &stencil->image->layout[tu6_plane_index(stencil->image->vk.format, VK_IMAGE_ASPECT_STENCIL_BIT)];
++   pair->view.depth_base_addr = depth->image->iova + fdl_surface_offset(dl, depth->vk.base_mip_level, depth->vk.base_array_layer);
++   pair->view.depth_pitch = fdl_pitch(dl, depth->vk.base_mip_level);
++   pair->view.depth_layer_size = fdl_layer_stride(dl, depth->vk.base_mip_level);
++   pair->view.stencil_base_addr = stencil->image->iova + fdl_surface_offset(sl, stencil->vk.base_mip_level, stencil->vk.base_array_layer);
++   pair->view.stencil_pitch = fdl_pitch(sl, stencil->vk.base_mip_level);
++   pair->view.stencil_layer_size = fdl_layer_stride(sl, stencil->vk.base_mip_level);
++   VkRenderingInfo render = *info;
++   VkRenderingAttachmentInfo d = *info->pDepthAttachment;
++   VkRenderingAttachmentInfo s = *info->pStencilAttachment;
++   // These internal handles never cross the driver boundary or validation API.
++   d.imageView = s.imageView = tu_image_view_to_handle(&pair->view);
++   render.pDepthAttachment = &d;
++   render.pStencilAttachment = &s;
++   TU_CALLX(cmd->device, tu_CmdBeginRendering)(command, &render);
++}
+diff --git a/src/freedreno/vulkan/tu_cmd_buffer.h b/src/freedreno/vulkan/tu_cmd_buffer.h
+index ed78215..671c076 100644
+--- a/src/freedreno/vulkan/tu_cmd_buffer.h
++++ b/src/freedreno/vulkan/tu_cmd_buffer.h
+@@ -673,11 +673,24 @@ struct tu_cb_control_point {
+    uint32_t original_value;
+ };
+ 
++struct tu_native_ds_pair {
++   struct tu_native_ds_pair *next;
++   struct tu_image_view view;
++};
++
++/* Private ABI v1: returns 1 only for the exact supported native render shape.
++ * This is not a Vulkan extension, nor a relaxed vkCmdBeginRendering contract. */
++VKAPI_ATTR uint32_t VKAPI_CALL
++tu_CheckNativeSplitDSV1(VkDevice device, const VkRenderingInfo *info);
++VKAPI_ATTR void VKAPI_CALL
++tu_CmdBeginNativeSplitDSV1(VkCommandBuffer command, const VkRenderingInfo *info);
++
+ struct tu_cmd_buffer
+ {
+    struct vk_command_buffer vk;
+ 
+    struct tu_device *device;
++   struct tu_native_ds_pair *native_ds_pairs;
+ 
+    struct u_trace_iterator trace_renderpass_start;
+    struct u_trace trace, rp_trace;
+diff --git a/src/freedreno/vulkan/tu_device.cc b/src/freedreno/vulkan/tu_device.cc
+index 4600fea..3a811d9 100644
+--- a/src/freedreno/vulkan/tu_device.cc
++++ b/src/freedreno/vulkan/tu_device.cc
+@@ -3489,6 +3489,17 @@ tu_EnumerateInstanceExtensionProperties(const char *pLayerName,
+       &tu_instance_extensions_supported, pPropertyCount, pProperties);
+ }
+ 
++VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL
++tu_GetDeviceProcAddr(VkDevice device, const char *name)
++{
++   if (!device || !name) return NULL;
++   if (!strcmp(name, "tuCheckNativeSplitDSV1"))
++      return (PFN_vkVoidFunction)tu_CheckNativeSplitDSV1;
++   if (!strcmp(name, "tuCmdBeginNativeSplitDSV1"))
++      return (PFN_vkVoidFunction)tu_CmdBeginNativeSplitDSV1;
++   return vk_device_get_proc_addr(&tu_device_from_handle(device)->vk, name);
++}
++
+ VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL
+ tu_GetInstanceProcAddr(VkInstance _instance, const char *pName)
+ {
+diff --git a/src/freedreno/vulkan/tu_image.cc b/src/freedreno/vulkan/tu_image.cc
+index dc205d7..156e6a6 100644
+--- a/src/freedreno/vulkan/tu_image.cc
++++ b/src/freedreno/vulkan/tu_image.cc
+@@ -214,6 +214,7 @@ tu_image_view_init(struct tu_device *device,
+    assert(iview->vk.format != VK_FORMAT_UNDEFINED);
+ 
+    iview->image = image;
++   iview->native_stencil = NULL;
+ 
+    const struct fdl_layout *layouts[3];
+ 
+diff --git a/src/freedreno/vulkan/tu_image.h b/src/freedreno/vulkan/tu_image.h
+index 6668966..8077dec 100644
+--- a/src/freedreno/vulkan/tu_image.h
++++ b/src/freedreno/vulkan/tu_image.h
+@@ -24,7 +24,7 @@
+    pkt_field_set(A6XX_##x##_COLOR_FORMAT, (view)->x, FMT6_32_FLOAT)
+ 
+ #define tu_image_view_stencil(iview, x) \
+-   tu_fdl_view_stencil(&iview->view, x)
++   tu_fdl_view_stencil(tu_stencil_fdl_view(iview), x)
+ 
+ #define tu_image_view_depth(iview, x) \
+    tu_fdl_view_depth(&iview->view, x)
+@@ -75,6 +75,10 @@ struct tu_image_view
+ 
+    struct tu_image *image; /**< VkImageViewCreateInfo::image */
+ 
++   /* Internal, non-owning render descriptor: pixels stay in the two source images.
++    * Never exported as a Vulkan object or used for normal descriptor writes. */
++   const struct tu_image_view *native_stencil;
++
+    struct fdl6_view view;
+ 
+    unsigned char swizzle[4];
+@@ -89,6 +93,18 @@ struct tu_image_view
+    uint32_t stencil_layer_size;
+    uint32_t stencil_pitch;
+ };
++static inline const struct fdl6_view *
++tu_stencil_fdl_view(const struct tu_image_view *view)
++{
++   return view->native_stencil ? &view->native_stencil->view : &view->view;
++}
++
++static inline bool
++tu_view_has_separate_ds(const struct tu_image_view *view)
++{
++   return view->native_stencil || view->image->vk.format == VK_FORMAT_D32_SFLOAT_S8_UINT;
++}
++
+ VK_DEFINE_NONDISP_HANDLE_CASTS(tu_image_view, vk.base, VkImageView,
+                                VK_OBJECT_TYPE_IMAGE_VIEW);
+ 

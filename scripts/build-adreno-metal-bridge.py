@@ -51,6 +51,7 @@ PATCHES = [ROOT / 'drivers/AdrenoMetal/bridge/patches' / name for name in [
     '0092-depth-stencil-attachment-read-shadows.patch',
     '0093-opt-in-native-depth-stencil-feedback.patch',
     '0094-shared-depth-stencil-aspect-views.patch',
+    '0095-native-split-depth-stencil-abi.patch',
 ]]
 
 
