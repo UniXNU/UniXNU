@@ -46,20 +46,33 @@ PATCHES = [ROOT / 'drivers/AdrenoMetal/bridge/patches' / name for name in [
     '0012-runtime-m6-wired-memory-reclaim.patch',
     '0013-runtime-m49-over-seed-audit-fixes.patch',
     '0014-runtime-m65-compact-descriptor-pool-and-slabs.patch',
+    '0090-discard-uncommitted-queue-reservations.patch',
+    '0091-compressed-unknown-texture-usage.patch',
+    '0092-depth-stencil-attachment-read-shadows.patch',
+    '0093-opt-in-native-depth-stencil-feedback.patch',
+    '0094-shared-depth-stencil-aspect-views.patch',
 ]]
+
+
+if PATCHES:
+    patch_id = hashlib.sha256(b''.join(path.read_bytes() for path in PATCHES)).hexdigest()[:12]
+    patch_source = ROOT / '.cache/gpu-reference' / f'metal2vulkan-consumer-{PIN[:12]}-{patch_id}'
+    if not patch_source.exists():
+        subprocess.run([str(SOURCE / 'scripts/lean-tree'), 'worktree', str(patch_source),
+                        f'consumer-{PIN[:12]}-{patch_id}', PIN], check=True)
+    SOURCE = patch_source.resolve()
+    if subprocess.check_output(['git', '-C', str(SOURCE), 'rev-parse', 'HEAD'], text=True).strip() != PIN:
+        raise SystemExit('Consumer runtime source differs from the pinned translator revision')
 
 
 def git_tree(*steps):
     # The source tree a scratch index holds after HEAD and the given commands, without touching the source's own index.
-    index = ROOT / 'build/adreno-metal-bridge-index'
-    index.parent.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, GIT_INDEX_FILE=str(index))
-    subprocess.run(['git', '-C', str(SOURCE), 'read-tree', 'HEAD'], env=env, check=True)
-    for step in steps:
-        subprocess.run(['git', '-C', str(SOURCE)] + step, env=env, check=True)
-    tree = subprocess.check_output(['git', '-C', str(SOURCE), 'write-tree'], env=env, text=True).strip()
-    index.unlink()
-    return tree
+    with tempfile.TemporaryDirectory(prefix='metal-bridge-index-') as scratch:
+        env = dict(os.environ, GIT_INDEX_FILE=str(Path(scratch) / 'index'))
+        subprocess.run(['git', '-C', str(SOURCE), 'read-tree', 'HEAD'], env=env, check=True)
+        for step in steps:
+            subprocess.run(['git', '-C', str(SOURCE)] + step, env=env, check=True)
+        return subprocess.check_output(['git', '-C', str(SOURCE), 'write-tree'], env=env, text=True).strip()
 
 
 # The tree after each prefix of the recorded patches; the source must be one of them.
