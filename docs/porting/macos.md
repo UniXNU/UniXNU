@@ -307,3 +307,35 @@ that fails.
 profile of the board. A board that serves several profiles keeps one record:
 write the macOS configuration, findings and evidence into the same areas and
 name the profile and build in each entry. See [porting records](/porting/records).
+
+## Board speaker processing
+
+The sheng native-DAP path pairs a version 2 shared control ABI with its
+source-built HAL. Validated private stock inputs select the original ADSP graph
+and enable DAP (`0x4615`, `MID 0x100108db`) by exact readback. To prevent
+automatic volume pumping when HAL applies pre-DAP digital attenuation, the
+stock audio importer disables seven dynamic-gain and Media Intelligence
+steering PIDs (`0x10738`, `0x1073c`, `0x1073d`, `0x108e5`..`0x108e8`: `1 -> 0`)
+while retaining DAP enable (`0x10904=1`), static speaker tuning, four 24-bit
+TDM channels and six CS35L43 amplifier DSPs. CoreAudio supplies stereo
+48 kHz/16-bit PCM. The retired generic-effects property reads zero and the
+audio builder emits no settings app. Speaker protection and acoustic
+qualification remain separate from graph activation and audible playback.
+
+The volume curve adapts the stock quiet range to macOS coarse controls: step 0
+mutes exactly (reporting `-72 dB`), step 1 starts at `-51.0 dB`, steps 1..4
+rise by `+2.5 dB` (`0.625 dB` per quarter step), steps 4..7 by `+3.0 dB`,
+steps 7..10 by `+3.5 dB`, and steps 10..16 by `+4.0 dB` through the preserved
+`0.0 dB` maximum. Fine control below step 1 interpolates from `-72` to `-51 dB`.
+The inverse and HAL decibel properties use the same law, with dithered 16-bit
+conversion and 480-frame gain slew. Gain applies before DAP; these are digital
+gain values, not measured sound-pressure steps.
+
+Each user-client connection owns its requested input/output directions. Shared
+counts are serialized; only the last owner stopping or closing stops that
+direction, so a diagnostic-only connection cannot stop another owner's stream.
+Hardware testing on macOS 27.3 (`26C5035r`) confirmed stable volume without
+pumping (`av3`, UUID `37775E54-22B2-40B4-AA3B-65D13E0443B3`) and deployment of
+the updated `-51..0 dB` curve (`av4`, UUID `CD7B79CB-18B8-436B-A8AB-C5E1B048A0AC`).
+See the board's porting record and `reports/sheng-audio-enhancement.md` for
+current evidence and limits.
