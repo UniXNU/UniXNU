@@ -1,0 +1,130 @@
+Inject the owner Music playback bridge dylib into Apple's signed Music.app on macOS.
+
+Music.app carries private FairPlay, AuthKit and MediaLibrary entitlements that cannot
+be re-signed ad hoc, while boards without Apple SEP hardware need an owner runtime
+bridge to route encrypted catalog playback through the in-process Widevine EME+MSE bridge.
+When music-bridge=1 (default on macOS; music-bridge=0 disables), exec_extract_strings
+adds DYLD_INSERT_LIBRARIES=/usr/lib/libunixnu_music_bridge.dylib for the exact
+/System/Applications/Music.app/Contents/MacOS/Music path if the addon library exists,
+and __mac_syscall('AMFI', 90) grants dyld's insertion policy bits (0xbf) only when
+csblob_get_platform_binary(blob) is true and the code-signing identity is com.apple.Music.
+
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+index a852c88..8630b95 100644
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -7053,6 +7053,60 @@ exec_extract_strings(struct image_params *imgp)
+ 		}
+ 	}
+ 
++#if XNU_TARGET_OS_OSX
++	/*
++	 * music-bridge=1 (default on macOS; music-bridge=0 disables): append the owner
++	 * Music playback bridge dylib into /System/Applications/Music.app/Contents/MacOS/Music
++	 * when the addon library is present and DYLD_INSERT_LIBRARIES is not already set.
++	 */
++	{
++		static const char kMusicArg[] __attribute__((section("__DATA_CONST,__const"))) = "music-bridge";
++		static const char kMusicPath[] __attribute__((section("__DATA_CONST,__const"))) =
++		    "/System/Applications/Music.app/Contents/MacOS/Music";
++		static const char kMusicInsert[] __attribute__((section("__DATA_CONST,__const"))) =
++		    "DYLD_INSERT_LIBRARIES=/usr/lib/libunixnu_music_bridge.dylib";
++		static int music_bridge = -1;
++		int enabled = __atomic_load_n(&music_bridge, __ATOMIC_RELAXED);
++		if (enabled < 0) {
++			int v = 1;
++			PE_parse_boot_argn(kMusicArg, &v, sizeof(v));
++			enabled = (v != 0) ? 1 : 0;
++			__atomic_store_n(&music_bridge, enabled, __ATOMIC_RELAXED);
++		}
++		const char *exec_path = imgp->ip_strings + strlen(EXECUTABLE_KEY);
++		if (enabled != 0 && strcmp(exec_path, kMusicPath) == 0) {
++			const size_t key_len = sizeof("DYLD_INSERT_LIBRARIES=") - 1;
++			bool has_insert = false;
++			for (const char *cur = imgp->ip_endargv; cur < imgp->ip_strendp;) {
++				size_t slen = strlen(cur);
++				if (strncmp(cur, kMusicInsert, key_len) == 0) {
++					has_insert = true;
++					break;
++				}
++				cur += slen + 1;
++			}
++			vnode_t dvp = NULLVP;
++			if (!has_insert &&
++			    vnode_lookup(kMusicInsert + key_len, 0, &dvp, imgp->ip_vfs_context) == 0) {
++				bool is_reg = vnode_isreg(dvp);
++				vnode_put(dvp);
++				if (is_reg) {
++					error = exec_add_user_string(imgp, CAST_USER_ADDR_T(kMusicInsert), UIO_SYSSPACE, TRUE);
++					if (error) {
++						goto bad;
++					}
++					if (imgp->ip_argspace < new_ptr_size) {
++						error = E2BIG;
++						goto bad;
++					}
++					imgp->ip_argspace -= new_ptr_size;
++					imgp->ip_envc++;
++				}
++			}
++		}
++	}
++#endif
++
+ 	/* Save space for envv[] NULL terminator */
+ 	if (imgp->ip_argspace < new_ptr_size) {
+ 		error = E2BIG;
+diff --git a/security/mac_base.c b/security/mac_base.c
+index 9f90247..8158035 100644
+--- a/security/mac_base.c
++++ b/security/mac_base.c
+@@ -106,6 +106,10 @@
+ #endif
+ 
+ #include <libkern/section_keywords.h>
++#if XNU_TARGET_OS_OSX
++#include <sys/codesign.h>
++#include <pexpert/pexpert.h>
++#endif
+ 
+ /*
+  * define MB_DEBUG to display run-time debugging information
+@@ -1614,6 +1618,38 @@ __mac_syscall(proc_t p, struct __mac_syscall_args *uap, int *retv __unused)
+ 	}
+ 
+ done:
++#if XNU_TARGET_OS_OSX
++	if (error == 0 && uap->call == 90 && strcmp(target, "AMFI") == 0 && p != NULL) {
++		static const char kMusicArg[] __attribute__((section("__DATA_CONST,__const"))) = "music-bridge";
++		static const char kMusicId[] __attribute__((section("__DATA_CONST,__const"))) = "com.apple.Music";
++		static int music_bridge = -1;
++		int enabled = __atomic_load_n(&music_bridge, __ATOMIC_RELAXED);
++		if (enabled < 0) {
++			int v = 1;
++			PE_parse_boot_argn(kMusicArg, &v, sizeof(v));
++			enabled = (v != 0) ? 1 : 0;
++			__atomic_store_n(&music_bridge, enabled, __ATOMIC_RELAXED);
++		}
++		if (enabled != 0) {
++			struct cs_blob *blob = csproc_get_blob(p);
++			const char *csid = blob != NULL ? csblob_get_identity(blob) : NULL;
++			if (blob != NULL && csblob_get_platform_binary(blob) &&
++			    csid != NULL && strcmp(csid, kMusicId) == 0) {
++				struct {
++					uint64_t in_flags;
++					user_addr_t out_ptr;
++				} req = {0};
++				uint64_t flags = 0;
++				if (copyin(uap->arg, &req, sizeof(req)) == 0 &&
++				    req.out_ptr != USER_ADDR_NULL &&
++				    copyin(req.out_ptr, &flags, sizeof(flags)) == 0) {
++					flags |= 0xbfULL;
++					(void)copyout(&flags, req.out_ptr, sizeof(flags));
++				}
++			}
++		}
++	}
++#endif
+ 	return error;
+ }
+ 
