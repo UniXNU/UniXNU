@@ -169,3 +169,7 @@ Detailed latency records identify slow encoder calls, callback invoke addresses 
 With `diag=1`, encoding batch end records (type 14, phase 3) store encoding-thread CPU microseconds in field `d`. Compare this with paired start/end wall time to distinguish work from waits. `TUC` reports Turnip BO cache lookups, hits, inserts, evictions and full flushes.
 
 The Darwin backend selects cached-coherent memory only when the kernel advertises `NativeAdrenoParamsOwnedCoherent`, matching its CPU mapping mode. Calibrated timestamps use the native GMU timestamp ABI after a successful monotonic clock probe. DEBUG logs record both capability sources. The local coherent-memory test profile requires `gpu-owned-coherent=1`; device rendering remains to be qualified.
+
+## Compositor worker scheduling
+
+The render server installs user-interactive QoS before each runtime worker is ready. Once the encoder adopts CoreAnimation's Mach scheduling policy, it transfers that policy to the four runtime workers. Thread rights are bounded and failed applications are retried. The Darwin fence watcher inherits its requesting thread's QoS and relative priority. Ordinary clients, compiler threads and cache helpers keep their scheduling behavior. The additive `nmb_device_open_with_worker_start` accepts a process-lifetime, thread-safe callback; the original open function remains available.

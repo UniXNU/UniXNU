@@ -46,6 +46,7 @@ PATCHES = [ROOT / 'drivers/AdrenoMetal/bridge/patches' / name for name in [
     '0012-runtime-m6-wired-memory-reclaim.patch',
     '0013-runtime-m49-over-seed-audit-fixes.patch',
     '0014-runtime-m65-compact-descriptor-pool-and-slabs.patch',
+    '0096-consumer-worker-start.patch',
 ]]
 
 

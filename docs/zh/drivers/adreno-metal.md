@@ -145,3 +145,7 @@ python3 scripts/check-native-metal-frontend-host.py
 `python3 scripts/package-metal-bridge.py OUTPUT.tar.zst --target macos27` 将当前静态库、构建标识和组件源码打包，供 CI 复用。
 
 Darwin后端依据`NativeAdrenoParamsOwnedCoherent`枚举cached/coherent内存，与CPU映射模式保持一致。校准时间戳在原生GMU时钟探测成功后启用。DEBUG日志记录内存和时钟能力来源。本地一致性内存测试配置需要`gpu-owned-coherent=1`，渲染仍待实机验证。
+
+## 合成工作线程调度
+
+渲染服务在四个runtime工作者就绪前设置user-interactive QoS。编码线程取得CoreAnimation的Mach调度策略后，将该策略传给runtime工作者；线程权利数量有界，设置失败会重试。Darwin围栏watcher继承请求线程的QoS和相对优先级。普通客户端、编译及缓存辅助线程保持原调度行为。新增 `nmb_device_open_with_worker_start` 接收进程生命周期内有效的线程安全回调，原入口继续保留。

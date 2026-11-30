@@ -79,7 +79,8 @@
     "patches/mesa/turnip-m48-impw-seed-skip-and-surface-gen.patch",
     "patches/mesa/turnip-darwin-bo-cache-trim.patch",
     "patches/mesa/turnip-m49-r21-and-abi-fixes.patch",
-    "patches/mesa/mesa-darwin-os-misc-sysctl.patch"
+    "patches/mesa/mesa-darwin-os-misc-sysctl.patch",
+    "patches/mesa/turnip-darwin-fence-watcher-qos.patch"
   ],
   "integer_fma_reference": {
     "repository": "https://github.com/ucb-bar/berkeley-softfloat-3",
