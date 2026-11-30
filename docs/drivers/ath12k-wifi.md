@@ -98,3 +98,23 @@ Device verification covers Wi-Fi toggling, SSID scanning, WPA2 association,
 DHCP, traffic and join-result delivery. Current device checks pending:
 cancellation/timeout completion, signal display, Data firmware startup,
 throughput, jitter and heat. See the [sheng network record](/devices/sheng#network).
+
+## Bank-profile teardown after wake
+
+The companion Ath12kWifi patch checks bank-profile availability under
+`tx_bank_lock`. Lookup rejects a missing table; release ignores a missing
+table, an invalid bank index and a zero user count. Teardown frees the table
+and clears pointer/count under the same lock. The patch applies to generated
+Linux dp.c with recorded hashes; the pinned imported source stays unchanged.
+
+A saved sheng sc1 / macOS 27.3 test completed 709 seconds of sleep and wake
+without the earlier NULL dereference in ath12k_dp_tx_put_bank_profile during
+en0 close. Rejoin/DHCP took about 14 seconds. This is one qualified scenario,
+not proof of every teardown interleaving.
+
+From the component checkout run `python3 tools/fetch-sources.py --check` and
+`python3 tools/test-bank-profiles.py`. The latter applies the production patch
+to pinned dp.c in a temporary directory and compiles its actual release and
+teardown bodies under ASan/UBSan. It covers absent tables, bounds, underflow
+and repeated teardown. Runtime/export and real-radio wake/rejoin checks
+remain separate.

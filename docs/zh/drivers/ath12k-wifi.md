@@ -94,3 +94,19 @@ python3 tools/check-mainline-link.py --build-report FILE --kernel FILE
 设备已验证 Wi-Fi 开关、SSID 扫描、WPA2 关联、DHCP、网络流量和
 连接结果通知。当前待实测：取消和超时收尾、信号显示、Data 固件
 启动，以及吞吐、抖动和发热。详见[sheng 网络记录](/zh/devices/sheng#network)。
+
+## 唤醒后的 bank-profile 释放
+
+配套 Ath12kWifi 补丁在 tx_bank_lock 下检查 bank-profile 表。查询
+拒绝缺失的表；释放忽略缺表、非法索引和零引用计数。销毁在同一锁下
+释放表并清零指针和数量。补丁作用于生成的 Linux dp.c 并记录哈希，
+不改动固定版本的导入源码。
+
+保存的 sheng sc1 / macOS 27.3 测试完成 709 秒睡眠和唤醒，未复现
+此前关闭 en0 时 ath12k_dp_tx_put_bank_profile 的空指针崩溃；
+重连/DHCP 约 14 秒。这只资格化该场景，不证明全部销毁并发时序。
+
+从组件目录运行 python3 tools/fetch-sources.py --check 与
+python3 tools/test-bank-profiles.py。后者在临时目录为固定 dp.c
+应用生产补丁，在 ASan/UBSan 下编译实际释放/销毁函数，覆盖缺表、
+边界、下溢和重复销毁。runtime/export 与实机无线唤醒检查仍须另做。
