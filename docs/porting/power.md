@@ -193,6 +193,37 @@ sudo python3 scripts/charge-sheng-linux.py --authenticate --out charge-auth.json
 
 The captures include adapter identity, authentication state, PD/PPS properties, both charge pumps and battery measurements. Compare them with macOS `log-power=1` charger rows using the same charger, cable, battery level and temperature. Host protocol checks cover authentication and attachment changes; negotiated charging power requires the physical adapter measurement.
 
+#### Host role before SVID discovery
+
+The companion sheng change checks PDO2 (property 0x19) before requesting
+Host/DFP. A zero PDO2 is retried at most five times, 500 ms apart, then leaves
+authentication without requesting Host role. With a nonzero PDO2, Host must
+be ready before SVID (0x17) discovery; a 200 ms delay precedes that read.
+Zero SVID receives at most five 500 ms retries; another nonzero SVID leaves
+Xiaomi authentication. Only SVID 0x2717 starts VDM and PdVerified. This removes
+the circular dependency that required SVID before the role needed to discover it.
+
+Diagnostics are throttled for 30 seconds after a completed cycle. On macOS
+wake, the battery work loop refreshes battery/cable state and makes a
+completed or failed authentication diagnostic immediately due. The shared
+serialized PMIC queue remains. Read-only `sysctl -n kern.unixnu_charger_diag`
+returns cached battery, charger, auth, PD and pump counters without issuing
+hardware requests.
+
+The saved sc2 capture on sheng / macOS 27.3 (26C5035r) reported watts/apdo=120,
+SVID 0x2717, both pumps active and battery net current 12062..12200 mA. Auth
+errors/timeouts/retries were zero; read count remained 68 across two reads
+five seconds apart. This establishes negotiation of the 120 W tier and
+active dual-pump charging for that run. AdapterDetails ratings and battery
+current do not establish externally measured sustained 120 W input. Charging
+through deep sleep after this handshake remains unqualified.
+
+From the device checkout run `python3 scripts/check-charger-auth-host.py`
+and `python3 scripts/check-battery-host.py`. These cover authentication and
+battery protocol. Matching-image tests must separately qualify wake and sleep
+charging. Keep raw device identities and logs out of source control.
+
+
 ### Sheng Linux charge reader
 
 The charge reader combines Linux 7.3.4, the static `sheng-charge` executable,
