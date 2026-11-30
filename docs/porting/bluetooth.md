@@ -161,3 +161,20 @@ Record device results as described in [Porting record](/porting/records).
 ## Next step
 
 Continue with [USB](/porting/usb).
+
+## sheng Focus Pen {#sheng-focus-pen}
+
+The device-owned `Xiaomi Pen.app` uses Apple's BLE clients and keeps pairing
+and bonds in bluetoothd. QcaBluetooth owns the controller transport. The app
+selects the exact M80p identity from fresh, stable board PMIC snapshots; it
+does not choose a peripheral by name or toggle global Bluetooth power.
+Version-sensitive private selectors are ABI-checked. Numeric/PIN and unknown
+authentication types retain the system pairing fallback.
+
+Native pairing, an app-owned BLE link, system BLE HID attachment and report
+reception are separate states. The kernel observes the exact Focus Pen HID
+reports for pressure and three keys; the helper reads kernel telemetry.
+Stale identity or a cached battery value cannot authorize input or pairing.
+The Aqua app and root daemon are merged into the owner addon before executable
+trust hashes are collected. See [ShengHidInput](/drivers/sheng-hid-input#sheng-focus-pen)
+for the companion changes, build switch and qualification limits.
