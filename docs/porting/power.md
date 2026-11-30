@@ -267,6 +267,91 @@ On SM8550 the governors use these inputs:
 **Result:** frequency requests and power transitions have observed effects and
 preserve the dependent devices' operation.
 
+### Sheng CPU frequency snapshot {#sheng-cpufreq}
+
+A kernel containing the board's `CpuFreqSnapshot.h` interface exposes a read-only,
+locally readable snapshot:
+
+```sh
+sysctl -n kern.unixnu_cpufreq
+# Observe changes at four reads per second; stop with Ctrl-C.
+while :; do sysctl -n kern.unixnu_cpufreq; sleep 0.25; done
+```
+
+`cpufreq=4` updates the cached snapshot with each governor window, nominally
+16 ms. Modes 1–3 update it with the board log poll and have `busy_valid=0`.
+The read handler copies the cache under the governor lock and formats it after
+unlocking. It performs no MMIO, frequency votes, diagnostic export or storage
+I/O. It works independently of `diag`, `gpu-trace` and `diag-export`.
+
+| Row or field | Meaning |
+| --- | --- |
+| `version=1`, `available`, `sequence` | Text format version, whether a sample exists, and sample counter. Before probe initialization, `available=0`; frequency and load fields are unavailable. |
+| `sample_ns`, `age_ns`, `interval_ns` | Sample time in converted Mach absolute nanoseconds, age at read, and governor load window length. A growing age with a fixed sequence indicates sampling has stopped. Check age even when `available=1`. |
+| `mode`, `busy_valid`, `touch_boost`, `frame_floor` | Configured mode, whether load was sampled, and active governor boost/floor flags. |
+| `d0`, `d1`, `d2` | EPSS domains: CPU0–2 A510/E; CPU3–6 A715/A710/P; CPU7 X3/P. These are three frequency domains; XNU groups these CPUs into two E/P scheduling classes. |
+| `mapped`, `enabled`, `ready` | MMIO mapping, sampled hardware enable state, and governor level-table readiness. Disabled or unmapped domains have no valid current state/vote. `ready=0` also applies to modes 1–3. |
+| `state_khz` | EPSS domain-state register converted to kHz. This hardware observation can fall during idle and is not a cycle-counter measurement or benchmark score. |
+| `vote_khz`, `vote_valid` | Last software frequency request, valid only when `vote_valid=1`. It is distinct from `state_khz`. |
+| `busy_pm`, `cpu_busy_pm` | Domain's busiest CPU and CPU0–7 utilization over the load window, in per mille: 1000 means 100%. Only valid with `busy_valid=1`. |
+| `lut_min_khz`, `lut_max_khz` | Raw non-turbo LUT bounds, before the configured floor/cap, cached when the domain is first enabled. |
+| `min_khz`, `max_khz` | Effective governor table bounds after floor/cap filtering; zero until that table is built. These do not guarantee the hardware can sustain its maximum. |
+
+This interface requires a kernel built with the board change and a boot of that
+kernel. Host checks (`scripts/check-cpufreq-snapshot-host.py` in the device
+checkout) exercise sampling and bounded output with simulated registers; actual
+EPSS readings, overhead and sustained frequencies require device verification.
+Record the boot identifier, workload, sequence/age and frequency/load samples
+together before changing scheduler policy.
+
+### Cached raw LUT and gated turbo {#sheng-cpufreq-boost}
+
+From a running kernel with the companion board change, save the opaque LUT
+without text conversion, then decode it from the device source checkout:
+
+```sh
+sysctl -b kern.unixnu_cpufreq_lut > sheng-cpufreq-lut.bin
+python3 scripts/decode-cpufreq-lut.py sheng-cpufreq-lut.bin
+```
+
+ABI version 2 carries three domains and all 40 raw rows per captured domain,
+with capture/enabled flags and the first adjacent equal-frequency row index.
+The duplicate index is an analysis candidate; the decoder does not discard
+later rows or claim the index proves the hardware table terminator. Reads
+copy the lock-protected cache and perform no live MMIO or frequency writes.
+The source-storage builder hashes `CpuFreqSnapshot.h` with its other inputs
+so an ABI header change invalidates the affected incremental output.
+
+The governor keeps the final single-core turbo row separate from normal
+levels. On the qualified sheng LUT, domain 2 offers 3187200 kHz while its
+normal maximum is 2956800 kHz. The configured `cpufreq-cap` also bounds turbo.
+Touch boost and frame floors use normal levels. Turbo admission requires
+`cpufreq-boost=1`, at least 900 per-mille busy load, a ready ThermalProbe,
+valid temperature and no thermal-over or LMh rejection. A hardware state
+below 80 percent of the previous vote also rejects turbo. A rejection while
+boosting falls back immediately to a normal level.
+
+The generic implementation starts disabled; the companion sheng macOS
+`BootWatchdogPolicy.c` enables it through built-in `cpufreq-boost=1`.
+An explicit `cpufreq-boost=0` disables it. `cpufreq-boost-max-c` defaults to
+85 degrees C and is clamped to 50..105; `cpufreq-boost-resume-c` defaults to
+seven degrees below that limit and must remain lower. The thermal latch
+reopens at or below the resume value. Without an explicit thermal setting,
+enabling turbo starts read-only temperature sampling; `thermal=0` prevents
+thermal readiness and therefore rejects turbo.
+
+Text snapshots add `boost_enabled`, `boost_khz` and `boost_active`.
+`boost_active` describes the software vote, not a measured sustained clock.
+The saved cf2 macOS 27.3 capture showed a 3187200 kHz vote and protection
+fallback while the corresponding busy hardware samples remained 2956800 kHz.
+The sc2 capture retained the enabled policy and detected turbo level. These
+observations qualify the request and protection path; they do not establish
+sustained 3.1872 GHz operation or a performance gain.
+
+Run the device `scripts/check-cpufreq-snapshot-host.py` for the ten production
+snapshot/governor scenarios and ABI v2 decoder cases. Keep device boot ID,
+workload, software vote and hardware state together when qualifying turbo.
+
 ### Sheng platform sleep
 
 `platform-sleep=1` selects the board's XNU sleep hook and ArmCpu suspend path.

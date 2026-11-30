@@ -216,6 +216,78 @@ SM8550 上的调频输入：
 
 **结果：** 频率请求和电源转换产生可观察效果，并保持依赖设备正常运行。
 
+### Sheng CPU 频率快照 {#sheng-cpufreq}
+
+包含板级 `CpuFreqSnapshot.h` 接口的内核提供本地用户可读的只读快照：
+
+```sh
+sysctl -n kern.unixnu_cpufreq
+# 每秒读取四次；按 Ctrl-C 停止。
+while :; do sysctl -n kern.unixnu_cpufreq; sleep 0.25; done
+```
+
+`cpufreq=4` 每个 governor 窗口更新缓存，标称间隔为 16 ms。模式 1–3 随板级日志
+轮询更新，`busy_valid=0`。读取时在 governor 锁内复制缓存，解锁后格式化；读取路径
+不访问 MMIO、不投频率、不导出诊断、不做存储 I/O。快照独立于 `diag`、`gpu-trace`
+和 `diag-export`。
+
+| 行或字段 | 含义 |
+| --- | --- |
+| `version=1`、`available`、`sequence` | 文本格式版本、是否已有样本、样本序号。探针初始化前 `available=0`，此时频率和负载字段不可用。 |
+| `sample_ns`、`age_ns`、`interval_ns` | 换算为纳秒的 Mach absolute 采样时间、读取时的样本年龄、governor 负载窗口长度。序号不变而年龄持续增加表示采样停止；`available=1` 时仍须检查年龄。 |
+| `mode`、`busy_valid`、`touch_boost`、`frame_floor` | 配置模式、是否已采负载、当前 governor 触摸 boost 和帧频率下限标志。 |
+| `d0`、`d1`、`d2` | EPSS 调频域：CPU0–2 A510/E；CPU3–6 A715/A710/P；CPU7 X3/P。这是三个频率域；XNU 将这些核归入 E/P 两类调度组。 |
+| `mapped`、`enabled`、`ready` | MMIO 是否映射、采样时硬件是否使能、governor 档位表是否就绪。未使能或未映射域的当前状态和投票无效；模式 1–3 也为 `ready=0`。 |
+| `state_khz` | EPSS domain-state 寄存器换算的 kHz。空闲时可下降；这是硬件状态观测，不是周期计数器测频或性能分数。 |
+| `vote_khz`、`vote_valid` | 最近一次软件频率请求，仅在 `vote_valid=1` 时有效，与 `state_khz` 分开判断。 |
+| `busy_pm`、`cpu_busy_pm` | 窗口内域中最忙 CPU、以及 CPU0–7 的利用率，单位千分比，1000 表示 100%；仅在 `busy_valid=1` 时有效。 |
+| `lut_min_khz`、`lut_max_khz` | 原始非 turbo LUT 上下界，不含配置的 floor/cap；在域首次使能时缓存。 |
+| `min_khz`、`max_khz` | 经过 floor/cap 筛选的 governor 档位表上下界，表建立前为零；不保证硬件能持续运行在最高档。 |
+
+接口需要构建包含板级修改的内核，并启动该内核后才能读取。设备仓库的
+`scripts/check-cpufreq-snapshot-host.py` 使用模拟寄存器验证采样及有界输出；实际
+EPSS 数值、开销和持续频率需要实机验证。调整调度策略前，将 boot 标识、负载、
+序号/年龄、频率和利用率放在同一轮记录中。
+
+### 原始 LUT 缓存与受门禁控制的 turbo {#sheng-cpufreq-boost}
+
+运行配套内核后，按二进制保存 LUT，再从设备源码目录运行解码器：
+
+```sh
+sysctl -b kern.unixnu_cpufreq_lut > sheng-cpufreq-lut.bin
+python3 scripts/decode-cpufreq-lut.py sheng-cpufreq-lut.bin
+```
+
+ABI v2 包含三个频域，每个已采集频域保留全部 40 个原始行、采集/启用
+标志和第一组相邻相同频率的后一个行索引。重复索引只供分析，不会令
+解码器丢弃后续行，也不证明硬件表终止位置。读取仅复制锁保护的缓存，
+不执行实时 MMIO 或调频。source-storage builder 将 CpuFreqSnapshot.h
+纳入输入哈希，ABI 头变化会使对应增量产物失效。
+
+Governor 将末尾单核 turbo 行与普通档位分开。已核验 sheng LUT 的
+域 2 提供 3187200 kHz，普通上限为 2956800 kHz；cpufreq-cap 同样限制
+turbo。触摸 boost 和帧频率下限仅使用普通档位。Turbo 要求
+cpufreq-boost=1、负载至少 900‰、ThermalProbe 就绪、温度有效，且没有
+thermal-over 或 LMh 拒绝；硬件状态低于前次投票的 80% 也会拒绝。
+Boost 期间触发限制会立即回落普通档位。
+
+通用实现初始关闭，配套 sheng macOS 的 BootWatchdogPolicy.c 通过
+内建 cpufreq-boost=1 开启；显式 cpufreq-boost=0 可关闭。
+cpufreq-boost-max-c 默认 85°C，限制在 50..105°C；
+cpufreq-boost-resume-c 默认低七度，并必须低于上限。降至回差阈值
+或以下才解除温度锁存。未显式选择 thermal 时，开启 turbo 会启用
+只读温度采样；显式 thermal=0 会令 turbo 因温控未就绪而被拒绝。
+
+文本快照新增 boost_enabled、boost_khz、boost_active。boost_active
+表示软件投票，不等于持续实测频率。保存的 cf2 / macOS 27.3 日志
+确认投票 3187200 kHz 和保护回退，但对应满载硬件采样仍是
+2956800 kHz；sc2 确认策略启用并识别 turbo 档。这些证据证明请求和
+保护路径，不证明持续运行 3.1872 GHz 或性能收益。
+
+运行设备 scripts/check-cpufreq-snapshot-host.py 检查十种生产快照/
+governor 场景和 ABI v2 解码。实机资格化应同时记录 boot ID、负载、
+软件投票与硬件状态。
+
 ### Sheng 平台睡眠
 
 `platform-sleep=1` 选择板级 XNU 睡眠 hook 和 ArmCpu 挂起路径。辅助 CPU 通过
