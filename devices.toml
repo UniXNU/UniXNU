@@ -2073,6 +2073,20 @@ revision = "70c3ed2402575c5049cd354e51b803b848b5f9f4"
 board = "komodo"
 
 [[device]]
+name = "ktm"
+repository = "int57214152/UniXNU-ktm"
+title = "OnePlus Ace 6"
+title_zh = "一加 Ace 6"
+format = 2
+legacy_page = "link"
+soc = "SM8750"
+repository_id = 1477768112
+revision = "REVISION"
+board = "ktm"
+os_profile = "ipados-17.7.11-21H461"
+components = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot"]
+
+[[device]]
 name = "lafa"
 repository = "ky554640/UniXNU-lafa"
 title = "realme GT8 Pro (lafa) RMX5200: UniXNU bring-up"
