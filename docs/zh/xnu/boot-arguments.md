@@ -62,6 +62,7 @@ mtype -i out/<device>/<os_profile>/<config>/payload/payload.img ::/EFI/UniXNU/un
 | `armcpu-spi-ipi=1` | 使用 SPI 路径发送核间中断 |
 | `smp=1` | 启动 secondary CPU |
 | `cpufreq=<n>` | 选择 CPU 频率路径 |
+| `dyld-align16k=1` | 启用 [26C5035r CEF 映像对齐路径](/zh/porting/macos#cef-image-alignment)；0 关闭，页大小保持 4 KiB |
 | `touch=<n>` | 运行触控探针阶段 |
 | `touch-hz=<n>` | 选择触控 SPI 时钟 |
 | `touch-mode=<n>` | 强制触控 SPI 模式 |
