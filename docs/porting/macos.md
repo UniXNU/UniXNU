@@ -307,3 +307,43 @@ that fails.
 profile of the board. A board that serves several profiles keeps one record:
 write the macOS configuration, findings and evidence into the same areas and
 name the profile and build in each entry. See [porting records](/porting/records).
+
+## Third-party CEF image alignment {#cef-image-alignment}
+
+The `macos-27.3-26C5035r` patch series includes
+`macos-dyld-16k-image-alignment.patch`. Some third-party CEF/V8 images expect
+16 KiB image-base alignment even when the user map uses 4 KiB pages. On
+sheng, NeteaseMusic 3.1.14.3459 previously reached a V8 alignment assertion
+in its Renderer process.
+
+The compatibility path is disabled by default. With the matching kernel
+built, add `dyld-align16k=1` to the selected entry using the
+[boot-argument procedure](/xnu/boot-arguments#apply-arguments). For example,
+from the UniXNU checkout with the device's local inputs configured:
+
+```sh
+./unixnu payload --kernel-arg dyld-align16k=1
+./unixnu bootimg
+```
+
+An explicit `dyld-align16k=0` disables it. The allocation trap requests an
+alignment mask of `0x3fff` only for the current task's 4 KiB user map,
+`VM_FLAGS_ANYWHERE`, a zero address hint, and a nonzero size divisible by
+16 KiB. It also requires the verified dyld return offset `0x1588`, relative
+to `dyldImageLoadAddress`, and the three-instruction allocation stub
+`mov x16, #-10; svc #0x80; ret`. This covers the observed shared-cache dyld
+entry as well as the disk image. Other allocations retain their existing
+path. The system page size stays 4 KiB; the patch changes allocation
+alignment and retains the existing signing and segment-mapping paths.
+
+These offsets and instructions were checked for macOS 27.3 build
+`26C5035r`. They must be checked again when changing dyld or the OS build;
+this is not a general compatibility claim for all CEF applications.
+
+The saved sheng `dy17` run showed `hw.pagesize=4096`, five CEF image bases
+aligned to 16 KiB, a persistent Renderer process, and a visible 1057 by 752
+NeteaseMusic window with no new crash report during the observation.
+Playback, login and other CEF applications were not verified. After boot,
+check `sysctl hw.pagesize kern.bootargs`, launch the application normally,
+and record its window, Renderer lifetime, image-base alignment and new
+crash reports separately from functional playback tests.
