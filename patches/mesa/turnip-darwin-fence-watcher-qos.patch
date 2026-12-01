@@ -1,0 +1,43 @@
+diff --git a/src/freedreno/vulkan/tu_knl_darwin.cc b/src/freedreno/vulkan/tu_knl_darwin.cc
+--- a/src/freedreno/vulkan/tu_knl_darwin.cc
++++ b/src/freedreno/vulkan/tu_knl_darwin.cc
+@@ -1765,6 +1765,28 @@
+    abstime.tv_sec += rel_ts.tv_sec + (time_t)(nsec / 1000000000ull);
+    abstime.tv_nsec = (long)(nsec % 1000000000ull);
+    return pthread_cond_timedwait(cond, mutex, &abstime);
++#endif
++}
++
++/* The watcher releases completion waiters. Preserve the requesting thread's
++ * host QoS rather than silently putting this dependency at default priority. */
++static int
++darwin_start_fence_watcher(pthread_t *thread, void *(*entry)(void *), void *arg)
++{
++#ifdef __APPLE__
++   pthread_attr_t attr;
++   if (pthread_attr_init(&attr) != 0)
++      return pthread_create(thread, NULL, entry, arg);
++   int relative = 0;
++   qos_class_t qos = QOS_CLASS_UNSPECIFIED;
++   if (pthread_get_qos_class_np(pthread_self(), &qos, &relative) == 0 &&
++       qos != QOS_CLASS_UNSPECIFIED)
++      (void)pthread_attr_set_qos_class_np(&attr, qos, relative);
++   int result = pthread_create(thread, &attr, entry, arg);
++   pthread_attr_destroy(&attr);
++   return result;
++#else
++   return pthread_create(thread, NULL, entry, arg);
+ #endif
+ }
+ 
+@@ -1991,8 +2013,8 @@
+             continue;
+          }
+          if (!retire->fence_watcher_started && !retire->fence_watcher_stop) {
+-            if (pthread_create(&retire->fence_watcher_thread, NULL,
+-                               darwin_fence_watcher_main, retire) == 0)
++            if (darwin_start_fence_watcher(&retire->fence_watcher_thread,
++                                           darwin_fence_watcher_main, retire) == 0)
+                retire->fence_watcher_started = true;
+          }
+          if (retire->fence_watcher_started) {
