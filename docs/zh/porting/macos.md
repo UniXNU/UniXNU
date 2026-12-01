@@ -288,3 +288,36 @@ python3 ../UniXNU-sheng/scripts/restore-macos-images.py /path/to/userdata.sparse
 `porting.toml` 的 `device.os_profile` 等于 `board.os_profile`，即板子的默认 profile。
 服务多个 profile 的板子只保留一份记录：把 macOS 的配置、发现和证据写入相同的范围，
 并在每一项中写明 profile 和构建号。见[移植记录](/zh/porting/records)。
+
+## 第三方 CEF 映像对齐 {#cef-image-alignment}
+
+`macos-27.3-26C5035r` 补丁序列包含
+`macos-dyld-16k-image-alignment.patch`。部分第三方 CEF/V8 映像要求基址按
+16 KiB 对齐，即使用户地址空间采用 4 KiB 页。在 sheng 上，网易云音乐
+3.1.14.3459 的 Renderer 进程此前会触发 V8 对齐断言。
+
+该兼容路径默认关闭。构建包含此补丁的内核后，按
+[启动参数流程](/zh/xnu/boot-arguments#apply-arguments)向所选启动项添加
+`dyld-align16k=1`。例如，在已配置设备本地输入的 UniXNU 工作树中执行：
+
+```sh
+./unixnu payload --kernel-arg dyld-align16k=1
+./unixnu bootimg
+```
+
+显式设置 `dyld-align16k=0` 可关闭。分配 trap 仅在当前任务的用户地址空间采用
+4 KiB 页、标志为 `VM_FLAGS_ANYWHERE`、地址提示为零、分配大小为非零的
+16 KiB 倍数时，才请求 `0x3fff` 对齐掩码。还必须匹配相对
+`dyldImageLoadAddress` 的已核对返回偏移 `0x1588`，以及三条分配 stub 指令
+`mov x16, #-10; svc #0x80; ret`，以覆盖实际观察到的共享缓存 dyld 入口与磁盘映像。
+其他分配继续走原路径。系统页大小保持 4 KiB；补丁调整分配对齐，沿用现有签名校验
+和段映射路径。
+
+这些偏移和指令针对 macOS 27.3 的 `26C5035r` 构建核对。更新 dyld 或系统构建时
+必须重新核对，不能据此声称兼容所有 CEF 应用。
+
+已保存的 sheng `dy17` 验收记录显示 `hw.pagesize=4096`，五个 CEF 映像基址均按
+16 KiB 对齐，Renderer 持续运行，网易云音乐显示 1057×752 可见窗口，观察期间没有
+新增崩溃报告。尚未验证播放、登录或其他 CEF 应用。启动后检查
+`sysctl hw.pagesize kern.bootargs`，正常打开应用，分别记录窗口、Renderer 存活时间、
+映像基址对齐和新增崩溃报告，并将这些结果与播放功能测试分开记录。

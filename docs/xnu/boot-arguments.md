@@ -62,6 +62,7 @@ Use `amfi_get_out_of_my_way=1` only in a diagnostic boot. It changes the securit
 | `armcpu-spi-ipi=1` | Uses the SPI path for inter-processor interrupts |
 | `smp=1` | Starts the secondary CPUs |
 | `cpufreq=<n>` | Selects the CPU frequency path |
+| `dyld-align16k=1` | Opts into the [26C5035r CEF image-alignment path](/porting/macos#cef-image-alignment); 0 disables it. Keeps 4 KiB pages |
 | `touch=<n>` | Runs the touch probe stage |
 | `touch-hz=<n>` | Selects the touch SPI clock |
 | `touch-mode=<n>` | Forces the touch SPI mode |
