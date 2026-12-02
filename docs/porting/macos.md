@@ -339,3 +339,25 @@ pumping (`av3`, UUID `37775E54-22B2-40B4-AA3B-65D13E0443B3`) and deployment of
 the updated `-51..0 dB` curve (`av4`, UUID `CD7B79CB-18B8-436B-A8AB-C5E1B048A0AC`).
 See the board's porting record and `reports/sheng-audio-enhancement.md` for
 current evidence and limits.
+
+### Microphone follow-up
+
+The sheng microphone path publishes input readiness independently of output
+readiness. A blocked stock speaker path does not advertise output readiness.
+The HAL has a separate microphone gain control and input latency/safety values;
+input timing does not inherit the speaker queue delay. Capture subgraph IDs
+are distinct from the stock DAP graph. AudioReach reads the READ_DONE data
+offset from its offset field rather than timestamp_lsw, and
+`kern.unixnu_mic_diag` exposes capture packet diagnostics.
+
+Run the device host checks from the UniXNU-sheng checkout:
+
+```sh
+python3 scripts/check-audio-mic-host.py
+python3 scripts/check-audioreach-host.py
+```
+
+Keep speaker playback, microphone capture and simultaneous input/output
+results together with the integrated source revision. Earlier wmf4/wmf12
+mixed-development observations establish microphone progress; the combined
+PR revision requires its own device qualification.

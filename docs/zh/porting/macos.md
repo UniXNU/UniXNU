@@ -311,3 +311,21 @@ sheng 的原厂 DAP 路径将版本 2 共享控制 ABI 与同轮源码构建的 
 实机已确认关闭动态增益后音量不再自动波动（`av3`，UUID `37775E54-22B2-40B4-AA3B-65D13E0443B3`），
 并已部署新的 `-51..0 dB` 曲线（`av4`，UUID `CD7B79CB-18B8-436B-A8AB-C5E1B048A0AC`）。当前证据
 和边界见设备 `porting.toml` 记录及 `reports/sheng-audio-enhancement.md`。
+
+### 麦克风后续修复
+
+sheng 麦克风独立发布输入就绪状态；原厂扬声器路径阻断时不发布输出就绪。
+HAL 提供独立麦克风增益及输入延迟/安全偏移，避免继承扬声器队列延迟。
+采集子图 ID 与原厂 DAP 图分离。AudioReach 从 READ_DONE 的数据偏移字段
+读取 offset，不再将 timestamp_lsw 当作偏移；`kern.unixnu_mic_diag` 提供采集包诊断。
+
+在 UniXNU-sheng 工作树运行主机检查：
+
+```sh
+python3 scripts/check-audio-mic-host.py
+python3 scripts/check-audioreach-host.py
+```
+
+实机验证应同时记录扬声器播放、麦克风采集和双向并发，以及集成后的源码版本。
+此前 wmf4/wmf12 混合开发版本的观察用于说明麦克风开发进展；本次合并后的
+PR 版本仍需单独完成实机验证。
