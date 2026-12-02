@@ -307,3 +307,18 @@ that fails.
 profile of the board. A board that serves several profiles keeps one record:
 write the macOS configuration, findings and evidence into the same areas and
 name the profile and build in each entry. See [porting records](/porting/records).
+
+## Sheng fingerprint development draft
+
+The [device draft #168](https://github.com/UniXNU/UniXNU-sheng/pull/168)
+contains FPC1020 bring-up, a privileged kernel command bridge, CLI and experimental
+Keymaster/Gatekeeper/RPMB and PAM code. Enable the kernel probe explicitly with
+`fingerprint=1`. Signed stock fpcsheng.mbn/keymint.mbn are externally provisioned;
+no firmware binaries, biometric templates or authentication tokens are included.
+
+From the device checkout run `python3 scripts/check-fingerprint-host.py`.
+The device README provides host CLI/PAM compile commands. No PAM configuration
+is installed automatically. Enrollment persistence, identify, RPMB recovery and
+login authentication remain unfinished; raw device commands and PAM deployment
+require separate qualification. Historical wmf12/wmf13 observations belong to
+mixed development builds, not the isolated draft revision.

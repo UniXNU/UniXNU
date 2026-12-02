@@ -288,3 +288,15 @@ python3 ../UniXNU-sheng/scripts/restore-macos-images.py /path/to/userdata.sparse
 `porting.toml` 的 `device.os_profile` 等于 `board.os_profile`，即板子的默认 profile。
 服务多个 profile 的板子只保留一份记录：把 macOS 的配置、发现和证据写入相同的范围，
 并在每一项中写明 profile 和构建号。见[移植记录](/zh/porting/records)。
+
+## sheng 指纹开发草稿
+
+[设备Draft #168](https://github.com/UniXNU/UniXNU-sheng/pull/168)包含FPC1020
+启动、特权内核命令桥、CLI及实验性Keymaster/Gatekeeper/RPMB和PAM源码。
+内核probe通过 `fingerprint=1` 显式启用。签名原厂fpcsheng.mbn/keymint.mbn需
+外部提供，不提交固件、指纹模板或认证令牌。
+
+在设备树运行 `python3 scripts/check-fingerprint-host.py`，README提供CLI/PAM
+宿主机编译命令。源码不会自动安装PAM配置。录入持久化、识别、RPMB恢复和登录认证
+仍未完成；设备命令及PAM部署需要单独验证。历史wmf12/wmf13观察来自混合开发
+版本，不作为独立Draft提交的验收。
