@@ -331,26 +331,71 @@ but the old 256 KiB exporter refused the blob. Atomic file replacement preserves
 an existing database on export failure. Run `python3 scripts/check-fingerprint-db-host.py`;
 772495-byte and 8 MiB round trips are host-tested, not yet device-qualified.
 
-### Native manager and optional sudo authentication
+### System fingerprint service and optional sudo authentication
 
-The device draft now includes Xiaomi Fingerprint.app, a native root-owned helper,
-account-bound PAM and an installation/removal bundle. The App supports enrollment
-progress, up to five template entries, display-name editing, deletion and a sudo
-authentication switch. It does not implement lock-screen login or CryptoTokenKit.
+The paired device draft (#168) and core runtime draft (#347) build and embed
+Xiaomi Fingerprint.app, its root launchd service, CLI and account-bound PAM during
+normal sheng macOS packaging. The board selects `payload.runtime.fingerprint = true`
+and `fingerprint=1`; other devices and iPadOS do not select this capability. Merge
+the core integration before the device selection. No target installation step or
+per-operation administrator prompt is required.
 
-From the device checkout on the build Mac:
+Before the first build, supply the stock signed `fpcsheng.mbn` and `keymint.mbn`
+under the device's `.cache/firmware/qcom/sm8550/sheng/`. The device's
+`firmware/fingerprint/manifest.json` pins both sizes and SHA-256 digests. Packaging
+checks and stages both TAs; missing or mismatched files stop the build. Proprietary
+firmware, authentication tokens and fingerprint databases remain outside Git.
+
+The owner addon carries the application, helper binaries, firmware and launchd
+plist. All six executable CDHashes join the owner trust cache. The boot job
+publishes the root-owned App under `/Applications` and protected helpers under
+`/Library/PrivilegedHelperTools/org.unixnu.sheng-fingerprint`. On first login it
+binds group 1 to the first regular local admin console UID; existing ownership
+and encrypted templates are preserved. Fingerprint sudo starts disabled for a
+new owner and is explicitly enabled in the App after refresh.
+
+The GUI uses a fixed-action local socket. The root service checks the kernel's
+peer UID against the protected owner record and serializes management requests;
+the GUI cannot choose a trusted UID or executable. This grants the service its
+required privileges. It does not grant all TCC permissions, Apple Touch ID identity,
+initial-login authorization or keychain access. A privileged screensaver
+Authorization Plug-in now checks the locked console owner and a fresh fingerprint
+match. Its dedicated rule is ORed with a saved copy of the original password
+policy (k-of-n=1); custom/managed policies are retained. The plugin refuses unrelated
+accounts and unlocked consoles. Its identify child is bounded to 20 seconds.
+The boot job configures this screensaver rule automatically and uninstall restores
+the original rule. Initial boot login and CryptoTokenKit remain unimplemented.
+
+Stock TA disassembly identifies an eight-instance algorithm pool: repeated
+`BIO_INIT` leaks instances and eventually returns `-243285912` (`0xf17fc068`,
+algorithm result 104). CLI and PAM now share a root-only boot-UUID receipt and
+initialize once per boot under their operation lock. Pending or failed
+initialization is not retried until reboot. After an older binary exhausts the
+pool, update and restart once; keep the encrypted DB and enrolled fingerprints.
+Do not mix older tools or raw initialization commands with the new lifecycle.
+
+Build checks, from the device and core checkouts respectively:
 
 ```sh
-python3 scripts/build-fingerprint-app.py /tmp/sheng-fingerprint-stage2
+python3 scripts/check-fingerprint-app-host.py
+python3 scripts/check-fingerprint-db-host.py
+python3 scripts/check-fingerprint-host.py
+python3 scripts/check-fingerprint-runtime-host.py --device /path/to/UniXNU-sheng
 ```
 
-Copy the whole output to the tablet. There run
-`sudo sh /tmp/sheng-fingerprint-stage2/install.sh <local-account>`, then open
-`/Applications/Xiaomi Fingerprint.app`. Installation preserves the encrypted DB,
-binds group 1 to that account, preserves existing sudo_local rules and starts
-fingerprint sudo disabled. Explicitly enable it in the App after refresh.
-CLI/PAM serialize operations; busy/failure/unrelated-account cases retain the
-password path. The disable action does not require a responsive TA.
-The package README documents rollback and manual CLI paths. Host builds/signature
-and policy/DB regressions pass; App interaction and sudo authentication remain
-to be qualified on sheng. No target deployment occurred during publication.
+The runtime check builds a real addon and verifies its App, helpers, firmware,
+launchd entry and executable signatures/CDHashes. It does not replace a full image
+build or device qualification. The standalone device `build-fingerprint-app.py`
+output and its installer are for development updates only. See the device's
+`scripts/fp/README.md` for recovery. Keep App/PAM enrollment observations separate
+from host lifecycle, policy, DB and packaging checks. A polling deadline cannot
+guarantee a blocked synchronous kernel/TA call returns.
+
+Enrollment renews a 30-second idle period on detected touch, sampling feedback and
+lift. No total touch count or overall GUI duration cuts off ongoing enrollment;
+activity frames renew the socket receive wait, while silence still expires. Holding
+a finger without lifting also expires after 30 seconds. Error messages distinguish
+idle timeout from transport and TA failures. The App includes a Lock Screen button.
+Only `/Applications/Xiaomi Fingerprint.app` is published with a stable bundle ID;
+verified timestamped legacy copies are removed during update. The screensaver
+plugin and activity-based enrollment remain subject to user device qualification.

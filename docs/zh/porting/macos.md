@@ -308,22 +308,55 @@ bio_init，可在录入成功但旧256 KiB导出器拒绝大数据库时尝试�
 `python3 scripts/check-fingerprint-db-host.py`；772495字节及8 MiB往返已通过
 主机模拟，尚待设备验证。
 
-### 原生管理App与可选sudo认证
+### 系统指纹服务与可选sudo认证
 
-设备Draft现包含Xiaomi Fingerprint.app、原生root管理助手、账户绑定PAM及安装/卸载包。
-App支持最多5枚指纹列表、录入进度、显示名称、删除和sudo认证开关。
-不包含锁屏登录或CryptoTokenKit。
+设备Draft #168与核心Draft #347配套后，sheng正常macOS打包会自动构建并预置
+Xiaomi Fingerprint.app、root launchd服务、CLI和账户绑定PAM。设备选择
+`payload.runtime.fingerprint = true`与`fingerprint=1`；其他设备和iPadOS不启用此能力。
+先合并核心接线，再合并设备选择。目标设备无需手工安装，日常操作不再逐次弹管理员授权。
 
-在构建Mac的设备工作树执行：
+首次构建前，将原厂签名`fpcsheng.mbn`和`keymint.mbn`放入设备目录
+`.cache/firmware/qcom/sm8550/sheng/`。`firmware/fingerprint/manifest.json`固定文件大小及
+SHA-256；打包校验并预置两份TA，缺失或不匹配时直接报出输入路径，不生成缺固件的软件。
+固件、认证令牌和指纹数据库均不进入Git。
+
+owner addon包含App、受保护助手、固件和launchd任务，六个Mach-O的CDHash进入owner trust cache。
+开机任务将root所有的App发布到`/Applications`，助手放在
+`/Library/PrivilegedHelperTools/org.unixnu.sheng-fingerprint`。
+首次登录将组1绑定到第一个常规本地管理员控制台账户UID；已有绑定和加密模板保留。
+新账户默认关闭sudo指纹，App刷新后明确开启；更新保留原开关选择。
+
+GUI通过固定动作的本地socket调用root服务。服务核对内核提供的对端UID及受保护owner记录，
+串行处理管理请求；GUI不能指定可信UID或任意可执行文件。系统权限由这个服务承担，
+不等于授予GUI全部TCC权限、Apple Touch ID身份、系统登录授权或钥匙串访问。
+现在包含特权screensaver Authorization Plug-in，核对已锁定的控制台账户和本次指纹识别，
+只在匹配时放行。独立指纹规则与保存的原密码策略构成`k-of-n=1`回退；自定义/受管策略保留，
+不覆盖。插件拒绝其他账户和未锁定会话，识别子进程最长20秒。开机任务自动接入锁屏规则，
+卸载恢复原规则。开机首次登录与CryptoTokenKit仍未实现。
+
+原厂TA反汇编确认算法实例池最多8个实例，重复`BIO_INIT`会泄漏实例，耗尽后返回
+`-243285912`（`0xf17fc068`，由算法结果104映射）。CLI/PAM现在持有操作锁，共享root专用
+开机UUID回执，同一次开机只初始化一次；初始化中断或失败后拒绝重试，等待重启。
+旧工具已耗尽实例时，更新后重启一次即可重新初始化；保留数据库和已录指纹。
+不要混用旧CLI/PAM或绕过生命周期的raw初始化命令。
+
+设备与核心工作树分别运行：
 
 ```sh
-python3 scripts/build-fingerprint-app.py /tmp/sheng-fingerprint-stage2
+python3 scripts/check-fingerprint-app-host.py
+python3 scripts/check-fingerprint-db-host.py
+python3 scripts/check-fingerprint-host.py
+python3 scripts/check-fingerprint-runtime-host.py --device /path/to/UniXNU-sheng
 ```
 
-将完整输出复制到平板，在平板运行
-`sudo sh /tmp/sheng-fingerprint-stage2/install.sh <本地账户>`，再打开
-`/Applications/Xiaomi Fingerprint.app`。安装保留加密数据库，将组1绑定到指定账户，
-保留原sudo_local规则，默认关闭指纹sudo；App刷新后由用户明确开启。
-CLI/PAM串行访问，忙碌、失败或非绑定账户仍走密码路径，关闭开关不依赖TA响应。
-包内README提供回退和手工CLI路径。宿主机编译/签名、策略和数据库回归已通过；
-App交互和真实sudo认证尚待sheng运行确认。本轮未部署目标设备。
+runtime检查真实构建addon，核对App、助手、固件、launchd入口和签名/CDHash，不代替完整镜像构建
+或实机资格化。设备`build-fingerprint-app.py`的独立输出与installer仅供已有系统开发升级，
+正常发布不需要用户运行。恢复方式见设备`scripts/fp/README.md`。
+App录入与sudo实机结果应与宿主生命周期、策略、数据库和打包检查分开记录。
+轮询超时不保证阻塞中的同步kernel/TA调用能返回。
+
+录入采用活动续期的30秒空闲计时，按下、采样反馈和抬起都会更新，不再因总触摸次数或App总等待
+时长截断持续录入。活动帧为socket接收续期，静默仍会超时；持续按住不抬起也会在30秒后结束。
+错误信息区分空闲、传输与TA失败。App增加“锁定屏幕”按钮。只发布固定bundle ID的
+`/Applications/Xiaomi Fingerprint.app`，更新清理核验过身份的时间戳旧副本。
+锁屏插件及新录入流程仍需用户实际使用确认，不将宿主检查等同于实机解锁验收。
