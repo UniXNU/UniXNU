@@ -464,6 +464,7 @@ def main():
             candidate.replace(addon)
             (out / 'appsync-service.json').write_bytes((appsync / 'report.json').read_bytes())
         absent_report = None
+        music_report = None
         if request.get('target') == 'macos27' and addon is not None:
             # macOS: the stand-in the kernel runs in place of a daemon on its deny-exec list (scripts/absent-service), at
             # /private/var/ngpu/bin/unixnu-absentd; its hash joins the owner trust with the addon's other executables.
@@ -475,6 +476,17 @@ def main():
             addon = out / 'absent-addon.bin'
             candidate.replace(addon)
             (out / 'absent-service.json').write_bytes((absent / 'report.json').read_bytes())
+            # macOS: owner Music.app in-process EME+MSE playback bridge (/usr/lib/libunixnu_music_bridge.dylib)
+            # and disabled LaunchAgent stub overriding any legacy persistent Data org.unixnu.music-sidecar.plist.
+            music = work / 'music-bridge'
+            script('music-bridge/build.py', music, 'macos27')
+            music_report = json.loads((music / 'report.json').read_text())
+            candidate = work / 'music-addon.bin'
+            script('addon-add-dir.py', addon, candidate, 'lib', music / 'lib',
+                   'Library/LaunchAgents', music / 'agents')
+            addon = out / 'music-addon.bin'
+            candidate.replace(addon)
+            (out / 'music-bridge.json').write_bytes((music / 'report.json').read_bytes())
             # macOS: .skipbuddy in the Data volume's user template (/Library/User Template/Non_localized, which createhomedir copies
             # into every new home). A new account's first login otherwise runs Setup Assistant's MiniBuddy (MiniLauncherPlugin sets
             # MiniBuddyLaunch unless the home holds .skipbuddy), which keeps loginwindow from starting the Dock and Finder; this
@@ -537,7 +549,7 @@ def main():
             addon = out / 'test-addon.bin'
             candidate.replace(addon)
         if trust is not None and (request.get('wifi_tool') or bluetooth_report is not None or appsync_report is not None
-                                  or absent_report is not None):
+                                  or absent_report is not None or music_report is not None):
             # Keep every original module intact. Append only absent hashes;
             # rebuilding from a previously integrated addon stays idempotent.
             hashes = addon_hashes(addon, work / 'signed-addon', request.get('audio_system_plugins', ()),
