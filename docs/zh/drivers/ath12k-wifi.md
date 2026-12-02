@@ -110,3 +110,20 @@ python3 tools/check-mainline-link.py --build-report FILE --kernel FILE
 python3 tools/test-bank-profiles.py。后者在临时目录为固定 dp.c
 应用生产补丁，在 ASan/UBSan 下编译实际释放/销毁函数，覆盖缺表、
 边界、下溢和重复销毁。runtime/export 与实机无线唤醒检查仍须另做。
+
+## 监管范围与板级数据集成草稿
+
+sheng Wi-Fi 适配由[组件草稿 #16](https://github.com/UniXNU/Ath12kWifi/pull/16)
+与[设备草稿 #169](https://github.com/UniXNU/UniXNU-sheng/pull/169)配套。
+组件保留各 radio 的监管范围，导出国家码与启动诊断，QMI ELF BDF 下载失败后尝试
+board.bin；固件复位或 QMI 通道已失效时，回退仍可能失败。设备端报告协商后的
+PHY/带宽/MCS、扩展扫描范围，并提供 `kern.unixnu_wifi_diag`。
+
+设备 manifest 固定 linux-firmware 来源及派生哈希。`scripts/sheng_wifi_bdf.py`
+从原始输入选择移动参考条目7替换条目6/20，并提取原条目20作为回退文件；
+保留REGDB内容，不提交vendor二进制。打包脚本在使用前校验生成文件。
+
+在设备树运行 `python3 scripts/check-wifi-link-host.py` 和
+`python3 scripts/check-wifi-scan-host.py`；在组件树运行
+`python3 tools/test-reg-range.py`，记录配套组件提交。历史wmf10/wmf11
+5 GHz观察来自混合开发版本，独立Draft组合仍需实机验证。

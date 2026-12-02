@@ -118,3 +118,25 @@ to pinned dp.c in a temporary directory and compiles its actual release and
 teardown bodies under ASan/UBSan. It covers absent tables, bounds, underflow
 and repeated teardown. Runtime/export and real-radio wake/rejoin checks
 remain separate.
+
+## Regulatory and board-data integration draft
+
+The sheng Wi-Fi draft pairs the device integration with the Ath12k component
+[regulatory/BDF draft](https://github.com/UniXNU/Ath12kWifi/pull/16) and
+[device draft](https://github.com/UniXNU/UniXNU-sheng/pull/169). The component
+keeps per-radio regulatory ranges, exports country/bring-up diagnostics and
+attempts board.bin after a QMI ELF BDF rejection. A lost QMI transport or firmware
+reset can still defeat fallback. The board reports negotiated PHY/width/MCS,
+expands scan coverage and exports `kern.unixnu_wifi_diag`.
+
+The device firmware manifest pins the upstream linux-firmware source and
+derived hashes. `scripts/sheng_wifi_bdf.py` generates the sheng board data from
+that input without tracking vendor binaries. It selects mobile reference entry
+7 for entries 6/20, extracts original entry 20 as fallback, and preserves the
+REGDB content. The packaging script verifies derived outputs before use.
+
+From the device checkout run `python3 scripts/check-wifi-link-host.py` and
+`python3 scripts/check-wifi-scan-host.py`; from the component checkout run
+`python3 tools/test-reg-range.py`. Record the pinned component commit with
+results. Historical wmf10/wmf11 5 GHz observations belong to mixed development
+builds; the isolated draft combination still needs device qualification.
