@@ -320,3 +320,21 @@ PSCI CPU_OFF 关闭，启动 CPU 等待开盖、电源键或 `platform-sleep-wak
 构建前准备选定 OS 和[本地输入](/zh/reference/configuration#local-build-inputs)，
 使用目标文档中的启用参数。在[适配记录](/zh/porting/records)中保存协议响应、图或服务发布、
 数据流和重启行为，再继续[启动验证](/zh/porting/bring-up)。
+
+### 热快照与内存带宽投票
+
+板级代码通过 IOLock 发布完整热采样，拒绝未知 LMh 状态以及超过
+max(1秒，三个采样周期)的样本。LMh pending 使用 EPSS GT_IRQ_STATUS bit 2 确认。
+
+governor 模式默认启用内存投票，可用 `cpufreq-mem-bcm=0` 关闭。
+负载选择 MC0/SH0 档位，升档立即执行、降档延后。`cpufreq-e-min` 设置
+E域下限，默认768 MHz。文本快照中的L3和mem_bcm是缓存投票状态，并非实测带宽。
+
+BCM以RSC IRQ状态，或控制器idle加各命令完成状态确认完成。有限等待结束后，
+governor仍保留共享apps-SMMU锁，在后续窗口继续检查；确认后才发布保存的目标档位
+与投票值，再按当前负载调整。缺少所有权接口时拒绝投票。硬件永久不完成时会
+继续持锁并阻塞其他共享调用方，恢复机制需另行实机验证，不能以经过时间或启动成功
+推断请求已完成。
+
+在设备树运行 `python3 scripts/check-cpufreq-snapshot-host.py`。回归包含共享
+所有权、未完成/延迟完成和零档释放；主机模拟不能替代实机压力与睡眠唤醒检查。

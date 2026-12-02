@@ -390,3 +390,26 @@ Before building, prepare the selected OS and [local inputs](/reference/configura
 Use the target's documented enable arguments. Record protocol replies, graph or
 service publication, data flow and restart behavior in its [porting record](/porting/records).
 Continue with [bring-up](/porting/bring-up).
+
+### Thermal snapshots and memory-bandwidth votes
+
+The board publishes completed thermal snapshots under an IOLock and rejects
+unknown LMh state or samples older than max(1 second, three sample periods).
+Pending LMh is acknowledged using EPSS GT_IRQ_STATUS bit 2.
+
+In governor mode, `cpufreq-mem-bcm=0` disables memory voting; the board defaults
+to enabled. Load selects MC0/SH0 tiers, with immediate increases and delayed
+decreases. `cpufreq-e-min` sets the E-domain minimum (default 768 MHz).
+Text snapshots include cached L3 and mem_bcm vote state, not measured bandwidth.
+
+BCM completion uses RSC IRQ status or controller idle plus completed-command
+status. The governor retains the shared apps-SMMU lock after its bounded wait
+expires, polls on later windows and publishes the saved target only after
+completion. It then reconciles the current load with that confirmed tier.
+Missing ownership hooks reject voting. A request which never completes retains
+the lock and blocks other shared clients; recovery requires separate hardware
+qualification. Do not infer successful completion from elapsed time or a boot.
+
+Run `python3 scripts/check-cpufreq-snapshot-host.py` in the device checkout.
+The suite includes shared ownership, incomplete/late completion and zero-tier
+regressions; these host cases do not replace device stress and sleep/wake tests.
