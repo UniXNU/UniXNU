@@ -300,3 +300,10 @@ python3 ../UniXNU-sheng/scripts/restore-macos-images.py /path/to/userdata.sparse
 宿主机编译命令。源码不会自动安装PAM配置。录入持久化、识别、RPMB恢复和登录认证
 仍未完成；设备命令及PAM部署需要单独验证。历史wmf12/wmf13观察来自混合开发
 版本，不作为独立Draft提交的验收。
+
+数据库传输改为每次最多4 KiB的分块命令，宿主机文件上限8 MiB，与TA的模板数量
+限制独立。当前核对的原厂TA每组有5个模板槽位，CLI使用组1。`db-save`不调用
+bio_init，可在录入成功但旧256 KiB导出器拒绝大数据库时尝试保存现有TA状态。
+导出完成后原子替换文件，失败时保留旧库。运行
+`python3 scripts/check-fingerprint-db-host.py`；772495字节及8 MiB往返已通过
+主机模拟，尚待设备验证。

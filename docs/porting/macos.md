@@ -322,3 +322,11 @@ is installed automatically. Enrollment persistence, identify, RPMB recovery and
 login authentication remain unfinished; raw device commands and PAM deployment
 require separate qualification. Historical wmf12/wmf13 observations belong to
 mixed development builds, not the isolated draft revision.
+
+The database transport streams blobs through at most 4 KiB commands; its host
+file bound is 8 MiB, independent of the TA template quota. The inspected stock
+TA has five template slots per group and the CLI uses group 1. `db-save` exports
+existing TA state without bio_init, allowing recovery after enrollment succeeded
+but the old 256 KiB exporter refused the blob. Atomic file replacement preserves
+an existing database on export failure. Run `python3 scripts/check-fingerprint-db-host.py`;
+772495-byte and 8 MiB round trips are host-tested, not yet device-qualified.
