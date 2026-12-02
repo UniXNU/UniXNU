@@ -318,8 +318,8 @@ no firmware binaries, biometric templates or authentication tokens are included.
 
 From the device checkout run `python3 scripts/check-fingerprint-host.py`.
 The device README provides host CLI/PAM compile commands. No PAM configuration
-is installed automatically. Enrollment persistence, identify, RPMB recovery and
-login authentication remain unfinished; raw device commands and PAM deployment
+is installed automatically. The owner reports enrollment persistence and identify working; RPMB recovery and
+login authentication remain unqualified; raw device commands and PAM deployment
 require separate qualification. Historical wmf12/wmf13 observations belong to
 mixed development builds, not the isolated draft revision.
 
@@ -330,3 +330,27 @@ existing TA state without bio_init, allowing recovery after enrollment succeeded
 but the old 256 KiB exporter refused the blob. Atomic file replacement preserves
 an existing database on export failure. Run `python3 scripts/check-fingerprint-db-host.py`;
 772495-byte and 8 MiB round trips are host-tested, not yet device-qualified.
+
+### Native manager and optional sudo authentication
+
+The device draft now includes Xiaomi Fingerprint.app, a native root-owned helper,
+account-bound PAM and an installation/removal bundle. The App supports enrollment
+progress, up to five template entries, display-name editing, deletion and a sudo
+authentication switch. It does not implement lock-screen login or CryptoTokenKit.
+
+From the device checkout on the build Mac:
+
+```sh
+python3 scripts/build-fingerprint-app.py /tmp/sheng-fingerprint-stage2
+```
+
+Copy the whole output to the tablet. There run
+`sudo sh /tmp/sheng-fingerprint-stage2/install.sh <local-account>`, then open
+`/Applications/Xiaomi Fingerprint.app`. Installation preserves the encrypted DB,
+binds group 1 to that account, preserves existing sudo_local rules and starts
+fingerprint sudo disabled. Explicitly enable it in the App after refresh.
+CLI/PAM serialize operations; busy/failure/unrelated-account cases retain the
+password path. The disable action does not require a responsive TA.
+The package README documents rollback and manual CLI paths. Host builds/signature
+and policy/DB regressions pass; App interaction and sudo authentication remain
+to be qualified on sheng. No target deployment occurred during publication.

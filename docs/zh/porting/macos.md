@@ -297,8 +297,8 @@ python3 ../UniXNU-sheng/scripts/restore-macos-images.py /path/to/userdata.sparse
 外部提供，不提交固件、指纹模板或认证令牌。
 
 在设备树运行 `python3 scripts/check-fingerprint-host.py`，README提供CLI/PAM
-宿主机编译命令。源码不会自动安装PAM配置。录入持久化、识别、RPMB恢复和登录认证
-仍未完成；设备命令及PAM部署需要单独验证。历史wmf12/wmf13观察来自混合开发
+宿主机编译命令。源码不会自动安装PAM配置。用户已确认录入持久化和识别可用，RPMB恢复和登录认证
+仍未资格化；设备命令及PAM部署需要单独验证。历史wmf12/wmf13观察来自混合开发
 版本，不作为独立Draft提交的验收。
 
 数据库传输改为每次最多4 KiB的分块命令，宿主机文件上限8 MiB，与TA的模板数量
@@ -307,3 +307,23 @@ bio_init，可在录入成功但旧256 KiB导出器拒绝大数据库时尝试�
 导出完成后原子替换文件，失败时保留旧库。运行
 `python3 scripts/check-fingerprint-db-host.py`；772495字节及8 MiB往返已通过
 主机模拟，尚待设备验证。
+
+### 原生管理App与可选sudo认证
+
+设备Draft现包含Xiaomi Fingerprint.app、原生root管理助手、账户绑定PAM及安装/卸载包。
+App支持最多5枚指纹列表、录入进度、显示名称、删除和sudo认证开关。
+不包含锁屏登录或CryptoTokenKit。
+
+在构建Mac的设备工作树执行：
+
+```sh
+python3 scripts/build-fingerprint-app.py /tmp/sheng-fingerprint-stage2
+```
+
+将完整输出复制到平板，在平板运行
+`sudo sh /tmp/sheng-fingerprint-stage2/install.sh <本地账户>`，再打开
+`/Applications/Xiaomi Fingerprint.app`。安装保留加密数据库，将组1绑定到指定账户，
+保留原sudo_local规则，默认关闭指纹sudo；App刷新后由用户明确开启。
+CLI/PAM串行访问，忙碌、失败或非绑定账户仍走密码路径，关闭开关不依赖TA响应。
+包内README提供回退和手工CLI路径。宿主机编译/签名、策略和数据库回归已通过；
+App交互和真实sudo认证尚待sheng运行确认。本轮未部署目标设备。
