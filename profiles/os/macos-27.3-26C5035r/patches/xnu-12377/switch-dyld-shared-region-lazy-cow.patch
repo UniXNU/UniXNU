@@ -1,0 +1,1466 @@
+Defer VM_PROT_COPY on nested shared-region submaps until write fault and skip no-op submap clips.
+
+Ported from brunostjohn/ios-on-switch-lmao (5913459d, ef5092f5, e3671429), hardened so
+vm_map_remove_guard re-checks aligned lazy-RW overlap after map->ilock, holds del_lrw->op_lock
+across deletion (closing fault-vs-delete-vs-remap and publish-window TOCTOU under lock order
+op_lock -> map->ilock -> table_lock), and materializes overlap whenever table.count >= MAX.
+Without hardware TPRO (dyld_hw_tpro_pagers=1), macOS 27 dyld remaps __DATA_CONST/__AUTH_CONST
+regions of the DYLD shared region VM_PROT_COPY on every process launch to patch a handful of
+function-variant slots, unnesting 114 MiB from the shared pmap in every process. Skipping no-op
+submap protects and deferring VM_PROT_COPY materialization until an actual page write fault keeps
+the untouched shared cache nested across all processes with zero cache-UUID hardcoding.
+diff --git a/osfmk/vm/vm_fault.c b/osfmk/vm/vm_fault.c
+index 68d9c64..d1e0819 100644
+--- a/osfmk/vm/vm_fault.c
++++ b/osfmk/vm/vm_fault.c
+@@ -118,6 +118,7 @@
+ #include <vm/vm_mteinfo_internal.h>
+ #include <vm/vm_memtag.h>
+ #endif /* HAS_MTE */
++#include <vm/vm_lazy_cow.h>
+ 
+ #include <sys/codesign.h>
+ #include <sys/code_signing.h>
+@@ -4749,6 +4750,13 @@ vm_map_lookup_object_and_lock_entry(
+ 	fault_page_mask = MIN(VM_MAP_PAGE_MASK(original_map), PAGE_MASK);
+ 	vaddr = VM_MAP_TRUNC_PAGE(vaddr, fault_page_mask);
+ 
++	if (__improbable(vml_ctx_for_vaddr == NULL && !try_lock_entry &&
++	    (fault_type & VM_PROT_WRITE) &&
++	    os_atomic_load(&original_map->switch_lazy_rw, relaxed) != NULL &&
++	    switch_vm_lazy_rw_bounds_may_contain(&original_map->switch_lazy_rw_bounds, vaddr))) {
++		switch_vm_lazy_rw_fault(original_map, vaddr);
++	}
++
+ 	bool would_resolve_cow = force_copy || (fault_type & VM_PROT_WRITE);
+ 	vmrl_sh_flags_t flags = VMRL_SH_STREAM_NO_HOLES |
+ 	    VMRL_SH_DESCEND_INTO_CONSTANT |
+@@ -6986,6 +6994,15 @@ handle_copy_delay:
+ 			goto RetryFault;
+ 		}
+ 
++		if (__improbable(kr == KERN_PROTECTION_FAILURE &&
++		    vml_ctx_for_vaddr == NULL &&
++		    (fault_type & VM_PROT_WRITE) &&
++		    os_atomic_load(&original_map->switch_lazy_rw, relaxed) != NULL &&
++		    switch_vm_lazy_rw_bounds_may_contain(&original_map->switch_lazy_rw_bounds, vaddr) &&
++		    switch_vm_lazy_rw_page_active(original_map, vaddr))) {
++			goto RetryFault;
++		}
++
+ 		if (kr == KERN_INVALID_ADDRESS) {
+ 			ktriage_record(thread_tid(current_thread()), KDBG_TRIAGE_EVENTID(KDBG_TRIAGE_SUBSYS_VM, KDBG_TRIAGE_RESERVED, KDBG_TRIAGE_VM_ADDRESS_NOT_FOUND), 0 /* arg */);
+ 		}
+diff --git a/osfmk/vm/vm_lazy_cow.h b/osfmk/vm/vm_lazy_cow.h
+new file mode 100644
+index 0000000..19c4c11
+--- /dev/null
++++ b/osfmk/vm/vm_lazy_cow.h
+@@ -0,0 +1,358 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Lazy COW-write grants for nested shared-region submaps (xnu-12377 / iOS 27).
++ * Included by osfmk/vm/vm_map.c after its own headers (vm_prot_t, VM_PROT_*).
++ */
++#ifndef SWITCH_VM_LAZY_COW_H
++#define SWITCH_VM_LAZY_COW_H
++
++#include <stdbool.h>
++#include <stddef.h>
++#include <stdint.h>
++#include <vm/vm_lazy_cow_bounds.h>
++
++#define SWITCH_VM_LAZY_RW_MAX      64u
++#define SWITCH_VM_LAZY_RW_SOFT_MAX 48u
++
++struct switch_vm_lazy_rw_range {
++    uint64_t start;
++    uint64_t end;
++};
++
++/*
++ * Sorted, disjoint, coalesced half-open [start, end) intervals where
++ * vm_map_protect(..., FALSE, R|W|COPY) on a nested COW shared-region submap
++ * was deferred until an actual write fault or eager-materializing VM call.
++ */
++struct switch_vm_lazy_rw_table {
++    uint32_t count;
++    struct switch_vm_lazy_rw_range ranges[SWITCH_VM_LAZY_RW_MAX];
++};
++
++static inline bool switch_vm_lazy_cow_request_qualifies(bool set_max, vm_prot_t new_prot, bool is_kernel_map,
++                                                        bool map_sealed)
++{
++    return !set_max && new_prot == (VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY) && !is_kernel_map && !map_sealed;
++}
++
++static inline bool switch_vm_lazy_cow_top_submap_qualifies(bool is_sub_map, bool needs_copy, bool superpage,
++                                                           vm_prot_t prot, bool submap_is_nested, bool submap_is_sealed)
++{
++    return is_sub_map && needs_copy && !superpage && prot == VM_PROT_READ && submap_is_nested && submap_is_sealed;
++}
++
++static inline bool switch_vm_lazy_cow_submap_entry_qualifies(bool is_sub_map, vm_prot_t prot, vm_prot_t max_prot,
++                                                             bool permanent, bool jit, bool csm_associated,
++                                                             bool used_for_tpro, bool resilient_codesign,
++                                                             bool translated_allow_exec, bool wired,
++                                                             bool has_valid_object)
++{
++    if (is_sub_map || permanent || jit || csm_associated || used_for_tpro || resilient_codesign ||
++        translated_allow_exec || wired || !has_valid_object) {
++        return false;
++    }
++    if (prot != VM_PROT_READ) {
++        return false;
++    }
++    if ((max_prot & (VM_PROT_READ | VM_PROT_WRITE)) != (VM_PROT_READ | VM_PROT_WRITE)) {
++        return false;
++    }
++    if (max_prot & VM_PROT_ALLEXEC) {
++        return false;
++    }
++    return true;
++}
++
++static inline bool switch_vm_lazy_cow_private_entry_qualifies(bool is_sub_map, bool superpage, bool is_shared,
++                                                              vm_prot_t prot, vm_prot_t max_prot, bool permanent,
++                                                              bool jit, bool csm_associated, bool used_for_tpro,
++                                                              bool resilient_codesign, bool translated_allow_exec,
++                                                              bool wired, bool has_valid_object)
++{
++    if (is_sub_map || superpage || is_shared || permanent || jit || csm_associated || used_for_tpro ||
++        resilient_codesign || translated_allow_exec || wired || !has_valid_object) {
++        return false;
++    }
++    if (prot != VM_PROT_READ && prot != (VM_PROT_READ | VM_PROT_WRITE)) {
++        return false;
++    }
++    if ((max_prot & (VM_PROT_READ | VM_PROT_WRITE)) != (VM_PROT_READ | VM_PROT_WRITE)) {
++        return false;
++    }
++    if (max_prot & VM_PROT_ALLEXEC) {
++        return false;
++    }
++    return true;
++}
++
++static inline bool switch_vm_lazy_rw_table_add(struct switch_vm_lazy_rw_table *t, uint64_t start, uint64_t end)
++{
++    if (start >= end) {
++        return true;
++    }
++
++    uint32_t lo = 0;
++    while (lo < t->count && t->ranges[lo].end < start) {
++        lo++;
++    }
++
++    uint32_t hi = lo;
++    while (hi < t->count && t->ranges[hi].start <= end) {
++        hi++;
++    }
++
++    uint64_t m_start = start;
++    uint64_t m_end = end;
++    if (lo < hi) {
++        if (t->ranges[lo].start < m_start) {
++            m_start = t->ranges[lo].start;
++        }
++        if (t->ranges[hi - 1].end > m_end) {
++            m_end = t->ranges[hi - 1].end;
++        }
++    }
++
++    uint32_t removed = hi - lo;
++    uint32_t new_count = t->count - removed + 1u;
++    if (new_count > SWITCH_VM_LAZY_RW_SOFT_MAX) {
++        return false;
++    }
++
++    if (removed == 0u) {
++        for (uint32_t i = t->count; i > lo; i--) {
++            t->ranges[i] = t->ranges[i - 1u];
++        }
++    } else if (removed > 1u) {
++        uint32_t shift = removed - 1u;
++        for (uint32_t i = hi; i < t->count; i++) {
++            t->ranges[i - shift] = t->ranges[i];
++        }
++    }
++
++    t->ranges[lo].start = m_start;
++    t->ranges[lo].end = m_end;
++    t->count = new_count;
++    return true;
++}
++
++static inline bool switch_vm_lazy_rw_table_subtract_would_overflow(const struct switch_vm_lazy_rw_table *t,
++                                                                   uint64_t start, uint64_t end)
++{
++    if (start >= end || t->count < SWITCH_VM_LAZY_RW_MAX) {
++        return false;
++    }
++    for (uint32_t i = 0; i < t->count; i++) {
++        if (t->ranges[i].start < start && end < t->ranges[i].end) {
++            return true;
++        }
++    }
++    return false;
++}
++
++static inline bool switch_vm_lazy_rw_table_subtract(struct switch_vm_lazy_rw_table *t, uint64_t start, uint64_t end)
++{
++    if (start >= end || t->count == 0u) {
++        return true;
++    }
++
++    for (uint32_t i = 0; i < t->count; i++) {
++        if (t->ranges[i].start < start && end < t->ranges[i].end) {
++            if (t->count >= SWITCH_VM_LAZY_RW_MAX) {
++                return false;
++            }
++            for (uint32_t j = t->count; j > i + 1u; j--) {
++                t->ranges[j] = t->ranges[j - 1u];
++            }
++            t->ranges[i + 1u].start = end;
++            t->ranges[i + 1u].end = t->ranges[i].end;
++            t->ranges[i].end = start;
++            t->count += 1u;
++            return true;
++        }
++    }
++
++    uint32_t out = 0u;
++    for (uint32_t i = 0; i < t->count; i++) {
++        struct switch_vm_lazy_rw_range r = t->ranges[i];
++        if (r.end <= start || r.start >= end) {
++            t->ranges[out++] = r;
++        } else if (r.start >= start && r.end <= end) {
++            continue;
++        } else if (r.start < start) {
++            r.end = start;
++            t->ranges[out++] = r;
++        } else {
++            r.start = end;
++            t->ranges[out++] = r;
++        }
++    }
++    t->count = out;
++    return true;
++}
++
++static inline bool switch_vm_lazy_rw_table_contains_page(const struct switch_vm_lazy_rw_table *t, uint64_t page_start,
++                                                         uint64_t page_end)
++{
++    if (page_start >= page_end) {
++        return false;
++    }
++    for (uint32_t i = 0; i < t->count; i++) {
++        if (t->ranges[i].end <= page_start) {
++            continue;
++        }
++        if (t->ranges[i].start > page_start) {
++            return false;
++        }
++        return page_end <= t->ranges[i].end;
++    }
++    return false;
++}
++
++/*
++ * Selects the minimal slice to materialize on a write fault to [page_start, page_end).
++ * Normally this is the single page itself; if splitting an interval would exceed the
++ * soft cap, materialize the shorter side so subtraction does not increase interval count.
++ */
++static inline bool switch_vm_lazy_rw_table_fault_slice(const struct switch_vm_lazy_rw_table *t, uint64_t page_start,
++                                                       uint64_t page_end, uint64_t *slice_start, uint64_t *slice_end)
++{
++    if (page_start >= page_end) {
++        return false;
++    }
++    for (uint32_t i = 0; i < t->count; i++) {
++        struct switch_vm_lazy_rw_range r = t->ranges[i];
++        if (r.end <= page_start) {
++            continue;
++        }
++        if (r.start > page_start || page_end > r.end) {
++            return false;
++        }
++        if (r.start < page_start && page_end < r.end && t->count >= SWITCH_VM_LAZY_RW_SOFT_MAX) {
++            if ((page_start - r.start) <= (r.end - page_end)) {
++                *slice_start = r.start;
++                *slice_end = page_end;
++            } else {
++                *slice_start = page_start;
++                *slice_end = r.end;
++            }
++        } else {
++            *slice_start = page_start;
++            *slice_end = page_end;
++        }
++        return true;
++    }
++    return false;
++}
++
++static inline bool switch_vm_lazy_rw_table_first_overlap(const struct switch_vm_lazy_rw_table *t, uint64_t start,
++                                                         uint64_t end, uint64_t *ov_start, uint64_t *ov_end)
++{
++    if (start >= end) {
++        return false;
++    }
++    for (uint32_t i = 0; i < t->count; i++) {
++        struct switch_vm_lazy_rw_range r = t->ranges[i];
++        if (r.end <= start) {
++            continue;
++        }
++        if (r.start >= end) {
++            return false;
++        }
++        *ov_start = (r.start > start) ? r.start : start;
++        *ov_end = (r.end < end) ? r.end : end;
++        return true;
++    }
++    return false;
++}
++
++static inline bool switch_vm_lazy_rw_table_first_range(const struct switch_vm_lazy_rw_table *t, uint64_t *r_start,
++                                                       uint64_t *r_end)
++{
++    if (t->count == 0u) {
++        return false;
++    }
++    *r_start = t->ranges[0].start;
++    *r_end = t->ranges[0].end;
++    return true;
++}
++
++/*
++ * Computes the virtual slice [slice_start, slice_end) of [entry_start, entry_end)
++ * containing query_addr under the active deferred RW table, returning true if that
++ * slice has a deferred write grant.
++ */
++static inline bool switch_vm_lazy_rw_table_region_slice(const struct switch_vm_lazy_rw_table *t, uint64_t entry_start,
++                                                        uint64_t entry_end, uint64_t query_addr, uint64_t *slice_start,
++                                                        uint64_t *slice_end)
++{
++    uint64_t q = (query_addr > entry_start) ? query_addr : entry_start;
++    uint64_t s = entry_start;
++
++    for (uint32_t i = 0; i < t->count; i++) {
++        struct switch_vm_lazy_rw_range r = t->ranges[i];
++        if (r.end <= q) {
++            if (r.end > s) {
++                s = r.end;
++            }
++            continue;
++        }
++        if (r.start <= q) {
++            *slice_start = (r.start > entry_start) ? r.start : entry_start;
++            *slice_end = (r.end < entry_end) ? r.end : entry_end;
++            return true;
++        }
++        *slice_start = s;
++        *slice_end = (r.start < entry_end) ? r.start : entry_end;
++        return false;
++    }
++
++    *slice_start = s;
++    *slice_end = entry_end;
++    return false;
++}
++
++static inline void switch_vm_lazy_rw_bounds_compute(const struct switch_vm_lazy_rw_table *t, bool has_in_flight,
++                                                    uint64_t in_flight_start, uint64_t in_flight_end, uint64_t *min_out,
++                                                    uint64_t *max_out)
++{
++    uint64_t lo = 0u;
++    uint64_t hi = 0u;
++
++    if (t->count != 0u) {
++        lo = t->ranges[0].start;
++        hi = t->ranges[t->count - 1u].end;
++    }
++    if (has_in_flight && in_flight_start < in_flight_end) {
++        if (lo >= hi) {
++            lo = in_flight_start;
++            hi = in_flight_end;
++        } else {
++            if (in_flight_start < lo) {
++                lo = in_flight_start;
++            }
++            if (in_flight_end > hi) {
++                hi = in_flight_end;
++            }
++        }
++    }
++    *min_out = lo;
++    *max_out = hi;
++}
++
++static inline void switch_vm_lazy_rw_bounds_publish_table(struct switch_vm_lazy_rw_bounds *b,
++                                                          const struct switch_vm_lazy_rw_table *t, bool has_in_flight,
++                                                          uint64_t in_flight_start, uint64_t in_flight_end)
++{
++    uint64_t lo = 0u;
++    uint64_t hi = 0u;
++
++    switch_vm_lazy_rw_bounds_compute(t, has_in_flight, in_flight_start, in_flight_end, &lo, &hi);
++    switch_vm_lazy_rw_bounds_publish(b, lo, hi);
++}
++
++#ifdef MACH_KERNEL_PRIVATE
++extern void switch_vm_lazy_rw_fault(vm_map_t map, vm_map_offset_t vaddr);
++extern bool switch_vm_lazy_rw_page_active(vm_map_t map, vm_map_offset_t vaddr);
++#endif
++
++#endif
+diff --git a/osfmk/vm/vm_lazy_cow_bounds.h b/osfmk/vm/vm_lazy_cow_bounds.h
+new file mode 100644
+index 0000000..907b5d7
+--- /dev/null
++++ b/osfmk/vm/vm_lazy_cow_bounds.h
+@@ -0,0 +1,93 @@
++// SPDX-License-Identifier: GPL-2.0-only
++#ifndef SWITCH_VM_LAZY_COW_BOUNDS_H
++#define SWITCH_VM_LAZY_COW_BOUNDS_H
++
++#include <stdbool.h>
++#include <stdint.h>
++
++/*
++ * Lockless seqlock-guarded [min_addr, max_addr) bounding box of all active
++ * deferred COW ranges (and any in-flight materialization) for a vm_map.
++ * Odd or changing seq causes readers to conservatively return true and fall
++ * back to the locked path, so lockless checks never produce false negatives.
++ */
++struct switch_vm_lazy_rw_bounds {
++    uint64_t seq;
++    uint64_t min_addr;
++    uint64_t max_addr;
++};
++
++static inline void switch_vm_lazy_rw_bounds_reset(struct switch_vm_lazy_rw_bounds *b)
++{
++    __atomic_store_n(&b->seq, 0u, __ATOMIC_RELAXED);
++    __atomic_store_n(&b->min_addr, 0u, __ATOMIC_RELAXED);
++    __atomic_store_n(&b->max_addr, 0u, __ATOMIC_RELAXED);
++}
++
++static inline void switch_vm_lazy_rw_bounds_publish(struct switch_vm_lazy_rw_bounds *b, uint64_t min_addr,
++                                                    uint64_t max_addr)
++{
++    const uint64_t seq = __atomic_load_n(&b->seq, __ATOMIC_RELAXED);
++    __atomic_store_n(&b->seq, seq + 1u, __ATOMIC_RELAXED);
++    __atomic_thread_fence(__ATOMIC_RELEASE);
++    __atomic_store_n(&b->min_addr, min_addr, __ATOMIC_RELAXED);
++    __atomic_store_n(&b->max_addr, max_addr, __ATOMIC_RELAXED);
++    __atomic_store_n(&b->seq, seq + 2u, __ATOMIC_RELEASE);
++}
++
++static inline bool switch_vm_lazy_rw_bounds_is_active(const struct switch_vm_lazy_rw_bounds *b)
++{
++    const uint64_t s1 = __atomic_load_n(&b->seq, __ATOMIC_ACQUIRE);
++    if (__builtin_expect((s1 & 1u) != 0u, 0)) {
++        return true;
++    }
++    const uint64_t lo = __atomic_load_n(&b->min_addr, __ATOMIC_RELAXED);
++    const uint64_t hi = __atomic_load_n(&b->max_addr, __ATOMIC_RELAXED);
++    __atomic_thread_fence(__ATOMIC_ACQUIRE);
++    const uint64_t s2 = __atomic_load_n(&b->seq, __ATOMIC_RELAXED);
++    if (__builtin_expect(s1 != s2, 0)) {
++        return true;
++    }
++    return lo < hi;
++}
++
++static inline bool switch_vm_lazy_rw_bounds_may_overlap(const struct switch_vm_lazy_rw_bounds *b, uint64_t start,
++                                                        uint64_t end)
++{
++    if (start >= end) {
++        return false;
++    }
++    const uint64_t s1 = __atomic_load_n(&b->seq, __ATOMIC_ACQUIRE);
++    if (__builtin_expect((s1 & 1u) != 0u, 0)) {
++        return true;
++    }
++    const uint64_t lo = __atomic_load_n(&b->min_addr, __ATOMIC_RELAXED);
++    const uint64_t hi = __atomic_load_n(&b->max_addr, __ATOMIC_RELAXED);
++    __atomic_thread_fence(__ATOMIC_ACQUIRE);
++    const uint64_t s2 = __atomic_load_n(&b->seq, __ATOMIC_RELAXED);
++    if (__builtin_expect(s1 != s2, 0)) {
++        return true;
++    }
++    if (lo >= hi) {
++        return false;
++    }
++    return start < hi && end > lo;
++}
++
++static inline bool switch_vm_lazy_rw_bounds_may_contain(const struct switch_vm_lazy_rw_bounds *b, uint64_t addr)
++{
++    const uint64_t s1 = __atomic_load_n(&b->seq, __ATOMIC_ACQUIRE);
++    if (__builtin_expect((s1 & 1u) != 0u, 0)) {
++        return true;
++    }
++    const uint64_t lo = __atomic_load_n(&b->min_addr, __ATOMIC_RELAXED);
++    const uint64_t hi = __atomic_load_n(&b->max_addr, __ATOMIC_RELAXED);
++    __atomic_thread_fence(__ATOMIC_ACQUIRE);
++    const uint64_t s2 = __atomic_load_n(&b->seq, __ATOMIC_RELAXED);
++    if (__builtin_expect(s1 != s2, 0)) {
++        return true;
++    }
++    return addr >= lo && addr < hi;
++}
++
++#endif
+diff --git a/osfmk/vm/vm_map.c b/osfmk/vm/vm_map.c
+index fd9e108..c4c0cc5 100644
+--- a/osfmk/vm/vm_map.c
++++ b/osfmk/vm/vm_map.c
+@@ -135,6 +135,8 @@
+ #if DEVELOPMENT || DEBUG
+ #include <vm/vm_compressor_info.h>
+ #endif /* DEVELOPMENT || DEBUG */
++#include <vm/vm_protect_noop.h>
++#include <vm/vm_lazy_cow.h>
+ #include <ptrcheck.h>
+ #include <san/kasan.h>
+ 
+@@ -1588,6 +1590,10 @@ LCK_GRP_DECLARE(vm_map_lck_grp, "vm_map");
+ LCK_ATTR_DECLARE(vm_map_lck_attr, 0, 0);
+ LCK_ATTR_DECLARE(vm_map_lck_rw_attr, 0, LCK_ATTR_DEBUG);
+ 
++static bool switch_vm_lazy_rw_has_active(vm_map_t map);
++static void switch_vm_lazy_rw_destroy(vm_map_t map);
++static void switch_vm_lazy_rw_materialize_overlap(vm_map_t map, vm_map_offset_t start, vm_map_offset_t end);
++
+ #if XNU_TARGET_OS_OSX
+ #define MALLOC_NO_COW_DEFAULT 1
+ #define MALLOC_NO_COW_EXCEPT_FORK_DEFAULT 1
+@@ -2438,6 +2444,8 @@ vm_map_destroy_options(vm_map_t map, vm_map_destroy_options_t options __unused)
+ 	}
+ 	assert(map->guard_object_user == NULL);
+ 
++	switch_vm_lazy_rw_destroy(map);
++
+ 	lck_rw_destroy(&map->ilock, &vm_map_lck_grp);
+ 
+ #if CONFIG_MAP_RANGES
+@@ -3403,6 +3411,14 @@ vm_map_enter(
+ 		return KERN_NO_SPACE;
+ 	}
+ 
++	if (__improbable(vmk_flags.vmf_fixed && vmk_flags.vmf_overwrite &&
++	    switch_vm_lazy_rw_has_active(map))) {
++		vm_map_offset_t ov_end;
++		if (!os_add_overflow(vmsr_start(rsv), size, &ov_end)) {
++			switch_vm_lazy_rw_materialize_overlap(map, vmsr_start(rsv), ov_end);
++		}
++	}
++
+ 	vm_map_ilk_lock(map);
+ 	map_ilocked = true;
+ 
+@@ -5647,6 +5663,506 @@ vm_map_enter_mem_object_control(
+ 	MACRO_END
+ 
+ 
++/*
++ * Lock order: op_lock (outermost, before any VM map/range/entry lock) ->
++ * map->ilock / range locks -> table_lock (leaf spinlock, never nested).
++ */
++struct switch_vm_lazy_rw {
++	struct switch_vm_lazy_rw_bounds *bounds;
++	lck_mtx_t                       op_lock;
++	lck_spin_t                      table_lock;
++	uint32_t                        in_flight;
++	uint64_t                        in_flight_start;
++	uint64_t                        in_flight_end;
++	struct switch_vm_lazy_rw_table  table;
++};
++
++static kern_return_t
++vm_map_protect_core(
++	vm_map_t                        original_map,
++	vm_map_offset_t                 start,
++	vm_map_offset_t                 end,
++	boolean_t                       set_max,
++	vm_prot_t                       new_prot,
++	struct switch_vm_lazy_rw       *clear_lrw);
++
++static inline void
++switch_vm_lazy_rw_sync_active_locked(struct switch_vm_lazy_rw *lrw)
++{
++	switch_vm_lazy_rw_bounds_publish_table(lrw->bounds, &lrw->table,
++	    lrw->in_flight != 0u, lrw->in_flight_start, lrw->in_flight_end);
++}
++
++static inline struct switch_vm_lazy_rw *
++switch_vm_lazy_rw_lookup(vm_map_t map)
++{
++	return os_atomic_load(&map->switch_lazy_rw, acquire);
++}
++
++static inline bool
++switch_vm_lazy_rw_has_active(vm_map_t map)
++{
++	return os_atomic_load(&map->switch_lazy_rw, relaxed) != NULL &&
++	       switch_vm_lazy_rw_bounds_is_active(&map->switch_lazy_rw_bounds);
++}
++
++static inline bool
++switch_vm_lazy_rw_may_overlap(vm_map_t map, vm_map_offset_t start, vm_map_offset_t end)
++{
++	return os_atomic_load(&map->switch_lazy_rw, relaxed) != NULL &&
++	       switch_vm_lazy_rw_bounds_may_overlap(&map->switch_lazy_rw_bounds, start, end);
++}
++
++static struct switch_vm_lazy_rw *
++switch_vm_lazy_rw_ensure(vm_map_t map)
++{
++	struct switch_vm_lazy_rw *lrw = switch_vm_lazy_rw_lookup(map);
++	if (lrw != NULL) {
++		return lrw;
++	}
++	struct switch_vm_lazy_rw *alloc = kalloc_type(struct switch_vm_lazy_rw, Z_WAITOK | Z_ZERO);
++	if (alloc == NULL) {
++		return NULL;
++	}
++	alloc->bounds = &map->switch_lazy_rw_bounds;
++	lck_mtx_init(&alloc->op_lock, &vm_map_lck_grp, LCK_ATTR_NULL);
++	lck_spin_init(&alloc->table_lock, &vm_map_lck_grp, LCK_ATTR_NULL);
++
++	struct switch_vm_lazy_rw *existing = NULL;
++	if (!os_atomic_cmpxchgv(&map->switch_lazy_rw, NULL, alloc, &existing, acq_rel)) {
++		lck_spin_destroy(&alloc->table_lock, &vm_map_lck_grp);
++		lck_mtx_destroy(&alloc->op_lock, &vm_map_lck_grp);
++		kfree_type(struct switch_vm_lazy_rw, alloc);
++		return existing;
++	}
++	return alloc;
++}
++
++static void
++switch_vm_lazy_rw_destroy(vm_map_t map)
++{
++	struct switch_vm_lazy_rw *victim = os_atomic_xchg(&map->switch_lazy_rw, NULL, acq_rel);
++	if (victim == NULL) {
++		return;
++	}
++	switch_vm_lazy_rw_bounds_reset(&map->switch_lazy_rw_bounds);
++	lck_spin_destroy(&victim->table_lock, &vm_map_lck_grp);
++	lck_mtx_destroy(&victim->op_lock, &vm_map_lck_grp);
++	kfree_type(struct switch_vm_lazy_rw, victim);
++}
++
++static bool
++switch_vm_lazy_rw_object_valid(vm_object_t obj)
++{
++	if (obj == VM_OBJECT_NULL || is_kernel_object(obj) || obj == compressor_object) {
++		return false;
++	}
++#if HAS_MTE
++	if (vm_object_is_mte_mappable(obj)) {
++		return false;
++	}
++#endif
++	return true;
++}
++
++static bool
++switch_vm_lazy_rw_submap_slice_qualifies(
++	vm_map_t                map,
++	vm_map_entry_t          entry,
++	vm_map_offset_t         e_start,
++	vm_map_offset_t         e_end)
++{
++	vm_map_t submap = VME_SUBMAP(entry);
++	if (!switch_vm_lazy_cow_top_submap_qualifies(entry->is_sub_map, entry->needs_copy,
++	    entry->superpage_size != 0, entry->protection, submap->is_nested_map,
++	    vm_map_is_sealed(submap))) {
++		return false;
++	}
++	if (entry->vme_resilient_codesign || entry->translated_allow_execute) {
++		return false;
++	}
++
++	vm_map_offset_t sub_start = e_start - entry->vme_start + VME_OFFSET(entry);
++	vm_map_offset_t sub_end = e_end - entry->vme_start + VME_OFFSET(entry);
++	vm_map_offset_t sub_cursor = sub_start;
++	vm_map_entry_t sub_entry;
++
++	vm_map_lookup_or_next(submap, sub_start, &sub_entry);
++	for (;
++	    sub_entry != vm_map_to_entry(submap) && sub_entry->vme_start < sub_end;
++	    sub_entry = sub_entry->vme_next) {
++		if (sub_entry->vme_start > sub_cursor) {
++			return false;
++		}
++		bool used_for_tpro = false;
++#if __arm64e__
++		used_for_tpro = sub_entry->used_for_tpro;
++#endif
++		vm_object_t sub_obj = sub_entry->is_sub_map ? VM_OBJECT_NULL : VME_OBJECT(sub_entry);
++		if (!switch_vm_lazy_cow_submap_entry_qualifies(sub_entry->is_sub_map,
++		    sub_entry->protection, sub_entry->max_protection, sub_entry->vme_permanent,
++		    sub_entry->used_for_jit, sub_entry->csm_associated, used_for_tpro,
++		    sub_entry->vme_resilient_codesign, sub_entry->translated_allow_execute,
++		    sub_entry->wired_count != 0, switch_vm_lazy_rw_object_valid(sub_obj))) {
++			return false;
++		}
++		if (pmap_has_prot_policy(map->pmap, sub_entry->translated_allow_execute,
++		    VM_PROT_READ | VM_PROT_WRITE)) {
++			return false;
++		}
++		sub_cursor = MIN(sub_entry->vme_end, sub_end);
++	}
++	return sub_cursor == sub_end;
++}
++
++static bool
++switch_vm_lazy_rw_verify_range(
++	vm_map_t                        map,
++	vm_map_offset_t                 start,
++	vm_map_offset_t                 end,
++	struct switch_vm_lazy_rw       *commit_lrw)
++{
++	VM_MAP_LOCK_CTX_DECLARE(ctx);
++	vm_map_t tmp_map = map;
++	kern_return_t kr;
++	vm_map_entry_t entry;
++	vm_map_offset_t cursor = start;
++	bool saw_nested_pmap = false;
++	bool ok = true;
++
++	kr = vm_map_range_sh_lock(ctx, &tmp_map, start, end,
++	    VMRL_SH_STREAM_NO_HOLES | VMRL_SH_NO_MIN_MAX_CHECK | VMRL_SH_NO_DESCEND_TRANSPARENT);
++	if (kr != KERN_SUCCESS) {
++		return false;
++	}
++
++	while ((entry = vm_map_range_stream_next_with_error(ctx, &kr)) != VM_MAP_ENTRY_NULL) {
++		vm_map_offset_t e_start, e_end;
++		vm_map_lock_ctx_bounds(ctx, &e_start, &e_end, NULL);
++		if (e_start != cursor) {
++			ok = false;
++			break;
++		}
++		if (entry->is_sub_map) {
++			if (!switch_vm_lazy_rw_submap_slice_qualifies(map, entry, e_start, e_end)) {
++				ok = false;
++				break;
++			}
++			if (entry->use_pmap) {
++				saw_nested_pmap = true;
++			}
++		} else {
++			bool used_for_tpro = false;
++#if __arm64e__
++			used_for_tpro = entry->used_for_tpro;
++#endif
++			vm_object_t obj = VME_OBJECT(entry);
++			bool valid_obj = (obj == VM_OBJECT_NULL) || switch_vm_lazy_rw_object_valid(obj);
++			if (!switch_vm_lazy_cow_private_entry_qualifies(entry->is_sub_map,
++			    entry->superpage_size != 0, entry->is_shared, entry->protection,
++			    entry->max_protection, entry->vme_permanent, entry->used_for_jit,
++			    entry->csm_associated, used_for_tpro, entry->vme_resilient_codesign,
++			    entry->translated_allow_execute, entry->wired_count != 0, valid_obj) ||
++			    pmap_has_prot_policy(map->pmap, entry->translated_allow_execute,
++			    VM_PROT_READ | VM_PROT_WRITE)) {
++				ok = false;
++				break;
++			}
++		}
++		cursor = e_end;
++	}
++
++	if (kr != KERN_SUCCESS || cursor != end || !saw_nested_pmap) {
++		ok = false;
++	}
++
++	if (ok && commit_lrw != NULL) {
++		lck_spin_lock(&commit_lrw->table_lock);
++		ok = switch_vm_lazy_rw_table_add(&commit_lrw->table, start, end);
++		if (ok) {
++			switch_vm_lazy_rw_sync_active_locked(commit_lrw);
++		}
++		lck_spin_unlock(&commit_lrw->table_lock);
++	}
++
++	vm_map_range_sh_unlock(ctx, &tmp_map);
++	return ok;
++}
++
++static bool
++switch_vm_lazy_rw_try_defer(
++	vm_map_t                map,
++	vm_map_offset_t         start,
++	vm_map_offset_t         end)
++{
++	if (start >= end || start >= map->max_offset ||
++	    !vm_map_is_map_size_valid(map, end - start, false)) {
++		return false;
++	}
++	struct switch_vm_lazy_rw *lrw = switch_vm_lazy_rw_lookup(map);
++	if (lrw == NULL) {
++		if (!switch_vm_lazy_rw_verify_range(map, start, end, NULL)) {
++			return false;
++		}
++		lrw = switch_vm_lazy_rw_ensure(map);
++		if (lrw == NULL) {
++			return false;
++		}
++	}
++	lck_mtx_lock(&lrw->op_lock);
++	bool deferred = switch_vm_lazy_rw_verify_range(map, start, end, lrw);
++	lck_mtx_unlock(&lrw->op_lock);
++	return deferred;
++}
++
++static void
++switch_vm_lazy_rw_clear_locked(
++	struct switch_vm_lazy_rw       *lrw,
++	vm_map_offset_t                 start,
++	vm_map_offset_t                 end)
++{
++	lck_spin_lock(&lrw->table_lock);
++	(void)switch_vm_lazy_rw_table_subtract(&lrw->table, start, end);
++	switch_vm_lazy_rw_sync_active_locked(lrw);
++	lck_spin_unlock(&lrw->table_lock);
++}
++
++static void
++switch_vm_lazy_rw_clear_deleted(
++	vm_map_t                map,
++	vm_map_offset_t         start,
++	vm_map_offset_t         end)
++{
++	if (!switch_vm_lazy_rw_may_overlap(map, start, end)) {
++		return;
++	}
++	struct switch_vm_lazy_rw *lrw = switch_vm_lazy_rw_lookup(map);
++	if (lrw != NULL) {
++		switch_vm_lazy_rw_clear_locked(lrw, start, end);
++	}
++}
++
++static kern_return_t
++switch_vm_lazy_rw_materialize_slice_locked(
++	vm_map_t                        map,
++	struct switch_vm_lazy_rw       *lrw,
++	vm_map_offset_t                 slice_start,
++	vm_map_offset_t                 slice_end)
++{
++	lck_spin_lock(&lrw->table_lock);
++	if (lrw->in_flight == 0u) {
++		lrw->in_flight_start = slice_start;
++		lrw->in_flight_end = slice_end;
++	} else {
++		if (slice_start < lrw->in_flight_start) {
++			lrw->in_flight_start = slice_start;
++		}
++		if (slice_end > lrw->in_flight_end) {
++			lrw->in_flight_end = slice_end;
++		}
++	}
++	lrw->in_flight += 1u;
++	switch_vm_lazy_rw_sync_active_locked(lrw);
++	lck_spin_unlock(&lrw->table_lock);
++
++	kern_return_t kr = vm_map_protect_core(map, slice_start, slice_end, FALSE,
++	    VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY, NULL);
++
++	lck_spin_lock(&lrw->table_lock);
++	(void)switch_vm_lazy_rw_table_subtract(&lrw->table, slice_start, slice_end);
++	lrw->in_flight -= 1u;
++	if (lrw->in_flight == 0u) {
++		lrw->in_flight_start = 0u;
++		lrw->in_flight_end = 0u;
++	}
++	switch_vm_lazy_rw_sync_active_locked(lrw);
++	lck_spin_unlock(&lrw->table_lock);
++
++	return kr;
++}
++
++static void
++switch_vm_lazy_rw_materialize_overlap_locked(
++	vm_map_t                        map,
++	struct switch_vm_lazy_rw       *lrw,
++	vm_map_offset_t                 start,
++	vm_map_offset_t                 end)
++{
++	for (;;) {
++		uint64_t ov_start = 0, ov_end = 0;
++		lck_spin_lock(&lrw->table_lock);
++		bool found = switch_vm_lazy_rw_table_first_overlap(&lrw->table, start, end,
++		    &ov_start, &ov_end);
++		if (found && switch_vm_lazy_rw_table_subtract_would_overflow(&lrw->table,
++		    ov_start, ov_end)) {
++			for (uint32_t i = 0; i < lrw->table.count; i++) {
++				if (lrw->table.ranges[i].start < ov_start &&
++				    ov_end < lrw->table.ranges[i].end) {
++					ov_start = lrw->table.ranges[i].start;
++					ov_end = lrw->table.ranges[i].end;
++					break;
++				}
++			}
++		}
++		lck_spin_unlock(&lrw->table_lock);
++		if (!found) {
++			break;
++		}
++		(void)switch_vm_lazy_rw_materialize_slice_locked(map, lrw, ov_start, ov_end);
++	}
++}
++
++static void
++switch_vm_lazy_rw_materialize_overlap(
++	vm_map_t                map,
++	vm_map_offset_t         start,
++	vm_map_offset_t         end)
++{
++	if (!switch_vm_lazy_rw_may_overlap(map, start, end)) {
++		return;
++	}
++	struct switch_vm_lazy_rw *lrw = switch_vm_lazy_rw_lookup(map);
++	if (lrw == NULL) {
++		return;
++	}
++	lck_mtx_lock(&lrw->op_lock);
++	switch_vm_lazy_rw_materialize_overlap_locked(map, lrw, start, end);
++	lck_mtx_unlock(&lrw->op_lock);
++}
++
++static void
++switch_vm_lazy_rw_materialize_all(vm_map_t map)
++{
++	struct switch_vm_lazy_rw *lrw = switch_vm_lazy_rw_lookup(map);
++	if (lrw == NULL) {
++		return;
++	}
++	lck_mtx_lock(&lrw->op_lock);
++	for (;;) {
++		uint64_t r_start = 0, r_end = 0;
++		lck_spin_lock(&lrw->table_lock);
++		bool found = switch_vm_lazy_rw_table_first_range(&lrw->table, &r_start, &r_end);
++		lck_spin_unlock(&lrw->table_lock);
++		if (!found) {
++			break;
++		}
++		(void)switch_vm_lazy_rw_materialize_slice_locked(map, lrw, r_start, r_end);
++	}
++	lck_mtx_unlock(&lrw->op_lock);
++}
++
++static inline bool
++switch_vm_lazy_rw_align_delete_range(
++	vm_map_t                map,
++	vm_map_offset_t         start,
++	vm_map_offset_t         end,
++	vm_map_offset_t        *start_aligned_out,
++	vm_map_offset_t        *end_aligned_out)
++{
++	if (start >= end) {
++		return false;
++	}
++	vm_map_offset_t start_aligned = vm_map_trunc_page(start, VM_MAP_PAGE_MASK(map));
++	vm_map_offset_t end_aligned = vm_map_round_page(end, VM_MAP_PAGE_MASK(map));
++	if (end_aligned < end) {
++		end_aligned = ~((vm_map_offset_t)0);
++	}
++	*start_aligned_out = start_aligned;
++	*end_aligned_out = end_aligned;
++	return true;
++}
++
++static inline bool
++switch_vm_lazy_rw_may_overlap_aligned(
++	vm_map_t                map,
++	vm_map_offset_t         start,
++	vm_map_offset_t         end)
++{
++	vm_map_offset_t start_aligned = 0, end_aligned = 0;
++	if (!switch_vm_lazy_rw_align_delete_range(map, start, end, &start_aligned, &end_aligned)) {
++		return false;
++	}
++	return switch_vm_lazy_rw_may_overlap(map, start_aligned, end_aligned);
++}
++
++static struct switch_vm_lazy_rw *
++switch_vm_lazy_rw_lock_for_delete(
++	vm_map_t                map,
++	vm_map_offset_t         start,
++	vm_map_offset_t         end)
++{
++	vm_map_offset_t start_aligned = 0, end_aligned = 0;
++	if (!switch_vm_lazy_rw_align_delete_range(map, start, end, &start_aligned, &end_aligned)) {
++		return NULL;
++	}
++	if (!switch_vm_lazy_rw_may_overlap(map, start_aligned, end_aligned)) {
++		return NULL;
++	}
++	struct switch_vm_lazy_rw *lrw = switch_vm_lazy_rw_lookup(map);
++	if (lrw == NULL) {
++		return NULL;
++	}
++	lck_mtx_lock(&lrw->op_lock);
++	lck_spin_lock(&lrw->table_lock);
++	bool table_full = (lrw->table.count >= SWITCH_VM_LAZY_RW_MAX);
++	lck_spin_unlock(&lrw->table_lock);
++	if (__improbable(table_full)) {
++		switch_vm_lazy_rw_materialize_overlap_locked(map, lrw, start_aligned, end_aligned);
++	}
++	return lrw;
++}
++
++void
++switch_vm_lazy_rw_fault(vm_map_t map, vm_map_offset_t vaddr)
++{
++	struct switch_vm_lazy_rw *lrw = switch_vm_lazy_rw_lookup(map);
++	if (lrw == NULL) {
++		return;
++	}
++	vm_map_offset_t page_start = vm_map_trunc_page(vaddr, VM_MAP_PAGE_MASK(map));
++	vm_map_offset_t page_end;
++	if (os_add_overflow(page_start, VM_MAP_PAGE_SIZE(map), &page_end)) {
++		return;
++	}
++	if (!switch_vm_lazy_rw_bounds_may_overlap(&map->switch_lazy_rw_bounds, page_start, page_end)) {
++		return;
++	}
++
++	lck_mtx_lock(&lrw->op_lock);
++	uint64_t slice_start = 0, slice_end = 0;
++	lck_spin_lock(&lrw->table_lock);
++	bool hit = switch_vm_lazy_rw_table_fault_slice(&lrw->table, page_start, page_end,
++	    &slice_start, &slice_end);
++	lck_spin_unlock(&lrw->table_lock);
++	if (hit) {
++		(void)switch_vm_lazy_rw_materialize_slice_locked(map, lrw, slice_start, slice_end);
++	}
++	lck_mtx_unlock(&lrw->op_lock);
++}
++
++bool
++switch_vm_lazy_rw_page_active(vm_map_t map, vm_map_offset_t vaddr)
++{
++	struct switch_vm_lazy_rw *lrw = switch_vm_lazy_rw_lookup(map);
++	if (lrw == NULL) {
++		return false;
++	}
++	vm_map_offset_t page_start = vm_map_trunc_page(vaddr, VM_MAP_PAGE_MASK(map));
++	vm_map_offset_t page_end;
++	if (os_add_overflow(page_start, VM_MAP_PAGE_SIZE(map), &page_end)) {
++		return false;
++	}
++	if (!switch_vm_lazy_rw_bounds_may_overlap(&map->switch_lazy_rw_bounds, page_start, page_end)) {
++		return false;
++	}
++	lck_spin_lock(&lrw->table_lock);
++	bool active = (lrw->in_flight != 0u &&
++	    page_start < lrw->in_flight_end && page_end > lrw->in_flight_start) ||
++	    switch_vm_lazy_rw_table_contains_page(&lrw->table, page_start, page_end);
++	lck_spin_unlock(&lrw->table_lock);
++	return active;
++}
++
+ static __attribute__((always_inline, warn_unused_result))
+ kern_return_t
+ vm_map_protect_sanitize(
+@@ -5786,6 +6302,10 @@ vm_map_protect_preflight(
+ 			return KERN_PROTECTION_FAILURE;
+ 		}
+ 	}
++	if (switch_vm_protect_submap_noop(entry->is_sub_map, entry->use_pmap,
++	    entry->protection, entry->max_protection, new_prot, set_max)) {
++		return VMRL_ERR_SKIP_PREPARE;
++	}
+ 	return KERN_SUCCESS;
+ }
+ 
+@@ -5805,13 +6325,10 @@ vm_map_protect(
+ 	boolean_t               set_max,
+ 	vm_prot_ut              new_prot_u)
+ {
+-	vm_map_entry_t                  entry;
+-	__block vm_prot_t               new_prot;
+-	int                             pmap_options = 0;
+-	kern_return_t                   kr;
+-	vm_map_offset_t                 start;
+-	vm_map_offset_t                 end;
+-	VM_MAP_LOCK_CTX_DECLARE(ctx);
++	vm_prot_t               new_prot;
++	kern_return_t           kr;
++	vm_map_offset_t         start;
++	vm_map_offset_t         end;
+ 
+ 	vmlp_api_start(VM_MAP_PROTECT);
+ 
+@@ -5828,6 +6345,56 @@ vm_map_protect(
+ 		return kr;
+ 	}
+ 
++	if (switch_vm_lazy_cow_request_qualifies(set_max, new_prot,
++	    original_map == kernel_map || original_map->pmap == kernel_pmap,
++	    vm_map_is_sealed(original_map)) &&
++	    switch_vm_lazy_rw_try_defer(original_map, start, end)) {
++		vmlp_api_end(VM_MAP_PROTECT, KERN_SUCCESS);
++		return KERN_SUCCESS;
++	}
++
++	if (__improbable(switch_vm_lazy_rw_may_overlap(original_map, start, end))) {
++		struct switch_vm_lazy_rw *lrw = switch_vm_lazy_rw_lookup(original_map);
++		if (lrw != NULL) {
++			lck_mtx_lock(&lrw->op_lock);
++			if (!set_max && new_prot == VM_PROT_READ) {
++				lck_spin_lock(&lrw->table_lock);
++				bool overflow = switch_vm_lazy_rw_table_subtract_would_overflow(&lrw->table, start, end);
++				lck_spin_unlock(&lrw->table_lock);
++				if (__improbable(overflow)) {
++					switch_vm_lazy_rw_materialize_overlap_locked(original_map, lrw, start, end);
++				}
++				kr = vm_map_protect_core(original_map, start, end, set_max, new_prot, lrw);
++			} else {
++				switch_vm_lazy_rw_materialize_overlap_locked(original_map, lrw, start, end);
++				kr = vm_map_protect_core(original_map, start, end, set_max, new_prot, NULL);
++			}
++			lck_mtx_unlock(&lrw->op_lock);
++			vmlp_api_end(VM_MAP_PROTECT, kr);
++			return kr;
++		}
++	}
++
++	kr = vm_map_protect_core(original_map, start, end, set_max, new_prot, NULL);
++	vmlp_api_end(VM_MAP_PROTECT, kr);
++	return kr;
++}
++
++static kern_return_t
++vm_map_protect_core(
++	vm_map_t                original_map,
++	vm_map_offset_t         start,
++	vm_map_offset_t         end,
++	boolean_t               set_max,
++	vm_prot_t               new_prot_in,
++	struct switch_vm_lazy_rw *clear_lrw)
++{
++	vm_map_entry_t                  entry;
++	__block vm_prot_t               new_prot = new_prot_in;
++	int                             pmap_options = 0;
++	kern_return_t                   kr;
++	VM_MAP_LOCK_CTX_DECLARE(ctx);
++
+ 	if (new_prot & VM_PROT_COPY) {
+ 		vm_map_offset_t         new_start;
+ 		vm_prot_t               cur_prot, max_prot;
+@@ -5835,7 +6402,6 @@ vm_map_protect(
+ 
+ 		/* LP64todo - see below */
+ 		if (start >= original_map->max_offset) {
+-			vmlp_api_end(VM_MAP_PROTECT, KERN_INVALID_ADDRESS);
+ 			return KERN_INVALID_ADDRESS;
+ 		}
+ 
+@@ -5865,7 +6431,6 @@ vm_map_protect(
+ 			    (uint64_t)0,
+ #endif /* DEVELOPMENT || DEBUG */
+ 			    new_prot);
+-			vmlp_api_end(VM_MAP_PROTECT, KERN_PROTECTION_FAILURE);
+ 			return KERN_PROTECTION_FAILURE;
+ 		}
+ 
+@@ -5898,7 +6463,6 @@ vm_map_protect(
+ 		    vm_sanitize_wrap_prot_ref(&max_prot), /* IN/OUT */
+ 		    VM_INHERIT_DEFAULT);
+ 		if (kr != KERN_SUCCESS) {
+-			vmlp_api_end(VM_MAP_PROTECT, kr);
+ 			return kr;
+ 		}
+ 		new_prot &= ~VM_PROT_COPY;
+@@ -5910,7 +6474,6 @@ vm_map_protect(
+ 
+ 	if (start >= original_map->max_offset) {
+ 		vm_map_ilk_unlock(original_map);
+-		vmlp_api_end(VM_MAP_PROTECT, KERN_INVALID_ADDRESS);
+ 		return KERN_INVALID_ADDRESS;
+ 	}
+ 
+@@ -5921,7 +6484,6 @@ vm_map_protect(
+ 	entry = vm_map_lookup(original_map, start);
+ 	if (entry == VM_MAP_ENTRY_NULL) {
+ 		vm_map_ilk_unlock(original_map);
+-		vmlp_api_end(VM_MAP_PROTECT, KERN_INVALID_ADDRESS);
+ 		return KERN_INVALID_ADDRESS;
+ 	}
+ 	if (entry->superpage_size) {
+@@ -5943,10 +6505,13 @@ vm_map_protect(
+ 	kr = vm_map_range_ex_lock(ctx, &original_map, start, end,
+ 	    VMRL_EX_ATOMIC | VMRL_EX_ILK_LOCKED | VMRL_EX_SIMPLIFY | VMRL_EX_NO_MIN_MAX_CHECK);
+ 	if (KERN_SUCCESS != kr) {
+-		vmlp_api_end(VM_MAP_PROTECT, kr);
+ 		return kr;
+ 	}
+ 
++	if (__improbable(clear_lrw != NULL)) {
++		switch_vm_lazy_rw_clear_locked(clear_lrw, start, end);
++	}
++
+ 	/*
+ 	 *	Preflight passed, fix up the protections
+ 	 */
+@@ -5979,6 +6544,11 @@ vm_map_protect(
+ 		}
+ #endif /* DEVELOPMENT || DEBUG */
+ 
++		if (switch_vm_protect_submap_noop(entry->is_sub_map, entry->use_pmap,
++		    entry->protection, entry->max_protection, new_prot, set_max)) {
++			continue;
++		}
++
+ 		if (entry->is_sub_map) {
+ 			/* range lock did unnest if needed */
+ 			assert(!entry->use_pmap);
+@@ -6120,7 +6690,6 @@ vm_map_protect(
+ 
+ 	vm_map_range_ex_unlock(ctx, &original_map);
+ 
+-	vmlp_api_end(VM_MAP_PROTECT, KERN_SUCCESS);
+ 	return KERN_SUCCESS;
+ }
+ 
+@@ -6233,6 +6802,10 @@ vm_map_inherit(
+ 	VM_MAP_CLAMP_TO_MAP_BOUNDS(map, start, end);
+ 	vmlp_range_event(map, start, end - start);
+ 
++	if (__improbable(switch_vm_lazy_rw_has_active(map))) {
++		switch_vm_lazy_rw_materialize_overlap(map, start, end);
++	}
++
+ 	vm_map_lock_ctx_set_preflight(ctx, ^kern_return_t (vm_map_lock_ctx_t vctx, vm_map_entry_t vme) {
+ 		kern_return_t ret = vm_map_inherit_preflight(vctx->vmlc_map, vme, new_inheritance);
+ 		assert(ret != KERN_INVALID_ADDRESS); /* translated by upper layer */
+@@ -7147,6 +7720,10 @@ restart:
+ 		return KERN_SUCCESS;
+ 	}
+ 
++	if (__improbable(switch_vm_lazy_rw_has_active(original_map))) {
++		switch_vm_lazy_rw_materialize_overlap(original_map, start, end);
++	}
++
+ 	/* We want an atomic lock that resolves CoW and unnests submaps */
+ 	flags = VMRL_EX_ATOMIC | VMRL_EX_RESOLVE_COW_AND_OBJ;
+ 	if (user_wire) {
+@@ -8814,7 +9391,12 @@ vm_map_delete_and_iunlock_internal(
+ 				 */
+ 				panic("Attempt to delete through transparent submap.");
+ 			}
++			vm_map_offset_t del_start = entry->vme_start;
++			vm_map_offset_t del_end = entry->vme_end;
+ 			if (vm_map_delete_handle_entry(ctx->vmlc_map, entry, sentinel, flags)) {
++				if (ctx->vmlc_map == orig_map) {
++					switch_vm_lazy_rw_clear_deleted(orig_map, del_start, del_end);
++				}
+ 				if (ctx->vmlc_map != orig_map) {
+ 					/*
+ 					 * wait_for_space wakeup below does not
+@@ -8833,6 +9415,9 @@ vm_map_delete_and_iunlock_internal(
+ 					vm_map_zap_append(zap, entry);
+ 				}
+ 			} else {
++				if (ctx->vmlc_map == orig_map) {
++					switch_vm_lazy_rw_clear_deleted(orig_map, del_start, del_end);
++				}
+ 				if (flags & VM_MAP_REMOVE_TO_OVERWRITE) {
+ 					panic("Fixed overwrite failed to delete entry.");
+ 				}
+@@ -9044,10 +9629,22 @@ vm_map_remove_guard(
+ {
+ 	kern_return_t ret;
+ 	vmlp_api_start(VM_MAP_REMOVE_GUARD);
+-	vm_map_ilk_lock(map);
++	struct switch_vm_lazy_rw *del_lrw = NULL;
++	for (;;) {
++		del_lrw = switch_vm_lazy_rw_lock_for_delete(map, start, end);
++		vm_map_ilk_lock(map);
++		if (__probable(del_lrw != NULL ||
++		    !switch_vm_lazy_rw_may_overlap_aligned(map, start, end))) {
++			break;
++		}
++		vm_map_ilk_unlock(map);
++	}
+ 	vmlp_range_event(map, start, end - start);
+ 
+ 	ret = vm_map_remove_and_iunlock(map, start, end, flags, guard);
++	if (__improbable(del_lrw != NULL)) {
++		lck_mtx_unlock(&del_lrw->op_lock);
++	}
+ 	vmlp_api_end(VM_MAP_REMOVE_GUARD, ret);
+ 	return ret;
+ }
+@@ -9908,6 +10505,10 @@ vm_map_copy_overwrite_impl(
+ 	    VM_MAP_PAGE_MASK(orig_dst_map));
+ 	dst_start_aligned = vm_map_trunc_page(dst_start_unaligned, VM_MAP_PAGE_MASK(orig_dst_map));
+ 
++	if (__improbable(switch_vm_lazy_rw_has_active(orig_dst_map))) {
++		switch_vm_lazy_rw_materialize_overlap(orig_dst_map, dst_start_aligned, dst_end_aligned);
++	}
++
+ 	vm_map_lock_ctx_set_preflight(ctx,
+ 	    ^kern_return_t (vm_map_lock_ctx_t vctx, vm_map_entry_t vme) {
+ 		return vm_map_copy_overwrite_preflight(vctx->vmlc_map, vme, interruptible);
+@@ -12161,6 +12762,11 @@ vm_map_copy_extract(
+ 		return KERN_INVALID_ADDRESS;
+ 	}
+ 
++	if (__improbable(!vmk_flags.vmkf_remap_prot_copy &&
++	    switch_vm_lazy_rw_has_active(src_map))) {
++		switch_vm_lazy_rw_materialize_overlap(src_map, src_addr, src_addr + len);
++	}
++
+ 	if (VM_MAP_PAGE_SIZE(src_map) < PAGE_SIZE) {
+ 		DEBUG4K_SHARE("src_map %p src_addr 0x%llx src_end 0x%llx\n", src_map, (uint64_t)src_addr, (uint64_t)(src_addr + len));
+ 	}
+@@ -12749,6 +13355,11 @@ vm_map_fork(
+ 	}
+ 
+ 	vm_map_reference(old_map);
++	if (__improbable(!old_map->corpse_source &&
++	    !(options & VM_MAP_FORK_CORPSE_FOOTPRINT) &&
++	    switch_vm_lazy_rw_has_active(old_map))) {
++		switch_vm_lazy_rw_materialize_all(old_map);
++	}
+ 	vm_map_ilk_lock(old_map);
+ 
+ 	/* Note that we're creating a map out of fork() */
+@@ -13335,6 +13946,7 @@ vm_map_region_recurse_64(
+ 	                                                  *  Used to report the physical
+ 	                                                  *  footprint */
+ 	vmrl_sh_flags_t lock_flags;
++	vm_map_t        orig_map = map;
+ 	VM_MAP_LOCK_CTX_DECLARE(ctx);
+ 
+ 	vmlp_api_start(VM_MAP_REGION_RECURSE_64);
+@@ -13539,12 +14151,36 @@ vm_map_region_recurse_64(
+ 
+ 	*size_u = vm_sanitize_wrap_size(region_end - region_start);
+ 
++	bool lazy_writable = false;
++	if (__improbable((ctx->__vmlc_descended != VMLC_NOT_DESCENDED || !curr_entry->is_sub_map) &&
++	    switch_vm_lazy_rw_has_active(orig_map))) {
++		struct switch_vm_lazy_rw *lrw = switch_vm_lazy_rw_lookup(orig_map);
++		if (lrw != NULL) {
++			vm_map_address_t parent_start = (ctx->__vmlc_descended != VMLC_NOT_DESCENDED)
++			    ? vm_map_lock_ctx_to_parent_address(ctx, region_start)
++			    : region_start;
++			vm_map_address_t parent_end = parent_start + (region_end - region_start);
++			uint64_t slice_start = parent_start;
++			uint64_t slice_end = parent_end;
++			lck_spin_lock(&lrw->table_lock);
++			lazy_writable = switch_vm_lazy_rw_table_region_slice(&lrw->table,
++			    parent_start, parent_end, user_address, &slice_start, &slice_end);
++			lck_spin_unlock(&lrw->table_lock);
++			if (slice_start != parent_start || slice_end != parent_end) {
++				region_start += (slice_start - parent_start);
++				region_end = region_start + (slice_end - slice_start);
++				*address_u = vm_sanitize_wrap_addr(slice_start);
++				*size_u = vm_sanitize_wrap_size(slice_end - slice_start);
++			}
++		}
++	}
++
+ 	if (look_for_pages) {
+ 		submap_info->user_tag = VME_ALIAS(curr_entry);
+ 		submap_info->offset = VME_OFFSET(curr_entry);
+-		submap_info->protection = curr_entry->protection;
++		submap_info->protection = curr_entry->protection | (lazy_writable ? VM_PROT_WRITE : 0);
+ 		submap_info->inheritance = curr_entry->inheritance;
+-		submap_info->max_protection = curr_entry->max_protection;
++		submap_info->max_protection = curr_entry->max_protection | (lazy_writable ? VM_PROT_WRITE : 0);
+ 		submap_info->behavior = curr_entry->behavior;
+ 		submap_info->user_wired_count = curr_entry->user_wired_count;
+ 		submap_info->is_submap = curr_entry->is_sub_map;
+@@ -13557,9 +14193,9 @@ vm_map_region_recurse_64(
+ 	} else {
+ 		short_info->user_tag = VME_ALIAS(curr_entry);
+ 		short_info->offset = VME_OFFSET(curr_entry);
+-		short_info->protection = curr_entry->protection;
++		short_info->protection = curr_entry->protection | (lazy_writable ? VM_PROT_WRITE : 0);
+ 		short_info->inheritance = curr_entry->inheritance;
+-		short_info->max_protection = curr_entry->max_protection;
++		short_info->max_protection = curr_entry->max_protection | (lazy_writable ? VM_PROT_WRITE : 0);
+ 		short_info->behavior = curr_entry->behavior;
+ 		short_info->user_wired_count = curr_entry->user_wired_count;
+ 		short_info->is_submap = curr_entry->is_sub_map;
+@@ -17529,6 +18165,10 @@ vm_map_relocate(
+ 		return KERN_SUCCESS;
+ 	}
+ 
++	if (__improbable(switch_vm_lazy_rw_has_active(map))) {
++		switch_vm_lazy_rw_materialize_overlap(map, src, end_of_src);
++	}
++
+ 	/*
+ 	 * Due to lock ordering constraints, a fixed overwrite of a destination
+ 	 * starting /before/ the source must occur prior to locking the source, and
+diff --git a/osfmk/vm/vm_map_xnu.h b/osfmk/vm/vm_map_xnu.h
+index 9d9e4a4..58f66be 100644
+--- a/osfmk/vm/vm_map_xnu.h
++++ b/osfmk/vm/vm_map_xnu.h
+@@ -57,6 +57,10 @@ extern kern_return_t    vm_map_exec(
+ #ifdef  MACH_KERNEL_PRIVATE
+ 
+ #define current_map_fast()      (current_thread()->map)
++#include <vm/vm_lazy_cow_bounds.h>
++
++struct switch_vm_lazy_rw;
++
+ #define current_map()           (current_map_fast())
+ 
+ /*
+@@ -717,6 +721,8 @@ struct _vm_map {
+ 	 * a map reference and access this value atomically.
+ 	 */
+ 	vm_map_async_fault_t async_fault;
++	struct switch_vm_lazy_rw *switch_lazy_rw;
++	struct switch_vm_lazy_rw_bounds switch_lazy_rw_bounds;
+ };
+ 
+ #define VME_PREV(entry)                 ((entry)->vme_prev)
+diff --git a/osfmk/vm/vm_protect_noop.h b/osfmk/vm/vm_protect_noop.h
+new file mode 100644
+index 0000000..a06480d
+--- /dev/null
++++ b/osfmk/vm/vm_protect_noop.h
+@@ -0,0 +1,30 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * vm_map_protect hooks. Included by osfmk/vm/vm_map.c after its own headers (vm_prot_t, VM_PROT_*).
++ */
++#ifndef SWITCH_VM_PROTECT_H
++#define SWITCH_VM_PROTECT_H
++
++#include <stdbool.h>
++
++/*
++ * A nested submap entry whose effective protection (and max protection when set_max is set) already equals the
++ * requested protection needs no clip, unnest, or pmap update. Rejecting W+X prevents preflight from skipping an entry
++ * before a later entry in the range strips VM_PROT_ALLEXEC from new_prot.
++ */
++static inline bool switch_vm_protect_submap_noop(bool is_sub_map, bool use_pmap, vm_prot_t cur_prot, vm_prot_t max_prot,
++                                                 vm_prot_t new_prot, bool set_max)
++{
++    if (!is_sub_map || !use_pmap) {
++        return false;
++    }
++    if ((new_prot & VM_PROT_WRITE) && (new_prot & VM_PROT_ALLEXEC)) {
++        return false;
++    }
++    if (set_max) {
++        return max_prot == new_prot && (new_prot & cur_prot) == cur_prot;
++    }
++    return cur_prot == new_prot;
++}
++
++#endif
