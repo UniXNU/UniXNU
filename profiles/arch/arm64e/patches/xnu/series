@@ -67,3 +67,6 @@
 ../../../../../patches/xnu-12377/native-4k-block-split.patch
 ../../../../../patches/xnu-12377/native-modload-lock-order.patch
 ../../../../../patches/xnu-12377/native-union-readdir-eof.patch
+../../../../../patches/xnu-12377/arm64-ccidx-cache-info.patch
+../../../../../patches/xnu-12377/arm64-pmap-remove-batch.patch
+../../../../../patches/xnu-12377/arm64e-workloop-active-eventsource.patch

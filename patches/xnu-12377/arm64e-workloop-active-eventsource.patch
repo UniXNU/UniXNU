@@ -1,0 +1,16 @@
+Keep IOInterruptEventSource and AppleUSBRequestCompleter active on arm64e IOWorkLoop.
+
+--- a/iokit/Kernel/IOWorkLoop.cpp
++++ b/iokit/Kernel/IOWorkLoop.cpp
+@@ -706,6 +706,11 @@
+ 		result = false;
+ 	} else if (IOEventSource::kActive & inEventSource->flags) {
+ 		result = true;
++#if __has_feature(ptrauth_member_function_pointer_type_discrimination)
++	} else if (OSDynamicCast(IOInterruptEventSource, inEventSource) ||
++	    inEventSource->metaCast("AppleUSBRequestCompleter")) {
++		result = true;
++#endif
+ 	} else if (controlG) {
+ 		void *  ptr1;
+ 		void *  ptr2;

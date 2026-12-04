@@ -24,7 +24,7 @@ apfs.fs/Contents/Resources as a read-only union after the Data mount. The signed
 +	if (!PE_parse_boot_argn("apfs-boot-shim", &enabled, sizeof(enabled)) || enabled != 1) {
 +		return;
 +	}
-+	native_gpu_addon_install(p, scratch);
++	if (native_gpu_addon_files <= 0 || native_gpu_addon_failed > 0) native_gpu_addon_install(p, scratch);
 +	static const char source[] = "/private/var/ngpu/bootshim", point[] = "/System/Library/Filesystems/apfs.fs/Contents/Resources";
 +	native_gpu_addon_mount(p, scratch, 0xc00, source, sizeof(source), point, sizeof(point),
 +	    "/System/Library/Filesystems/apfs.fs/Contents/Resources/apfs_checkseal",
