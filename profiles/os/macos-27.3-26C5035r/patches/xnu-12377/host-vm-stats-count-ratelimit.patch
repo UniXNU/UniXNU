@@ -1,0 +1,34 @@
+Rate-limit the host_statistics64() oversized-count vm_log_error in osfmk/kern/host.c.
+
+macOS 27.3 sysmond polls host_statistics64(HOST_VM_INFO64) with count=104 (> HOST_VM_INFO64_COUNT=62),
+flooding the kernel msgbuf ring with hundreds of identical warnings and pushing unixnu-exit lines out
+of msgbuf.txt before diagnostics export. Keep the first 5 occurrences and preserve the DTrace probe.
+
+diff --git a/osfmk/kern/host.c b/osfmk/kern/host.c
+--- a/osfmk/kern/host.c
++++ b/osfmk/kern/host.c
+@@ -829,13 +829,17 @@ vm_stats(void *info, unsigned int *count)
+ 	natural_t throttled_count = vm_page_throttled_count;
+ 
+ 	if (*count > HOST_VM_INFO64_COUNT) {
+-		vm_log_error("host_statistics64() count is larger than expected "
+-		    "(actual:%u > HOST_VM_INFO64_COUNT:%u). This is most likely a bug in "
+-		    "%s [%d] and is likely to result in memory corruption. The buffer count "
+-		    "must be passed in units of integer_t's. HOST_VM_INFO64_COUNT may be "
+-		    "used as shorthand.\n",
+-		    *count, HOST_VM_INFO64_COUNT,
+-		    task_best_name(current_task()), task_pid(current_task()));
++		static uint32_t vm_stats_bad_count_logs = 0;
++		if (os_atomic_load(&vm_stats_bad_count_logs, relaxed) < 5 &&
++		    os_atomic_inc_orig(&vm_stats_bad_count_logs, relaxed) < 5) {
++			vm_log_error("host_statistics64() count is larger than expected "
++			    "(actual:%u > HOST_VM_INFO64_COUNT:%u). This is most likely a bug in "
++			    "%s [%d] and is likely to result in memory corruption. The buffer count "
++			    "must be passed in units of integer_t's. HOST_VM_INFO64_COUNT may be "
++			    "used as shorthand.\n",
++			    *count, HOST_VM_INFO64_COUNT,
++			    task_best_name(current_task()), task_pid(current_task()));
++		}
+ 		DTRACE_VM2(vm_stats_bad_count,
+ 		    uint, *count,
+ 		    uint, HOST_VM_INFO64_COUNT);
