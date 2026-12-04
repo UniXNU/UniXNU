@@ -1,0 +1,321 @@
+Scale 4 KiB macOS VM free-page limits to 16 KiB byte parity and add bounded zero-swap idle compressor.
+
+On arm64 without __ARM_16K_PG__, PAGE_SHIFT expands to runtime extern int PAGE_SHIFT_CONST, so
+4 KiB checks must run at runtime (PAGE_SHIFT == 12) rather than #if PAGE_SHIFT == 12. Scale macOS
+free-page limits 4x in vm_page_free_reserve() (27/55/64 MiB byte parity with Apple Silicon 16 KiB)
+and start a MAXPRI_THROTTLE VM_idle_compress thread that runs vm_pageout_page_queue() in <= 4096-page
+(16 MiB) sub-batches up to vm_idle_compress_batch_pages total per tick (default target 3200 MiB,
+delay 30s), re-checking used/compressor/free/hibernation guards before every sub-batch, backing off
+after a cold-sweep streak on hot working sets, and never invoking swap.
+diff --git a/osfmk/vm/vm_pageout.c b/osfmk/vm/vm_pageout.c
+index 53fb0c7..41cc4aa 100644
+--- a/osfmk/vm/vm_pageout.c
++++ b/osfmk/vm/vm_pageout.c
+@@ -4393,16 +4393,31 @@ vm_page_free_reserve(
+ 	int pages)
+ {
+ 	int             free_after_reserve;
++#if XNU_TARGET_OS_OSX
++	/*
++	 * On arm64 without __ARM_16K_PG__, PAGE_SHIFT is a runtime variable (12 on 4 KiB).
++	 * Scale macOS page-count ceilings 4x on 4 KiB pages to match Apple Silicon 16 KiB
++	 * byte budgets (27 / 55 / 64 MiB) instead of shrinking to 6.6 / 13.7 / 15.6 MiB.
++	 */
++	const unsigned int free_limit_scale = (PAGE_SHIFT == 12) ? 4u : 1u;
++	const unsigned int free_reserved_limit = VM_PAGE_FREE_RESERVED_LIMIT * free_limit_scale;
++	const unsigned int free_min_limit = VM_PAGE_FREE_MIN_LIMIT * free_limit_scale;
++	const unsigned int free_target_limit = VM_PAGE_FREE_TARGET_LIMIT * free_limit_scale;
++#else
++	const unsigned int free_reserved_limit = VM_PAGE_FREE_RESERVED_LIMIT;
++	const unsigned int free_min_limit = VM_PAGE_FREE_MIN_LIMIT;
++	const unsigned int free_target_limit = VM_PAGE_FREE_TARGET_LIMIT;
++#endif
+ 
+ 	if (VM_CONFIG_COMPRESSOR_IS_PRESENT) {
+-		if ((vm_page_free_reserved + pages + COMPRESSOR_FREE_RESERVED_LIMIT) >= (VM_PAGE_FREE_RESERVED_LIMIT + COMPRESSOR_FREE_RESERVED_LIMIT)) {
+-			vm_page_free_reserved = VM_PAGE_FREE_RESERVED_LIMIT + COMPRESSOR_FREE_RESERVED_LIMIT;
++		if ((vm_page_free_reserved + pages + COMPRESSOR_FREE_RESERVED_LIMIT) >= (free_reserved_limit + COMPRESSOR_FREE_RESERVED_LIMIT)) {
++			vm_page_free_reserved = free_reserved_limit + COMPRESSOR_FREE_RESERVED_LIMIT;
+ 		} else {
+ 			vm_page_free_reserved += (pages + COMPRESSOR_FREE_RESERVED_LIMIT);
+ 		}
+ 	} else {
+-		if ((vm_page_free_reserved + pages) >= VM_PAGE_FREE_RESERVED_LIMIT) {
+-			vm_page_free_reserved = VM_PAGE_FREE_RESERVED_LIMIT;
++		if ((vm_page_free_reserved + pages) >= free_reserved_limit) {
++			vm_page_free_reserved = free_reserved_limit;
+ 		} else {
+ 			vm_page_free_reserved += pages;
+ 		}
+@@ -4412,15 +4427,15 @@ vm_page_free_reserve(
+ 	vm_page_free_min = vm_page_free_reserved +
+ 	    VM_PAGE_FREE_MIN(free_after_reserve);
+ 
+-	if (vm_page_free_min > VM_PAGE_FREE_MIN_LIMIT) {
+-		vm_page_free_min = VM_PAGE_FREE_MIN_LIMIT;
++	if (vm_page_free_min > free_min_limit) {
++		vm_page_free_min = free_min_limit;
+ 	}
+ 
+ 	vm_page_free_target = vm_page_free_reserved +
+ 	    VM_PAGE_FREE_TARGET(free_after_reserve);
+ 
+-	if (vm_page_free_target > VM_PAGE_FREE_TARGET_LIMIT) {
+-		vm_page_free_target = VM_PAGE_FREE_TARGET_LIMIT;
++	if (vm_page_free_target > free_target_limit) {
++		vm_page_free_target = free_target_limit;
+ 	}
+ 
+ 	if (vm_page_free_target < vm_page_free_min + 5) {
+@@ -6004,6 +6019,241 @@ vm_pageout(void)
+ 
+ 
+ 
++#if XNU_TARGET_OS_OSX
++/*
++ * Proactive bounded in-RAM idle anonymous compressor for 4 KiB macOS (swap stays 0).
++ * Checked at runtime via PAGE_SHIFT == 12 (on arm64 without __ARM_16K_PG__, PAGE_SHIFT
++ * expands to runtime extern int PAGE_SHIFT_CONST and cannot be tested with #if).
++ * Runs at MAXPRI_THROTTLE in <= 4096-page (16 MiB) sub-batches up to
++ * vm_idle_compress_batch_pages total per tick, re-checking all memory/compressor/free/
++ * hibernation guards before every sub-batch, and never calling vm_consider_swapping().
++ */
++#define VM_IDLE_COMPRESS_SUBBATCH_PAGES 4096u
++#define VM_IDLE_COMPRESS_BACKOFF_STREAK 12u
++
++static uint32_t vm_idle_compress_target_mb = 3200;
++static uint32_t vm_idle_compress_interval_sec = 3;
++static uint32_t vm_idle_compress_batch_pages = 32768;
++static uint32_t vm_idle_compress_max_comp_mb = 1024;
++static uint32_t vm_idle_compress_startup_delay_sec = 30;
++static uint32_t vm_idle_compress_wait_event = 0;
++uint64_t vm_idle_compress_runs = 0;
++uint64_t vm_idle_compress_pages_moved = 0;
++
++static void
++vm_pageout_idle_compress_sleep_ms(uint32_t msecs)
++{
++	assert_wait_timeout((event_t)&vm_idle_compress_wait_event,
++	    THREAD_UNINT, msecs, 1000 * NSEC_PER_USEC);
++	thread_block(THREAD_CONTINUE_NULL);
++}
++
++static bool
++vm_pageout_idle_compress_should_run(uint32_t target_mb)
++{
++	if (target_mb == 0 ||
++	    !VM_CONFIG_COMPRESSOR_IS_PRESENT ||
++	    hibernation_vmqueues_inspection ||
++	    hibernate_cleaning_in_progress ||
++	    vm_compressor_low_on_space() ||
++	    vm_compressor_out_of_space() ||
++	    vm_page_free_count < vm_page_free_min) {
++		return false;
++	}
++
++	const uint64_t internal_pg = (uint64_t)vm_page_pageable_internal_count;
++	const uint64_t purge_pg = (uint64_t)counter_load(&vm_page_purgeable_count);
++	const uint64_t app_pg = (internal_pg > purge_pg) ? (internal_pg - purge_pg) : 0;
++	const uint64_t wire_pg = (uint64_t)vm_page_wire_count;
++	const uint64_t comp_pg = (uint64_t)VM_PAGE_COMPRESSOR_COUNT;
++	const uint64_t used_mb = (app_pg + wire_pg + comp_pg) >> (20 - PAGE_SHIFT);
++	const uint64_t comp_mb = comp_pg >> (20 - PAGE_SHIFT);
++
++	return (used_mb > (uint64_t)target_mb) &&
++	       (comp_mb < (uint64_t)vm_idle_compress_max_comp_mb);
++}
++
++static size_t
++vm_pageout_idle_compress_scan_queue(
++	vm_page_queue_head_t *q,
++	size_t q_budget,
++	uint32_t target_mb,
++	size_t *total_scanned,
++	size_t max_total_scan)
++{
++	size_t q_scanned = 0;
++	size_t q_moved = 0;
++
++	while (q_scanned < q_budget && *total_scanned < max_total_scan) {
++		if (!vm_pageout_idle_compress_should_run(target_mb)) {
++			break;
++		}
++		size_t rem_q = q_budget - q_scanned;
++		size_t rem_total = max_total_scan - *total_scanned;
++		size_t chunk = (rem_q < rem_total) ? rem_q : rem_total;
++		if (chunk > VM_IDLE_COMPRESS_SUBBATCH_PAGES) {
++			chunk = VM_IDLE_COMPRESS_SUBBATCH_PAGES;
++		}
++		if (chunk == 0) {
++			break;
++		}
++		q_moved += vm_pageout_page_queue(q, chunk, false);
++		q_scanned += chunk;
++		*total_scanned += chunk;
++	}
++
++	return q_moved;
++}
++
++OS_NORETURN
++static void
++vm_pageout_idle_compress_thread(void *param __unused, wait_result_t wr __unused)
++{
++	uint32_t zero_move_streak = 0;
++	bool logged_first_move = false;
++
++	thread_set_thread_name(current_thread(), "VM_idle_compress");
++
++	if (vm_idle_compress_startup_delay_sec > 0) {
++		vm_pageout_idle_compress_sleep_ms(vm_idle_compress_startup_delay_sec * 1000u);
++	}
++
++	for (;;) {
++		uint32_t sleep_sec = vm_idle_compress_interval_sec;
++		const uint32_t target_mb = vm_idle_compress_target_mb;
++
++		if (!vm_pageout_idle_compress_should_run(target_mb)) {
++			zero_move_streak = 0;
++			uint32_t idle_sleep = (sleep_sec < 5u) ? 5u : sleep_sec;
++			vm_pageout_idle_compress_sleep_ms(idle_sleep * 1000u);
++			continue;
++		}
++
++		vm_page_lock_queues();
++		if (vm_pageout_anonymous_pages_active == TRUE) {
++			vm_page_unlock_queues();
++			vm_pageout_idle_compress_sleep_ms(sleep_sec * 1000u);
++			continue;
++		}
++		vm_pageout_anonymous_pages_active = TRUE;
++		const size_t throttled_cnt = vm_page_throttled_count;
++		const size_t anon_cnt = vm_page_anonymous_count;
++		const size_t active_cnt = vm_page_active_count;
++		vm_page_unlock_queues();
++
++		const size_t batch = (size_t)vm_idle_compress_batch_pages;
++		size_t scanned = 0;
++		size_t moved = 0;
++
++		if (throttled_cnt > 0 && scanned < batch) {
++			moved += vm_pageout_idle_compress_scan_queue(
++			    &vm_page_queue_throttled, throttled_cnt, target_mb, &scanned, batch);
++		}
++
++		if (anon_cnt > 0 && scanned < batch) {
++			moved += vm_pageout_idle_compress_scan_queue(
++			    &vm_page_queue_anonymous, anon_cnt, target_mb, &scanned, batch);
++		}
++
++		if (moved < (batch / 4) && active_cnt > 0 && scanned < batch) {
++			moved += vm_pageout_idle_compress_scan_queue(
++			    &vm_page_queue_active, active_cnt, target_mb, &scanned, batch);
++		}
++
++		vm_page_lock_queues();
++		vm_pageout_anonymous_pages_active = FALSE;
++		vm_page_unlock_queues();
++
++		vm_idle_compress_runs++;
++		vm_idle_compress_pages_moved += moved;
++		if (moved > 0 && !logged_first_move) {
++			logged_first_move = true;
++			printf("[vm-idle-compress] first pass moved=%zu scanned=%zu runs=%llu free=%u target=%uMiB\n",
++			    moved, scanned, (unsigned long long)vm_idle_compress_runs,
++			    vm_page_free_count, target_mb);
++		}
++
++		/*
++		 * Trim briskly while cold pages compress; allow one clock sweep of ref-bit
++		 * clearing before backing off on genuinely hot working sets.
++		 */
++		if (moved >= 512u) {
++			zero_move_streak = 0;
++			if (sleep_sec > 2u) {
++				sleep_sec = 2u;
++			}
++		} else if (moved > 0u) {
++			zero_move_streak = 0;
++		} else {
++			if (zero_move_streak < VM_IDLE_COMPRESS_BACKOFF_STREAK) {
++				zero_move_streak++;
++			}
++			if (zero_move_streak >= VM_IDLE_COMPRESS_BACKOFF_STREAK) {
++				uint32_t backoff = vm_idle_compress_interval_sec * 4u;
++				uint32_t cap = (sleep_sec > 15u) ? sleep_sec : 15u;
++				sleep_sec = (backoff > cap) ? cap : backoff;
++			}
++		}
++		vm_pageout_idle_compress_sleep_ms(sleep_sec * 1000u);
++	}
++	/*NOTREACHED*/
++}
++
++static void
++vm_pageout_idle_compress_start(void)
++{
++	if (!VM_CONFIG_COMPRESSOR_IS_PRESENT || PAGE_SHIFT != 12 ||
++	    max_mem <= (4ULL * 1024ULL * 1024ULL * 1024ULL)) {
++		return;
++	}
++	PE_parse_boot_argn("vm_idle_compress_target_mb",
++	    &vm_idle_compress_target_mb, sizeof(vm_idle_compress_target_mb));
++	PE_parse_boot_argn("vm_idle_compress_interval_sec",
++	    &vm_idle_compress_interval_sec, sizeof(vm_idle_compress_interval_sec));
++	PE_parse_boot_argn("vm_idle_compress_batch_pages",
++	    &vm_idle_compress_batch_pages, sizeof(vm_idle_compress_batch_pages));
++	PE_parse_boot_argn("vm_idle_compress_max_comp_mb",
++	    &vm_idle_compress_max_comp_mb, sizeof(vm_idle_compress_max_comp_mb));
++	PE_parse_boot_argn("vm_idle_compress_startup_delay_sec",
++	    &vm_idle_compress_startup_delay_sec, sizeof(vm_idle_compress_startup_delay_sec));
++
++	if (vm_idle_compress_target_mb == 0) {
++		return;
++	}
++	if (vm_idle_compress_target_mb < 1024u) {
++		vm_idle_compress_target_mb = 1024u;
++	}
++	if (vm_idle_compress_interval_sec < 1u) {
++		vm_idle_compress_interval_sec = 1u;
++	} else if (vm_idle_compress_interval_sec > 60u) {
++		vm_idle_compress_interval_sec = 60u;
++	}
++	if (vm_idle_compress_batch_pages < 256u) {
++		vm_idle_compress_batch_pages = 256u;
++	} else if (vm_idle_compress_batch_pages > 65536u) {
++		vm_idle_compress_batch_pages = 65536u;
++	}
++	if (vm_idle_compress_max_comp_mb < 128u) {
++		vm_idle_compress_max_comp_mb = 128u;
++	}
++	if (vm_idle_compress_startup_delay_sec > 600u) {
++		vm_idle_compress_startup_delay_sec = 600u;
++	}
++
++	thread_t idle_comp_thread = THREAD_NULL;
++	kern_return_t kr = kernel_thread_start_priority(
++	    (thread_continue_t)vm_pageout_idle_compress_thread,
++	    NULL, MAXPRI_THROTTLE, &idle_comp_thread);
++	if (kr == KERN_SUCCESS && idle_comp_thread != THREAD_NULL) {
++		thread_deallocate(idle_comp_thread);
++		printf("[vm-idle-compress] started target=%uMiB interval=%us batch=%u max_comp=%uMiB delay=%us free_min=%u free_target=%u\n",
++		    vm_idle_compress_target_mb, vm_idle_compress_interval_sec,
++		    vm_idle_compress_batch_pages, vm_idle_compress_max_comp_mb,
++		    vm_idle_compress_startup_delay_sec, vm_page_free_min, vm_page_free_target);
++	}
++}
++#endif /* XNU_TARGET_OS_OSX */
++
+ kern_return_t
+ vm_pageout_internal_start(void)
+ {
+@@ -6087,6 +6337,9 @@ vm_pageout_internal_start(void)
+ 			panic("vm_pageout: Unable to create compressor thread no. %d (%d)\n", i, result);
+ 		}
+ 	}
++#if XNU_TARGET_OS_OSX
++	vm_pageout_idle_compress_start();
++#endif /* XNU_TARGET_OS_OSX */
+ 	return result;
+ }
+ 

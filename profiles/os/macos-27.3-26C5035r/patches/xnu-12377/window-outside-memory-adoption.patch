@@ -309,7 +309,7 @@ diff --color -ruN a/osfmk/arm64/arm_vm_init.c b/osfmk/arm64/arm_vm_init.c
 + * of the addresses the kernel map's ranges share, 2 GiB of about 3 GiB on a board with 6 GiB, and allocations failed
 + * with KERN_NO_SPACE. memory-outside=0 leaves the memory alone.
 + */
-+#define ARM_VM_OUTSIDE_RANGES 16
++#define ARM_VM_OUTSIDE_RANGES 64
 +SECURITY_READ_ONLY_LATE(pmap_paddr_t)                   arm_vm_outside_base;
 +SECURITY_READ_ONLY_LATE(pmap_paddr_t)                   arm_vm_outside_end;
 +SECURITY_READ_ONLY_LATE(vm_map_address_t)               arm_vm_outside_va;
@@ -394,7 +394,7 @@ diff --color -ruN a/osfmk/arm64/arm_vm_init.c b/osfmk/arm64/arm_vm_init.c
 +		reserved_size = 0;
 +	}
 +	for (unsigned int i = 0; arm_vm_outside_pair(pairs, pairs_size, i, &base, &end); i++) {
-+		if (end <= base || base < gDramBase || end > gPhysBase) {
++		if (end <= base || base < gDramBase || end > gPhysBase || end - gDramBase > gDramSize) {
 +			continue;
 +		}
 +		arm_vm_outside_add(base, end, reserved, reserved_size, 0);
@@ -478,7 +478,7 @@ diff --color -ruN a/osfmk/arm64/arm_vm_init.c b/osfmk/arm64/arm_vm_init.c
 diff --color -ruN a/osfmk/arm64/machine_routines.c b/osfmk/arm64/machine_routines.c
 --- a/osfmk/arm64/machine_routines.c	2026-11-11 06:35:53
 +++ b/osfmk/arm64/machine_routines.c	2026-11-11 06:38:34
-@@ -2278,6 +2278,94 @@
+@@ -2278,6 +2278,103 @@
  }
  
  /*
@@ -492,9 +492,10 @@ diff --color -ruN a/osfmk/arm64/machine_routines.c b/osfmk/arm64/machine_routine
 +uint32_t ml_outside_memory_refused;
 +
 +/*
-+ * Whether a load from a kernel address completes. Memory the firmware's map calls free can belong to another
-+ * owner (a hypervisor guest, the secure world): a load from it is a synchronous external abort, which the
-+ * platform error handler turns into this function's answer instead of a panic while the probe runs on this CPU.
++ * Whether a read-only load at a kernel address completes. Memory the firmware's map calls free can belong to
++ * another owner (a hypervisor guest or the secure world): a refused load is a synchronous external abort at
++ * ml_memory_probe_insn. arm64_platform_error() matches BOTH PLAT_ERR_SRC_SYNC and the exact faulting PC before
++ * advancing past the single load instruction; async SErrors are never swallowed.
 + */
 +static volatile uint32_t ml_memory_probe_cpu;        /* the probing CPU's number plus one */
 +static volatile uint32_t ml_memory_probe_faulted;
@@ -505,25 +506,33 @@ diff --color -ruN a/osfmk/arm64/machine_routines.c b/osfmk/arm64/machine_routine
 +	if (ml_memory_probe_cpu != (uint32_t)cpu_number() + 1) {
 +		return false;
 +	}
++	ml_memory_probe_cpu = 0;
 +	ml_memory_probe_faulted = 1;
 +	return true;
 +}
 +
++__attribute__((noinline))
 +bool
 +ml_memory_probe(vm_offset_t va)
 +{
 +	static SIMPLE_LOCK_DECLARE(probe_lock, 0);
-+	bool readable;
++	bool accessible;
 +
 +	simple_lock(&probe_lock, LCK_GRP_NULL);     /* preemption is off until the unlock */
 +	ml_memory_probe_faulted = 0;
 +	ml_memory_probe_cpu = (uint32_t)cpu_number() + 1;
-+	__asm__ volatile ("ldr x9, [%0]" : : "r"(va) : "x9", "memory");
-+	__builtin_arm_isb(ISB_SY);
++	__asm__ volatile (
++		".globl _ml_memory_probe_insn\n"
++		"_ml_memory_probe_insn:\n"
++		"ldr xzr, [%0]\n"
++		"dsb sy\n"
++		"isb\n"
++		: : "r"(va) : "memory"
++	);
 +	ml_memory_probe_cpu = 0;
-+	readable = !ml_memory_probe_faulted;
++	accessible = !ml_memory_probe_faulted;
 +	simple_unlock(&probe_lock);
-+	return readable;
++	return accessible;
 +}
 +
 +extern bool arm_vm_outside_range(unsigned int index, pmap_paddr_t *base, pmap_paddr_t *end);
@@ -576,16 +585,19 @@ diff --color -ruN a/osfmk/arm64/machine_routines.c b/osfmk/arm64/machine_routine
 diff --color -ruN a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
 --- a/osfmk/arm64/sleh.c	2026-11-11 06:37:49
 +++ b/osfmk/arm64/sleh.c	2026-11-11 13:50:42
-@@ -606,6 +606,16 @@
+@@ -606,6 +606,19 @@
  	kernel_integrity_error_handler(esr, far);
  #endif
  
 +	/*
-+	 * A probe of memory that may not be the kernel's (ml_memory_probe): the refused load is skipped and
-+	 * the probe reports it.
++	 * A probe of memory that may not be the kernel's (ml_memory_probe): only a synchronous external abort
++	 * at the single labeled load instruction is skipped; async SErrors and other PCs are never claimed.
 +	 */
 +	extern bool ml_memory_probe_fault(void);
-+	if ((source == PLAT_ERR_SRC_SYNC) && ml_memory_probe_fault()) {
++	extern const char ml_memory_probe_insn[];
++	if (source == PLAT_ERR_SRC_SYNC &&
++	    (uintptr_t)get_saved_state_pc(state) == (uintptr_t)ml_memory_probe_insn &&
++	    ml_memory_probe_fault()) {
 +		add_saved_state_pc(state, 4);
 +		return;
 +	}
@@ -593,7 +605,7 @@ diff --color -ruN a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
  	(void)source;
  	cpu_data_t *cdp = getCpuDatap();
  
-@@ -2655,6 +2665,11 @@
+@@ -2655,6 +2667,11 @@
  		 */
  		if (__improbable(fault_addr >= physmap_base) && (fault_addr < physmap_end)) {
  			panic_with_thread_kernel_state("Unexpected fault in kernel physical aperture", state);

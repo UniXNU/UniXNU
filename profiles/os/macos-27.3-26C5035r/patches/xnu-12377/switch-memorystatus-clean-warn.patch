@@ -1,0 +1,130 @@
+Warn daemons at 80% of their inactive memory limit on dirty->clean transitions (once per +5% growth).
+
+Ported from brunostjohn/ios-on-switch-lmao (86fca608, 6d451577) with #if VM_PRESSURE_EVENTS guard.
+Daemons aging before idle exit retain their active limit until delayed demotion; sending a one-shot
+PROC_LIMIT_WARN on the dirty->clean transition lets GPU drivers and frameworks drop idle pools
+immediately instead of holding memory until demotion or jetsam.
+diff --git a/bsd/kern/kern_memorystatus.c b/bsd/kern/kern_memorystatus.c
+index 36ae48c..036855a 100644
+--- a/bsd/kern/kern_memorystatus.c
++++ b/bsd/kern/kern_memorystatus.c
+@@ -29,6 +29,7 @@
+ 
+ #include <kern/sched_prim.h>
+ #include <kern/kalloc.h>
++#include "kern_memstat_warn.h"
+ #include <kern/assert.h>
+ #include <kern/debug.h>
+ #include <kern/locks.h>
+@@ -194,6 +195,11 @@ memstat_update_memlimit_locked(proc_t p, bool use_active)
+ 	bool ledger_needed = false;
+ 	LCK_MTX_ASSERT(&proc_list_mlock, LCK_MTX_ASSERT_OWNED);
+ 
++	/* Switch: the ledger warns on the inactive limit from here (switch/memstat_warn.h) */
++	if (!use_active) {
++		p->p_memstat_inactive_warned = 0;
++	}
++
+ 	/* Cache limit value */
+ 	if (use_active && p->p_memstat_memlimit != p->p_memstat_memlimit_active) {
+ 		p->p_memstat_memlimit = p->p_memstat_memlimit_active;
+@@ -3683,6 +3689,8 @@ memorystatus_dirty_set(proc_t p, boolean_t self, uint32_t pcontrol)
+ 	bool now_dirty = false;
+ 	int priority;
+ 	task_t t = proc_task(p);
++	bool warn_inactive = false;
++	boolean_t warn_fatal = FALSE;
+ 
+ 	memorystatus_log_debug("memorystatus_dirty_set(): %d %d 0x%x 0x%x\n", self, proc_getpid(p), pcontrol, p->p_memstat_dirty);
+ 	KDBG(MEMSTAT_CODE(BSD_MEMSTAT_DIRTY_SET), proc_getpid(p), self, pcontrol);
+@@ -3772,6 +3780,23 @@ memorystatus_dirty_set(proc_t p, boolean_t self, uint32_t pcontrol)
+ 
+ 	memstat_update_priority_locked(p, priority, MEMSTAT_PRIORITY_OPTIONS_NONE);
+ 
++	/*
++	 * Switch: a clean process that ages before its idle exit keeps its active limit until its demotion, on another
++	 * thread, applies the inactive one, and its footprint meets that limit only at its next allocation, which a fatal
++	 * limit answers with a kill. Warn it now (PROC_LIMIT_WARN, as the ledger does at 80% of the limit it runs on), while
++	 * it can still give back what it holds: the GPU's driver releases its idle memory on this warning. Once per growth,
++	 * not per transaction (switch/memstat_warn.h).
++	 */
++	if (was_dirty && !now_dirty && p == current_proc() && p->p_memstat_memlimit_inactive > 0 &&
++	    memstat_proc_is_active_locked(p)) {
++		const uint64_t limit = (uint64_t)p->p_memstat_memlimit_inactive << 20;
++		const uint64_t footprint = get_task_phys_footprint(t);
++		if (switch_memstat_inactive_warn(footprint, limit, &p->p_memstat_inactive_warned)) {
++			warn_inactive = true;
++			warn_fatal = _memstat_proc_inactive_memlimit_is_fatal(p);
++		}
++	}
++
+ exit:
+ 	if (kill && proc_ref(p, true) == p) {
+ 		proc_list_unlock();
+@@ -3779,6 +3804,12 @@ exit:
+ 		proc_rele(p);
+ 	} else {
+ 		proc_list_unlock();
++		if (warn_inactive) {
++			/* a warning even past the limit: the critical note panics for a fatal one, and the demotion is still to come */
++#if VM_PRESSURE_EVENTS
++			(void)memorystatus_warn_process(p, FALSE, warn_fatal, FALSE);
++#endif
++		}
+ 	}
+ 
+ 	return ret;
+diff --git a/bsd/kern/kern_memstat_warn.h b/bsd/kern/kern_memstat_warn.h
+new file mode 100644
+index 0000000..c2e3a96
+--- /dev/null
++++ b/bsd/kern/kern_memstat_warn.h
+@@ -0,0 +1,36 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * When a daemon that goes clean before its idle exit is warned (bsd/kern/kern_memorystatus.c memorystatus_dirty_set, both
++ * trees): its footprint against the inactive limit its demotion is about to apply. Free of kernel types so kernel/tests
++ * can drive it.
++ *
++ * memorystatus_warn_process keeps no one-shot state, and posts to every pressure knote of the process, Apple's too, so a
++ * warning at every clean transition runs every release a daemon has once per transaction. As the ledger warns once per
++ * crossing of its running limit, a process is warned again only once its footprint has grown a step past the footprint it
++ * was last warned at: one that gave back and grew again within one deferral window is warned before the demotion, one
++ * that stays high is warned once. Applying the inactive limit clears the mark (the ledger warns from then on).
++ */
++#ifndef SWITCH_MEMSTAT_WARN_H
++#define SWITCH_MEMSTAT_WARN_H
++
++#include <stdbool.h>
++#include <stdint.h>
++
++/* the share of the limit warned at: the ledger's PHYS_FOOTPRINT_WARNING_LEVEL (osfmk/kern/task.c) */
++#define SWITCH_MEMSTAT_WARNING_LEVEL 80
++/* the growth past the last warning that warns again, in hundredths of the limit */
++#define SWITCH_MEMSTAT_WARNING_STEP 5
++
++static inline bool switch_memstat_inactive_warn(uint64_t footprint, uint64_t limit_bytes, uint64_t *warned)
++{
++    if (limit_bytes == 0 || footprint < limit_bytes / 100 * SWITCH_MEMSTAT_WARNING_LEVEL) {
++        return false;
++    }
++    if (*warned != 0 && footprint < *warned + limit_bytes / 100 * SWITCH_MEMSTAT_WARNING_STEP) {
++        return false;
++    }
++    *warned = footprint;
++    return true;
++}
++
++#endif /* SWITCH_MEMSTAT_WARN_H */
+diff --git a/bsd/sys/proc_internal.h b/bsd/sys/proc_internal.h
+index 22a54a7..6ae914f 100644
+--- a/bsd/sys/proc_internal.h
++++ b/bsd/sys/proc_internal.h
+@@ -484,6 +484,7 @@ struct proc {
+ 	int32_t           p_memstat_memlimit_active;    /* memory limit enforced when process is in active jetsam state */
+ 	int32_t           p_memstat_memlimit_inactive;  /* memory limit enforced when process is in inactive jetsam state */
+ 	int32_t           p_memstat_relaunch_flags;     /* flags indicating relaunch behavior for the process */
++	uint64_t          p_memstat_inactive_warned;    /* Switch: footprint at its last going-clean warning (switch/memstat_warn.h) */
+ #if CONFIG_FREEZE
+ 	uint32_t          p_memstat_freeze_sharedanon_pages; /* shared pages left behind after freeze */
+ 	uint32_t          p_memstat_frozen_count;

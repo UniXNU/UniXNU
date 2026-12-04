@@ -1,0 +1,246 @@
+diff --git a/osfmk/arm/arm_init.c b/osfmk/arm/arm_init.c
+index e8db5d8..d027ff2 100644
+--- a/osfmk/arm/arm_init.c
++++ b/osfmk/arm/arm_init.c
+@@ -737,6 +737,9 @@ arm_init_cpu(
+ 
+ 	os_atomic_andnot(&cpu_data_ptr->cpu_flags, SleepState, relaxed);
+ 
++#if defined(__arm64__)
++	arm64_icache_check_cpu_ctr();
++#endif
+ 
+ 	machine_set_current_thread(cpu_data_ptr->cpu_active_thread);
+ 
+@@ -874,7 +877,7 @@ arm_init_idle_cpu(
+ #if __arm64__
+ 	wfe_timeout_init();
+ 	pmap_clear_user_ttb();
+-	flush_mmu_tlb();
++	flush_core_tlb();
+ #endif
+ 
+ #ifdef  APPLETYPHOON
+diff --git a/osfmk/arm/caches_internal.h b/osfmk/arm/caches_internal.h
+index 96167cc..062c80a 100644
+--- a/osfmk/arm/caches_internal.h
++++ b/osfmk/arm/caches_internal.h
+@@ -83,6 +83,10 @@ extern void FlushPoC_DcacheRegion(vm_offset_t va, size_t length);
+ 
+ extern void InvalidatePoU_Icache(void);
+ extern void InvalidatePoU_IcacheRegion(vm_offset_t va, size_t length);
++#if defined(__arm64__)
++extern int32_t arm64_icache_pipt_state;
++extern void arm64_icache_check_cpu_ctr(void);
++#endif
+ 
+ extern void cache_sync_page(ppnum_t pp);
+ 
+diff --git a/osfmk/arm/caches.c b/osfmk/arm/caches.c
+index b5b3ba9..cf04544 100644
+--- a/osfmk/arm/caches.c
++++ b/osfmk/arm/caches.c
+@@ -46,6 +46,26 @@
+ #include <vm/pmap.h>
+ 
+ #include <arm/misc_protos.h>
++#if defined(__arm64__)
++#include <arm64/proc_reg.h>
++#include <os/atomic_private.h>
++
++/* 0 = unprobed, 1 = all probed CPUs PIPT with IminLine >= (1<<MMU_I_CLINE), -1 = non-PIPT sticky. */
++int32_t arm64_icache_pipt_state = 0;
++
++void
++arm64_icache_check_cpu_ctr(void)
++{
++	uint64_t ctr = __builtin_arm_rsr64("CTR_EL0");
++	uint32_t iminline = 4u << (ctr & 0xFu);
++	if ((ctr & CTR_EL0_L1Ip_MASK) == CTR_EL0_L1Ip_PIPT && iminline >= (1u << MMU_I_CLINE)) {
++		(void)os_atomic_cmpxchg(&arm64_icache_pipt_state, 0, 1, release);
++	} else {
++		os_atomic_store(&arm64_icache_pipt_state, -1, release);
++		InvalidatePoU_Icache();
++	}
++}
++#endif
+ 
+ /*
+  * dcache_incoherent_io_flush64() dcache_incoherent_io_store64() result info
+@@ -148,8 +168,43 @@ dcache_incoherent_io_flush64(
+ 	unsigned int remaining,
+ 	unsigned int *res)
+ {
++	pmap_paddr_t paddr = CAST_DOWN(pmap_paddr_t, pa);
+ 	cpu_data_t *cpu_data_ptr = getCpuDatap();
+ 
++	if (size == 0) {
++		return;
++	}
++
++	if (isphysmem(paddr)) {
++		unsigned int wimg_bits = pmap_cache_attributes((ppnum_t) (paddr >> PAGE_SHIFT));
++		if ((wimg_bits == VM_WIMG_IO) || (wimg_bits == VM_WIMG_WCOMB) || (wimg_bits == VM_WIMG_RT)) {
++			vm_size_t first_chunk = PAGE_SIZE - (paddr & PAGE_MASK);
++			if (size <= first_chunk) {
++				return;
++			}
++			bool all_noncacheable = true;
++			pmap_paddr_t scan = paddr + first_chunk;
++			unsigned int rem = size - (unsigned int)first_chunk;
++			while (rem > 0) {
++				if (!isphysmem(scan)) {
++					all_noncacheable = false;
++					break;
++				}
++				unsigned int w = pmap_cache_attributes((ppnum_t) (scan >> PAGE_SHIFT));
++				if ((w != VM_WIMG_IO) && (w != VM_WIMG_WCOMB) && (w != VM_WIMG_RT)) {
++					all_noncacheable = false;
++					break;
++				}
++				unsigned int step = (rem > PAGE_SIZE) ? PAGE_SIZE : rem;
++				scan += step;
++				rem -= step;
++			}
++			if (all_noncacheable) {
++				return;
++			}
++		}
++	}
++
+ 	if ((cache_info()->c_bulksize_op != 0) && (remaining >= (cache_info()->c_bulksize_op))) {
+ 		FlushPoC_Dcache();
+ 		if (cpu_data_ptr->cpu_cache_dispatch != NULL) {
+@@ -158,7 +213,6 @@ dcache_incoherent_io_flush64(
+ 		*res = BWOpDone;
+ 	} else {
+ 		vm_offset_t     vaddr;
+-		pmap_paddr_t    paddr = CAST_DOWN(pmap_paddr_t, pa);
+ 		vm_size_t       count;
+ 		unsigned int    wimg_bits, index;
+ 
+diff --git a/osfmk/arm/pmap/pmap.c b/osfmk/arm/pmap/pmap.c
+index a5e501d..a77e6e7 100644
+--- a/osfmk/arm/pmap/pmap.c
++++ b/osfmk/arm/pmap/pmap.c
+@@ -2310,6 +2310,16 @@ pmap_bootstrap(
+ 	lck_attr_setdefault(&pmap_lck_rw_attr);
+ 	pmap_lck_rw_attr.lck_attr_val |= LCK_ATTR_RW_NO_SLEEP;
+ 
++#if defined(__arm64__)
++	arm64_icache_check_cpu_ctr();
++	{
++		uint64_t ctr = __builtin_arm_rsr64("CTR_EL0");
++		kprintf("pmap_bootstrap: CTR_EL0=0x%llx L1Ip=%llu IminLine=%u icache_pipt_state=%d\n",
++		    ctr, (ctr & CTR_EL0_L1Ip_MASK) >> CTR_EL0_L1Ip_OFFSET,
++		    4u << (ctr & 0xFu), arm64_icache_pipt_state);
++	}
++#endif
++
+ #if XNU_MONITOR
+ #if (DEVELOPMENT || DEBUG) || CONFIG_CSR_FROM_DT
+ 	pmap_ppl_disable = ml_unsafe_kernel_text();
+diff --git a/osfmk/arm/rtclock.c b/osfmk/arm/rtclock.c
+index 58ad17e..aa9741a 100644
+--- a/osfmk/arm/rtclock.c
++++ b/osfmk/arm/rtclock.c
+@@ -424,6 +424,10 @@ SetIdlePop(void)
+ 		return FALSE;
+ 	}
+ 
++	if (cdp->cpu_idle_latency == 0x0ULL) {
++		return TRUE;
++	}
++
+ 	time = cdp->rtcPop - cdp->cpu_idle_latency;
+ 
+ 	delay_time = deadline_to_decrementer(time, current_time);
+@@ -443,6 +447,9 @@ ClearIdlePop(
+ 	cpu_data_t * cdp;
+ 
+ 	cdp = getCpuDatap();
++	if (wfi && cdp->cpu_idle_pop == 0x0ULL) {
++		return;
++	}
+ 	cdp->cpu_idle_pop = 0x0ULL;
+ 
+ 	/*
+diff --git a/osfmk/arm64/caches_asm.s b/osfmk/arm64/caches_asm.s
+index 58a91a8..7d309b0 100644
+--- a/osfmk/arm64/caches_asm.s
++++ b/osfmk/arm64/caches_asm.s
+@@ -44,9 +44,9 @@
+ LEXT(InvalidatePoU_Icache)
+ LEXT(invalidate_mmu_icache)
+ 	ARM64_PROLOG
+-	dsb		sy
++	dsb		ish
+ 	ic		ialluis								// Invalidate icache
+-	dsb		sy
++	dsb		ish
+ 	isb		sy
+ 	ret
+ 
+@@ -61,8 +61,14 @@ LEXT(invalidate_mmu_icache)
+ LEXT(InvalidatePoU_IcacheRegion)
+ 	ARM64_STACK_PROLOG
+ 	PUSH_FRAME
++	cbz		x1, L_ipui_done
+ 	bl		EXT(CleanPoU_DcacheRegion)
+-#if __ARM_IC_NOALIAS_ICACHE__
++#if !__ARM_IC_NOALIAS_ICACHE__
++	adrp	x9, EXT(arm64_icache_pipt_state)@page
++	ldr		w9, [x9, EXT(arm64_icache_pipt_state)@pageoff]
++	cmp		w9, #1
++	b.ne	L_ipui_ialluis
++#endif
+ 	mov		x9, #((1<<MMU_I_CLINE)-1) 
+ 	and		x2, x0, x9
+ 	bic		x0, x0, x9							// Cached aligned
+@@ -74,11 +80,16 @@ L_ipui_loop:
+ 	add		x0, x0, #1<<MMU_I_CLINE				// Get next cache aligned addr
+ 	subs	x1, x1, #1							// Decrementer cache line counter
+ 	b.pl	L_ipui_loop							// Loop in counter not null
+-	dsb		sy
++	dsb		ish
++	isb		sy
++#if !__ARM_IC_NOALIAS_ICACHE__
++	b		L_ipui_done
++L_ipui_ialluis:
++	ic		ialluis
++	dsb		ish
+ 	isb		sy
+-#else
+-	bl		EXT(InvalidatePoU_Icache)
+ #endif
++L_ipui_done:
+ 	POP_FRAME
+ 	ARM64_STACK_EPILOG EXT(InvalidatePoU_IcacheRegion)
+ 
+@@ -256,21 +267,24 @@ LEXT(CleanPoU_DcacheRegion)
+ 	ARM64_PROLOG
+ #if defined(APPLE_ARM64_ARCH_FAMILY)
+ 	/* "Fully Coherent." */
++	dsb		sy
+ #else /* !defined(APPLE_ARM64_ARCH_FAMILY) */
++	cbz		x1, L_cpudr_done
+ 	mov		x9, #((1<<MMU_CLINE)-1)
+ 	and		x2, x0, x9
+ 	bic		x3, x0, x9							// Cached aligned
+ 	add		x4, x1, x2
+ 	sub		x4, x4, #1
+ 	lsr		x4, x4, #MMU_CLINE					// Set cache line counter
+-	dmb		sy
++	dmb		ish
+ L_cpudr_loop:
+ 	dc		cvau, x3							// Clean dcache line to PoU 
+ 	add		x3, x3, #(1<<MMU_CLINE)				// Get next cache aligned addr
+ 	subs	x4, x4, #1							// Decrementer cache line counter
+ 	b.pl	L_cpudr_loop						// Loop in counter not null
++L_cpudr_done:
++	dsb		ish
+ #endif /* defined(APPLE_ARM64_ARCH_FAMILY) */
+-	dsb		sy
+ 	ret
+ 
+ .macro CLEANPOC_DCACHEREGION

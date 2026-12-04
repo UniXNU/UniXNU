@@ -15,6 +15,7 @@ Module submodules are checked out by `git submodule update --init --recursive`. 
 separate checkouts. Nothing fetched or linked is copied into either repository.
 """
 import hashlib
+import re
 import os
 from pathlib import Path
 
@@ -213,6 +214,14 @@ def update_submodules(ctx):
     for base in bases:
         if not (base / '.gitmodules').is_file():
             continue
+        # Linked git worktrees share .git/modules/*/config with the primary checkout;
+        # running `git submodule update` inside a linked worktree overwrites core.worktree
+        # in the primary checkout. Skip when all submodules are already populated worktrees.
+        if (base / '.git').is_file():
+            sm_paths = re.findall(r'^\s*path\s*=\s*(.+)$', (base / '.gitmodules').read_text(), re.M)
+            if sm_paths and all((base / p.strip() / '.git').exists() for p in sm_paths):
+                log(f'submodules {base}: linked worktree with populated submodules, preserving primary .git/modules configs')
+                continue
         log(f'submodules {base}')
         # A submodule with modified tracked files is under local development; leave its checkout alone.
         dirty = git(base, 'submodule', 'foreach', '--quiet',
