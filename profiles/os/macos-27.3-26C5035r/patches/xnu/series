@@ -64,3 +64,4 @@ arch:../../../patches/xnu-12377/darwin26-shared-region.patch
 ../xnu-12377/macos-vmm-present-proc-filter.patch
 ../xnu-12377/macos-corebrightness-physical-blcontrol.patch
 ../xnu-12377/host-vm-stats-count-ratelimit.patch
+../xnu-12377/xnuconfig-macos-pageout-balance.patch
