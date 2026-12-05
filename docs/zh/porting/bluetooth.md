@@ -153,3 +153,17 @@ sheng 的 macOS 配置从组件目录选择 `QcaBluetooth`，内核与运行时�
 ## 下一步
 
 继续 [USB](/zh/porting/usb)。
+
+## sheng 焦点触控笔 {#sheng-focus-pen}
+
+设备侧 `Xiaomi Pen.app` 使用 Apple BLE 客户端，配对和绑定记录保留
+在 bluetoothd，QcaBluetooth 负责控制器传输。应用依据新鲜、稳定的
+板级 PMIC 快照选择精确 M80p 身份，不按名称选择设备，也不切换全局
+蓝牙电源。版本相关私有 selector 会检查 ABI；数字/PIN 及未知认证
+类型保留系统配对回退。
+
+原生配对、应用自己的 BLE 连接、系统 BLE HID 连接与报告接收是
+独立状态。内核观察精确 Focus Pen HID 的压力和三键报告，helper
+读取内核遥测。过期身份或缓存电量不能授权输入或配对。Aqua 应用和
+root daemon 在枚举可执行文件信任哈希前合入 owner addon。配套改动、
+构建开关和验证边界见 [ShengHidInput](/zh/drivers/sheng-hid-input#sheng-focus-pen)。
