@@ -308,94 +308,77 @@ profile of the board. A board that serves several profiles keeps one record:
 write the macOS configuration, findings and evidence into the same areas and
 name the profile and build in each entry. See [porting records](/porting/records).
 
-## Sheng fingerprint development draft
+## sheng fingerprint smart-card integration
 
-The [device draft #168](https://github.com/UniXNU/UniXNU-sheng/pull/168)
-contains FPC1020 bring-up, a privileged kernel command bridge, CLI and experimental
-Keymaster/Gatekeeper/RPMB and PAM code. Enable the kernel probe explicitly with
-`fingerprint=1`. Signed stock fpcsheng.mbn/keymint.mbn are externally provisioned;
-no firmware binaries, biometric templates or authentication tokens are included.
+The paired device draft [UniXNU-sheng #168](https://github.com/UniXNU/UniXNU-sheng/pull/168)
+and runtime draft [UniXNU #347](https://github.com/UniXNU/UniXNU/pull/347) embed the
+board fingerprint service during macOS packaging. The device selects
+`payload.runtime.fingerprint = true` and `fingerprint=1`. Merge the runtime
+integration before the device selection. Other devices and iPadOS do not select
+this capability.
 
-From the device checkout run `python3 scripts/check-fingerprint-host.py`.
-The device README provides host CLI/PAM compile commands. No PAM configuration
-is installed automatically. The owner reports enrollment persistence and identify working; RPMB recovery and
-login authentication remain unqualified; raw device commands and PAM deployment
-require separate qualification. Historical wmf12/wmf13 observations belong to
-mixed development builds, not the isolated draft revision.
+Supply the stock signed `fpcsheng.mbn` and `keymint.mbn` in the device firmware
+cache before packaging. The device manifest checks their sizes and SHA-256
+digests. Proprietary firmware, encrypted databases, hardware authentication
+tokens and installation keys remain outside Git. The runtime builder packages
+the App, root daemon, CLI, token helper, sudo PAM adapter, lock helper, policy
+migration helper and nested CryptoTokenKit extension. Every executable must be
+included in the matching owner trust cache. No target installer is required for
+the official image flow.
 
-The database transport streams blobs through at most 4 KiB commands; its host
-file bound is 8 MiB, independent of the TA template quota. The inspected stock
-TA has five template slots per group and the CLI uses group 1. `db-save` exports
-existing TA state without bio_init, allowing recovery after enrollment succeeded
-but the old 256 KiB exporter refused the blob. Atomic file replacement preserves
-an existing database on export failure. Run `python3 scripts/check-fingerprint-db-host.py`;
-772495-byte and 8 MiB round trips are host-tested, not yet device-qualified.
+The root service binds the database to its protected owner UID. Fixed-action
+local IPC checks the kernel peer UID and serializes management operations.
+The board reader uses profile-specific CryptoTokenKit slot SPI. Its extension
+publishes separate P-256 signing and key-management identities. VERIFY creates
+one live KeyMint operation and obtains its operation-bound FPC authentication
+token. SIGN or key agreement consumes the matching single-use reader receipt
+and finishes that operation. Tokens stay in the root child. Cancellation,
+removal and idle expiry abort the operation. The service verifies signatures
+against the published certificate. Key-management setup requires an agreement
+self-check before publication.
 
-### System fingerprint service and optional sudo authentication
+The adapter ports OpenHanko's MIT PINPad lifecycle from commit
+`9b505f4ea8a8bf171e44bd10bfd3e923f394008d`; the App carries its license, reference
+source and adaptation notes. Authentication and agreement retain separate
+hardware authorization. The installer and bootstrap restore saved original
+console/screensaver rights and remove the retired custom Authorization Plug-in
+and GUI PAM blocks. Native loginwindow and password fallback remain responsible
+for system authentication. The sudo-only PAM adapter requests a hardware
+signature through the service. This integration does not provide an Apple
+Touch ID provider.
 
-The paired device draft (#168) and core runtime draft (#347) build and embed
-Xiaomi Fingerprint.app, its root launchd service, CLI and account-bound PAM during
-normal sheng macOS packaging. The board selects `payload.runtime.fingerprint = true`
-and `fingerprint=1`; other devices and iPadOS do not select this capability. Merge
-the core integration before the device selection. No target installation step or
-per-operation administrator prompt is required.
+### Desktop feedback and qualification
 
-Before the first build, supply the stock signed `fpcsheng.mbn` and `keymint.mbn`
-under the device's `.cache/firmware/qcom/sm8550/sheng/`. The device's
-`firmware/fingerprint/manifest.json` pins both sizes and SHA-256 digests. Packaging
-checks and stages both TAs; missing or mismatched files stop the build. Proprietary
-firmware, authentication tokens and fingerprint databases remain outside Git.
+Open Xiaomi Fingerprint for settings and desktop feedback. Its explicit
+`--auth-prompts` mode runs only the desktop monitor; it neither starts an
+operation nor enables smart-card login. No new login agent is installed for
+this mode. The manager publishes only operation ID, phase, owner UID and uptime
+in root-owned `/var/run/sheng-fp-auth.json`. The GUI checks ownership,
+permissions and freshness and hides outside the unlocked console session.
+Waiting is reported after successful sensor wakeup setup, followed by capture,
+match and final key-operation results. No-match, timeout and device error are
+separate terminal states. No new authentication is started automatically.
+This panel does not implement a secure lock-screen prompt.
 
-The owner addon carries the application, helper binaries, firmware and launchd
-plist. All six executable CDHashes join the owner trust cache. The boot job
-publishes the root-owned App under `/Applications` and protected helpers under
-`/Library/PrivilegedHelperTools/org.unixnu.sheng-fingerprint`. On first login it
-binds group 1 to the first regular local admin console UID; existing ownership
-and encrypted templates are preserved. Fingerprint sudo starts disabled for a
-new owner and is explicitly enabled in the App after refresh.
+Device observations established fingerprint-backed CTK signing and account
+association. Native lock-screen submit can still lead to a password prompt.
+The selected AppleKeyStoreState implementation lacks per-user keybag PKI
+registration, and observed registration returned Unsupported. An enumerated
+ECDH key or successful fingerprint signature does not establish keychain
+wrapping, password-free desktop entry or FileVault support. Automatic touch-only
+lock-screen activation is not implemented. Rapid capture failure and a vendor
+TA error remain unresolved. The new desktop prompt has App/manager type-check
+and CLI syntax-check evidence, but has not been built into or observed on the
+device.
 
-The GUI uses a fixed-action local socket. The root service checks the kernel's
-peer UID against the protected owner record and serializes management requests;
-the GUI cannot choose a trusted UID or executable. This grants the service its
-required privileges. It does not grant all TCC permissions, Apple Touch ID identity,
-initial-login authorization or keychain access. A privileged screensaver
-Authorization Plug-in now checks the locked console owner and a fresh fingerprint
-match. Its dedicated rule is ORed with a saved copy of the original password
-policy (k-of-n=1); custom/managed policies are retained. The plugin refuses unrelated
-accounts and unlocked consoles. Its identify child is bounded to 20 seconds.
-The boot job configures this screensaver rule automatically and uninstall restores
-the original rule. Initial boot login and CryptoTokenKit remain unimplemented.
-
-Stock TA disassembly identifies an eight-instance algorithm pool: repeated
-`BIO_INIT` leaks instances and eventually returns `-243285912` (`0xf17fc068`,
-algorithm result 104). CLI and PAM now share a root-only boot-UUID receipt and
-initialize once per boot under their operation lock. Pending or failed
-initialization is not retried until reboot. After an older binary exhausts the
-pool, update and restart once; keep the encrypted DB and enrolled fingerprints.
-Do not mix older tools or raw initialization commands with the new lifecycle.
-
-Build checks, from the device and core checkouts respectively:
+Preserve the encrypted template database and existing identity. BIO initialization
+is guarded once per boot because repeated initialization exhausted a vendor
+algorithm pool in earlier investigation. Do not repeatedly reset the TA to
+retry an authentication. Keep source checks, packaging results and actual
+device behavior separate. See the device `scripts/fp/README.md` for setup and
+recovery. From the selected device checkout, the source-only CLI check is:
 
 ```sh
-python3 scripts/check-fingerprint-app-host.py
-python3 scripts/check-fingerprint-db-host.py
-python3 scripts/check-fingerprint-host.py
-python3 scripts/check-fingerprint-runtime-host.py --device /path/to/UniXNU-sheng
+xcrun clang -fsyntax-only -Wall -Wextra -Werror -arch arm64 \
+  -mmacosx-version-min=26.0 -Ipackage scripts/sheng-fp-cli.c
 ```
-
-The runtime check builds a real addon and verifies its App, helpers, firmware,
-launchd entry and executable signatures/CDHashes. It does not replace a full image
-build or device qualification. The standalone device `build-fingerprint-app.py`
-output and its installer are for development updates only. See the device's
-`scripts/fp/README.md` for recovery. Keep App/PAM enrollment observations separate
-from host lifecycle, policy, DB and packaging checks. A polling deadline cannot
-guarantee a blocked synchronous kernel/TA call returns.
-
-Enrollment renews a 30-second idle period on detected touch, sampling feedback and
-lift. No total touch count or overall GUI duration cuts off ongoing enrollment;
-activity frames renew the socket receive wait, while silence still expires. Holding
-a finger without lifting also expires after 30 seconds. Error messages distinguish
-idle timeout from transport and TA failures. The App includes a Lock Screen button.
-Only `/Applications/Xiaomi Fingerprint.app` is published with a stable bundle ID;
-verified timestamped legacy copies are removed during update. The screensaver
-plugin and activity-based enrollment remain subject to user device qualification.
