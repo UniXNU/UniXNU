@@ -288,3 +288,54 @@ python3 ../UniXNU-sheng/scripts/restore-macos-images.py /path/to/userdata.sparse
 `porting.toml` 的 `device.os_profile` 等于 `board.os_profile`，即板子的默认 profile。
 服务多个 profile 的板子只保留一份记录：把 macOS 的配置、发现和证据写入相同的范围，
 并在每一项中写明 profile 和构建号。见[移植记录](/zh/porting/records)。
+
+## sheng 指纹智能卡接入
+
+设备草稿 [UniXNU-sheng #168](https://github.com/UniXNU/UniXNU-sheng/pull/168)
+与运行时草稿 [UniXNU #347](https://github.com/UniXNU/UniXNU/pull/347) 在 macOS
+打包时嵌入板级指纹服务。设备选择 `payload.runtime.fingerprint = true` 和
+`fingerprint=1`，应先合入运行时接线，再合入设备选择。其他设备和 iPadOS 不选择此功能。
+
+打包前在设备固件缓存中提供原厂签名的 `fpcsheng.mbn` 和 `keymint.mbn`，设备清单校验
+大小与 SHA-256。专有固件、加密数据库、硬件认证令牌和安装密钥不进入 Git。运行时包含
+App、root 服务、CLI、token helper、sudo PAM、锁屏辅助程序、策略迁移程序及嵌套的
+CryptoTokenKit 扩展。所有可执行文件必须进入配套的 owner trust cache；正式镜像流程
+不需要在目标设备另行运行安装器。
+
+root 服务使用受保护的 owner UID 绑定数据库。固定动作的本地 IPC 校验内核提供的
+peer UID，并串行执行管理操作。板级 reader 使用与系统 profile 配套的 CTK slot SPI，
+扩展分别发布 P-256 签名和密钥管理身份。VERIFY 创建一个存活的 KeyMint 操作并获取绑定
+该操作的 FPC 硬件认证令牌，SIGN 或密钥协商消费对应的一次性 reader receipt 并完成
+同一操作。令牌保留在 root 子进程内；取消、撤卡和空闲超时会终止操作。服务使用已发布
+证书验证签名，密钥管理材料在发布前必须通过协商自检。
+
+适配器移植 OpenHanko 提交 `9b505f4ea8a8bf171e44bd10bfd3e923f394008d` 的 MIT
+PINPad 生命周期；App 包含许可证、参考源码与适配说明。签名和协商各自保留硬件授权。
+安装和启动流程恢复保存的原生 console/screensaver 权限，移除旧自定义 Authorization
+Plug-in 和 GUI PAM。系统认证继续由原生 loginwindow 和密码回退负责；仅用于 sudo 的
+PAM 通过服务请求硬件签名。此接入没有提供 Apple Touch ID provider。
+
+### 桌面提示与验证边界
+
+打开 Xiaomi Fingerprint 可使用设置与桌面反馈。显式 `--auth-prompts` 模式仅运行桌面
+监视器，不发起操作、不启用智能卡，也没有为此新增自动登录 agent。服务在 root 所有的
+`/var/run/sheng-fp-auth.json` 中仅发布操作 ID、阶段、owner UID 与 uptime。GUI 校验
+所有权、权限和新鲜度，在已解锁的当前控制台会话之外隐藏。传感器 wakeup setup 成功后
+才报告等待触摸，随后分别报告采集、匹配和最终密钥操作结果；未匹配、超时和设备错误是
+不同的结束状态。不会自动发起下一次认证。此面板没有实现安全锁屏界面的提示。
+
+实机已观察到指纹支持的 CTK 签名和账户关联，但原生锁屏提交后仍可能要求密码。所选
+AppleKeyStoreState 实现缺少每用户 keybag PKI 注册，实测注册返回 Unsupported。
+系统能枚举 ECDH 密钥或指纹签名成功，都不能证明钥匙串包装、免密码进入桌面或 FileVault
+已实现。自动触摸触发锁屏认证尚未实现；快速采样失败和厂商 TA 错误仍未解决。新版桌面
+提示已通过 App/manager 类型检查和 CLI 语法检查，尚未构建进入镜像或实机观察。
+
+保留加密模板数据库和既有身份。早期调查中重复 BIO 初始化会耗尽厂商算法实例池，因此
+当前每次启动只允许受保护的单次初始化；不要通过反复重置 TA 重试认证。分别记录源码
+检查、打包和实机结果，设置与恢复流程见设备 `scripts/fp/README.md`。在所选设备源码树
+可执行仅检查语法、不生成程序的命令：
+
+```sh
+xcrun clang -fsyntax-only -Wall -Wextra -Werror -arch arm64 \
+  -mmacosx-version-min=26.0 -Ipackage scripts/sheng-fp-cli.c
+```

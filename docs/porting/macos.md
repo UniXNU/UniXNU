@@ -307,3 +307,78 @@ that fails.
 profile of the board. A board that serves several profiles keeps one record:
 write the macOS configuration, findings and evidence into the same areas and
 name the profile and build in each entry. See [porting records](/porting/records).
+
+## sheng fingerprint smart-card integration
+
+The paired device draft [UniXNU-sheng #168](https://github.com/UniXNU/UniXNU-sheng/pull/168)
+and runtime draft [UniXNU #347](https://github.com/UniXNU/UniXNU/pull/347) embed the
+board fingerprint service during macOS packaging. The device selects
+`payload.runtime.fingerprint = true` and `fingerprint=1`. Merge the runtime
+integration before the device selection. Other devices and iPadOS do not select
+this capability.
+
+Supply the stock signed `fpcsheng.mbn` and `keymint.mbn` in the device firmware
+cache before packaging. The device manifest checks their sizes and SHA-256
+digests. Proprietary firmware, encrypted databases, hardware authentication
+tokens and installation keys remain outside Git. The runtime builder packages
+the App, root daemon, CLI, token helper, sudo PAM adapter, lock helper, policy
+migration helper and nested CryptoTokenKit extension. Every executable must be
+included in the matching owner trust cache. No target installer is required for
+the official image flow.
+
+The root service binds the database to its protected owner UID. Fixed-action
+local IPC checks the kernel peer UID and serializes management operations.
+The board reader uses profile-specific CryptoTokenKit slot SPI. Its extension
+publishes separate P-256 signing and key-management identities. VERIFY creates
+one live KeyMint operation and obtains its operation-bound FPC authentication
+token. SIGN or key agreement consumes the matching single-use reader receipt
+and finishes that operation. Tokens stay in the root child. Cancellation,
+removal and idle expiry abort the operation. The service verifies signatures
+against the published certificate. Key-management setup requires an agreement
+self-check before publication.
+
+The adapter ports OpenHanko's MIT PINPad lifecycle from commit
+`9b505f4ea8a8bf171e44bd10bfd3e923f394008d`; the App carries its license, reference
+source and adaptation notes. Authentication and agreement retain separate
+hardware authorization. The installer and bootstrap restore saved original
+console/screensaver rights and remove the retired custom Authorization Plug-in
+and GUI PAM blocks. Native loginwindow and password fallback remain responsible
+for system authentication. The sudo-only PAM adapter requests a hardware
+signature through the service. This integration does not provide an Apple
+Touch ID provider.
+
+### Desktop feedback and qualification
+
+Open Xiaomi Fingerprint for settings and desktop feedback. Its explicit
+`--auth-prompts` mode runs only the desktop monitor; it neither starts an
+operation nor enables smart-card login. No new login agent is installed for
+this mode. The manager publishes only operation ID, phase, owner UID and uptime
+in root-owned `/var/run/sheng-fp-auth.json`. The GUI checks ownership,
+permissions and freshness and hides outside the unlocked console session.
+Waiting is reported after successful sensor wakeup setup, followed by capture,
+match and final key-operation results. No-match, timeout and device error are
+separate terminal states. No new authentication is started automatically.
+This panel does not implement a secure lock-screen prompt.
+
+Device observations established fingerprint-backed CTK signing and account
+association. Native lock-screen submit can still lead to a password prompt.
+The selected AppleKeyStoreState implementation lacks per-user keybag PKI
+registration, and observed registration returned Unsupported. An enumerated
+ECDH key or successful fingerprint signature does not establish keychain
+wrapping, password-free desktop entry or FileVault support. Automatic touch-only
+lock-screen activation is not implemented. Rapid capture failure and a vendor
+TA error remain unresolved. The new desktop prompt has App/manager type-check
+and CLI syntax-check evidence, but has not been built into or observed on the
+device.
+
+Preserve the encrypted template database and existing identity. BIO initialization
+is guarded once per boot because repeated initialization exhausted a vendor
+algorithm pool in earlier investigation. Do not repeatedly reset the TA to
+retry an authentication. Keep source checks, packaging results and actual
+device behavior separate. See the device `scripts/fp/README.md` for setup and
+recovery. From the selected device checkout, the source-only CLI check is:
+
+```sh
+xcrun clang -fsyntax-only -Wall -Wextra -Werror -arch arm64 \
+  -mmacosx-version-min=26.0 -Ipackage scripts/sheng-fp-cli.c
+```
