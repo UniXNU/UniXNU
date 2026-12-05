@@ -155,6 +155,33 @@ sudo python3 scripts/charge-sheng-linux.py --authenticate --out charge-auth.json
 
 采集内容包括充电器标识、认证状态、PD/PPS 属性、两个充电泵和电池测量值。使用相同充电器、线缆、电量和温度，与 macOS `log-power=1` 的充电日志比较。主机协议检查覆盖认证和连接变化，实际协商功率需要连接充电器测量。
 
+#### 先切换 Host，再发现 SVID
+
+配套 sheng 改动先读 PDO2（属性 0x19）。值为零时最多间隔 500 ms
+重试五次，随后退出认证且不请求 Host。非零时先等待 Host/DFP
+就绪，延迟 200 ms 后再读 SVID（0x17）。SVID 为零最多间隔
+500 ms 重试五次，其他非零且不是 0x2717 的值退出小米认证；
+匹配才开始 VDM 和 PdVerified。这消除了先要求 SVID、但发现
+SVID 又需要 Host 的循环依赖。
+
+每轮诊断后节流 30 秒。macOS 唤醒时由电池 work loop 立即刷新
+电池与线缆，并让已完成或失败认证的诊断立即到期；继续使用共享
+串行 PMIC 队列。只读 sysctl -n kern.unixnu_charger_diag 返回
+电池、充电器、认证、PD 与电荷泵缓存，不发起硬件请求。
+
+保存的 sc2 / sheng / macOS 27.3（26C5035r）日志显示
+watts/apdo=120、SVID 0x2717、双泵工作，电池净充电流
+12062..12200 mA。认证错误/超时/重试均为零，间隔五秒的
+两次读取中 read 计数保持 68。这证明该轮成功协商 120W 档并
+启动双泵；AdapterDetails 额定值与电池电流不等于外部测得持续
+120W 输入。此握手后的深度睡眠充电仍待资格化。
+
+从设备源码目录运行 python3 scripts/check-charger-auth-host.py
+及 python3 scripts/check-battery-host.py 检查认证与电池协议。
+唤醒和睡眠充电需由匹配镜像另行验证。原始设备身份和日志不进入
+源码仓库。
+
+
 ### sheng Linux 充电读取镜像
 
 充电读取镜像包含 Linux 7.3.4、静态程序 `sheng-charge`、ADSP 固件和驱动模块依赖。
