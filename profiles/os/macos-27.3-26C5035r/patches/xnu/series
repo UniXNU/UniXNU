@@ -68,3 +68,4 @@ arch:../../../patches/xnu-12377/darwin26-shared-region.patch
 ../xnu-12377/switch-dyld-shared-region-lazy-cow.patch
 ../xnu-12377/switch-memorystatus-clean-warn.patch
 ../xnu-12377/xnuconfig-macos-idle-compressor.patch
+../xnu-12377/macos-airdrop-compat-inject.patch
