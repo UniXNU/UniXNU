@@ -23,7 +23,16 @@ The task's GPU role selects its foreground or background request. Ring 0 takes p
 
 Each ring tracks its queued context and page table. The CP records the executed table after `CP_SMMU_TABLE_UPDATE`, and preemption restores that snapshot. Context switching saves GMEM, runs the performance-counter SRAM postamble and holds the GMU keepalive vote until the incoming WPTR is restored. Read pointers come from each ring's own shadow. Active jobs retain their ring identity when the fence-history table wraps.
 
-The reference enables mode 2 with `gpu-preempt=2`. Mode 1 sends only low/background requests to ring 1; mode 0 uses one ring. CPU-only page-table switching also uses ring 0. The switch watchdog is 1 s. A failed switch disables further preemption and recovery replays pending work on ring 0; diagnostics retain the failure.
+The reference enables mode 2 with `gpu-preempt=2`. Mode 1 sends only low/background requests to ring 1; mode 0 uses one ring. CPU-only page-table switching also uses ring 0. The switch watchdog is 1 s. A failed switch disables further preemption and recovery replays pending work on ring 0; diagnostics retain the failure. `gpu-preempt-min-slice-us` (default `1200`, range `0..4000`) sets the minimum ring 1 execution slice in microseconds when ring 0 has no queued work.
+
+## Client import coherence and cache maintenance
+
+- **Opt-in WB-IS RW coherent imports**: When `gpu-import-rw-coherent=1` (default), non-compositor clients can opt into write-back inner-shareable RW imports (`NativeAdrenoParamsImportRwCoherent = 128`) for eligible surfaces, excluding compositor scanout and `ownerUncached` pages.
+- **Verified WC import probing**: `BoMap` accepts `NativeAdrenoMapFlagRequireUncached = 1` (`NativeAdrenoParamsImportUncachedProbe = 256`) and succeeds only when the imported pages are verified `ownerUncached`, allowing userspace to skip redundant submit-time `dc cvac`.
+- **Two-phase unlocked completion retirement**: Completion-side `dc civac` executes after releasing the global submit lock while blocking concurrent submissions for cross-VM alias safety and preserving per-ring retirement order.
+- **Submit cache skipping and scheduler hook**: `gpu-impw-seed-skip` defaults to `2` (skipping eligible read and write submit cleans when `cpu_tag` and page ranges match while keeping completion maintenance). `NativeAdrenoPublish.cpp` exports `native_adreno_submit_count()` and calls the weak-imported `sheng_sched_note_gpu_client_thread()` hook on non-compositor submissions.
+
+See [Boot arguments](/xnu/boot-arguments#gpu-driver-arguments) for the full list of kernel switches and rollback values.
 
 Scheduling recovery replays every unfinished job from the oldest fence. A captured SMMU fault selects guilty-job recovery and records the fault before reset. Each failed switch contributes one timeout. GPU trace event 70 records the recovery fence, completed prefix, replay count, policy flags and SMMU registers.
 
