@@ -121,7 +121,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
  	}
  
  	/* Save space for envv[] NULL terminator */
-@@ -7481,7 +7551,47 @@
+@@ -7481,7 +7551,54 @@
   *		ETXTBSY			Text file busy [misuse of error code]
   *	vnode_getattr:???
   *	vnode_authorize:???
@@ -139,7 +139,9 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
 + * (-[MobileActivationMacOS getUCRTDEPEnrollmentState:]) and the login stopped in MCXMechanism:login (macOS run41/run42). Without
 + * the stand-in the exec fails with EPERM as before.
   */
++static const char native_deny_exec_default[] = "/usr/libexec/mobileactivationd,/usr/libexec/cryptexd,/usr/libexec/wifip2pd";
 +static TUNABLE_STR(native_deny_exec, 256, "deny-exec", "/usr/libexec/mobileactivationd,/usr/libexec/cryptexd,/usr/libexec/wifip2pd");
++static TUNABLE(uint32_t, native_awdl_enable, "awdl", 0);
 +static bool
 +native_exec_denied(struct vnode *vp)
 +{
@@ -161,6 +163,11 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
 +			}
 +			n += l + (n[l] == ',');
 +		}
++		if (denied && native_awdl_enable &&
++		    strcmp(native_deny_exec, native_deny_exec_default) == 0 &&
++		    strcmp(path, "/usr/libexec/wifip2pd") == 0) {
++			denied = false;
++		}
 +	}
 +	zfree(ZV_NAMEI, path);
 +	return denied;
@@ -169,7 +176,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
  static int
  exec_check_permissions(struct image_params *imgp)
  {
-@@ -7495,6 +7605,9 @@
+@@ -7495,6 +7612,9 @@
  	if (!vnode_isreg(vp)) {
  		return EACCES;
  	}
@@ -179,7 +186,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
  
  	/* Get the file attributes that we will be using here and elsewhere */
  	VATTR_INIT(vap);
-@@ -8142,7 +8255,8 @@
+@@ -8142,7 +8262,8 @@
  	native_owner_cache_readonly = readonly;
  	native_owner_cache_actual_mount_flags = vfs_flags(cache_mount);
  	native_owner_cache_current_root = (uintptr_t)rootvnode;
