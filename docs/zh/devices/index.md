@@ -55,7 +55,7 @@
 | [小米平板 5 Pro Wi-Fi](/zh/devices/models/elish) | elish | SM8250-AC | 1 |
 | [一加 6](/zh/devices/models/enchilada) | enchilada | SDM845 | 5 |
 | [小米平板 5 Pro 5G](/zh/devices/models/enuma) | enuma | SM8250, SM8250-AC | 3 |
-| [一加平板 2 Pro](/zh/devices/models/erhai) | erhai | SM8750 | 3 |
+| [一加平板 2 Pro](/zh/devices/models/erhai) | erhai | SM8750 | 4 |
 | [Rockchip RK3588 EVB10 V10](/zh/devices/models/evb10) | evb10 | RK3588 | 1 |
 | [一加 15T](/zh/devices/models/fairlady) | fairlady | SM8850 | 1 |
 | [一加 6T](/zh/devices/models/fajita) | fajita | SDM845 | 2 |
