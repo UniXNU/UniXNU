@@ -1,0 +1,78 @@
+Prevent macOS 27.3 locationd AB-BA deadlock between SCNetworkReachability and
+libsystem_trace os_state state dumps.
+
+On macOS 27.3 (26C5035r), locationd's main thread handles SCNetworkReachability
+callbacks (reachPerformAndUnlock) on CFRunLoop and synchronously dispatches onto
+a CLDispatchSilo queue (dispatch_sync), while libsystem_trace's
+___os_state_request_for_self_block_invoke (triggered by os_log_fault, e.g.
+routined/nearbyd missing LocationBundles) synchronously dispatches registered
+os_state handlers onto a queue targeting the main thread. When those overlap,
+locationd deadlocks permanently on com.apple.locationd.desktop.synchronous,
+hanging WiFiAgent (ControlCenter Wi-Fi icon/SSID frozen) and airportd
+(com.apple.wifi.preferences -> System Settings Wi-Fi desync).
+
+libsystem_trace's _os_state_request_for_self checks mode bits 0x100|0x400
+(OS_ACTIVITY_MODE=disable|off) and returns immediately before locking
+os_state_blocks or dispatching onto com.apple.libtrace.state.block-list, while
+OS_ACTIVITY_MODE=off keeps os_state_add_handler returning valid non-zero handles.
+Inject OS_ACTIVITY_MODE=off for /usr/libexec/locationd unless already present in
+envv[] (boot-arg locationd-state-fix=1 default; locationd-state-fix=0 disables).
+
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -7135,6 +7135,54 @@ exec_extract_strings(struct image_params *imgp)
+ 				item += len + (end ? 1 : 0);
+ 			}
+ 		}
+ 	}
++
++#if XNU_TARGET_OS_OSX
++	/*
++	 * Prevent macOS 27.3 locationd AB-BA deadlock between main-thread
++	 * SCNetworkReachability (reachPerformAndUnlock -> CLDispatchSilo sync) and
++	 * libsystem_trace os_state state dumps (locationd-state-fix=1 default; 0 disables).
++	 */
++	{
++		static const char kLocdArg[] __attribute__((section("__DATA_CONST,__const"))) = "locationd-state-fix";
++		static const char kLocdPath[] __attribute__((section("__DATA_CONST,__const"))) = "/usr/libexec/locationd";
++		static const char kLocdEnv[] __attribute__((section("__DATA_CONST,__const"))) = "OS_ACTIVITY_MODE=off";
++		static int locd_fix_enabled = -1;
++		const char *exec_path = imgp->ip_strings + strlen(EXECUTABLE_KEY);
++		if (strcmp(exec_path, kLocdPath) == 0) {
++			int enabled = __atomic_load_n(&locd_fix_enabled, __ATOMIC_RELAXED);
++			if (enabled < 0) {
++				int v = 1;
++				PE_parse_boot_argn(kLocdArg, &v, sizeof(v));
++				enabled = (v != 0) ? 1 : 0;
++				__atomic_store_n(&locd_fix_enabled, enabled, __ATOMIC_RELAXED);
++			}
++			if (enabled != 0) {
++				const size_t key_len = sizeof("OS_ACTIVITY_MODE=") - 1;
++				bool has_env = false;
++				for (const char *cur = imgp->ip_endargv; cur < imgp->ip_strendp;) {
++					size_t slen = strlen(cur);
++					if (strncmp(cur, kLocdEnv, key_len) == 0) {
++						has_env = true;
++						break;
++					}
++					cur += slen + 1;
++				}
++				if (!has_env) {
++					error = exec_add_user_string(imgp, CAST_USER_ADDR_T(kLocdEnv), UIO_SYSSPACE, TRUE);
++					if (error) {
++						goto bad;
++					}
++					if (imgp->ip_argspace < new_ptr_size) {
++						error = E2BIG;
++						goto bad;
++					}
++					imgp->ip_argspace -= new_ptr_size;
++					imgp->ip_envc++;
++				}
++			}
++		}
++	}
++#endif
+ 
+ 	/* Save space for envv[] NULL terminator */
