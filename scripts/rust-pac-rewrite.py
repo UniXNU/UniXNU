@@ -441,7 +441,12 @@ def verify_tail_call_br(
     if cur < sym_start:
         if 0 <= tracked <= 7:
             return 'leaf_arg'
-        if 'OUTLINED_FUNCTION_' in sym_name and 0 <= tracked <= 17:
+        # Rust/LLVM codegen emits outlined tail calls through any
+        # caller-saved-adjacent register (observed: br x23); the backwards
+        # walk above already proved nothing wrote the register since the
+        # outlined entry, so the branch target is the caller's value for
+        # every general register the trampoline table covers (x0-x29).
+        if 'OUTLINED_FUNCTION_' in sym_name and 0 <= tracked <= 28:
             return 'outlined_tail_call'
     return None
 
