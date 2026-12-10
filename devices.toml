@@ -1128,13 +1128,13 @@ record_state = "available"
 
 [[device]]
 name = "erhai-zczyh0922"
-repository = "zczyh0922/UniXNU-erhai"
-title = "OnePlus Pad 2 Pro OPD2413: iPad7,1 userland bring-up (zczyh0922)"
-title_zh = "OnePlus Pad 2 Pro OPD2413: iPad7,1 userland bring-up (zczyh0922)"
+repository = "yzddmr6/onepluspad-2pro-macos"
+title = "OnePlus Pad 2 Pro (erhai): macOS port (yzddmr6)"
+title_zh = "一加平板 2 Pro（erhai）：macOS 移植（yzddmr6）"
 format = 1
 legacy_page = "link"
-repository_id = 1444605256
-revision = "2659f2308ad7e03a6f3557efc695443757187c03"
+repository_id = 1476781165
+revision = "7832e6c45b96d65394727e32db10c23116f03e47"
 board = "erhai"
 soc = "SM8750"
 
