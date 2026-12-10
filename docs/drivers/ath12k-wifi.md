@@ -98,3 +98,45 @@ Device verification covers Wi-Fi toggling, SSID scanning, WPA2 association,
 DHCP, traffic and join-result delivery. Current device checks pending:
 cancellation/timeout completion, signal display, Data firmware startup,
 throughput, jitter and heat. See the [sheng network record](/devices/sheng#network).
+
+## Bank-profile teardown after wake
+
+The companion Ath12kWifi patch checks bank-profile availability under
+`tx_bank_lock`. Lookup rejects a missing table; release ignores a missing
+table, an invalid bank index and a zero user count. Teardown frees the table
+and clears pointer/count under the same lock. The patch applies to generated
+Linux dp.c with recorded hashes; the pinned imported source stays unchanged.
+
+A saved sheng sc1 / macOS 27.3 test completed 709 seconds of sleep and wake
+without the earlier NULL dereference in ath12k_dp_tx_put_bank_profile during
+en0 close. Rejoin/DHCP took about 14 seconds. This is one qualified scenario,
+not proof of every teardown interleaving.
+
+From the component checkout run `python3 tools/fetch-sources.py --check` and
+`python3 tools/test-bank-profiles.py`. The latter applies the production patch
+to pinned dp.c in a temporary directory and compiles its actual release and
+teardown bodies under ASan/UBSan. It covers absent tables, bounds, underflow
+and repeated teardown. Runtime/export and real-radio wake/rejoin checks
+remain separate.
+
+## Regulatory and board-data integration draft
+
+The sheng Wi-Fi draft pairs the device integration with the Ath12k component
+[regulatory/BDF draft](https://github.com/UniXNU/Ath12kWifi/pull/16) and
+[device draft](https://github.com/UniXNU/UniXNU-sheng/pull/169). The component
+keeps per-radio regulatory ranges, exports country/bring-up diagnostics and
+attempts board.bin after a QMI ELF BDF rejection. A lost QMI transport or firmware
+reset can still defeat fallback. The board reports negotiated PHY/width/MCS,
+expands scan coverage and exports `kern.unixnu_wifi_diag`.
+
+The device firmware manifest pins the upstream linux-firmware source and
+derived hashes. `scripts/sheng_wifi_bdf.py` generates the sheng board data from
+that input without tracking vendor binaries. It selects mobile reference entry
+7 for entries 6/20, extracts original entry 20 as fallback, and preserves the
+REGDB content. The packaging script verifies derived outputs before use.
+
+From the device checkout run `python3 scripts/check-wifi-link-host.py` and
+`python3 scripts/check-wifi-scan-host.py`; from the component checkout run
+`python3 tools/test-reg-range.py`. Record the pinned component commit with
+results. Historical wmf10/wmf11 5 GHz observations belong to mixed development
+builds; the isolated draft combination still needs device qualification.
