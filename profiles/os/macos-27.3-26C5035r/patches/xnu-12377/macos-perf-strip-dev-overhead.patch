@@ -1,0 +1,68 @@
+Strip DEVELOPMENT sanitizer and debug-tracking overhead from macOS 27.3 BCM2837
+so the kernel executes with RELEASE-parity hotpaths while keeping DEVELOPMENT
+boot-argument parsing and prelink compatibility:
+- Drop iokitstats/iotracking from IOKIT_DEV and LIBKERN_DEV (IOKIT_RELEASE/LIBKERN_RELEASE parity).
+- Drop lock_stats/config_iotrace/config_memory_microstackshot from PERF_DBG_DEV (keep zleaks for DEVELOPMENT z_btlog ABI; inactive unless -zl).
+- Enable config_skip_precise_user_kernel_time and drop importance_trace in MACH_DEV (MACH_RELEASE parity).
+- Drop ubsan_minimal from VM_DEV (paired with UBSAN_MINIMAL_RUNTIME=DEBUG in build-xnu-4k-baseline.sh).
+diff --git a/config/MASTER.arm64.bcm2837 b/config/MASTER.arm64.bcm2837
+index d8efa0e..2503e85 100644
+--- a/config/MASTER.arm64.bcm2837
++++ b/config/MASTER.arm64.bcm2837
+@@ -47,11 +47,11 @@
+ #  MULTIPATH =      [ multipath mptcp ]
+ #  IOKIT_BASE =     [ iokit iokitcpp no_kernel_hid config_sleep ]
+ #  IOKIT_RELEASE =  [ IOKIT_BASE ]
+-#  IOKIT_DEV =      [ IOKIT_BASE iokitstats iotracking ]
++#  IOKIT_DEV =      [ IOKIT_BASE ]
+ #  IOKIT_DEBUG =    [ IOKIT_BASE iokitstats iotracking]
+ #  LIBKERN_BASE =   [ libkerncpp config_blocks config_kec_fips zlib crypto_sha2 config_img4 ]
+ #  LIBKERN_RELEASE =[ LIBKERN_BASE ]
+-#  LIBKERN_DEV =    [ LIBKERN_BASE iotracking ]
++#  LIBKERN_DEV =    [ LIBKERN_BASE ]
+ #  LIBKERN_DEBUG =  [ LIBKERN_BASE iotracking ]
+ 
+ #  CPU_COUNTERS_BASE = [ ]
+@@ -61,7 +61,7 @@
+ 
+ #  PERF_DBG_BASE =  [ mach_kdp config_serial_kdp CPU_COUNTERS_BASE kperf PERF_EXTRAS_BASE ]
+ #  PERF_DBG_RELEASE=[ PERF_DBG_BASE ist_kdebug ]
+-#  PERF_DBG_DEV =   [ PERF_DBG_BASE config_dtrace lock_stats zleaks alternate_debugger sched_hygiene_debug config_debug_syscall_rejection config_iotrace PERF_EXTRAS_DEV config_memory_microstackshot ]
++#  PERF_DBG_DEV =   [ PERF_DBG_BASE config_dtrace zleaks alternate_debugger sched_hygiene_debug config_debug_syscall_rejection PERF_EXTRAS_DEV ]
+ #  PERF_DBG_DEBUG = [ PERF_DBG_BASE config_dtrace lock_stats zleaks alternate_debugger sched_hygiene_debug config_debug_syscall_rejection config_iotrace PERF_EXTRAS_DEBUG config_memory_microstackshot ]
+ #  PERF_DBG_KASAN = [ PERF_DBG_BASE config_dtrace lock_stats zleaks alternate_debugger config_debug_syscall_rejection config_iotrace PERF_EXTRAS_DEV config_memory_microstackshot ]
+ #if SOC_IS_VIRTUALIZED
+@@ -71,7 +71,7 @@
+ #endif
+ #  MACH_BASE =      [ mach config_ecc_logging vc_progress_white importance_inheritance config_atm config_coalitions config_iosched config_sysdiagnose config_telemetry config_mach_bridge_recv_time config_quiesce_counter config_io_compression_stats config_arm_pfz phys_write_acct config_service_port_info PARAVIRT_BASE ]
+ #  MACH_RELEASE =   [ MACH_BASE config_skip_precise_user_kernel_time debugger_for_zone_info ]
+-#  MACH_DEV =       [ MACH_BASE config_io_accounting importance_trace config_task_suspend_stats ]
++#  MACH_DEV =       [ MACH_BASE config_skip_precise_user_kernel_time config_io_accounting config_task_suspend_stats ]
+ #  MACH_DEBUG =     [ MACH_BASE config_io_accounting importance_trace importance_debug config_task_suspend_stats ]
+ #  SCHED_BASE =     [ config_sched_timeshare_core config_sched_deferred_ast config_clutch config_sched_sfi config_taskwatch config_preadopt_tg ]
+ #  SCHED_RELEASE =  [ SCHED_BASE ]
+@@ -89,7 +89,7 @@
+ #endif /* MASTER_CONFIG_ENABLE_KERNEL_TAG && MASTER_CONFIG_ENABLE_SPTM */
+ #  VM_BASE =        [ vps_dynamic_prio vm_pressure_events jetsam freeze memorystatus config_code_decryption phantom_cache config_secluded_memory config_cs_validation_bitmap config_deferred_reclaim config_map_ranges VM_EXTRA ]
+ #  VM_RELEASE =     [ VM_BASE ]
+-#  VM_DEV =         [ VM_BASE dynamic_codesigning ubsan_minimal VM_EXTRA_DEV ]
++#  VM_DEV =         [ VM_BASE dynamic_codesigning VM_EXTRA_DEV ]
+ #  VM_DEBUG =       [ VM_BASE dynamic_codesigning ubsan_minimal VM_EXTRA_DEV ]
+ #  VM_KASAN =       [ VM_BASE dynamic_codesigning config_kasan config_ubsan config_kcov config_ksancov kernel_tagging kernel_tbi]
+ #  SECURITY_BASE =    [ config_macf config_audit kernel_integrity config_csr config_csr_from_dt config_secure_bsd_root config_supplemental_signatures second_static_trust_cache reslide_shared_cache ]
+diff --git a/osfmk/kern/zalloc.c b/osfmk/kern/zalloc.c
+index 9edf8c5..f08e61e 100644
+--- a/osfmk/kern/zalloc.c
++++ b/osfmk/kern/zalloc.c
+@@ -10394,7 +10394,11 @@ zone_leaks(const char * zoneName, uint32_t nameLen, leak_site_proc proc)
+ 
+ 	zone_unlock(zone);
+ 
++#if IOTRACKING
+ 	zone_leaks_scan(array, count, (uint32_t)zone_elem_outer_size(zone), &found);
++#else
++	found = 0;
++#endif
+ 	assert(found <= count);
+ 
+ 	for (idx = 0; idx < count; idx++) {
