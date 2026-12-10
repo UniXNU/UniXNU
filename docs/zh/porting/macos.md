@@ -288,3 +288,44 @@ python3 ../UniXNU-sheng/scripts/restore-macos-images.py /path/to/userdata.sparse
 `porting.toml` 的 `device.os_profile` 等于 `board.os_profile`，即板子的默认 profile。
 服务多个 profile 的板子只保留一份记录：把 macOS 的配置、发现和证据写入相同的范围，
 并在每一项中写明 profile 和构建号。见[移植记录](/zh/porting/records)。
+
+## 板级扬声器处理
+
+sheng 的原厂 DAP 路径将版本 2 共享控制 ABI 与同轮源码构建的 HAL 配套。
+验证通过的私有原厂输入选择原 ADSP 图，并精确读回 DAP（`0x4615`、`MID 0x100108db`）
+启用状态。为避免 HAL 在 DAP 之前做数字衰减时触发自动音量波动，原厂音频导入器将
+7 项动态增益与 Media Intelligence 舵控 PID（`0x10738`、`0x1073c`、`0x1073d`、
+`0x108e5`..`0x108e8`）由 `1` 覆盖为 `0`，同时保留 DAP 启用（`0x10904=1`）、静态扬声器调音、
+四路 24 位 TDM 和六颗 CS35L43 功放 DSP。CoreAudio 提供 48 kHz/16 位双声道 PCM。
+退役的通用音效属性固定读回零，音频构建器不输出设置 App。扬声器保护与声学资格化
+仍须单独验证，不能由图激活或实际出声代替。
+
+音量曲线将原厂低段适配到 macOS 粗档：第 0 格为精确静音（回报 `-72 dB`），第 1 格起于
+`-51.0 dB`，第 1～4 格每格 `+2.5 dB`（四分之一格 `0.625 dB`），第 4～7 格每格 `+3.0 dB`，
+第 7～10 格每格 `+3.5 dB`，第 10～16 格每格 `+4.0 dB` 至保留的 `0.0 dB` 上限；第 1 格以下保留
+`-72`～`-51 dB` 细调。逆变换和 HAL 分贝属性使用同一映射，保留带抖动的 16 位量化和
+480 帧渐变。增益位于 DAP 之前，这些是数字增益而非实测声压档差。
+
+每个 user-client 连接只拥有自己请求的输入/输出方向，服务串行维护共享计数，只有最后
+一个 owner 停止或关闭才停止该方向，避免只读诊断连接误停其他播放。macOS 27.3（`26C5035r`）
+实机已确认关闭动态增益后音量不再自动波动（`av3`，UUID `37775E54-22B2-40B4-AA3B-65D13E0443B3`），
+并已部署新的 `-51..0 dB` 曲线（`av4`，UUID `CD7B79CB-18B8-436B-A8AB-C5E1B048A0AC`）。当前证据
+和边界见设备 `porting.toml` 记录及 `reports/sheng-audio-enhancement.md`。
+
+### 麦克风后续修复
+
+sheng 麦克风独立发布输入就绪状态；原厂扬声器路径阻断时不发布输出就绪。
+HAL 提供独立麦克风增益及输入延迟/安全偏移，避免继承扬声器队列延迟。
+采集子图 ID 与原厂 DAP 图分离。AudioReach 从 READ_DONE 的数据偏移字段
+读取 offset，不再将 timestamp_lsw 当作偏移；`kern.unixnu_mic_diag` 提供采集包诊断。
+
+在 UniXNU-sheng 工作树运行主机检查：
+
+```sh
+python3 scripts/check-audio-mic-host.py
+python3 scripts/check-audioreach-host.py
+```
+
+实机验证应同时记录扬声器播放、麦克风采集和双向并发，以及集成后的源码版本。
+此前 wmf4/wmf12 混合开发版本的观察用于说明麦克风开发进展；本次合并后的
+PR 版本仍需单独完成实机验证。
