@@ -315,6 +315,28 @@ def icon_cache_job():
     return dict(Label='org.unixnu.icon-cache.generation', RunAtLoad=True, ProgramArguments=['/bin/sh', '-c', command])
 
 
+def build_fingerprint_runtime(request, addon, work, out):
+    """Build the selected device service into the owner addon; no target installer."""
+    if request.get('target') != 'macos27' or addon is None:
+        raise ValueError('fingerprint service requires a macOS runtime addon')
+    fingerprint = work / 'fingerprint'
+    builder = Path(request['device']) / 'scripts/build-fingerprint-app.py'
+    if not builder.is_file():
+        raise ValueError('selected device has no fingerprint runtime builder')
+    firmware = work / 'fingerprint-firmware'
+    run(sys.executable, Path(request['device']) / 'scripts/stage-fingerprint-firmware.py', firmware)
+    run(sys.executable, builder, fingerprint)
+    jobs = work / 'fingerprint-jobs'
+    jobs.mkdir()
+    shutil.copy2(fingerprint / 'org.unixnu.sheng-fingerprint.plist', jobs)
+    candidate = work / 'fingerprint-addon.bin'
+    script('addon-add-dir.py', addon, candidate, 'fingerprint', fingerprint,
+                   'Library/LaunchDaemons', jobs, 'firmware', firmware / 'firmware')
+    addon = out / 'fingerprint-addon.bin'
+    candidate.replace(addon)
+    return addon
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--request', type=Path, required=True)
@@ -536,8 +558,10 @@ def main():
                    'Library/LaunchAgents', jobs_a)
             addon = out / 'test-addon.bin'
             candidate.replace(addon)
+        if request.get('fingerprint'):
+            addon = build_fingerprint_runtime(request, addon, work, out)
         if trust is not None and (request.get('wifi_tool') or bluetooth_report is not None or appsync_report is not None
-                                  or absent_report is not None):
+                                  or absent_report is not None or request.get('fingerprint')):
             # Keep every original module intact. Append only absent hashes;
             # rebuilding from a previously integrated addon stays idempotent.
             hashes = addon_hashes(addon, work / 'signed-addon', request.get('audio_system_plugins', ()),
