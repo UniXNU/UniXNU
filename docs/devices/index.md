@@ -55,7 +55,7 @@ Follow [Build and boot](/building), [porting steps](/porting/steps) and [log cap
 | [Xiaomi Pad 5 Pro Wi-Fi](/devices/models/elish) | elish | SM8250-AC | 1 |
 | [OnePlus 6](/devices/models/enchilada) | enchilada | SDM845 | 5 |
 | [Xiaomi Pad 5 Pro 5G](/devices/models/enuma) | enuma | SM8250, SM8250-AC | 3 |
-| [OnePlus Pad 2 Pro](/devices/models/erhai) | erhai | SM8750 | 3 |
+| [OnePlus Pad 2 Pro](/devices/models/erhai) | erhai | SM8750 | 4 |
 | [Rockchip RK3588 EVB10 V10](/devices/models/evb10) | evb10 | RK3588 | 1 |
 | [OnePlus 15T](/devices/models/fairlady) | fairlady | SM8850 | 1 |
 | [OnePlus 6T](/devices/models/fajita) | fajita | SDM845 | 2 |
