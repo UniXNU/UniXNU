@@ -148,6 +148,17 @@ These environment variables are read per process by `UniXNU/NativeMetal` and cac
 | `NM_V2_GCD_COMPLETION` | Disabled (dedicated non-RT executor) | First character `'1'` falls back to GCD `_completionQueue` | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | Controls completion callback dispatch on non-real-time command queues |
 | `NM_V2_ZERO_FULL_DESC_SLICE` | Disabled (selective zeroing) | Non-empty value whose first character is not `'0'` (for example `'1'`) enables full zeroing | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | Restores zeroing the entire descriptor slice on every render pass instead of selective slot zeroing |
 
+## macOS AirDrop and AirPlay arguments {#macos-airdrop-airplay-arguments}
+
+These arguments and runtime switches control macOS 27 AirDrop (`awdl0` / `rapportd`) and AirPlay mirroring compatibility on boards without Apple SEP / AVE hardware.
+
+| Argument | Default | Rollback / Disable | Parse site | Purpose |
+| --- | --- | --- | --- | --- |
+| `awdl=0\|1` | `0` (disabled) | `0` | `macos-droidvm-k27-parity.patch` | Exempts `/usr/libexec/wifip2pd` from the default `deny-exec` list when `deny-exec` is not explicitly overridden, allowing board AWDL drivers to pair with `wifip2pd` |
+| `airdrop-compat=0\|1` | `1` (enabled on macOS) | `0` (or `defaults write com.apple.rapport UnixnuAirdropCompatDisabled -bool true`) | `macos-airdrop-compat-inject.patch` | Injects `/usr/lib/libunixnu_airdrop_compat.dylib` into `/usr/libexec/rapportd` (`com.apple.rapportd`) so same-Apple-ID AirDrop pairing falls back cleanly when nearby IDS is unregistered |
+
+For AirPlay mirroring, `scripts/build-boot-runtime.py` stages `/Library/Preferences/com.apple.airplay.plist` and `com.apple.coremedia.plist` by default on macOS (disable per build with `airplay_sw_encoder=false`) to select classic TCP 4:2:0 software H.264 sending and 4:2:0 receiving instead of Apple AVE hardware encoding or 4:4:4 HEVC.
+
 ## Adding an argument
 
 1. Add the default to `[payload] kernel_args`.

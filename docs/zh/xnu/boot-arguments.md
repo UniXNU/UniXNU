@@ -148,6 +148,17 @@ mtype -i out/<device>/<os_profile>/<config>/payload/payload.img ::/EFI/UniXNU/un
 | `NM_V2_GCD_COMPLETION` | 默认关闭（非 RT 专用执行器） | 首字符为 `'1'` 时回退 GCD `_completionQueue` | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | 控制非实时命令队列的完成回调派发路径 |
 | `NM_V2_ZERO_FULL_DESC_SLICE` | 默认关闭（选择性清零） | 非空且首字符不为 `'0'` 的值（例如 `'1'`）启用整段清零 | `objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm` | 开启后每个渲染通道恢复整段描述符切片清零，而不是仅清零活跃槽位 |
 
+## macOS AirDrop 与 AirPlay 参数 {#macos-airdrop-airplay-arguments}
+
+以下参数与运行时开关用于在无 Apple SEP / AVE 硬件的板卡上控制 macOS 27 AirDrop（`awdl0` / `rapportd`）与 AirPlay 镜像兼容行为。
+
+| 参数 | 默认值 | 回退 / 禁用 | 解析位置 | 用途 |
+| --- | --- | --- | --- | --- |
+| `awdl=0\|1` | `0`（关闭） | `0` | `macos-droidvm-k27-parity.patch` | 当未显式覆盖 `deny-exec` 时，将 `/usr/libexec/wifip2pd` 从默认禁用列表豁免，供板级 AWDL 驱动配合 `wifip2pd` 运行 |
+| `airdrop-compat=0\|1` | `1`（macOS 默认开启） | `0`（或 `defaults write com.apple.rapport UnixnuAirdropCompatDisabled -bool true`） | `macos-airdrop-compat-inject.patch` | 向 `/usr/libexec/rapportd`（`com.apple.rapportd`）注入 `/usr/lib/libunixnu_airdrop_compat.dylib`，在 nearby IDS 未注册时打通同 Apple ID 隔空投送配对 |
+
+对于 AirPlay 镜像，`scripts/build-boot-runtime.py` 默认在 macOS 运行时附加包中写入 `/Library/Preferences/com.apple.airplay.plist` 与 `com.apple.coremedia.plist`（构建侧可设 `airplay_sw_encoder=false` 关闭），以选择经典 TCP 4:2:0 软编码发送与 4:2:0 接收路径，避开 Apple AVE 硬件编码与 4:4:4 HEVC。
+
 ## 新增参数
 
 1. 把默认值加入 `[payload] kernel_args`。

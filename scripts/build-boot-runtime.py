@@ -315,6 +315,44 @@ def icon_cache_job():
     return dict(Label='org.unixnu.icon-cache.generation', RunAtLoad=True, ProgramArguments=['/bin/sh', '-c', command])
 
 
+def airplay_sw_encoder_prefs():
+    """System preferences for AirPlay mirroring sender & receiver on macOS boards without Apple AVE / 4:4:4 HEVC HW decode.
+
+    AVConfBasedMirroringSenderAllowAllDevices=false makes APSHasUDPMirroringSenderSupport() return false so
+    AirPlayXPCHelper takes classic TCP APEndpointStreamScreen (FigVirtualDisplayProcessor) instead of
+    AVConference UDP (VCPRealtimeEncoder, which hardcodes Apple AVE hardware).
+    AVConfBasedMirroringReceiverAllowAllDevices=false makes APSHasUDPMirroringReceiverSupport() return false so
+    AirPlayReceiver disables AVConference UDP (where VCHardwareSettingsMac unconditionally advertises 4:4:4 HEVC
+    '444f' on macOS) and Mac senders fall back to classic TCP APEndpointStreamScreen (single-stream 4:2:0 decoded
+    via VideoToolbox / Qualcomm Iris VPU, honoring receiverSupports444=false).
+    receiverSupports444=false makes AirPlayReceiver (APReceiverSystemInfoCopyDisplaysInfoForUserVersion) advertise
+    4:2:0 instead of 4:4:4 HEVC ('444f' / HEVC_Main444_AutoLevel) on the classic TCP path, avoiding
+    kVTVideoDecoderUnsupportedDataFormatErr (-12910) on boards without 4:4:4 HEVC hardware decode.
+    In FigVirtualDisplayProcessor (fvdp_initFromPrefs):
+    - wirelessdisplay_enable_hw_acc=false passes EnableHardwareAcceleratedVideoEncoder=false to VideoToolbox.
+    - wirelessdisplay_encoder_codec_type='avc1' and input/writeback '420f' select AppleH264SW 4:2:0 H.264 instead of
+      HEVC 'ftvh' / 4:4:4 '444f' (which have no software encoder in VideoToolbox).
+    - wirelessdisplay_encoderusage='facetime' maps to EncoderUsage=1 (zero-lookahead real-time mode in AppleH264SW;
+      the default 'airplay'=20 buffers 13 frames before emitting frame 0 and deadlocks against fvdp's pending limit).
+    - wirelessdisplay_encodermaxframes=8 provides headroom over fvdp's default 3-frame pending cap.
+    """
+    return {
+        'com.apple.airplay.plist': {
+            'AVConfBasedMirroringSenderAllowAllDevices': False,
+            'AVConfBasedMirroringReceiverAllowAllDevices': False,
+            'receiverSupports444': False,
+        },
+        'com.apple.coremedia.plist': {
+            'wirelessdisplay_enable_hw_acc': False,
+            'wirelessdisplay_encoder_codec_type': 'avc1',
+            'wirelessdisplay_encoder_input_pixel_format': '420f',
+            'wirelessdisplay_writeback_pixel_format': '420f',
+            'wirelessdisplay_encoderusage': 'facetime',
+            'wirelessdisplay_encodermaxframes': 8,
+        },
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--request', type=Path, required=True)
@@ -464,6 +502,7 @@ def main():
             candidate.replace(addon)
             (out / 'appsync-service.json').write_bytes((appsync / 'report.json').read_bytes())
         absent_report = None
+        airdrop_report = None
         if request.get('target') == 'macos27' and addon is not None:
             # macOS: the stand-in the kernel runs in place of a daemon on its deny-exec list (scripts/absent-service), at
             # /private/var/ngpu/bin/unixnu-absentd; its hash joins the owner trust with the addon's other executables.
@@ -475,6 +514,15 @@ def main():
             addon = out / 'absent-addon.bin'
             candidate.replace(addon)
             (out / 'absent-service.json').write_bytes((absent / 'report.json').read_bytes())
+            # macOS: owner rapportd same-Apple-ID AirDrop pairing compatibility (/usr/lib/libunixnu_airdrop_compat.dylib).
+            airdrop = work / 'airdrop-compat'
+            script('airdrop-compat/build.py', airdrop, 'macos27')
+            airdrop_report = json.loads((airdrop / 'report.json').read_text())
+            candidate = work / 'airdrop-compat-addon.bin'
+            script('addon-add-dir.py', addon, candidate, 'lib', airdrop / 'lib')
+            addon = out / 'airdrop-compat-addon.bin'
+            candidate.replace(addon)
+            (out / 'airdrop-compat.json').write_bytes((airdrop / 'report.json').read_bytes())
             # macOS: .skipbuddy in the Data volume's user template (/Library/User Template/Non_localized, which createhomedir copies
             # into every new home). A new account's first login otherwise runs Setup Assistant's MiniBuddy (MiniLauncherPlugin sets
             # MiniBuddyLaunch unless the home holds .skipbuddy), which keeps loginwindow from starting the Dock and Finder; this
@@ -488,6 +536,18 @@ def main():
             script('addon-add-dir.py', addon, candidate, 'Library/User Template/Non_localized', template)
             addon = out / 'template-addon.bin'
             candidate.replace(addon)
+            # macOS: unpack AirPlay TCP + software-encoder defaults into /Library/Preferences before launchd/cfprefsd
+            # start (APSHasUDPMirroringSenderSupport caches its value via dispatch_once inside root AirPlayXPCHelper).
+            # Boards that later enable a hardware VideoToolbox encoder can opt out with runtime.airplay_sw_encoder=false.
+            if request.get('airplay_sw_encoder', True):
+                airplay_prefs = work / 'airplay-sw-prefs'
+                airplay_prefs.mkdir()
+                for pref_name, pref_body in airplay_sw_encoder_prefs().items():
+                    (airplay_prefs / pref_name).write_bytes(plistlib.dumps(pref_body, fmt=plistlib.FMT_XML))
+                candidate = work / 'airplay-sw-prefs-addon.bin'
+                script('addon-add-dir.py', addon, candidate, 'Library/Preferences', airplay_prefs)
+                addon = out / 'airplay-sw-prefs-addon.bin'
+                candidate.replace(addon)
         test_scripts = os.environ.get('UNIXNU_MACOS_TEST')
         if request.get('target') == 'macos27' and addon is not None:
             jobs = work / 'desktop-jobs'
@@ -537,7 +597,7 @@ def main():
             addon = out / 'test-addon.bin'
             candidate.replace(addon)
         if trust is not None and (request.get('wifi_tool') or bluetooth_report is not None or appsync_report is not None
-                                  or absent_report is not None):
+                                  or absent_report is not None or airdrop_report is not None):
             # Keep every original module intact. Append only absent hashes;
             # rebuilding from a previously integrated addon stays idempotent.
             hashes = addon_hashes(addon, work / 'signed-addon', request.get('audio_system_plugins', ()),
