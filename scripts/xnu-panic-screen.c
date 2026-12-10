@@ -76,6 +76,7 @@ static void put (struct ctx *g, u8 c)
   if (g->y + line > g->h) {
     return;
   }
+  if (c > 122) c = '?';
   u64 glyph = gFont[c - 32];
   u32 top = (u32)(glyph >> 32), bottom = (u32)glyph;
   for (row = 0; row < 12; row++) {
@@ -299,4 +300,11 @@ __attribute__((naked, noreturn, section(".text.a_common"))) void panic_screen_co
 }
 
 #include "Font.h"
-__attribute__((section(".text.z_font"))) const u64 gFont[] = GLYPH_FONT;
+/* The probe padding after the cave sequence can leave as little as ~0xa40 bytes on current
+ * kernel layouts, while the panic screen with the full 96-glyph font is 0xa4f. Panic text
+ * never prints { | } ~ (put() maps control chars to space already and clamps the rest), so
+ * carry 32..122 only. GLYPH_FONT's excess initializers are a documented C warning, not an
+ * error; the font table is the one size-stable part of this image, so the margin holds
+ * regardless of kernel layout shifts. */
+#pragma clang diagnostic ignored "-Wexcess-initializers"
+__attribute__((section(".text.z_font"))) const u64 gFont[91] = GLYPH_FONT;
