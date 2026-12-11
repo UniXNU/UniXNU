@@ -209,6 +209,14 @@ FLAGS = {'interrupt-controller', 'dma-coherent'}
 REFERENCES = {'interrupt-parent': None, 'iommus': '#iommu-cells', 'clocks': '#clock-cells'}
 
 
+def interrupt_provider(entry, target):
+    # XNU resolves interrupt parents only among exported ADT nodes that carry #interrupt-cells and AAPL,phandle.
+    if (target is None or not target.enabled() or 'unixnu,adt-name' not in target.properties
+            or not target.scalar('#interrupt-cells', 0)):
+        raise Error(f'{entry.name}: interrupt provider must be an enabled ADT export with nonzero #interrupt-cells')
+    return target
+
+
 def hardware_properties(entry, handles, base=0):
     properties = []
     for key, raw in entry.properties.items():
@@ -234,7 +242,9 @@ def hardware_properties(entry, handles, base=0):
             cells, index = entry.cells(key), 0
             while index < len(cells):
                 target = handles.get(cells[index])
-                if target is None or not target.enabled():
+                if key == 'interrupt-parent':
+                    interrupt_provider(entry, target)
+                elif target is None or not target.enabled():
                     raise Error(f'{entry.name}: unresolved {key} reference')
                 count = target.scalar(REFERENCES[key]) if REFERENCES[key] else 0
                 index += count + 1
@@ -246,11 +256,10 @@ def hardware_properties(entry, handles, base=0):
             while provider and 'interrupt-parent' not in provider.properties:
                 provider = provider.parent
             handle = provider.scalar('interrupt-parent') if provider else None
-            controller = handles.get(handle)
+            controller = interrupt_provider(entry, handles.get(handle))
             cells = entry.cells(key)
-            width = controller.scalar('#interrupt-cells') if controller else 0
-            if not width or len(cells) % width:
-                raise Error(f'{entry.name}: interrupt provider or specifier is invalid')
+            if len(cells) % controller.scalar('#interrupt-cells'):
+                raise Error(f'{entry.name}: interrupt specifier is invalid')
             properties.append((key, struct.pack(f'<{len(cells)}I', *cells)))
             if 'interrupt-parent' not in entry.properties:
                 properties.append(('interrupt-parent', struct.pack('<I', handle)))
