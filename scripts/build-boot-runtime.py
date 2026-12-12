@@ -315,6 +315,22 @@ def icon_cache_job():
     return dict(Label='org.unixnu.icon-cache.generation', RunAtLoad=True, ProgramArguments=['/bin/sh', '-c', command])
 
 
+def build_session_restorer_runtime(addon, work, out, target='macos27'):
+    """Build and stage the wallpaper-first ordered unixnu-session-restorer LaunchAgent into the macOS runtime addon."""
+    if target != 'macos27' or addon is None:
+        raise ValueError('session-restorer service requires a macOS runtime addon')
+    session_restorer = work / 'session-restorer'
+    script('session-restorer/build.py', session_restorer, target)
+    report = json.loads((session_restorer / 'report.json').read_text())
+    candidate = work / 'session-restorer-addon.bin'
+    script('addon-add-dir.py', addon, candidate, 'bin', session_restorer / 'bin',
+           'Library/LaunchAgents', session_restorer / 'agents')
+    staged = out / 'session-restorer-addon.bin'
+    candidate.replace(staged)
+    (out / 'session-restorer.json').write_bytes((session_restorer / 'report.json').read_bytes())
+    return staged, report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--request', type=Path, required=True)
@@ -464,6 +480,7 @@ def main():
             candidate.replace(addon)
             (out / 'appsync-service.json').write_bytes((appsync / 'report.json').read_bytes())
         absent_report = None
+        session_restorer_report = None
         if request.get('target') == 'macos27' and addon is not None:
             # macOS: the stand-in the kernel runs in place of a daemon on its deny-exec list (scripts/absent-service), at
             # /private/var/ngpu/bin/unixnu-absentd; its hash joins the owner trust with the addon's other executables.
@@ -475,6 +492,10 @@ def main():
             addon = out / 'absent-addon.bin'
             candidate.replace(addon)
             (out / 'absent-service.json').write_bytes((absent / 'report.json').read_bytes())
+            # macOS: wallpaper-first, lightweight-first serial session restorer (/private/var/ngpu/bin/unixnu-session-restorer)
+            # + Aqua LaunchAgent (/Library/LaunchAgents/org.unixnu.session-restorer.plist). Opt out with session_restorer=false.
+            if request.get('session_restorer', True):
+                addon, session_restorer_report = build_session_restorer_runtime(addon, work, out, request['target'])
             # macOS: .skipbuddy in the Data volume's user template (/Library/User Template/Non_localized, which createhomedir copies
             # into every new home). A new account's first login otherwise runs Setup Assistant's MiniBuddy (MiniLauncherPlugin sets
             # MiniBuddyLaunch unless the home holds .skipbuddy), which keeps loginwindow from starting the Dock and Finder; this
@@ -537,7 +558,7 @@ def main():
             addon = out / 'test-addon.bin'
             candidate.replace(addon)
         if trust is not None and (request.get('wifi_tool') or bluetooth_report is not None or appsync_report is not None
-                                  or absent_report is not None):
+                                  or absent_report is not None or session_restorer_report is not None):
             # Keep every original module intact. Append only absent hashes;
             # rebuilding from a previously integrated addon stays idempotent.
             hashes = addon_hashes(addon, work / 'signed-addon', request.get('audio_system_plugins', ()),
