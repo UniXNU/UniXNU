@@ -4,11 +4,14 @@ On arm64 without __ARM_16K_PG__, PAGE_SHIFT expands to runtime extern int PAGE_S
 4 KiB checks must run at runtime (PAGE_SHIFT == 12) rather than #if PAGE_SHIFT == 12. Scale macOS
 free-page limits 4x in vm_page_free_reserve() (27/55/64 MiB byte parity with Apple Silicon 16 KiB)
 and start a MAXPRI_THROTTLE VM_idle_compress thread that runs vm_pageout_page_queue() in <= 4096-page
-(16 MiB) sub-batches up to vm_idle_compress_batch_pages total per tick (default target 3200 MiB,
-delay 30s), re-checking used/compressor/free/hibernation guards before every sub-batch, backing off
-after a cold-sweep streak on hot working sets, and never invoking swap.
+(16 MiB) sub-batches up to vm_idle_compress_batch_pages total per tick, re-checking used/compressor/
+free/hibernation guards before every sub-batch, backing off after a cold-sweep streak on hot working
+sets, capping in-core compressor occupancy at <= 50% of c_segment_pages_compressed_limit and
+c_segments_nearing_limit so it never pushes the pool into proactive swapout, and scaling defaults for
+> 8 GiB usable RAM (target 70% of max_mem, delay 180s, interval 10s, batch 8192) while preserving
+8 GiB defaults (target 3200 MiB, delay 30s, interval 3s, batch 32768) and boot-arg overrides.
 diff --git a/osfmk/vm/vm_pageout.c b/osfmk/vm/vm_pageout.c
-index 53fb0c7..41cc4aa 100644
+index 53fb0c7..a4ad3a5 100644
 --- a/osfmk/vm/vm_pageout.c
 +++ b/osfmk/vm/vm_pageout.c
 @@ -4393,16 +4393,31 @@ vm_page_free_reserve(
@@ -67,7 +70,7 @@ index 53fb0c7..41cc4aa 100644
  	}
  
  	if (vm_page_free_target < vm_page_free_min + 5) {
-@@ -6004,6 +6019,241 @@ vm_pageout(void)
+@@ -6004,6 +6019,284 @@ vm_pageout(void)
  
  
  
@@ -110,6 +113,28 @@ index 53fb0c7..41cc4aa 100644
 +	    vm_compressor_low_on_space() ||
 +	    vm_compressor_out_of_space() ||
 +	    vm_page_free_count < vm_page_free_min) {
++		return false;
++	}
++
++	/*
++	 * Honor the zero-swap invariant: stop idle compression at <= 50% of the
++	 * in-core compressor page/segment cap so VM_idle_compress never drives
++	 * the compressor pool into proactive swapout (60% on <=8 GiB, 75% on >8 GiB).
++	 */
++	if (c_segment_pages_compressed_limit > 0 &&
++	    (uint64_t)vm_compressor_pages_compressed() >=
++	    ((uint64_t)c_segment_pages_compressed_limit * 50ULL) / 100ULL) {
++		return false;
++	}
++	uint64_t incore_segs = os_atomic_load(&c_segment_count, relaxed);
++#if CONFIG_FREEZE
++	if (freezer_incore_cseg_acct) {
++		const uint64_t swapped = (uint64_t)os_atomic_load(&c_swappedout_count, relaxed) +
++		    (uint64_t)os_atomic_load(&c_swappedout_sparse_count, relaxed);
++		incore_segs = (incore_segs > swapped) ? (incore_segs - swapped) : 0;
++	}
++#endif /* CONFIG_FREEZE */
++	if (c_segments_nearing_limit > 0 && incore_segs >= (c_segments_nearing_limit / 2u)) {
 +		return false;
 +	}
 +
@@ -231,8 +256,10 @@ index 53fb0c7..41cc4aa 100644
 +		 */
 +		if (moved >= 512u) {
 +			zero_move_streak = 0;
-+			if (sleep_sec > 2u) {
-+				sleep_sec = 2u;
++			uint32_t min_sleep = (vm_idle_compress_interval_sec > 4u) ?
++			    (vm_idle_compress_interval_sec / 2u) : 2u;
++			if (sleep_sec > min_sleep) {
++				sleep_sec = min_sleep;
 +			}
 +		} else if (moved > 0u) {
 +			zero_move_streak = 0;
@@ -242,7 +269,13 @@ index 53fb0c7..41cc4aa 100644
 +			}
 +			if (zero_move_streak >= VM_IDLE_COMPRESS_BACKOFF_STREAK) {
 +				uint32_t backoff = vm_idle_compress_interval_sec * 4u;
-+				uint32_t cap = (sleep_sec > 15u) ? sleep_sec : 15u;
++				uint32_t cap = vm_idle_compress_interval_sec * 3u;
++				if (cap < 15u) {
++					cap = 15u;
++				}
++				if (sleep_sec > cap) {
++					cap = sleep_sec;
++				}
 +				sleep_sec = (backoff > cap) ? cap : backoff;
 +			}
 +		}
@@ -257,6 +290,19 @@ index 53fb0c7..41cc4aa 100644
 +	if (!VM_CONFIG_COMPRESSOR_IS_PRESENT || PAGE_SHIFT != 12 ||
 +	    max_mem <= (4ULL * 1024ULL * 1024ULL * 1024ULL)) {
 +		return;
++	}
++	if (max_mem > (8ULL * 1024ULL * 1024ULL * 1024ULL)) {
++		/*
++		 * On > 8 GiB usable RAM (e.g., 12 GiB units with ~9.45 GiB usable),
++		 * scale the idle target to 70% of usable RAM (~6.6 GiB) and defer
++		 * startup past post-login session restore so idle compression stays
++		 * dormant under normal desktop load; boot-args still override below.
++		 */
++		const uint32_t max_mem_mb = (uint32_t)(max_mem >> 20);
++		vm_idle_compress_target_mb = (max_mem_mb * 7u) / 10u;
++		vm_idle_compress_interval_sec = 10;
++		vm_idle_compress_batch_pages = 8192;
++		vm_idle_compress_startup_delay_sec = 180;
 +	}
 +	PE_parse_boot_argn("vm_idle_compress_target_mb",
 +	    &vm_idle_compress_target_mb, sizeof(vm_idle_compress_target_mb));
@@ -309,7 +355,7 @@ index 53fb0c7..41cc4aa 100644
  kern_return_t
  vm_pageout_internal_start(void)
  {
-@@ -6087,6 +6337,9 @@ vm_pageout_internal_start(void)
+@@ -6087,6 +6380,9 @@ vm_pageout_internal_start(void)
  			panic("vm_pageout: Unable to create compressor thread no. %d (%d)\n", i, result);
  		}
  	}
