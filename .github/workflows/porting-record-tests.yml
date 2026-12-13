@@ -1,0 +1,27 @@
+name: Porting record tests
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/porting-record.py'
+      - 'tests/porting/**'
+      - '.github/workflows/porting-record-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/porting-record.py'
+      - 'tests/porting/**'
+      - '.github/workflows/porting-record-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  porting-record-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 tests/porting/test_optional_evidence_render.py
