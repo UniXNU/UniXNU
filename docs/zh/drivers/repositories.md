@@ -56,6 +56,7 @@
 | unixnu-nativefocaltechtouch | Galaxy Tab S7 FE Wi-Fi | [RigoLigoRLC/unixnu-nativefocaltechtouch](https://github.com/RigoLigoRLC/unixnu-nativefocaltechtouch) | [unixnu-nativefocaltechtouch](/zh/drivers/community-nativefocaltechtouch) |
 | Adreno830 | 一加 13T（SM8750） | [Shad0w23333/Adreno830](https://github.com/Shad0w23333/Adreno830) | [Adreno830](/zh/drivers/community-adreno830) |
 | MinimalAppleACM | 通用 ARM64（小米平板 7 实证） | [TongHuaQWQ/MinimalAppleACM](https://github.com/TongHuaQWQ/MinimalAppleACM) | [MinimalAppleACM](/zh/drivers/community-minimal-apple-acm) |
+| MinimalAppleSEP | 通用 ARM64（小米平板 7 实证） | [TongHuaQWQ/MinimalAppleSEP](https://github.com/TongHuaQWQ/MinimalAppleSEP) | [MinimalAppleSEP](/zh/drivers/community-minimal-apple-sep) |
 
 ## 设备分支
 
