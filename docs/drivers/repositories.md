@@ -56,6 +56,7 @@ These repositories are maintained by their owners. They are linked from the devi
 | unixnu-nativefocaltechtouch | Galaxy Tab S7 FE Wi-Fi | [RigoLigoRLC/unixnu-nativefocaltechtouch](https://github.com/RigoLigoRLC/unixnu-nativefocaltechtouch) | [unixnu-nativefocaltechtouch](/drivers/community-nativefocaltechtouch) |
 | Adreno830 | OnePlus 13T (SM8750) | [Shad0w23333/Adreno830](https://github.com/Shad0w23333/Adreno830) | [Adreno830](/drivers/community-adreno830) |
 | MinimalAppleACM | Generic ARM64 (verified on Xiaomi Pad 7) | [TongHuaQWQ/MinimalAppleACM](https://github.com/TongHuaQWQ/MinimalAppleACM) | [MinimalAppleACM](/drivers/community-minimal-apple-acm) |
+| MinimalAppleSEP | Generic ARM64 (verified on Xiaomi Pad 7) | [TongHuaQWQ/MinimalAppleSEP](https://github.com/TongHuaQWQ/MinimalAppleSEP) | [MinimalAppleSEP](/drivers/community-minimal-apple-sep) |
 
 ## Device forks
 
