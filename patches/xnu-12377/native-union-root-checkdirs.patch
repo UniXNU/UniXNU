@@ -1,0 +1,74 @@
+Keep rootvnode and kernproc->p_fd.fd_cdir paired in checkdirs().
+
+bsd_init (set_rootvnode) and imageboot point both rootvnode and
+kernproc->p_fd.fd_cdir at the root vnode under a single vnode_ref.
+When a filesystem (such as the SystemOS union mount) is mounted over
+"/", checkdirs() previously released olddp once in checkdirs_callback()
+for kernproc and a second time when updating rootvnode, leaving
+olddp->v_usecount one short and panicking in vnode_rele_ext() during
+unmount/shutdown.
+
+Skip kernproc in checkdirs_callback() and update kernproc->p_fd.fd_cdir
+together with rootvnode under the single shared reference.
+
+diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
+index 942dc24..b87875d 100644
+--- a/bsd/vfs/vfs_syscalls.c
++++ b/bsd/vfs/vfs_syscalls.c
+@@ -2701,6 +2701,16 @@ checkdirs_callback(proc_t p, void * arg)
+ 	 * XXX update that as well.
+ 	 */
+ 
++	/*
++	 * set_rootvnode() and imageboot point kernproc->p_fd.fd_cdir at
++	 * rootvnode without taking a separate usecount. Keep that shared
++	 * reference paired with rootvnode in checkdirs() so mounting over
++	 * "/" does not release olddp twice.
++	 */
++	if (p == kernproc) {
++		return PROC_RETURNED;
++	}
++
+ 	/*
+ 	 * First, with the proc_fdlock held, check to see if we will need
+ 	 * to do any work.  If not, we will get out fast.
+@@ -2776,6 +2786,8 @@ checkdirs(vnode_t olddp, vfs_context_t ctx)
+ 	vnode_t newdp;
+ 	vnode_t tvp;
+ 	int err;
++	bool replace_root = false;
++	bool updated = false;
+ 	struct cdirargs cdr;
+ 
+ 	if (olddp->v_usecount == 1) {
+@@ -2795,12 +2807,26 @@ checkdirs(vnode_t olddp, vfs_context_t ctx)
+ 	/* do not block for exec/fork trans as the vp in cwd & rootdir are not changing */
+ 	proc_iterate(PROC_ALLPROCLIST | PROC_NOWAITTRANS, checkdirs_callback, (void *)&cdr, NULL, NULL);
+ 
+-	if (rootvnode == olddp) {
+-		vnode_ref(newdp);
++	lck_rw_lock_shared(&rootvnode_rw_lock);
++	replace_root = (rootvnode == olddp);
++	lck_rw_unlock_shared(&rootvnode_rw_lock);
++	if (replace_root && vnode_ref(newdp) == 0) {
++		proc_dirs_lock_exclusive(kernproc);
+ 		lck_rw_lock_exclusive(&rootvnode_rw_lock);
+-		tvp = rootvnode;
+-		rootvnode = newdp;
++		if (rootvnode == olddp) {
++			tvp = rootvnode;
++			rootvnode = newdp;
++			updated = true;
++		} else {
++			tvp = newdp;
++		}
+ 		lck_rw_unlock_exclusive(&rootvnode_rw_lock);
++		proc_fdlock(kernproc);
++		if (updated && kernproc->p_fd.fd_cdir == olddp) {
++			kernproc->p_fd.fd_cdir = newdp;
++		}
++		proc_fdunlock(kernproc);
++		proc_dirs_unlock_exclusive(kernproc);
+ 		vnode_rele(tvp);
+ 	}
+ 
