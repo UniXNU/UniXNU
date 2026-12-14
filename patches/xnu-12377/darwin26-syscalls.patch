@@ -29,7 +29,7 @@ index 91b2501..9e14341 100644
  /*
   * aio_return - return the return status associated with the async IO
 diff --git a/bsd/kern/kern_descrip.c b/bsd/kern/kern_descrip.c
-index fac307f..8fbcc92 100644
+index fac307f..9e11333 100644
 --- a/bsd/kern/kern_descrip.c
 +++ b/bsd/kern/kern_descrip.c
 @@ -2525,8 +2525,43 @@ sys_dup2(proc_t p, struct dup2_args *uap, int32_t *retval)
@@ -85,6 +85,66 @@ index fac307f..8fbcc92 100644
  	fp_drop(p, old, fp, 1);
  	proc_fdunlock(p);
  
+@@ -2841,6 +2876,29 @@ outdrop:
+ 	return sys_fcntl_outdrop(p, fd, fp, vp, error);
+ }
+ 
++static inline bool
++fd_clofork_enforced(const struct fileproc *fp)
++{
++	/*
++	 * xnu-12377 fdt_fork() asserts ofp->fp_guard_attrs == 0 for every fd
++	 * inherited across fork(), and guarded_open_np() sets FP_CLOFORK even
++	 * when GUARD_CLOSE is absent. Kernel-forced non-inheritable fd types
++	 * likewise rely on FP_CLOFORK staying set across F_SETFD.
++	 */
++	if (fp->fp_guard_attrs != 0) {
++		return true;
++	}
++	switch (FILEGLOB_DTYPE(fp->fp_glob)) {
++	case DTYPE_KQUEUE:
++	case DTYPE_NETPOLICY:
++	case DTYPE_CHANNEL:
++	case DTYPE_NEXUS:
++		return true;
++	default:
++		return false;
++	}
++}
++
+ int
+ sys_fcntl_nocancel(proc_t p, struct fcntl_nocancel_args *uap, int32_t *retval)
+ {
+@@ -2901,6 +2959,7 @@ sys_fcntl_nocancel(proc_t p, struct fcntl_nocancel_args *uap, int32_t *retval)
+ 	switch (cmd) {
+ 	case F_DUPFD:
+ 	case F_DUPFD_CLOEXEC:
++	case F_DUPFD_CLOFORK:
+ 		if (fp_isguarded(fp, GUARD_DUP)) {
+ 			error = fp_guard_exception(p, fd, fp, kGUARD_EXC_DUP);
+ 			goto out;
+@@ -2916,7 +2975,8 @@ sys_fcntl_nocancel(proc_t p, struct fcntl_nocancel_args *uap, int32_t *retval)
+ 		}
+ 		p_cred = current_cached_proc_cred(p);
+ 		error = finishdup(p, p_cred, fd, i,
+-		    cmd == F_DUPFD_CLOEXEC ? FP_CLOEXEC : 0, retval);
++		    cmd == F_DUPFD_CLOEXEC ? FP_CLOEXEC :
++		    (cmd == F_DUPFD_CLOFORK ? FP_CLOFORK : 0), retval);
+ 		goto out;
+ 
+ 	case F_GETFD:
+@@ -2926,6 +2986,11 @@ sys_fcntl_nocancel(proc_t p, struct fcntl_nocancel_args *uap, int32_t *retval)
+ 
+ 	case F_SETFD:
+ 		AUDIT_ARG(value32, (uint32_t)uap->arg);
++		if (uap->arg & FD_CLOFORK) {
++			fp->fp_flags |= FP_CLOFORK;
++		} else if (!fd_clofork_enforced(fp)) {
++			fp->fp_flags &= ~(fileproc_flags_t)FP_CLOFORK;
++		}
+ 		if (uap->arg & FD_CLOEXEC) {
+ 			fp->fp_flags |= FP_CLOEXEC;
+ 			error = 0;
 diff --git a/bsd/kern/sys_pipe.c b/bsd/kern/sys_pipe.c
 index bd682ab..312a1b7 100644
 --- a/bsd/kern/sys_pipe.c
@@ -221,11 +281,23 @@ index c08a74c..0911b26 100644
  353	AUE_GETAUID	ALL	{ int getauid(au_id_t *auid); }
  354	AUE_SETAUID	ALL	{ int setauid(au_id_t *auid); }
  355	AUE_NULL	ALL	{ int nosys(void); }	{ old getaudit }
+diff --git a/bsd/sys/fcntl.h b/bsd/sys/fcntl.h
+index e241490..37c7631 100644
+--- a/bsd/sys/fcntl.h
++++ b/bsd/sys/fcntl.h
+@@ -400,6 +400,7 @@
+ 
+ #if __DARWIN_C_LEVEL >= 200809L
+ #define F_DUPFD_CLOEXEC         67      /* mark the dup with FD_CLOEXEC */
++#define F_DUPFD_CLOFORK         115     /* mark the dup with FD_CLOFORK */
+ #endif
+ 
+ /* file descriptor flags (F_GETFD, F_SETFD) */
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
-index 942dc24..efb3d69 100644
+index 942dc24..31b63a0 100644
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
-@@ -8007,6 +8007,59 @@ fchflags(__unused proc_t p, struct fchflags_args *uap, __unused int32_t *retval)
+@@ -8007,6 +8007,56 @@ fchflags(__unused proc_t p, struct fchflags_args *uap, __unused int32_t *retval)
  	return error;
  }
  
@@ -243,7 +315,7 @@ index 942dc24..efb3d69 100644
 +	struct nameidata nd;
 +	uint32_t wantparent = 0;
 +
-+	if (uap->flag & ~(AT_SYMLINK_NOFOLLOW | AT_SYMLINK_NOFOLLOW_ANY | AT_RESOLVE_BENEATH | AT_UNIQUE)) {
++	if (uap->flag & ~(AT_SYMLINK_NOFOLLOW | AT_SYMLINK_NOFOLLOW_ANY | AT_RESOLVE_BENEATH)) {
 +		return EINVAL;
 +	}
 +
@@ -261,9 +333,6 @@ index 942dc24..efb3d69 100644
 +	}
 +	if (uap->flag & AT_RESOLVE_BENEATH) {
 +		nd.ni_flag |= NAMEI_RESOLVE_BENEATH;
-+	}
-+	if (uap->flag & AT_UNIQUE) {
-+		nd.ni_flag |= NAMEI_UNIQUE;
 +	}
 +	error = nameiat(&nd, uap->fd);
 +	if (error) {
@@ -285,7 +354,7 @@ index 942dc24..efb3d69 100644
  /*
   * Serialize chmod/chown operations to prevent race conditions.
   * Returns 0 on success, or error from msleep if interrupted.
-@@ -8837,27 +8890,59 @@ truncate(proc_t p, struct truncate_args *uap, __unused int32_t *retval)
+@@ -8837,27 +8887,59 @@ truncate(proc_t p, struct truncate_args *uap, __unused int32_t *retval)
   * Truncate a file given a file descriptor.
   */
  /* ARGSUSED */
@@ -349,7 +418,7 @@ index 942dc24..efb3d69 100644
  		goto out;
  	case DTYPE_VNODE:
  		break;
-@@ -8893,7 +8978,7 @@ ftruncate(proc_t p, struct ftruncate_args *uap, int32_t *retval)
+@@ -8893,7 +8975,7 @@ ftruncate(proc_t p, struct ftruncate_args *uap, int32_t *retval)
  
  	AUDIT_ARG(vnpath, vp, ARG_VNODE1);
  
@@ -358,7 +427,7 @@ index 942dc24..efb3d69 100644
  	    vfs_context_current(), false);
  	if (!error) {
  		fp->fp_glob->fg_flag |= FWASWRITTEN;
-@@ -8904,7 +8989,7 @@ out:
+@@ -8904,7 +8986,7 @@ out:
  		vnode_put(vp);
  	}
  
@@ -367,7 +436,7 @@ index 942dc24..efb3d69 100644
  	return error;
  }
  
-@@ -11248,6 +11333,18 @@ umask(proc_t p, struct umask_args *uap, int32_t *retval)
+@@ -11248,6 +11330,18 @@ umask(proc_t p, struct umask_args *uap, int32_t *retval)
  	return umask1(p, uap->newmask, UMASK_NOXSECURITY, retval);
  }
  
@@ -386,7 +455,7 @@ index 942dc24..efb3d69 100644
  #define REVOKE_MOUNTED_DEVICE_ENTITLEMENT                               \
  	"com.apple.private.vfs.revoke-mounted-device"
  
-@@ -13696,9 +13793,28 @@ outdrop:
+@@ -13696,9 +13790,28 @@ outdrop:
  	return error;
  }
  
@@ -415,7 +484,7 @@ index 942dc24..efb3d69 100644
  {
  	int error;
  	struct nameidata nd;
-@@ -13706,8 +13822,8 @@ fsctl(proc_t p, struct fsctl_args *uap, __unused int32_t *retval)
+@@ -13706,8 +13819,8 @@ fsctl(proc_t p, struct fsctl_args *uap, __unused int32_t *retval)
  	vnode_t vp = NULL;
  	vfs_context_t ctx = vfs_context_current();
  
@@ -426,7 +495,7 @@ index 942dc24..efb3d69 100644
  	/* Get the vnode for the file we are getting info on:  */
  	nameiflags = 0;
  	//
-@@ -13716,38 +13832,38 @@ fsctl(proc_t p, struct fsctl_args *uap, __unused int32_t *retval)
+@@ -13716,38 +13829,41 @@ fsctl(proc_t p, struct fsctl_args *uap, __unused int32_t *retval)
  	// lest the caller mistakenly thinks the only open is their own (but in
  	// reality it's someone elses).
  	//
@@ -450,6 +519,9 @@ index 942dc24..efb3d69 100644
  		nd.ni_flag |= NAMEI_NOFOLLOW_ANY;
  	}
 -	if (uap->options & FSOPT_UNIQUE) {
++	if (options & FSOPT_RESOLVE_BENEATH) {
++		nd.ni_flag |= NAMEI_RESOLVE_BENEATH;
++	}
 +	if (options & FSOPT_UNIQUE) {
  		nd.ni_flag |= NAMEI_UNIQUE;
  	}
