@@ -1,0 +1,21 @@
+Pass -x assembler-with-cpp explicitly in SFLAGS_GEN so Linux ccache preprocesses
+and hashes XNU's lowercase .s assembly sources accurately.
+
+XNU uses lowercase .s files that rely on C preprocessing (-include
+meta_features.h, board_config.h, and assym.s). Darwin clang implicitly treats
+.s as assembler-with-cpp, whereas Linux ccache maps lowercase .s to raw
+assembler, dropping -D flags and skipping preprocessing in preprocessor mode.
+When CONFIG_* macros change, ccache can serve stale assembly objects.
+
+diff --git a/makedefs/MakeInc.def b/makedefs/MakeInc.def
+--- a/makedefs/MakeInc.def
++++ b/makedefs/MakeInc.def
+@@ -855,7 +855,7 @@ S_KCC	= $(CC)
+ #
+ # Default SFLAGS
+ #
+-SFLAGS_GEN = -D__ASSEMBLER__ -DASSEMBLER $(OTHER_CFLAGS)
++SFLAGS_GEN = -x assembler-with-cpp -D__ASSEMBLER__ -DASSEMBLER $(OTHER_CFLAGS)
+ 
+ SFLAGS_RELEASE	=
+ SFLAGS_DEVELOPMENT	=
