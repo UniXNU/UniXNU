@@ -70,3 +70,4 @@ arch:../../../patches/xnu-12377/darwin26-shared-region.patch
 ../xnu-12377/switch-memorystatus-clean-warn.patch
 ../xnu-12377/xnuconfig-macos-idle-compressor.patch
 ../xnu-12377/macos-locationd-state-deadlock.patch
+../xnu-12377/macos-kqueue-wl-discover-only.patch
