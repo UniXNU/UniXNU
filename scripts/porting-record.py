@@ -196,7 +196,8 @@ def render(record, repository, revision, zh=False):
         for key, labels in FIELDS.items():
             lines += [f'### {labels[locale]}', ''] + ['- ' + markdown_text(entry) for entry in area[key]] + ['']
         lines += ['### ' + ('证据' if zh else 'Evidence'), '']
-        for item in area['evidence']:
+        evidence = area.get('evidence', [])
+        for item in evidence:
             ref = item['reference']
             link = ref if ref.startswith('https://') else f'{url}/{ref}'
             link = quote(link, safe='/:?&=+%~@#')
@@ -204,7 +205,7 @@ def render(record, repository, revision, zh=False):
             if item.get('command'):
                 command = escape(item['command'], quote=False).replace('{', '&#123;').replace('}', '&#125;')
                 lines += [f'  Command: <code>{command}</code>. Revision: `{item["revision"]}`.']
-        if not area['evidence']:
+        if not evidence:
             lines += [('按下一步操作收集证据。' if zh else 'Collect evidence using the next action.')]
     return '\n'.join(lines + ['', '</div>']) + '\n'
 
