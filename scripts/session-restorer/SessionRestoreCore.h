@@ -70,6 +70,7 @@ typedef struct SrConfig {
     bool activate_each;
     bool stop_on_mem_warn;
     bool enabled;
+    bool trackpad_gesture_self_heal;
 } SrConfig;
 
 static inline SrConfig sr_config_default(void) {
@@ -97,6 +98,7 @@ static inline SrConfig sr_config_default(void) {
     cfg.activate_each = true;
     cfg.stop_on_mem_warn = true;
     cfg.enabled = true;
+    cfg.trackpad_gesture_self_heal = true;
     return cfg;
 }
 
@@ -1157,6 +1159,285 @@ static inline bool sr_pending_flush_due(SrPendingRemovals *p,
         p->burst_count = 0;
     }
     return changed;
+}
+
+/* ---- Trackpad 3F/4F Horizontal Swipe Gesture Fault-Tolerance Policy ---- */
+
+#define SR_TRACKPAD_SWIPE_OFF 0
+#define SR_TRACKPAD_SWIPE_PAGES 1
+#define SR_TRACKPAD_SWIPE_SPACES 2
+
+typedef struct SrPrefInt {
+    bool is_set;
+    int32_t value;
+} SrPrefInt;
+
+typedef struct SrTrackpadGesturePrefs {
+    /* ByHost .GlobalPreferences (kCFPreferencesCurrentHost / kCFPreferencesAnyApplication) */
+    SrPrefInt byhost_3f; /* com.apple.trackpad.threeFingerHorizSwipeGesture */
+    SrPrefInt byhost_4f; /* com.apple.trackpad.fourFingerHorizSwipeGesture */
+    /* com.apple.AppleMultitouchTrackpad (kCFPreferencesCurrentUser / kCFPreferencesAnyHost) */
+    SrPrefInt mt_3f;     /* TrackpadThreeFingerHorizSwipeGesture */
+    SrPrefInt mt_4f;     /* TrackpadFourFingerHorizSwipeGesture */
+    /* com.apple.driver.AppleBluetoothMultitouch.trackpad (kCFPreferencesCurrentUser / kCFPreferencesAnyHost) */
+    SrPrefInt bt_3f;     /* TrackpadThreeFingerHorizSwipeGesture */
+    SrPrefInt bt_4f;     /* TrackpadFourFingerHorizSwipeGesture */
+} SrTrackpadGesturePrefs;
+
+typedef enum SrTrackpadTrigger {
+    SR_TG_TRIGGER_POST_GATE0 = 0,
+    SR_TG_TRIGGER_NOTIFICATION = 1,
+    SR_TG_TRIGGER_MANUAL_REPAIR = 2,
+} SrTrackpadTrigger;
+
+typedef enum SrTrackpadResetReason {
+    SR_TG_REASON_NONE = 0,
+    SR_TG_REASON_DISABLED_BY_CONFIG = 1,
+    SR_TG_REASON_USER_DISABLED_SWIPE = 2,
+    SR_TG_REASON_DOCK_NOT_RUNNING = 3,
+    SR_TG_REASON_GUARD_SESSION = 4,
+    SR_TG_REASON_GUARD_DOCK_PID = 5,
+    SR_TG_REASON_RESET_SEEDED_PREFS = 6,
+    SR_TG_REASON_RESET_PREFS_NEWER = 7,
+    SR_TG_REASON_RESET_MANUAL = 8,
+} SrTrackpadResetReason;
+
+typedef struct SrTrackpadGestureInput {
+    SrTrackpadGesturePrefs prefs;
+    SrTrackpadTrigger trigger;
+    bool self_heal_enabled;
+    int32_t dock_pid;
+    int64_t dock_start_sec;
+    int64_t byhost_plist_mtime_sec;
+    int64_t mt_plist_mtime_sec;
+    const char *current_session_key;
+    const char *last_reset_session_key;
+    int32_t last_reset_dock_pid;
+} SrTrackpadGestureInput;
+
+typedef struct SrTrackpadGesturePlan {
+    bool seed_byhost_3f;
+    bool seed_byhost_4f;
+    bool seed_mt_3f;
+    bool seed_mt_4f;
+    bool seed_bt_3f;
+    bool seed_bt_4f;
+    bool seed_any;
+
+    bool sync_byhost;
+    bool sync_mt;
+    bool sync_bt;
+
+    int32_t effective_3f;
+    int32_t effective_4f;
+    bool spaces_swipe_enabled;
+
+    bool post_3f_notification;
+    bool post_4f_notification;
+
+    bool prefs_newer_than_dock;
+    bool guard_blocked_session;
+    bool guard_blocked_dock_pid;
+
+    bool reset_dock;
+    SrTrackpadResetReason reason;
+} SrTrackpadGesturePlan;
+
+static inline const char *sr_trackpad_trigger_name(SrTrackpadTrigger trigger) {
+    switch (trigger) {
+    case SR_TG_TRIGGER_POST_GATE0:
+        return "post-gate0";
+    case SR_TG_TRIGGER_NOTIFICATION:
+        return "notification";
+    case SR_TG_TRIGGER_MANUAL_REPAIR:
+        return "manual-repair";
+    default:
+        return "unknown";
+    }
+}
+
+static inline const char *sr_trackpad_reset_reason_name(SrTrackpadResetReason reason) {
+    switch (reason) {
+    case SR_TG_REASON_NONE:
+        return "NONE";
+    case SR_TG_REASON_DISABLED_BY_CONFIG:
+        return "DISABLED_BY_CONFIG";
+    case SR_TG_REASON_USER_DISABLED_SWIPE:
+        return "USER_DISABLED_SWIPE";
+    case SR_TG_REASON_DOCK_NOT_RUNNING:
+        return "DOCK_NOT_RUNNING";
+    case SR_TG_REASON_GUARD_SESSION:
+        return "GUARD_SESSION";
+    case SR_TG_REASON_GUARD_DOCK_PID:
+        return "GUARD_DOCK_PID";
+    case SR_TG_REASON_RESET_SEEDED_PREFS:
+        return "RESET_SEEDED_PREFS";
+    case SR_TG_REASON_RESET_PREFS_NEWER:
+        return "RESET_PREFS_NEWER";
+    case SR_TG_REASON_RESET_MANUAL:
+        return "RESET_MANUAL";
+    default:
+        return "UNKNOWN";
+    }
+}
+
+static inline int32_t sr_trackpad_effective_swipe(SrPrefInt byhost,
+                                                  SrPrefInt mt,
+                                                  SrPrefInt bt,
+                                                  bool seeded_byhost,
+                                                  bool seeded_mt,
+                                                  bool seeded_bt) {
+    if (byhost.is_set) {
+        return byhost.value;
+    }
+    if (seeded_byhost) {
+        return SR_TRACKPAD_SWIPE_SPACES;
+    }
+    if (mt.is_set) {
+        return mt.value;
+    }
+    if (seeded_mt) {
+        return SR_TRACKPAD_SWIPE_SPACES;
+    }
+    if (bt.is_set) {
+        return bt.value;
+    }
+    if (seeded_bt) {
+        return SR_TRACKPAD_SWIPE_SPACES;
+    }
+    return SR_TRACKPAD_SWIPE_OFF;
+}
+
+/*
+ * Decide whether to seed missing 3F/4F horizontal swipe defaults, post
+ * distributed notifications, and perform a bounded one-shot Dock reset.
+ *
+ * Invariants:
+ *  - NEVER overwrites any preference where `is_set == true` (preserves user 0/1/2).
+ *  - NEVER seeds default `2` into companion domains when the user explicitly
+ *    configured that finger count to a non-Spaces value (e.g. 0 or 1).
+ *  - NEVER posts distributed notifications from inside a notification callback.
+ *  - Auto-reset is strictly bounded to max once per login session key and max
+ *    once per Dock PID so it can never loop.
+ */
+static inline SrTrackpadGesturePlan sr_trackpad_gesture_plan(const SrTrackpadGestureInput *in) {
+    SrTrackpadGesturePlan plan;
+    memset(&plan, 0, sizeof(plan));
+    if (!in) {
+        return plan;
+    }
+
+    const SrTrackpadGesturePrefs *p = &in->prefs;
+    bool byhost_newer = (in->dock_start_sec > 0 && in->byhost_plist_mtime_sec > 0 &&
+                         in->byhost_plist_mtime_sec > in->dock_start_sec);
+    bool mt_newer = (in->dock_start_sec > 0 && in->mt_plist_mtime_sec > 0 &&
+                     in->mt_plist_mtime_sec > in->dock_start_sec);
+    plan.prefs_newer_than_dock = byhost_newer || mt_newer;
+
+    plan.guard_blocked_session =
+        (in->current_session_key != NULL && in->current_session_key[0] != '\0' &&
+         in->last_reset_session_key != NULL && in->last_reset_session_key[0] != '\0' &&
+         strcmp(in->current_session_key, in->last_reset_session_key) == 0);
+    plan.guard_blocked_dock_pid =
+        (in->dock_pid > 0 && in->last_reset_dock_pid > 0 &&
+         in->dock_pid == in->last_reset_dock_pid);
+
+    bool auto_disabled = (in->trigger != SR_TG_TRIGGER_MANUAL_REPAIR) && !in->self_heal_enabled;
+    if (auto_disabled) {
+        plan.effective_3f = sr_trackpad_effective_swipe(
+            p->byhost_3f, p->mt_3f, p->bt_3f, false, false, false);
+        plan.effective_4f = sr_trackpad_effective_swipe(
+            p->byhost_4f, p->mt_4f, p->bt_4f, false, false, false);
+        plan.spaces_swipe_enabled = (plan.effective_3f == SR_TRACKPAD_SWIPE_SPACES) ||
+                                    (plan.effective_4f == SR_TRACKPAD_SWIPE_SPACES);
+        plan.reset_dock = false;
+        plan.reason = SR_TG_REASON_DISABLED_BY_CONFIG;
+        return plan;
+    }
+
+    bool explicit_non_spaces_3f =
+        (p->byhost_3f.is_set && p->byhost_3f.value != SR_TRACKPAD_SWIPE_SPACES) ||
+        (!p->byhost_3f.is_set && p->mt_3f.is_set && p->mt_3f.value != SR_TRACKPAD_SWIPE_SPACES) ||
+        (!p->byhost_3f.is_set && !p->mt_3f.is_set && p->bt_3f.is_set && p->bt_3f.value != SR_TRACKPAD_SWIPE_SPACES);
+    bool explicit_non_spaces_4f =
+        (p->byhost_4f.is_set && p->byhost_4f.value != SR_TRACKPAD_SWIPE_SPACES) ||
+        (!p->byhost_4f.is_set && p->mt_4f.is_set && p->mt_4f.value != SR_TRACKPAD_SWIPE_SPACES) ||
+        (!p->byhost_4f.is_set && !p->mt_4f.is_set && p->bt_4f.is_set && p->bt_4f.value != SR_TRACKPAD_SWIPE_SPACES);
+
+    if (!explicit_non_spaces_3f) {
+        plan.seed_byhost_3f = !p->byhost_3f.is_set;
+        plan.seed_mt_3f = !p->mt_3f.is_set;
+        plan.seed_bt_3f = !p->bt_3f.is_set;
+    }
+    if (!explicit_non_spaces_4f) {
+        plan.seed_byhost_4f = !p->byhost_4f.is_set;
+        plan.seed_mt_4f = !p->mt_4f.is_set;
+        plan.seed_bt_4f = !p->bt_4f.is_set;
+    }
+
+    plan.sync_byhost = plan.seed_byhost_3f || plan.seed_byhost_4f;
+    plan.sync_mt = plan.seed_mt_3f || plan.seed_mt_4f;
+    plan.sync_bt = plan.seed_bt_3f || plan.seed_bt_4f;
+    plan.seed_any = plan.sync_byhost || plan.sync_mt || plan.sync_bt;
+
+    plan.effective_3f = sr_trackpad_effective_swipe(
+        p->byhost_3f, p->mt_3f, p->bt_3f,
+        plan.seed_byhost_3f, plan.seed_mt_3f, plan.seed_bt_3f);
+    plan.effective_4f = sr_trackpad_effective_swipe(
+        p->byhost_4f, p->mt_4f, p->bt_4f,
+        plan.seed_byhost_4f, plan.seed_mt_4f, plan.seed_bt_4f);
+    plan.spaces_swipe_enabled = (plan.effective_3f == SR_TRACKPAD_SWIPE_SPACES) ||
+                                (plan.effective_4f == SR_TRACKPAD_SWIPE_SPACES);
+
+    bool seeded_3f = plan.seed_byhost_3f || plan.seed_mt_3f || plan.seed_bt_3f;
+    bool seeded_4f = plan.seed_byhost_4f || plan.seed_mt_4f || plan.seed_bt_4f;
+    bool guarded = plan.guard_blocked_session || plan.guard_blocked_dock_pid;
+
+    if (in->trigger == SR_TG_TRIGGER_MANUAL_REPAIR) {
+        plan.post_3f_notification = true;
+        plan.post_4f_notification = true;
+    } else if (in->trigger == SR_TG_TRIGGER_POST_GATE0) {
+        plan.post_3f_notification =
+            seeded_3f ||
+            (plan.prefs_newer_than_dock && plan.effective_3f == SR_TRACKPAD_SWIPE_SPACES && !guarded);
+        plan.post_4f_notification =
+            seeded_4f ||
+            (plan.prefs_newer_than_dock && plan.effective_4f == SR_TRACKPAD_SWIPE_SPACES && !guarded);
+    } else {
+        plan.post_3f_notification = false;
+        plan.post_4f_notification = false;
+    }
+
+    if (in->trigger == SR_TG_TRIGGER_MANUAL_REPAIR) {
+        if (in->dock_pid <= 0) {
+            plan.reset_dock = false;
+            plan.reason = SR_TG_REASON_DOCK_NOT_RUNNING;
+        } else {
+            plan.reset_dock = true;
+            plan.reason = SR_TG_REASON_RESET_MANUAL;
+        }
+    } else if (!plan.spaces_swipe_enabled) {
+        plan.reset_dock = false;
+        plan.reason = SR_TG_REASON_USER_DISABLED_SWIPE;
+    } else if (!plan.seed_any && !plan.prefs_newer_than_dock) {
+        plan.reset_dock = false;
+        plan.reason = SR_TG_REASON_NONE;
+    } else if (in->dock_pid <= 0) {
+        plan.reset_dock = false;
+        plan.reason = SR_TG_REASON_DOCK_NOT_RUNNING;
+    } else if (plan.guard_blocked_session) {
+        plan.reset_dock = false;
+        plan.reason = SR_TG_REASON_GUARD_SESSION;
+    } else if (plan.guard_blocked_dock_pid) {
+        plan.reset_dock = false;
+        plan.reason = SR_TG_REASON_GUARD_DOCK_PID;
+    } else {
+        plan.reset_dock = true;
+        plan.reason = plan.seed_any ? SR_TG_REASON_RESET_SEEDED_PREFS
+                                    : SR_TG_REASON_RESET_PREFS_NEWER;
+    }
+
+    return plan;
 }
 
 #ifdef __cplusplus
