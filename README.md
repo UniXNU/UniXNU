@@ -19,35 +19,25 @@
 
 # UniXNU
 
-> **Migration notice:** Update your device repository for shared SoC support and canonical component names. Follow the [migration guide](https://unixnu.com/porting/migration).
+Run iOS and macOS on non-Apple ARM64 hardware through UEFI. UniXNU provides the shared build system, OS profiles, XNU patches, UEFI loader, and reusable driver components across SoCs and devices.
 
-An independent project to run iOS and macOS on non-Apple ARM64 hardware through UEFI. Like OpenCore, UniXNU is a general UEFI environment and driver loading system: it loads the drivers a device needs and boots the OS through a common UEFI layer.
+- **GPU mainline**: [`Adreno740`](https://github.com/UniXNU/Adreno740) + [`NativeMetal`](https://github.com/UniXNU/NativeMetal) (direct AIR -> NIR -> IR3 -> PM4). Legacy `AdrenoMetal` / `metal2vulkan` is deprecated (`--gpu-backend m2v`).
+- **Page tables**: Hybrid **16 KiB CPU + 4 KiB GPU** (`CONFIG_XNU_ARM64_16K_PAGES=y`, default for `sheng`), with optional **4 KiB CPU** support (`CONFIG_XNU_ARM64_16K_PAGES=n`).
+- **Documentation**: [unixnu.com](https://unixnu.com) ([Port a device](https://unixnu.com/porting/), [Build and boot](https://unixnu.com/building)).
 
-UniXNU provides shared build tools, ARM64 support, OS profiles and reusable components for ports across SoCs and devices. SoC repositories supply common platform support, and device repositories supply board configuration and hardware integration.
-
-**News:** `Adreno740` and [`NativeMetal`](https://github.com/UniXNU/NativeMetal) provide direct Adreno 740 Metal GPU acceleration on SM8550 (`AdrenoMetal` via `metal2vulkan` + Turnip remains available only as a deprecated legacy fallback via `--gpu-backend m2v`). See the [Adreno 740 driver documentation](https://unixnu.com/drivers/adreno740).
-
-UniXNU supports a hybrid **16 KiB CPU + 4 KiB GPU** kernel/SMMU configuration (`CONFIG_XNU_ARM64_16K_PAGES=y`) alongside the optional **4 KiB CPU** baseline (`CONFIG_XNU_ARM64_16K_PAGES=n`), propagating the active page size automatically to `XnuPrelink` and userspace `codesign` stages.
-
-Documentation: [unixnu.com](https://unixnu.com). Start with [Port a device](https://unixnu.com/porting/) or [Build and boot](https://unixnu.com/building).
-
-## Repositories
+## Key Repositories
 
 | Repository | Contents |
 | --- | --- |
-| [UniXNU](https://github.com/UniXNU/UniXNU) | Build tools, component catalog, ARM64 support, OS profiles, UEFI package, documentation |
-| [UniXNU-sm8550-common](https://github.com/UniXNU/UniXNU-sm8550-common) | Shared SM8550 support |
-| [UniXNU-sheng](https://github.com/UniXNU/UniXNU-sheng) | Xiaomi Pad 6S Pro |
-| [uefi-sheng](https://github.com/UniXNU/uefi-sheng) | UEFI firmware for the Xiaomi Pad 6S Pro |
+| [UniXNU](https://github.com/UniXNU/UniXNU) | Build tools, component catalog, ARM64 support, OS profiles, documentation |
+| [NativeMetal](https://github.com/UniXNU/NativeMetal) | Mainline native Metal to Adreno 740/750 GPU driver |
+| [UniXNU-sm8550-common](https://github.com/UniXNU/UniXNU-sm8550-common) | Shared SM8550 platform, DPU 9.0, and IPC/AudioReach kits |
+| [UniXNU-sheng](https://github.com/UniXNU/UniXNU-sheng) | Xiaomi Pad 6S Pro (`sheng`) board repository |
+| [uefi-sheng](https://github.com/UniXNU/uefi-sheng) | UEFI firmware for Xiaomi Pad 6S Pro |
+| [LLM-Docs](https://github.com/UniXNU/LLM-Docs) | Architecture notes, benchmarks, and engineering reports |
 
-Clone with `--recurse-submodules`.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-The macOS 27 profile follows [macOS-DroidVM](https://github.com/Droid-VM/macOS-DroidVM), the DroidVM port booted with UniXNU, for its kernel patches (the union root volume, code signature pages on 4K/16K kernels, the 24 MHz timebase, the realtime and mmap fixes, exec denial) and for the account setup in the Data seed.
+Clone with `--recurse-submodules`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-BSD-2-Clause-Patent. See [LICENSE](LICENSE).
+BSD-2-Clause-Patent. See [LICENSE](LICENSE). The macOS 27 profile builds on kernel and Data seed ideas from [macOS-DroidVM](https://github.com/Droid-VM/macOS-DroidVM).
