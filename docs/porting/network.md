@@ -15,10 +15,10 @@ examples.
 
 | Implementation | Source | What to read and implement |
 | --- | --- | --- |
-| Reusable interface | [nw_abi.h](https://github.com/UniXNU/Ath12kWifi/blob/f6bf561f92cc42761bdd417fce1d53fe1db9477c/include/nw_abi.h#L9) | `lx_platform`, `nw_board`, `nw_wifi_events` and station calls |
-| Worker implementation | [nw_wifi.c](https://github.com/UniXNU/Ath12kWifi/blob/f6bf561f92cc42761bdd417fce1d53fe1db9477c/src/nw_wifi.c) | `nw_wifi_start/step/stop` and event dispatch |
-| Hardware integration | [WifiProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/WifiProbe.cpp) | PCIe, MSI, DMA allocation and firmware access callbacks |
-| OS integration | [WifiNet.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/WifiNet.cpp) | Network service, Apple80211 requests and receive/transmit ownership |
+| Reusable interface | [nw_abi.h](https://github.com/UniXNU/Ath12kWifi/blob/main/include/nw_abi.h) | `lx_platform`, `nw_board`, `nw_wifi_events`, and station calls |
+| Worker implementation | [nw_wifi.c](https://github.com/UniXNU/Ath12kWifi/blob/main/src/nw_wifi.c) | `nw_wifi_start/step/stop` and event dispatch |
+| Hardware integration | [WifiProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/WifiProbe.cpp) | PCIe, MSI, DMA allocation, and firmware access callbacks |
+| OS integration | [WifiNet.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/WifiNet.cpp) | Network service, Apple80211 requests, and receive/transmit ownership |
 
 ## 1. Separate the integration layers
 
@@ -110,10 +110,12 @@ The reference joins WPA2-Personal networks, gets an address by DHCP and loads we
 | PCIe | PCIe0 trains at Gen2 x1; the endpoint reads `17cb:1107`. |
 | Interrupts | The chip's MSIs go through PCIe0's own MSI receiver to SPI 141, so the worker sleeps between interrupts. |
 | Firmware | c7-00108 runs; c2-00259 hangs in its demand pager. The firmware reports a zero MAC, so the board makes one from the chip ID. |
-| Scan | 6 GHz is left out: its 59 passive channels would take most of the scan time. |
+| Scan | 70x fast scan (no-11D active channel scan with passive 802.11d regulatory updates from observed beacons); 6 GHz passive channels are excluded from routine scans to keep discovery fast. |
+| AWDL and AirDrop | Supports Apple Wireless Direct Link (`awdl0`) channel scheduling and AirDrop peer discovery/transfer alongside [QcaBluetooth](/drivers/qca-bluetooth) BLE Continuity. |
+| Power management | Transitions the WCN7850 PCIe endpoint cleanly into and out of MHI M3 across platform sleep and wake. |
 | Association | The peer entry uses the access point's own HT and VHT capability, not this radio's. Join and the four-way handshake take about 100 ms. |
 | Link | A firmware beacon miss is ignored while frames still arrive within 5 s. Frames at VHT MCS 10 and 11 are dropped. |
-| System | The system cannot store the network password, so it does not treat the network as known. |
+| Credentials | Saved Wi-Fi passwords persist through [AppleKeyStoreState](/porting/security-services#apple-key-store-state) when persistent Data identity is enabled. |
 
 ## Next step
 

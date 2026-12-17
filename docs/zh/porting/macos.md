@@ -42,7 +42,7 @@ macOS 构建在装有 Xcode 的 Mac 上进行。除[通用前置条件](/zh/guid
 ## 2. 在设备仓库加入 macOS 的值 {#device}
 
 为该 profile 添加 defconfig，在 `[package.defconfig]` 中映射，并把所有不同的值放进覆盖表。
-[sheng 的 board.toml](https://github.com/UniXNU/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/board.toml)
+[sheng 的 board.toml](https://github.com/UniXNU/UniXNU-sheng/blob/main/board.toml)
 是完整示例。
 
 ```toml
@@ -176,7 +176,7 @@ sheng 刷入全新 userdata 后，选择 **Initialize macOS Data and boot**，
 后续开机选择 **Boot**，保留 Data。账户和设置助理配置来自 seed；
 `--skip-setup` 在制作 seed 时传入。
 
-sheng 的 macOS 桌面配置从选定源码构建 BootShim、板级固件和 DarwinBoot。256 MiB 逻辑 payload 使用分块压缩，启动镜像上限为 193 MiB。菜单在一秒后选择 **Boot**。`autoreset=7200` 和 `uefi-watchdog=1` 提供固件返回计时，`diag-export=7140` 在期限前保存启动日志。Shader Cache 安装到应用程序目录，显示编译进度。
+`sheng` 的 macOS 桌面配置默认采用 16 KiB CPU + 4 KiB GPU 混合页表（`CONFIG_XNU_ARM64_16K_PAGES=y`），从选定源码构建 BootShim、板级固件和 DarwinBoot。256 MiB 逻辑 payload 使用分块压缩，启动镜像上限为 193 MiB。菜单在一秒后选择 **Boot** 并启用 `uefi-watchdog=1`。自动化实验会话可按需附加 `autoreset` 与 `diag-export` 参数在限时后返回 fastboot，普通桌面启动默认不启用自动重启计时器。
 
 手动启动桌面时，GPU 插件版本变化会触发系统和用户图标缓存重建。
 

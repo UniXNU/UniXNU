@@ -111,7 +111,7 @@ remove = [ ... ]
 ## iOS 27 运行输入
 
 `payload.runtime` 在编译内核前准备运行输入。Apple 静态、System 和 App 信任模块从所选
-IPSW 原样提取；Turnip、AdrenoMetal 和设备音频 HAL 从源码编译，其 CDHash 写入
+IPSW 原样提取；主线 [NativeMetal](/zh/drivers/native-metal)（取代已废弃的旧版 `AdrenoMetal`/Turnip）和设备音频/无线运行时从源码编译，其 CDHash 按目标 [页表配置](/zh/porting/page-tables)（16 KiB 默认或 4 KiB 可选）写入
 单独的 owner 信任模块。壁纸覆盖文件从只读 OS 镜像生成。小米官方 fastboot 固件
 继续由设备 preflight 脚本下载、校验和提取。
 

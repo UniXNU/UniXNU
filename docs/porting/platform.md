@@ -15,9 +15,9 @@ examples.
 
 | Implementation | Source | What to read and implement |
 | --- | --- | --- |
-| Platform matching | [ArmDTPlatform.cpp](https://github.com/UniXNU/ArmDTPlatform/blob/417ff95d6a6e8607ddea9309ec45c3bfd4a67c60/ArmDTPlatform.cpp#L33) | `ArmDTPlatform`: ADT root, child nubs and NVRAM publication |
-| CPU and interrupts | [ArmCpu.cpp](https://github.com/UniXNU/ArmCpu/blob/9066b53bbc82e92a98ec44a11dd50fd13eaf1a1b/ArmCpu.cpp#L48) | `ArmCpu`: CPU registration, timer/GIC setup, secondary entry and IPI delivery |
-| DMA translation | [ArmSmmu4K.h](https://github.com/UniXNU/ArmSmmu4K/blob/8bb168ad058c28d5c04f179ba407875eacba7ef3/ArmSmmu4K.h), [ArmSmmu4KContext.h](https://github.com/UniXNU/ArmSmmu4K/blob/8bb168ad058c28d5c04f179ba407875eacba7ef3/ArmSmmu4KContext.h) | Table allocation, mappings and context programming; match the target SMMU generation |
+| Platform matching | [ArmDTPlatform.cpp](https://github.com/UniXNU/ArmDTPlatform/blob/main/ArmDTPlatform.cpp) | `ArmDTPlatform`: ADT root, child nubs, and NVRAM publication |
+| CPU and interrupts | [ArmCpu.cpp](https://github.com/UniXNU/ArmCpu/blob/main/ArmCpu.cpp) | `ArmCpu`: CPU registration, timer/GIC setup, secondary entry, PSCI idle/suspend, and IPI delivery |
+| DMA translation | [ArmSmmu4K.h](https://github.com/UniXNU/ArmSmmu4K/blob/main/ArmSmmu4K.h), [ArmSmmu4KContext.h](https://github.com/UniXNU/ArmSmmu4K/blob/main/ArmSmmu4KContext.h) | 4 KiB SMMU tables (plus 2 MiB / 64 KiB mappings), context programming; pairs with 16 KiB or 4 KiB CPU [page tables](/porting/page-tables) |
 
 ## 1. Describe CPU and interrupt resources
 
@@ -84,8 +84,8 @@ Continue with [UFS adaptation](/porting/ufs) for the storage controller.
 | `RamBlock` | Match dense/packed Data format and ADT placeholders. Implement the `native_ufs_store` persistence callbacks for the target storage policy | Data mounts; writes and restart behavior match the selected persistence mode |
 | `VirtioMmioBlock` | Supply a VirtIO MMIO device, queues, DMA and interrupt routing; qualify storage ABI bindings | Capacity and reads are correct before mounting root |
 | `VerifiedRoot` | Supply the selected image's owner policy and trust inputs; connect the storage policy archive | Policy validation succeeds for the intended image |
-| `SoftwareAES` | Match XNU AES helpers and IOCryptoAcceleratorFamily ABI; build its bindings for the OS profile | The crypto service publishes and required volume operations complete |
-| `AppleKeyStoreState` | Qualify selectors and state callbacks against the OS; connect initialization and event callers | Required state queries and notifications complete |
+| `SoftwareAES` | Match XNU AES helpers and `IOCryptoAcceleratorFamily` ABI (`0x899`/`0x89c`/CBC/ECB/CTR); see [Security and Apple services](/porting/security-services#software-aes) | The crypto service publishes and required volume/FairPlay operations complete |
+| `AppleKeyStoreState` | Qualify selectors (`8`/`32`/`9` soft lock, `43` DER ref-keys), persistent identity file, and state callbacks; see [Security and Apple services](/porting/security-services#apple-key-store-state) | Keychain wrapping, Lock Screen state, and selector 43 operations complete |
 | `XnuPrelink` | Select matching XNU, original kernelcache, archive bindings and patch order | Prelink resolves the selected drivers and produces the kernel |
 | `DarwinBoot` | Include the loader in firmware or payload; provide Mach-O, ADT and selected sidecars | Loader validates the inputs and reports kernel handoff |
 | `ShengPreflight` | Read its board checks, then write checks for the target's firmware and memory layout | Target-specific firmware inputs pass their checks |

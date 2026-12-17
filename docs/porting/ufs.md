@@ -19,11 +19,11 @@ examples.
 
 | Implementation | Source | What to read and implement |
 | --- | --- | --- |
-| Controller and DMA | [NativeUfs.cpp](https://github.com/UniXNU/ShengUfs/blob/fd420df000f43213d9cd019725abff0849c98c72/NativeUfs.cpp#L1108), [SmmuTakeover.h](https://github.com/UniXNU/ShengUfs/blob/fd420df000f43213d9cd019725abff0849c98c72/SmmuTakeover.h), [RootTransportLayout.h](https://github.com/UniXNU/ShengUfs/blob/fd420df000f43213d9cd019725abff0849c98c72/RootTransportLayout.h) | Request-list ownership, slot layout, mappings and context takeover |
-| Command completion | [RootCommands.h](https://github.com/UniXNU/ShengUfs/blob/fd420df000f43213d9cd019725abff0849c98c72/RootCommands.h#L89), [NativeUfs.cpp](https://github.com/UniXNU/ShengUfs/blob/fd420df000f43213d9cd019725abff0849c98c72/NativeUfs.cpp#L1017) | `hostIssue`/`hostAwait`: descriptors, doorbell, completion interrupt, hybrid polling, OCS, response and SCSI status |
-| Queueing and DMA | [RootCommands.h](https://github.com/UniXNU/ShengUfs/blob/fd420df000f43213d9cd019725abff0849c98c72/RootCommands.h#L377) | Slot pool, zero-copy PRDT (`hostBuildPrds`), busy retries |
-| Storage policy | [RootLayout.h](https://github.com/UniXNU/ShengUfs/blob/fd420df000f43213d9cd019725abff0849c98c72/RootLayout.h), [RootPublication.h](https://github.com/UniXNU/ShengUfs/blob/fd420df000f43213d9cd019725abff0849c98c72/RootPublication.h) | GPT/window bounds and root IOMedia publication |
-| Clock state | [GccUfs.h](https://github.com/UniXNU/ShengUfs/blob/fd420df000f43213d9cd019725abff0849c98c72/GccUfs.h) | Branch enable and hardware-gating interpretation |
+| Controller and DMA | [NativeUfs.cpp](https://github.com/UniXNU/ShengUfs/blob/main/NativeUfs.cpp), [SmmuTakeover.h](https://github.com/UniXNU/ShengUfs/blob/main/SmmuTakeover.h), [RootTransportLayout.h](https://github.com/UniXNU/ShengUfs/blob/main/RootTransportLayout.h) | Request-list ownership, slot layout, mappings, and context takeover |
+| Command completion | [RootCommands.h](https://github.com/UniXNU/ShengUfs/blob/main/RootCommands.h), [NativeUfs.cpp](https://github.com/UniXNU/ShengUfs/blob/main/NativeUfs.cpp) | `hostIssue`/`hostAwait`: descriptors, doorbell, completion interrupt, hybrid polling, OCS, response, and SCSI status |
+| Queueing and DMA | [RootCommands.h](https://github.com/UniXNU/ShengUfs/blob/main/RootCommands.h) | Slot pool, zero-copy PRDT (`hostBuildPrds`), busy retries |
+| Storage policy | [RootLayout.h](https://github.com/UniXNU/ShengUfs/blob/main/RootLayout.h), [RootPublication.h](https://github.com/UniXNU/ShengUfs/blob/main/RootPublication.h) | GPT/window bounds and root IOMedia publication |
+| Clock state | [GccUfs.h](https://github.com/UniXNU/ShengUfs/blob/main/GccUfs.h) | Branch enable and hardware-gating interpretation |
 
 ## Procedure {#procedure}
 
@@ -107,9 +107,13 @@ implemented and recorded.
   `PA_PWRMode`) before changing it. The reference firmware leaves HS-G5 Rate A
   on two lanes in FAST mode.
 - The driver that takes over the apps SMMU also owns any stage 1 window another
-  device needs. ShengUfs sets one up for the display bank (`dpu-scanout`)
-  and one for the WiFi endpoint (`wifi=2` or more); both are off by default.
+  device needs. `ShengUfs` sets up a **16K-safe DPU SMMU stage-1 window** (`dpu-scanout`,
+  splitting 16 KiB CPU pages cleanly into 4 KiB SMMU entries without truncating sub-page offsets)
+  and a 128 MiB stage-1 window for the Wi-Fi endpoint (`wifi=2` or more).
   Audio streams stay in pass-through: a translating context resets the reference board.
+- **WriteBooster**: Enable UFS WriteBooster buffer flushing and boost policies where the flash device advertises WriteBooster support to sustain high random and sequential write throughput on persistent Data.
+- **Non-quarantining QSEE RPMB**: Avoid triggering QSEE RPMB quarantine during UFS takeover and command submission; keep RPMB LUN access clean and isolated from normal LUN 0/4 I/O.
+- **4 MiB pipelined `RamBlock`**: Pair `ShengUfs` with [RamBlock](/drivers/ram-block) using 4 MiB pipelined persistent Data transfers so large APFS reads and writes saturate UFS queue depth without blocking single-page transfers.
 
 The [reference storage record](/devices/sheng#storage) supplies board values,
 implementation references and current limits.

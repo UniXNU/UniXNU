@@ -2,7 +2,7 @@
 
 Qualcomm baseband bridge and SC7180 IPA v4.2 data path by **HoshinoYumeka ([@chiba233](https://github.com/chiba233))**.
 
-[Source repository](https://github.com/UniXNU/QcomBaseband). [Adaptation procedure](/porting/baseband).
+[Source repository](https://github.com/UniXNU/QcomBaseband). [Adaptation procedure](/porting/baseband). For Snapdragon X70 / SM8550 MPSS on iOS 27, see [QcomSdx70Baseband](/drivers/qcom-sdx70-baseband).
 
 The component provides QMUX/QRTR and QMI CTL, a SAHARA endpoint, AppleBaseband IOKit services, and IPA/GSI/QMAP code. The board supplies modem boot, firmware, power, DMA, GLINK/QRTR and rmtfs.
 

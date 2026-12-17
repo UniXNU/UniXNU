@@ -13,10 +13,10 @@
 
 | 实现部分 | 源码 | 阅读与实现内容 |
 | --- | --- | --- |
-| 可复用接口 | [nw_abi.h](https://github.com/UniXNU/Ath12kWifi/blob/f6bf561f92cc42761bdd417fce1d53fe1db9477c/include/nw_abi.h#L9) | `lx_platform`、`nw_board`、`nw_wifi_events` 与 station 调用 |
-| 工作线程实现 | [nw_wifi.c](https://github.com/UniXNU/Ath12kWifi/blob/f6bf561f92cc42761bdd417fce1d53fe1db9477c/src/nw_wifi.c) | `nw_wifi_start/step/stop` 与事件分发 |
-| 硬件集成 | [WifiProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/WifiProbe.cpp) | PCIe、MSI、DMA 分配及固件访问回调 |
-| OS 集成 | [WifiNet.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/WifiNet.cpp) | 网络服务、Apple80211 请求和收发所有权 |
+| 可复用接口 | [nw_abi.h](https://github.com/UniXNU/Ath12kWifi/blob/main/include/nw_abi.h) | `lx_platform`、`nw_board`、`nw_wifi_events` 与 station 调用 |
+| 工作线程实现 | [nw_wifi.c](https://github.com/UniXNU/Ath12kWifi/blob/main/src/nw_wifi.c) | `nw_wifi_start/step/stop` 与事件分发 |
+| 硬件集成 | [WifiProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/WifiProbe.cpp) | PCIe、MSI、DMA 分配及固件访问回调 |
+| OS 集成 | [WifiNet.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/WifiNet.cpp) | 网络服务、Apple80211 请求和收发所有权 |
 
 ## 1. 区分集成层次
 

@@ -39,15 +39,13 @@ Continue with [Building](/building) after the dependencies and source revisions 
 | `outputs` | Paths produced in the target tree |
 | `runtime_identifiers` | Source filenames, classes, bundle/plugin IDs, symbols, protocols |
 
-Implementation scope and hardware verification are separate fields. Adreno740
-implements the A740 GPU interface used by SM8550. AdrenoMetal provides the Metal frontend through metal2vulkan
-and Turnip, with dependencies on the kernel interface and OS ABI.
+Implementation scope and hardware verification are separate fields. `Adreno740` implements the A740 GPU kernel interface used by SM8550. [NativeMetal](/drivers/native-metal) is the mainline Metal frontend using direct AIR -> NIR -> IR3 compilation and native Adreno 740 PM4 emission. The legacy `AdrenoMetal` (`metal2vulkan` + Turnip) component is deprecated and not recommended for new ports.
 
 ## Selection
 
 ```toml
 [components]
-include = ["ArmDTPlatform", "ArmCpu", "Adreno740", "AdrenoMetal", "GopFramebuffer"]
+include = ["ArmDTPlatform", "ArmCpu", "Adreno740", "NativeMetal", "GopFramebuffer"]
 ```
 
 Kernel-stage recipes run in dependency order. `[kernel] archives` can place `component:<ID>` markers among auxiliary commands. Payload, firmware, prelink, and embedded entries describe their corresponding integration stages.

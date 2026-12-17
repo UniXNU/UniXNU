@@ -55,10 +55,10 @@ macOS 另需完成 [macOS 适配项](/zh/porting/macos#drivers)。
 
 | 源码 | 需要追踪的内容 |
 | --- | --- |
-| [board.toml](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/board.toml) | 组件选择与有序归档命令 |
-| [build-gop-legacy-display.py](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/scripts/build-gop-legacy-display.py#L253) | 内核编译记录复用、源码对象、ABI 输入和归档生成 |
-| [LegacyDisplayProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/LegacyDisplayProbe.cpp#L493) | `native_legacy_display_late_probe` 中的板级初始化调用和依赖顺序 |
-| [BatteryProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/BatteryProbe.cpp#L16) | 后期类初始化前后的 `OSMetaClass::preModLoad/postModLoad` |
+| [board.toml](https://github.com/UniXNU/UniXNU-sheng/blob/main/board.toml) | 组件选择与有序归档命令 |
+| [build-gop-legacy-display.py](https://github.com/UniXNU/UniXNU-sheng/blob/main/scripts/build-gop-legacy-display.py) | 内核编译记录复用、源码对象、ABI 输入和归档生成 |
+| [LegacyDisplayProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/LegacyDisplayProbe.cpp) | `native_legacy_display_late_probe` 中的板级初始化调用和依赖顺序 |
+| [BatteryProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/BatteryProbe.cpp) | 后期类初始化前后的 `OSMetaClass::preModLoad/postModLoad` |
 | [驱动类示例](/zh/porting/driver-development#driver-class) | `IOService` 生命周期、provider 匹配和归档/链接配置 |
 
 1. **选择启动路径。** 由 provider 匹配的服务需要 personality、`probe/start` 和

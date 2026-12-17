@@ -10,11 +10,11 @@
 
 | 实现部分 | 源码 | 阅读与实现内容 |
 | --- | --- | --- |
-| 控制器 | [QcomDwc3.cpp](https://github.com/UniXNU/QcomDwc3/blob/e4efe95c903a737e0f5955e5b50a8fb4d2a7d718/QcomDwc3.cpp) | `bringUp`、`qcom_dwc3_publish`、类覆盖和角色切换 |
-| PHY | [QcomEusb2Phy.h](https://github.com/UniXNU/QcomDwc3/blob/e4efe95c903a737e0f5955e5b50a8fb4d2a7d718/QcomEusb2Phy.h)、[QcomQmpUsb3.h](https://github.com/UniXNU/QcomDwc3/blob/e4efe95c903a737e0f5955e5b50a8fb4d2a7d718/QcomQmpUsb3.h) | eUSB2、中继器和 QMP 时序 |
-| 线缆角色 | [QcomUcsi.h](https://github.com/UniXNU/QcomDwc3/blob/e4efe95c903a737e0f5955e5b50a8fb4d2a7d718/QcomUcsi.h)、[ShengBattery.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/ce0c600fa015964d4ecb6af864fa2ab66efa915f/package/ShengBattery.cpp) | 通过充电器 GLINK 通道收发 UCSI 消息 |
-| 板级入口 | [UsbProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/ce0c600fa015964d4ecb6af864fa2ab66efa915f/package/UsbProbe.cpp) | 加载 kext 和注册类 |
-| 构建 | [build-gop-legacy-display-27.py](https://github.com/UniXNU/UniXNU-sheng/blob/ce0c600fa015964d4ecb6af864fa2ab66efa915f/scripts/build-gop-legacy-display-27.py)、[board.toml](https://github.com/UniXNU/UniXNU-sheng/blob/ce0c600fa015964d4ecb6af864fa2ab66efa915f/board.toml) | 生成的类头文件和 prelink 根 |
+| 控制器 | [QcomDwc3.cpp](https://github.com/UniXNU/QcomDwc3/blob/main/QcomDwc3.cpp) | `bringUp`、`qcom_dwc3_publish`、类覆盖和角色切换 |
+| PHY | [QcomEusb2Phy.h](https://github.com/UniXNU/QcomDwc3/blob/main/QcomEusb2Phy.h)、[QcomQmpUsb3.h](https://github.com/UniXNU/QcomDwc3/blob/main/QcomQmpUsb3.h) | eUSB2、中继器和 QMP 时序 |
+| 线缆角色 | [QcomUcsi.h](https://github.com/UniXNU/QcomDwc3/blob/main/QcomUcsi.h)、[ShengBattery.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengBattery.cpp) | 通过充电器 GLINK 通道收发 UCSI 消息 |
+| 板级入口 | [UsbProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/UsbProbe.cpp) | 加载 kext 和注册类 |
+| 构建 | [build-gop-legacy-display-27.py](https://github.com/UniXNU/UniXNU-sheng/blob/main/scripts/build-gop-legacy-display-27.py)、[board.toml](https://github.com/UniXNU/UniXNU-sheng/blob/main/board.toml) | 生成的类头文件和 prelink 根 |
 
 硬件时序遵循[主线 Linux](https://github.com/ianchb/sm8550-mainline)。
 

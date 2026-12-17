@@ -11,7 +11,7 @@ RamBlock publishes the Data image as a block device. Its persistence interface u
 ## Direct mode
 
 With the persistent store open read-write, changed pages live only in the store
-window and the seed answers for the rest. Requests run concurrently: reads take
+window and the seed answers for the rest. Requests run concurrently with **4 MiB pipelined transfers**: reads take
 no lock, writes to the same pages never overlap, and a flush waits for the
 writes in progress, so every bitmap bit on the medium names a durable page. With
 cached store writes the store runs write back (`data-fua=1` selects write

@@ -1,6 +1,6 @@
 # Adreno830
 
-面向一加 13T（PKX110，SM8750）的 Adreno 830（Gen8）内核 GPU 驱动，从 Adreno740 `5c8c145` 起步。它拉起 GMU、CP 和 SMMU，并提供 AdrenoMetal、metal2vulkan 和 Turnip 使用的加速器接口。
+面向一加 13T（PKX110，SM8750）的 Adreno 830（Gen8）内核 GPU 驱动，从 Adreno740 `5c8c145` 起步。它拉起 GMU、CP 和 SMMU，提供内核加速器接口（历史上在 iPadOS 17 上配合已废弃的旧版 `AdrenoMetal` / `metal2vulkan` / Turnip 栈验证）。
 
 | 仓库 | 维护者 | 范围 |
 | --- | --- | --- |

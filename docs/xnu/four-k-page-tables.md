@@ -1,6 +1,12 @@
-# Four-kilobyte pages
+# Four-kilobyte CPU page tables (optional)
 
-Apple ARM64 kernels use a 16 KiB page on most SoCs. Non-Apple ARM64 SoCs commonly use a 4 KiB granule. UniXNU builds XNU for the BCM2837 machine configuration, which carries the 4 KiB layout, and patches the places where XNU assumes 16 KiB.
+::: info Default vs optional page table mode
+On `sheng` and modern 16 KiB-capable Snapdragon SoCs, the default configuration is **16 KiB CPU + 4 KiB GPU hybrid page tables** (`CONFIG_XNU_ARM64_16K_PAGES=y`, `CONFIG_XNU_NATIVE_CS_HASH_CACHE=n`). See [Page tables](/porting/page-tables) for the hybrid default and selection guide.
+
+This page documents the **optional 4 KiB CPU page-table compile mode** (`CONFIG_XNU_ARM64_16K_PAGES=n`, `CONFIG_XNU_NATIVE_CS_HASH_CACHE=y`) for ARM64 SoCs or hypervisors that restrict EL1 to a 4 KiB translation granule.
+:::
+
+Apple ARM64 kernels use a 16 KiB page on most SoCs. Non-Apple ARM64 SoCs without 16 KiB stage-1 support require a 4 KiB CPU granule. When `CONFIG_XNU_ARM64_16K_PAGES=n` is selected, UniXNU builds XNU for the `BCM2837` 4 KiB layout and patches the places where XNU assumes 16 KiB.
 
 ## Granule constants
 

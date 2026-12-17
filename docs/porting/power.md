@@ -1,20 +1,19 @@
-# DSP, audio and power drivers
+# Power, thermal and sleep
 
-Complete [platform memory, interrupts and DMA](/porting/platform) first.
-Implement the transport, device protocol and OS service as separate parts.
-Use the source references below for the matching hardware and firmware interface.
-Each step produces a specific interface or observable result.
+Complete [platform memory, interrupts and DMA](/porting/platform) first. This page covers battery reporting, charging (including `smart_chg` bypass and PD/PPS/MiPPS), CPU/L3/GPU DVFS, thermal management and anti-LMh handling, PSCI idle and deep sleep, and standby behavior.
+
+For ADSP audio streams, `NativeIOA2Audio`, CS35L43 amplifiers, and microphone capture, see [Audio adaptation](/porting/audio).
 
 ## 1. Identify the target interfaces
 
-Collect these inputs from the target DTS, firmware source and vendor driver:
+Collect these inputs from the target DTS, firmware source, and vendor driver:
 
 | Function | Inputs | Implementation output |
 | --- | --- | --- |
-| DSP | Firmware/PAS IDs, memory reservations, mailbox interrupts, shared-memory layout, clock and power ownership | Firmware loader and message transport |
-| Audio | Codec/amplifier IDs, buses, clocks, routes, DSP topology, supported formats and OS audio ABI | Endpoint configuration, stream engine and OS service |
-| Battery | Gauge or firmware protocol, property IDs, units, current sign and notification messages | Measurement decoder and power-source service |
-| Power | Clock domains, OPP tables, regulators, firmware votes and thermal limits | Board policy using the appropriate controller interfaces |
+| DSP transport | Firmware/PAS IDs, memory reservations, mailbox interrupts, shared-memory layout, clock and power ownership | Firmware loader and GLINK message transport for battery/charging/audio |
+| Battery and charging | Gauge or PMIC GLINK protocol, property IDs, units, current sign, `smart_chg` limits, PD/PPS/MiPPS authentication | Measurement decoder, charging policy, and `IOPMPowerSource` service |
+| CPU / L3 / GPU DVFS | EPSS LUTs, GMU OPP tables, RPMh memory-bandwidth votes (MC0/SH0), regulators | Frequency governors and performance-domain control |
+| Thermal and sleep | TSENS sensors, LMh mitigation interrupts, PSCI `CPU_OFF` / `SYSTEM_SUSPEND`, wake sources | Thermal pressure reporting, anti-LMh handling, PSCI idle/deep sleep, and standby |
 
 Use [firmware inventory](/porting/device-repository) to record each binary's source
 and version. A board with a direct I2C gauge implements that gauge's register
@@ -25,9 +24,9 @@ Choose the transport before selecting the reference code.
 
 | Source | Implementation to inspect |
 | --- | --- |
-| [AdspProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/AdspProbe.cpp) | Firmware loading, SMEM, SMP2P, GLINK, mailbox and resource setup |
-| [ShengAdsp.h](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/ShengAdsp.h#L15) | `ShengAdspClient`, channel registration and queued sends |
-| [LegacyDisplayProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/LegacyDisplayProbe.cpp#L493) | Initialization order for DSP and its consumers |
+| [AdspProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/AdspProbe.cpp) | Firmware loading, SMEM, SMP2P, GLINK, mailbox, and resource setup |
+| [ShengAdsp.h](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengAdsp.h) | `ShengAdspClient`, channel registration, and queued sends |
+| [LegacyDisplayProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/LegacyDisplayProbe.cpp) | Initialization order for DSP and its consumers |
 
 The linked files illustrate a Qualcomm GLINK integration. For that interface:
 
@@ -50,103 +49,17 @@ The linked files illustrate a Qualcomm GLINK integration. For that interface:
 failure and reconnects. Record the channel name and response bytes with
 [log capture](/porting/log-capture).
 
-## 3. Implement audio streams {#audio}
+## 3. Audio streams {#audio}
 
-For Qualcomm AudioReach/GPR firmware, use these references in execution order:
+Audio stream graphs (AudioReach/GPR, CS35L43 HALO DSP amplifiers, WCD938x SoundWire microphone capture, macOS HAL plug-in, and pure-kernel `NativeIOA2Audio` for iOS/iPadOS 27) are documented in [Audio adaptation](/porting/audio).
 
-| Source | Purpose |
-| --- | --- |
-| [ShengGpr.h](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/ShengGpr.h), [ShengAudioReach.h](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/ShengAudioReach.h) | Packet headers, APM readiness, graph open and configuration, memory map, PRM votes and clocks |
-| [AudioProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/AudioProbe.cpp), [ShengCs35l43.c](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/ShengCs35l43.c) | Amplifier setup over I2C, graph bring-up, period buffer flow, codec SoundWire start, microphone capture |
-| [ShengAudioService.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/ShengAudioService.cpp), [ShengAudioPlugIn.c](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/hal/ShengAudioPlugIn.c) | Audio service for the OS audio server and its plug-in |
-| [Linux q6apm.h](https://github.com/torvalds/linux/blob/v6.12/sound/soc/qcom/qdsp6/q6apm.h), [q6apm.c](https://github.com/torvalds/linux/blob/v6.12/sound/soc/qcom/qdsp6/q6apm.c) | Graph lifecycle, memory mapping and read/write requests |
-| [Linux audioreach.c](https://github.com/torvalds/linux/blob/v6.12/sound/soc/qcom/qdsp6/audioreach.c), [topology.c](https://github.com/torvalds/linux/blob/v6.12/sound/soc/qcom/qdsp6/topology.c) | Module configuration, graph connections, media formats and endpoint parameters |
-| [Linux q6apm-dai.c](https://github.com/torvalds/linux/blob/v6.12/sound/soc/qcom/qdsp6/q6apm-dai.c) | `q6apm_dai_prepare`, stream events and period-buffer flow |
-
-Linux supplies protocol and stream-lifecycle references. Implement their
-allocation, scheduling, DMA and completion operations using the selected XNU
-interfaces, and retain the applicable source licenses when reusing code.
-
-1. **Open and identify the service.** Verify the target firmware's GPR domains,
-   ports, packet size and opcodes. Match replies to request tokens. Use the
-   readiness exchange as the first protocol check.
-2. **Describe one complete route.** Record graph/subgraph IDs, module instance IDs,
-   connections, codec port, amplifier setup, clocks and channel map for one
-   playback or capture endpoint. Obtain these from the target firmware topology
-   and codec driver. Implement that route's register operations and power order.
-3. **Implement graph commands.** Add open, configure, prepare, start, stop and
-   close operations following `q6apm_graph_*`. Check every response and keep the
-   graph ID and state with its owning stream. Release successfully created
-   objects when a later operation fails.
-4. **Implement the buffer path.** Allocate DSP-accessible period buffers, map
-   them through the firmware protocol, set PCM format and channel mapping, then
-   prepare/start the graph. Queue playback through the equivalent of
-   `q6apm_write_async`; queue capture buffers through `q6apm_read`. On completion,
-   synchronize caches, advance the stream position and reuse the completed buffer.
-   Stop outstanding work before unmapping and closing the graph.
-5. **Connect the OS service.** Identify the target OS audio provider, required
-   methods, request layouts, mapped-memory types and completion notifications
-   from the selected kernelcache and framework. Record these ABI inputs using
-   [built-in driver integration](/porting/driver-development#compile-against-the-kernel-abi).
-   Connect format selection, start/stop, position and buffer completion to the
-   stream engine. Publish only formats and routes implemented by that endpoint.
-6. **Exercise the route.** Play a known PCM signal or record a known input. Check
-   channel order, rate, position and buffer contents. Repeat start/stop and test
-   buffer starvation, timeout and DSP restart. Verify OS application playback
-   or recording after the direct stream path succeeds.
-
-On SM8550 these firmware details decide whether a route starts:
-
-- The DSP takes a buffer as a 32-bit address with the stream index (`0x1001 & 0xf`) in the upper word. Place the period buffer below 4 GiB.
-- The DSP offers small GLINK intents first and grants a larger one on request. Keep the granted intent even when the remote intent table is full.
-- PRM requests use the PRM's own port and PRM clock IDs; the TX core clock is `0x30c`, not the device tree index.
-- The VA macro gates the TX SoundWire master clock as well as the TX macro.
-- CoreAudio assumes a 24 MHz host clock. On a 19.2 MHz timebase the audio service corrects CoreAudio's constant at start, otherwise the audio server's IO cycles run 25 percent long and playback and capture stutter.
-
-**Result:** a complete route carries PCM data, reports progress and releases its
-resources. Save the route description, format, stream counters and captured
-output. The next endpoint gets its own route configuration and observations.
-
-### Microphone capture {#microphone}
-
-A capture route adds a codec and a SoundWire link to the stream steps above.
-
-1. **Power the codec.** Release its reset and enable its supply. Vote the TX and
-   VA macro clocks, then open both gates: on SM8550 the VA macro also gates the
-   TX SoundWire master.
-2. **Bring up the SoundWire link.** Start the TX master and wait for the codec to
-   enumerate. Read its manufacturer and part IDs before configuring it.
-3. **Configure the analog path.** Select the microphone input, its bias and the
-   ADC, set the ADC gain, then map the ADC to a codec data port and channel.
-4. **Configure the digital path.** Connect the master port to the TX decimator
-   that reads it, and the decimator to the codec DMA interface the DSP graph uses.
-5. **Read buffers.** Queue capture buffers through the read request. Each answer
-   carries a byte count and an offset; take only those bytes, a short period is normal.
-6. **Publish the input.** Expose an input stream only after a direct capture of a
-   known sound succeeds.
-
-The reference route, from [AudioProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/AudioProbe.cpp):
-
-| Stage | Reference value |
-| --- | --- |
-| Codec | WCD938x, reset gpio108, supply ldob15, SoundWire device 1 on the TX master (0x6d30000) |
-| Analog | AMIC3, micbias 3, ADC2 |
-| Link | Codec data port 1 channel 2 to master port 2 |
-| Digital | TX decimator 0 from SWR_MIC1, codec DMA TX3 |
-| Format | Mono, 48 kHz |
-| iOS | The HAL plug-in's input port; iOS accepts it with the Thunderbolt transport type |
-
-Check capture with `audio=4`, which reads two seconds at boot: the
-`[mic]` and `[mic capture]` log rows give returned periods, bytes, the share of
-non-zero samples and the peak. Then record in an app and read `[audio-io]`.
-
-## 4. Implement battery reporting {#battery}
+## 4. Battery and charging {#battery}
 
 | Source | Purpose |
 | --- | --- |
-| [ShengBattmgr.h](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/ShengBattmgr.h#L30), [ShengBattmgr.c](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/ShengBattmgr.c) | Request/response format, refresh state machine and unit conversion |
-| [ShengBattery.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/ShengBattery.cpp#L39) | `IOPMPowerSource` properties, work loop, timers and notification handling |
-| [BatteryProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/BatteryProbe.cpp#L16) | Class registration and service startup |
+| [ShengBattmgr.h](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengBattmgr.h), [ShengBattmgr.c](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengBattmgr.c) | Request/response format, refresh state machine, `smart_chg` bypass, and unit conversion |
+| [ShengBattery.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengBattery.cpp) | `IOPMPowerSource` properties, work loop, timers, and notification handling |
+| [BatteryProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/BatteryProbe.cpp) | Class registration and service startup |
 | [XNU IOPMPowerSource.h](https://github.com/apple-oss-distributions/xnu/blob/xnu-10063.141.1/iokit/IOKit/pwr_mgt/IOPMPowerSource.h) | Power-source setters and status publication API; match the selected XNU version |
 | [Linux qcom_battmgr.c](https://github.com/torvalds/linux/blob/v6.12/drivers/power/supply/qcom_battmgr.c) | Qualcomm battery-manager protocol variants and property handling |
 
@@ -180,9 +93,9 @@ If the firmware owns charging control, retain that ownership while implementing
 measurement publication. A host-controlled charger needs its own controller
 protocol, limits and thermal policy.
 
-### PD, PPS and MiPPS on sheng {#sheng-charging}
+### PD, PPS, MiPPS and `smart_chg` bypass on sheng {#sheng-charging}
 
-Sheng uses the DSP battery manager for PD/PPS contracts, charge pumps, current limits and thermal regulation. `package/ShengChargeAuth.c` authenticates both gauges with HMAC-SHA256, then authenticates a Xiaomi adapter advertising SVID `0x2717` and a valid PDO2. The USB request changes the data role to host. Authentication runs once per attachment through the battery manager's serialized request queue.
+Sheng uses the DSP battery manager for PD/PPS contracts, charge pumps, current limits, and thermal regulation. `package/ShengChargeAuth.c` authenticates both gauges with HMAC-SHA256, then authenticates a Xiaomi adapter advertising SVID `0x2717` and a valid PDO2. The USB request changes the data role to host. Authentication runs once per attachment through the battery manager's serialized request queue. When the OS or user enables charge limiting (battery health bypass), `smart_chg` bypass instructs the PMIC/DSP to power the system directly from the adapter without overcharging the pack.
 
 The Linux tool uses the same C state machine through the Xiaomi `qcom-battery` sysfs interface. Run from the sheng device checkout on its matching Linux kernel with Python 3, a C compiler and C headers:
 
@@ -237,12 +150,12 @@ The captures include fuel-gauge, adapter and charge-pump readings. The Xiaomi
 attributes are under the `pmic_glink.power-supply` auxiliary device's `xiaomi`
 directory; the tools discover that path automatically.
 
-## 5. Implement frequency and power operations {#power}
+## 5. CPU, L3 and GPU DVFS {#power}
 
-Read [CpuFreqProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/CpuFreqProbe.cpp) for EPSS LUT and CPU/L3 operating-point access, [QcomRpmh.h](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/QcomRpmh.h) for resource
-votes, and [ShengPlatformPower.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/ShengPlatformPower.cpp) for the OS-facing platform-power integration.
+Read [CpuFreqProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/CpuFreqProbe.cpp) for EPSS LUT and CPU/L3 operating-point access, [QcomRpmh.h](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/QcomRpmh.h) for resource
+votes, and [ShengPlatformPower.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengPlatformPower.cpp) for the OS-facing platform-power integration.
 These are references for the corresponding Qualcomm hardware interfaces.
-[GpuPowerProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/GpuPowerProbe.cpp) holds the GPU clock governor.
+[GpuPowerProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/GpuPowerProbe.cpp) holds the GPU clock governor.
 
 1. Match CPU affinities to performance domains. Read the target's LUT entries,
    reference clocks and enabled state; convert entries into rates using that
@@ -279,7 +192,7 @@ while :; do sysctl -n kern.unixnu_cpufreq; sleep 0.25; done
 ```
 
 `cpufreq=4` updates the cached snapshot with each governor window, nominally
-16 ms. Modes 1–3 update it with the board log poll and have `busy_valid=0`.
+16 ms. Modes 1-3 update it with the board log poll and have `busy_valid=0`.
 The read handler copies the cache under the governor lock and formats it after
 unlocking. It performs no MMIO, frequency votes, diagnostic export or storage
 I/O. It works independently of `diag`, `gpu-trace` and `diag-export`.
@@ -289,11 +202,11 @@ I/O. It works independently of `diag`, `gpu-trace` and `diag-export`.
 | `version=1`, `available`, `sequence` | Text format version, whether a sample exists, and sample counter. Before probe initialization, `available=0`; frequency and load fields are unavailable. |
 | `sample_ns`, `age_ns`, `interval_ns` | Sample time in converted Mach absolute nanoseconds, age at read, and governor load window length. A growing age with a fixed sequence indicates sampling has stopped. Check age even when `available=1`. |
 | `mode`, `busy_valid`, `touch_boost`, `frame_floor` | Configured mode, whether load was sampled, and active governor boost/floor flags. |
-| `d0`, `d1`, `d2` | EPSS domains: CPU0–2 A510/E; CPU3–6 A715/A710/P; CPU7 X3/P. These are three frequency domains; XNU groups these CPUs into two E/P scheduling classes. |
-| `mapped`, `enabled`, `ready` | MMIO mapping, sampled hardware enable state, and governor level-table readiness. Disabled or unmapped domains have no valid current state/vote. `ready=0` also applies to modes 1–3. |
+| `d0`, `d1`, `d2` | EPSS domains: CPU0-2 A510/E; CPU3-6 A715/A710/P; CPU7 X3/P. These are three frequency domains; XNU groups these CPUs into two E/P scheduling classes. |
+| `mapped`, `enabled`, `ready` | MMIO mapping, sampled hardware enable state, and governor level-table readiness. Disabled or unmapped domains have no valid current state/vote. `ready=0` also applies to modes 1-3. |
 | `state_khz` | EPSS domain-state register converted to kHz. This hardware observation can fall during idle and is not a cycle-counter measurement or benchmark score. |
 | `vote_khz`, `vote_valid` | Last software frequency request, valid only when `vote_valid=1`. It is distinct from `state_khz`. |
-| `busy_pm`, `cpu_busy_pm` | Domain's busiest CPU and CPU0–7 utilization over the load window, in per mille: 1000 means 100%. Only valid with `busy_valid=1`. |
+| `busy_pm`, `cpu_busy_pm` | Domain's busiest CPU and CPU0-7 utilization over the load window, in per mille: 1000 means 100%. Only valid with `busy_valid=1`. |
 | `lut_min_khz`, `lut_max_khz` | Raw non-turbo LUT bounds, before the configured floor/cap, cached when the domain is first enabled. |
 | `min_khz`, `max_khz` | Effective governor table bounds after floor/cap filtering; zero until that table is built. These do not guarantee the hardware can sustain its maximum. |
 
@@ -352,11 +265,11 @@ Run the device `scripts/check-cpufreq-snapshot-host.py` for the ten production
 snapshot/governor scenarios and ABI v2 decoder cases. Keep device boot ID,
 workload, software vote and hardware state together when qualifying turbo.
 
-### Sheng platform sleep
+### PSCI idle, deep sleep and standby {#platform-sleep}
 
-`platform-sleep=1` selects the board's XNU sleep hook and ArmCpu suspend path.
-Secondary CPUs use PSCI CPU_OFF. The boot CPU waits for the lid, power key or
-`platform-sleep-wake-after=<seconds>` deadline, acknowledges rejected interrupts
+`platform-sleep=1` selects the board's XNU sleep hook and `ArmCpu` PSCI idle/suspend path.
+Idle CPUs enter low-power PSCI idle states while awake; during deep sleep and standby, secondary CPUs power down via PSCI `CPU_OFF` and peripherals (Wi-Fi MHI M3, USB PHYs, display/backlight, and touch) enter low-power states. The boot CPU waits for the lid, power key, or
+`platform-sleep-wake-after=<seconds>` deadline, acknowledges rejected interrupts,
 and restores the saved interrupt enables on wake. Board ticks feed the inherited
 firmware watchdog every 10 seconds while asleep.
 
@@ -372,10 +285,10 @@ identifies the build checks and device evidence for these paths.
 ## 6. Build and verify the interfaces
 
 Follow [driver build integration](/porting/drivers#build-integration) to add the
-sources, ABI bindings, initialization caller and archive inputs. The reference
-[build-gop-legacy-display.py](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/scripts/build-gop-legacy-display.py#L253) shows how the DSP, battery service and audio probe are compiled; [LegacyDisplayProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/LegacyDisplayProbe.cpp#L493)
+sources, ABI bindings, initialization caller, and archive inputs. The reference
+[build-gop-legacy-display.py](https://github.com/UniXNU/UniXNU-sheng/blob/main/scripts/build-gop-legacy-display.py) shows how the DSP, battery service, and power probes are compiled; [LegacyDisplayProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/LegacyDisplayProbe.cpp)
 shows their call order. Choose initialization points that satisfy the target's
-platform, transport and OS dependencies.
+platform, transport, and OS dependencies.
 
 From the main checkout with the target selected:
 

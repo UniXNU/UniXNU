@@ -33,6 +33,12 @@ per batch. NAPI has a 256-packet/2 ms budget; work dispatch has a 64-item/2 ms
 budget. MSI and pending deadlines control worker sleep. Cached counters
 provide PHY rate and RSSI without firmware statistics requests.
 
+Key WCN7850 capabilities:
+
+- **70x fast scan (no-11D) and passive 802.11d**: Scans active channels rapidly without blocking on active 11D waits while adopting regulatory domains passively from observed beacons.
+- **AWDL and AirDrop**: Supports Apple Wireless Direct Link (`awdl0`) channel scheduling and AirDrop transfers alongside [QcaBluetooth](/drivers/qca-bluetooth) BLE Continuity.
+- **MHI M3 power state**: Transitions the PCIe/MHI link cleanly into and out of M3 during platform sleep and wake.
+
 ## sheng on iPadOS 27
 
 WifiProbe supplies board hardware operations; WifiNet exposes en0 and

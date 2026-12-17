@@ -21,7 +21,7 @@ Select it in the board configuration:
 
 ```toml
 [components]
-include = ["Sm8550Platform", "Adreno740", "AdrenoMetal", "AdrenoFirmware", "ArmSmmu4K"]
+include = ["Sm8550Platform", "Adreno740", "NativeMetal", "AdrenoFirmware", "ArmSmmu4K"]
 ```
 
 The component is built into the kernel as part of the board package (`build_stage = "embedded"`). It produces no separate archive or bundle.
@@ -36,7 +36,7 @@ The component is built into the kernel as part of the board package (`build_stag
 
 ## Verification
 
-The kit is verified through the drivers that use it: [Adreno 740](/drivers/adreno740) and [Adreno Metal](/drivers/adreno-metal) on a board that reaches the GPU. Record the GMU start result, the SMMU context and the resource votes in the board's `porting.toml` GPU area.
+The kit is verified through the drivers that use it: [Adreno740](/drivers/adreno740) and [NativeMetal](/drivers/native-metal) on a board that reaches the GPU (pairing `ArmSmmu4K` 4 KiB GPU tables with either 16 KiB or 4 KiB CPU page tables). Record the GMU start result, the SMMU context, and the resource votes in the board's `porting.toml` GPU area.
 
 ## Integration
 

@@ -6,7 +6,7 @@ Kernel prelink emitter and ABI tooling.
 
 [Source repository](https://github.com/UniXNU/XnuPrelink).
 
-XnuPrelink binds the built XNU kernel to selected original kexts and writes the prelink plan. The OS profile supplies the kernelcache pin, roots, slide, and ABI settings.
+XnuPrelink binds the built XNU kernel to selected original kexts and writes the prelink plan. The OS profile supplies the kernelcache pin, roots, slide, and ABI settings. It supports both the default 16 KiB CPU + 4 KiB GPU hybrid builds (`CONFIG_XNU_ARM64_16K_PAGES=y`) and optional 4 KiB CPU builds (`CONFIG_XNU_ARM64_16K_PAGES=n`).
 
 For arm64e fileset kernel collections, `emit_prelink.py` selects the fileset
 emitter and generates a function/data map. `--fileset-map FILE` supplies an

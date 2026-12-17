@@ -47,7 +47,7 @@ A macOS build runs on a Mac with Xcode. In addition to the
 
 Add a defconfig for the profile, map it in `[package.defconfig]`, and put every
 value that differs under the override. The
-[sheng board file](https://github.com/UniXNU/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/board.toml)
+[sheng board file](https://github.com/UniXNU/UniXNU-sheng/blob/main/board.toml)
 is a complete example.
 
 ```toml
@@ -188,7 +188,7 @@ its persistent store from the seed. Use **Boot** on subsequent starts to retain
 Data. The account and Setup settings come from the seed; `--skip-setup` is a seed
 creation option.
 
-The sheng macOS desktop profile builds its BootShim, board firmware and DarwinBoot from the selected sources. Its 256 MiB logical payload uses chunk compression and fits the 193 MiB boot-image limit. The menu selects **Boot** after one second. `autoreset=7200` and `uefi-watchdog=1` provide the firmware return timer; `diag-export=7140` retains the boot log before the deadline. Shader Cache is installed in Applications and shows compilation progress.
+The `sheng` macOS desktop profile builds BootShim, board firmware, and DarwinBoot from the selected sources, using 16 KiB CPU + 4 KiB GPU hybrid page tables (`CONFIG_XNU_ARM64_16K_PAGES=y`) by default. Its 256 MiB logical payload uses chunk compression and fits the 193 MiB boot-image limit. The menu selects **Boot** after one second and enables `uefi-watchdog=1` for watchdog protection. Automated lab runs optionally add `autoreset` and `diag-export` boot arguments to return to fastboot after a bounded test window, while normal desktop boots stay running without an automatic reset timer.
 
 On manual desktop boots, a change in the GPU plugin build refreshes the system and user icon stores.
 
@@ -281,7 +281,7 @@ services that iPadOS does not. The sheng port shows each case:
 | Network | `en0` is an `IOEthernetController` of the original IONetworkingFamily, started with `ethernet=1`. It carries the Wi-Fi module's frames. The TimeSync clock takes its identifier from the address of an Ethernet or 802.11 interface, and WindowServer waits for that clock. The supplicant is built for macOS and its job is a plist in `/Library/LaunchDaemons` |
 | Input | The HID device starts with `offline-hid-home=1`. WindowServer pairs the touch screen with the display through the service's `displayUUID`, the UUID the framebuffer publishes as `IOMFBUUID` |
 | Keyboard cover | A keyboard and a pointer: relative motion, scroll steps and two buttons, without the Keyboard Power usage |
-| GPU | The plugin is built as a macOS bundle with its executable in `Contents/MacOS` |
+| GPU | [NativeMetal](/drivers/native-metal) (`NativeAdrenoMetalV2`) is the mainline macOS Metal bundle installed in `/Library/GPUBundles` (with its executable in `Contents/MacOS` and direct AIR -> NIR -> IR3 + PM4 execution). |
 | Audio | The audio server plug-in is a macOS driver bundle in `/Library/Audio/Plug-Ins/HAL` |
 | Bluetooth | The daemon opens the serial device `/dev/cu.BLTH`. The board's daemon, BlueTool and capability library sit in the addon's `sbin` and `lib`, shown over `/usr/sbin` and `/usr/lib` |
 | Firmware images in the kernel | Placed in `__DATA,__firmware` |

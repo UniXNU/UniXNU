@@ -79,7 +79,7 @@ appears when the platform's logging protocol is available.
 
 ## 2. Scan the firmware log before kernel handoff {#qr-logs}
 
-Prepare a second phone or camera device with [OneSend (扫传)](https://onesend.01mvp.com).
+Prepare a second phone or camera device with [OneSend](https://onesend.01mvp.com).
 The exporter sends a sequence of OneSend QR frames.
 
 1. Boot the image from the main checkout:
@@ -262,19 +262,19 @@ The host runner keeps the Mac awake. A two-hour session uses `autoreset=7200 dia
 
 `scripts/make-userdata-full.py --zstd userdata-root.img.zst <partition-bytes> userdata.sparse` streams the root image into Android sparse format and fills the remaining partition with zeros. Keep space for the compressed root and sparse output.
 
-Build the arm64e Vulkan diagnostic dependencies from the main checkout with `python3 scripts/build-gpu-validation-deps.py`. Prepare a RAM boot from the device checkout using the matching acceptance tool's `files` directory:
+Prepare a GPU lab RAM boot from the device checkout using the matching acceptance tool's `files` directory and the mainline [NativeMetal](/drivers/native-metal) plugin bundle:
 
 ```sh
 python3 scripts/prepare-sheng-gpu-lab.py boot.img gpu-lab.img \
-  --tools <acceptance-files> --tools ../UniXNU/build/gpu-validation-deps/files \
-  --plugin ../UniXNU/build/adreno-metal-plugin-macos27
+  --tools <acceptance-files> \
+  --plugin ../UniXNU/build/native-metal-macos27
 ```
 
 For Actions builds, `scripts/fetch-actions-artifact.py OWNER/REPOSITORY RUN_ID ARTIFACT OUTPUT --file prime-list.txt --file prime-list.json` retrieves selected files through HTTP byte ranges. Omit `--file` to retrieve the artifact's files. Downloads stream directly to the output directory and verify ZIP integrity. Artifacts up to 1 MiB are buffered in memory for quick log retrieval. Rerun with `--file NAME` to resume an incomplete transfer; download links are refreshed automatically.
 
-For an installed root with unchanged OS images and policies, dispatch `macos-lab.yml` with `root_storage=false` to build boot, kernel and payload artifacts. The default also builds the userdata image.
+For an installed root with unchanged OS images and policies, dispatch `macos-lab.yml` with `root_storage=false` to build boot, kernel, and payload artifacts. The default also builds the userdata image.
 
-The preparer accepts `--core <resolved-tree>` and uses ICD metadata from the matching Turnip build, adds signed tools and the Shader Cache app, and appends their code identities to the owner trust bundle. Use `--manual-session --preserve-data --autoreset 7200` for a manual desktop session with the firmware return timer. Shader Cache is available in Applications; the user starts compilation from its window. `--shader-cache-view` opens that window, `--graphics-view` opens System Settings, and `--graphics-comparison` runs the fixed interaction capture.
+The preparer accepts `--core <resolved-tree>`, stages signed tools, and appends their code identities to the owner trust bundle. Use `--manual-session --preserve-data --autoreset 7200` when an explicit timed return to fastboot is desired for a lab run. `--graphics-view` opens System Settings, and `--graphics-comparison` runs the fixed interaction capture. (Legacy `AdrenoMetal`/Turnip ICD options are deprecated and retained only for historical captures.)
 
 The logical FAT is 256 MiB. With matching firmware, sheng stores it as independently compressed 1 MiB UEFI chunks (`UNXNFAT1`); encoded ramdisks must fit the 190 MiB board limit. `UniXNURamDiskDxe` exposes the logical FAT through a 1 MiB read cache.
 

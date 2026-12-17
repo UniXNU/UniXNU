@@ -13,10 +13,10 @@
 
 | 实现部分 | 源码 | 阅读与实现内容 |
 | --- | --- | --- |
-| OS 显示接口 | [NativeLegacyDisplay.cpp](https://github.com/UniXNU/GopFramebuffer/blob/cf3b42979a9c44219e7bb149543e6fc3388b58ed/NativeLegacyDisplay.cpp), [OriginalMobileFramebufferABI.h](https://github.com/UniXNU/GopFramebuffer/blob/cf3b42979a9c44219e7bb149543e6fc3388b58ed/OriginalMobileFramebufferABI.h) | provider 方法、请求布局及选定 MobileFramebuffer ABI |
-| 帧所有权 | [NativeGOPWire.h](https://github.com/UniXNU/GopFramebuffer/blob/cf3b42979a9c44219e7bb149543e6fc3388b58ed/NativeGOPWire.h#L6), [NativeGOPPresenter.cpp](https://github.com/UniXNU/GopFramebuffer/blob/cf3b42979a9c44219e7bb149543e6fc3388b58ed/NativeGOPPresenter.cpp) | `NGPPresent`、`NGPSwap`、`NGPComplete`：缓冲边界与交换完成 |
-| 亮度实现 | [AppleARMBacklight.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/AppleARMBacklight.cpp), [GeniI2c.h](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/GeniI2c.h#L80) | OS 属性与 `geni_i2c_start_write/read`、事件及超时处理 |
-| 时序参考 | [DisplayTimingProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/DisplayTimingProbe.cpp) | 目标控制器计数器与刷新测量 |
+| OS 显示接口 | [NativeLegacyDisplay.cpp](https://github.com/UniXNU/GopFramebuffer/blob/main/NativeLegacyDisplay.cpp), [OriginalMobileFramebufferABI.h](https://github.com/UniXNU/GopFramebuffer/blob/main/OriginalMobileFramebufferABI.h) | provider 方法、请求布局及选定 MobileFramebuffer ABI |
+| 帧所有权 | [NativeGOPWire.h](https://github.com/UniXNU/GopFramebuffer/blob/main/NativeGOPWire.h), [NativeGOPPresenter.cpp](https://github.com/UniXNU/GopFramebuffer/blob/main/NativeGOPPresenter.cpp) | `NGPPresent`、`NGPSwap`、`NGPComplete`：缓冲边界与交换完成 |
+| 亮度实现 | [AppleARMBacklight.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/AppleARMBacklight.cpp), [GeniI2c.h](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/GeniI2c.h) | OS 属性与 `geni_i2c_start_write/read`、事件及超时处理 |
+| 时序参考 | [DisplayTimingProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/DisplayTimingProbe.cpp) | 目标控制器计数器与刷新测量 |
 
 ## 1. 确认固件扫描输出
 

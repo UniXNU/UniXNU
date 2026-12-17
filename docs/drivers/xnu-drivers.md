@@ -254,10 +254,10 @@ A driver that fails `start()` releases its resources and returns `false`.
 | `ArmCpu` | CPU, GIC and timer |
 | `ShengUfs` | Storage, SMMU and command queues |
 | `SoftwareAES` | Accelerator subclass with original ABI |
-| `Adreno740` | GPU power, GMU firmware, native 4 KiB SMMU, rings and user client |
-| `AdrenoMetal` | Metal API frontend and metal2vulkan translation to Turnip |
+| `Adreno740` | GPU power, GMU firmware, native 4 KiB SMMU, rings, `Method 21 SubmitManifestFlex`, and user client |
+| `NativeMetal` | Mainline Metal API frontend with direct AIR -> NIR -> IR3 compilation and Adreno 740 PM4 emission |
 
-The Adreno path is documented in [Adreno 740 driver](/drivers/adreno740).
+The Adreno path is documented in [Adreno740](/drivers/adreno740) and [NativeMetal](/drivers/native-metal). (The older `AdrenoMetal` / `metal2vulkan` path is deprecated.)
 
 ## Worked example
 

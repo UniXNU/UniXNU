@@ -10,8 +10,8 @@ Offline AIR to NIR to IR3 compiler kit. Qualifies the shader path without a GPU 
 
 ## State
 
-Offline tooling. The runtime Metal path uses metal2vulkan and Turnip.
+Direct Apple AIR -> Mesa NIR -> Adreno 740 IR3 compilation is now the mainline shader path inside [NativeMetal](/drivers/native-metal) (`cpp/air-to-nir`), replacing the deprecated `metal2vulkan` / Turnip runtime. `AirNir` remains available as the standalone offline compiler kit for qualifying shader lowering without GPU submission.
 
 ## Build
 
-Use the kit README for its offline compiler build and supported inputs. For device graphics integration, follow [GPU adaptation](/porting/gpu) and the runtime compiler steps on [Adreno740](/drivers/adreno740).
+Use the kit README for its offline compiler build and supported inputs. For device graphics integration, follow [GPU and NativeMetal adaptation](/porting/gpu) and [NativeMetal](/drivers/native-metal).

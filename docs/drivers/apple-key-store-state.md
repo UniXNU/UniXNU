@@ -1,20 +1,28 @@
 # AppleKeyStoreState
 
-Start with the [adaptation procedure](/porting/platform) for board inputs, source changes, build integration and verification order.
+Start with [Security and Apple services](/porting/security-services#apple-key-store-state) and [Platform and memory](/porting/platform) for board inputs, build integration, and verification.
 
-AppleKeyStore state queries and state hooks for the selected userland ABI.
+AppleKeyStore state queries, software key wrapping, soft screen-lock, selector 43 DER reference-key operations, and persistent Data-volume identity handling (`aks=1`).
 
 [Source repository](https://github.com/UniXNU/AppleKeyStoreState).
 
-The component handles AppleKeyStore selectors and the state callbacks used by the selected OS profile. Its runtime service and symbols are recorded in the catalog.
+## Capabilities
 
-Key wrapping is software: the device key derives from the identity the board returns through `native_aks_device_id`, and the keychain uses it to store and read items. This is not hardware data protection. Reference key operations and device lock are unsupported.
+- **Software key wrapping**: Derives the device key from `native_aks_device_id()` so Keychain items, Wi-Fi passwords, and Bluetooth pairing keys persist across reboots. This is software wrapping, not hardware SEP data protection.
+- **Persistent Data identity (`NativeKeyStoreIdentityFile.h`)**: Loads `/private/var/.unixnu-aks-identity-v1` on the Data volume with strict safeguards (`VNODE_LOOKUP_NOFOLLOW_ANY`, regular file, root-owned, mode `0600`, single link, read-only auto-load by default).
+- **macOS soft screen-lock and login**: On `XNU_TARGET_OS_OSX`, selectors `17` and `35` return `kIOReturnNotFound` (`0xe00002f0`) for per-user session handles (`< -3`, such as `-501`) while keeping device state on `-3..0` so `LocalAuthentication` uses PAM/OpenDirectory. Selectors `8` and `32` (`aks_lock_device`) latch a software screen-lock flag on device handles without affecting key wrapping; empty-passcode selector `9` (`MKBUnlockDevice(NULL, NULL)`) returns `kIOReturnNotPermitted` (`0xe00002e2`) so `loginwindow` displays the Lock Screen on wake until unlocked with a non-empty password.
+- **iPadOS lock state**: On iPadOS without a passcode keybag, the board sets `aks-sls=3`.
+- **Selector 43 DER reference keys (`NativeKeyStoreRefKey.h`)**: Implements canonical ASN.1 DER TLV/dict parsing, key-class and ACL checks (rejecting `kKeyClassAkpu = 12`, `"prp": true`, passcode/biometry constraints, and asymmetric `kt != 0`), and all 8 symmetric operations (`"oc"`, `"oe"`, `"ow"`, `"od"`, `"ouw"`, `"ocwe"`, `"ocww"`, `"odel"`) using `'UXRK'` blobs and `'UXRC'` ciphertexts. Enabled by default on iOS/iPadOS, disabled by default on macOS, and controllable via `aks-refkey` or `native_aks_ref_key_enabled()`.
 
-On iPadOS without a keybag the board sets `aks-sls=3`, which reports no passcode. On macOS the device lock state stays at `0` (unlocked) while per-user session handles (`< -3`, such as `-501`) return `kIOReturnNotFound` so `MobileKeyBag` reports `NotFound` (`-8`) instead of claiming an empty passcode or a missing per-user SEP keybag.
+## Verification and integration
 
-## Integration
+Run host tests from the `AppleKeyStoreState` checkout:
 
-The catalog records implementation scope, hardware and OS requirements, board dependencies, revision, build stage, outputs, and runtime identifiers. The selected profile orders build commands by dependency.
+```sh
+python3 test_closed_boundary.py
+```
+
+Build into the kernel from UniXNU:
 
 ```sh
 ./unixnu build kernel -D /path/to/device
