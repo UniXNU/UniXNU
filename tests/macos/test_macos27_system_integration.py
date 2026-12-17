@@ -66,6 +66,20 @@ class Macos27SystemIntegrationTest(unittest.TestCase):
         ):
             self.assertNotIn(forbidden, diff_body)
 
+        # Opt-in VFS virtual volume group patch stacks after owner-volume-group and
+        # materialize-library-apple, and must remain default-off (owner-vg-vfs=0).
+        vfs_entry = '../xnu-12377/macos-owner-volume-group-vfs.patch'
+        self.assertIn(vfs_entry, entries)
+        self.assertGreater(entries.index(vfs_entry), entries.index(patch_entry))
+        self.assertGreater(
+            entries.index(vfs_entry),
+            entries.index('../xnu-12377/macos-materialize-library-apple.patch'),
+        )
+        vfs_patch_path = PROFILE_DIR / 'patches/xnu-12377/macos-owner-volume-group-vfs.patch'
+        self.assertTrue(vfs_patch_path.is_file(), f'missing patch: {vfs_patch_path}')
+        vfs_text = vfs_patch_path.read_text()
+        self.assertIn('static TUNABLE(uint32_t, native_owner_vg_vfs, "owner-vg-vfs", 0);', vfs_text)
+
     def test_credential_manager_prelink_and_in_kernel_engine_defaults(self):
         profile = tomllib.loads((PROFILE_DIR / 'profile.toml').read_text())
         roots = profile['kernel']['prelink']['roots']

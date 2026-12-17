@@ -1,0 +1,877 @@
+Virtual VFS volume group for owner macOS System + Data mounts (owner-vg-vfs=1, default 0).
+
+Extends macos-owner-volume-group.patch (which pairs System and Data in IORegistry only) with an
+opt-in VFS-layer virtual volume group matching Apple Silicon macOS semantics across the three
+physical APFS mounts (sys_top SystemCryptex union on "/", sys_base Macintosh HD under "/", and
+data_mp on "/System/Volumes/Data") without altering on-disk containers:
+- Collision-free, idempotent 60-bit inode remapping across vnode_getattr, getattrlistbulk
+  (vfs_attr_pack_internal), and sys_top getdirentries64 (getdirentries_common):
+  sys_top non-root -> 0x0FFFFFFE00000000 | low32; sys_base native 0x0FFFFFFF... kept verbatim
+  (rare low -> 0x0FFFFFFD00000000 | low32); data_mp root 2 -> 0x0FFFFFFF00000002; data_mp non-root
+  kept verbatim; "/" root stays 2.
+- Unified st_dev / va_fsid / ATTR_CMN_DEVID / ATTR_CMN_FSID = data_fsid (preserving real mount
+  fsid on VA_REALFSID / FSOPT_RETURN_REALDEV / needsrealdev and ATTR_CMNEXT_REALDEVID /
+  ATTR_CMNEXT_REALFSID, including vfs_attr_pack bulk callers with mp == NULL, and guarding
+  vn_stat_noauth against overwriting sys_base st_dev back to sys_top unless needsrealdev != 0).
+- Bidirectional cross-volume VFS_VGET / VFS_ROOT routing in vnode_getfromid, vfs_getbyid, and
+  vfs_getrealpath_with_vp: native_vg_vget consumes the caller's vfs_busy(mp) ref and drops it
+  BEFORE mount_list_lock -> mount_iterref -> vfs_busy(LK_NOWAIT) so two mounts' mnt_rwlocks are
+  never nested.
+- MNT_DONTBROWSE + vfs_setmntsystemdata(data_mount) + VOL_CAP_FMT_VOL_GROUPS on VG mounts, with
+  atomic deactivation on unmount of any VG member (unmount_callback and dounmount) and zero
+  dereferenceable cached mount_t pointers.
+- Compact segment budget: 8 B __DATA,__bss (single atomic pointer to a kalloc_data context),
+  0 B __DATA,__data for VG state, single consolidated read-only SYSCTL_PROC vfs.owner_vg_vfs
+  ("<active> vget=<n> dirent=<n> anom=<n>"), and __DATA_CONST,__const format string.
+
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+index e0c2a1e..5abc1de 100644
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -10476,6 +10476,8 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+ 	extern void native_owner_macos_data_device_internal(const char *data_mntfrom);
+ 	extern void native_owner_macos_volume_group(const char *sys_mntfrom,
+ 	    const char *base_mntfrom, const char *data_mntfrom);
++	extern bool native_vg_vfs_enabled(void);
++	extern bool native_vg_vfs_activate(mount_t sys_mount, mount_t base_mount, mount_t data_mount);
+ 	uint64_t base = 0, size = 0;
+ 	dev_t device = NODEV;
+ 	int error = EINVAL;
+@@ -10508,7 +10510,7 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+ 	memcpy(payload + 0x144, &anonymous_owner, sizeof(anonymous_owner));
+ 	memcpy(payload + 0x148, &anonymous_owner, sizeof(anonymous_owner));
+ 	struct mount_args request = {.type = scratch + 0x100, .path = scratch + 0x120,
+-	    .flags = 0, .data = scratch + 0x200};
++	    .flags = native_vg_vfs_enabled() ? MNT_DONTBROWSE : 0, .data = scratch + 0x200};
+ 	int32_t result = 0;
+ 	_Static_assert(sizeof(NATIVE_OWNER_DATA_MOUNT_POINT) <= 0x40, "mount point overlaps the device path");
+ 	if ((error = copyout("apfs", request.type, 5)) ||
+@@ -10543,6 +10545,10 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+ 		    sys_mount != NULL ? vfs_statfs(sys_mount)->f_mntfromname : NULL,
+ 		    base_mount != NULL ? vfs_statfs(base_mount)->f_mntfromname : NULL,
+ 		    vfs_statfs(data_mount)->f_mntfromname);
++		if (native_vg_vfs_enabled() &&
++		    native_vg_vfs_activate(sys_mount, base_mount, data_mount)) {
++			vfs_setmntsystemdata(data_mount);
++		}
+ 	}
+ 	if (!error) native_owner_macos_hardware_volume(p, scratch);
+ 	if (!error) native_owner_macos_vm_volume(p, scratch);
+diff --git a/bsd/vfs/kpi_vfs.c b/bsd/vfs/kpi_vfs.c
+index 80cf721..933640d 100644
+--- a/bsd/vfs/kpi_vfs.c
++++ b/bsd/vfs/kpi_vfs.c
+@@ -778,6 +778,16 @@ vfs_getattr(mount_t mp, struct vfs_attr *vfa, vfs_context_t ctx)
+ 		}
+ 	}
+ 
++#if XNU_TARGET_OS_OSX
++	if (VFSATTR_IS_SUPPORTED(vfa, f_capabilities)) {
++		extern int native_vg_mount_role(mount_t mp);
++		if (native_vg_mount_role(mp) != 0) {
++			vfa->f_capabilities.capabilities[VOL_CAPABILITIES_FORMAT] |= VOL_CAP_FMT_VOL_GROUPS;
++			vfa->f_capabilities.valid[VOL_CAPABILITIES_FORMAT] |= VOL_CAP_FMT_VOL_GROUPS;
++		}
++	}
++#endif
++
+ 	return 0;
+ }
+ 
+@@ -3138,6 +3148,10 @@ vnode_getattr(vnode_t vp, struct vnode_attr *vap, vfs_context_t ctx)
+ 			}
+ 		}
+ 	}
++	if (vp->v_mount != NULL) {
++		extern void native_vg_encode_vattr(mount_t mp, struct vnode_attr *vap, bool realfsid);
++		native_vg_encode_vattr(vp->v_mount, vap, (vap->va_vaflags & VA_REALFSID) != 0);
++	}
+ #endif /* XNU_TARGET_OS_OSX */
+ 
+ out:
+diff --git a/bsd/vfs/vfs_attrlist.c b/bsd/vfs/vfs_attrlist.c
+index 77f1503..b099f34 100644
+--- a/bsd/vfs/vfs_attrlist.c
++++ b/bsd/vfs/vfs_attrlist.c
+@@ -240,6 +240,22 @@ attrlist_pack_variable(struct _attrlist_buf *ab, const void *source, ssize_t cou
+ #if XNU_TARGET_OS_OSX
+ extern mount_t native_union_identity(mount_t mp);
+ extern void native_owner_root_vfsattr(mount_t mp, vfs_context_t ctx, struct vfs_attr *vap);
++extern void native_vg_encode_vattr(mount_t mp, struct vnode_attr *vap, bool realfsid);
++extern int native_vg_mount_role(mount_t mp);
++extern bool native_vg_get_data_fsid(fsid_t *out_fsid);
++
++static bool
++native_vg_pack_data_fsid(mount_t mp, vnode_t vp, fsid_t *out_fsid)
++{
++	if (mp != NULL) {
++		return false;
++	}
++	mount_t real = vp != NULL ? vp->v_mount : current_uthread()->uu_native_union_bulk;
++	if (real == NULL || native_vg_mount_role(real) == 0) {
++		return false;
++	}
++	return native_vg_get_data_fsid(out_fsid);
++}
+ 
+ /*
+  * The union that stands in for the volume of the object being packed (native_union_identity), or NULL: from the mount the file
+@@ -1791,10 +1807,15 @@ attr_pack_common(vfs_context_t ctx, mount_t mp, vnode_t vp, struct attrlist *alp
+ #if XNU_TARGET_OS_OSX
+ 	/* A file of the root volume under the union is on the union, in every form of the device id and fsid (also the "real" ones). */
+ 	const mount_t union_top = native_union_pack_top(mp, vp);
++	fsid_t vg_data_fsid = {{0}};
++	const bool vg_use_data_fsid = native_vg_pack_data_fsid(mp, vp, &vg_data_fsid);
+ #endif
+ 	if (alp->commonattr & ATTR_CMN_DEVID) {
+ #if XNU_TARGET_OS_OSX
+-		if (union_top) {
++		if (vg_use_data_fsid) {
++			ATTR_PACK4((*abp), vg_data_fsid.val[0]);
++			abp->actual.commonattr |= ATTR_CMN_DEVID;
++		} else if (union_top) {
+ 			ATTR_PACK4((*abp), union_top->mnt_vfsstat.f_fsid.val[0]);
+ 			abp->actual.commonattr |= ATTR_CMN_DEVID;
+ 		} else
+@@ -1819,7 +1840,10 @@ attr_pack_common(vfs_context_t ctx, mount_t mp, vnode_t vp, struct attrlist *alp
+ 	}
+ 	if (alp->commonattr & ATTR_CMN_FSID) {
+ #if XNU_TARGET_OS_OSX
+-		if (union_top) {
++		if (vg_use_data_fsid) {
++			ATTR_PACK8((*abp), vg_data_fsid);
++			abp->actual.commonattr |= ATTR_CMN_FSID;
++		} else if (union_top) {
+ 			ATTR_PACK8((*abp), union_top->mnt_vfsstat.f_fsid);
+ 			abp->actual.commonattr |= ATTR_CMN_FSID;
+ 		} else
+@@ -2964,6 +2988,15 @@ vfs_attr_pack_internal(mount_t mp, vnode_t vp, uio_t auio, struct attrlist *alp,
+ 		bcopy(&(alp->commonattr), &ab.valid, sizeof(attribute_set_t));
+ 	}
+ 
++#if XNU_TARGET_OS_OSX
++	if (is_bulk != 0) {
++		mount_t vg_mp = mp != NULL ? mp : (vp != NULL ? vp->v_mount : current_uthread()->uu_native_union_bulk);
++		if (vg_mp != NULL) {
++			native_vg_encode_vattr(vg_mp, vap, is_realdev != 0);
++		}
++	}
++#endif
++
+ 	/* did we ask for something the filesystem doesn't support? */
+ 	if (vap->va_active &&
+ 	    (!VATTR_ALL_SUPPORTED(vap)
+@@ -3141,9 +3174,17 @@ vfs_attr_pack_internal(mount_t mp, vnode_t vp, uio_t auio, struct attrlist *alp,
+ 	ab.needed = ab.allocated;
+ 
+ 	/* common attributes ************************************************/
++#if XNU_TARGET_OS_OSX
++	mount_t pack_mp = is_realdev ?
++	    (mp != NULL ? mp : (vp != NULL ? vp->v_mount : current_uthread()->uu_native_union_bulk)) : NULL;
++	error = attr_pack_common(ctx, pack_mp,
++	    vp, alp, &ab, vap, proc_is64, cnp, cnl, fullpathptr, fullpathlen,
++	    return_valid, pack_invalid, vtype, is_bulk);
++#else
+ 	error = attr_pack_common(ctx, (options & FSOPT_RETURN_REALDEV ? mp : NULL),
+ 	    vp, alp, &ab, vap, proc_is64, cnp, cnl, fullpathptr, fullpathlen,
+ 	    return_valid, pack_invalid, vtype, is_bulk);
++#endif
+ 
+ 	/* directory attributes *********************************************/
+ 	if (!error && alp->dirattr && (vtype == VDIR)) {
+diff --git a/bsd/vfs/vfs_lookup.c b/bsd/vfs/vfs_lookup.c
+index 3570c7b..fc126ba 100644
+--- a/bsd/vfs/vfs_lookup.c
++++ b/bsd/vfs/vfs_lookup.c
+@@ -2634,6 +2634,14 @@ vfs_getbyid(fsid_t *fsid, ino64_t ino, vnode_t *vpp, vfs_context_t ctx)
+ 	}
+ 
+ 	/* Get the target vnode. */
++#if XNU_TARGET_OS_OSX
++	extern int native_vg_mount_role(mount_t mp);
++	extern int native_vg_vget(mount_t mp, uint64_t objid, int realfsid, vnode_t *vpp, vfs_context_t ctx);
++	if (native_vg_mount_role(mp) != 0) {
++		/* native_vg_vget consumes the vfs_busy(mp) ref from mount_lookupby_volfsid. */
++		return native_vg_vget(mp, (uint64_t)ino, 0, vpp, ctx);
++	}
++#endif
+ 	if (ino == 2) {
+ 		error = VFS_ROOT(mp, vpp, ctx);
+ 	} else {
+@@ -2703,6 +2711,14 @@ vfs_getrealpath_with_vp(const char * path, char * realpath, size_t bufsize, vfs_
+ 	}
+ 
+ 	/* Get the target vnode. */
++#if XNU_TARGET_OS_OSX
++	extern int native_vg_mount_role(mount_t mp);
++	extern int native_vg_vget(mount_t mp, uint64_t objid, int realfsid, vnode_t *vpp, vfs_context_t ctx);
++	if (native_vg_mount_role(mp) != 0) {
++		/* native_vg_vget consumes the vfs_busy(mp) ref from mount_lookupby_volfsid. */
++		error = native_vg_vget(mp, (uint64_t)ino, 0, &vp, ctx);
++	} else {
++#endif
+ 	if (ino == 2) {
+ 		struct vfs_attr vfsattr;
+ 		int use_vfs_root = TRUE;
+@@ -2726,6 +2742,9 @@ vfs_getrealpath_with_vp(const char * path, char * realpath, size_t bufsize, vfs_
+ 		error = VFS_VGET(mp, ino, &vp, ctx);
+ 	}
+ 	vfs_unbusy(mp);
++#if XNU_TARGET_OS_OSX
++	}
++#endif
+ 	if (error) {
+ 		goto out;
+ 	}
+diff --git a/bsd/vfs/vfs_subr.c b/bsd/vfs/vfs_subr.c
+index c54b8ea..3b4b683 100644
+--- a/bsd/vfs/vfs_subr.c
++++ b/bsd/vfs/vfs_subr.c
+@@ -137,6 +137,7 @@
+ #include <os/atomic_private.h>
+ #if defined(XNU_TARGET_OS_OSX)
+ #include <console/video_console.h>
++#include <sys/dirent.h>
+ #endif
+ 
+ #ifdef CONFIG_IOCOUNT_TRACE
+@@ -4292,6 +4293,10 @@ native_shutdown_root_layer(mount_t mp)
+ }
+ #endif
+ 
++#if XNU_TARGET_OS_OSX
++extern void native_vg_on_unmount(mount_t mp);
++#endif
++
+ static int
+ unmount_callback(mount_t mp, void *arg)
+ {
+@@ -4318,6 +4323,9 @@ unmount_callback(mount_t mp, void *arg)
+ 		mount_iterdrop(mp);     // VFS_ITERATE_CB_DROPREF
+ 	} else {
+ 		printf("unmount(%d) %s\n", uip->u_only_non_system, mntname);
++#if XNU_TARGET_OS_OSX
++		native_vg_on_unmount(mp);
++#endif
+ 
+ 		mount_ref(mp, 0);
+ 		mount_iterdrop(mp);     // VFS_ITERATE_CB_DROPREF
+@@ -13769,4 +13777,486 @@ native_owner_root_vfsattr(mount_t mp, vfs_context_t ctx, struct vfs_attr *vap)
+ 	}
+ 	vfs_unbusy(dmp);
+ }
++
++/*
++ * VFS virtual volume group (boot-arg owner-vg-vfs=1, default 0).
++ *
++ * Presents the 3 separate APFS mounts (sys_top SystemCryptex union on "/", sys_base Macintosh HD
++ * underneath "/", and data_mp on "/System/Volumes/Data") as a single Apple-style volume group
++ * without changing on-disk containers:
++ * - Collision-free, idempotent 60-bit inode namespace:
++ *     sys_top:  2 -> 2, low -> 0x0FFFFFFE00000000ULL | low
++ *     sys_base: 2 -> 2, native 0x0FFFFFFF... (except Data root) kept verbatim,
++ *               rare low -> 0x0FFFFFFD00000000ULL | low
++ *     data_mp:  2 -> 0x0FFFFFFF00000002ULL, non-root low kept verbatim
++ * - Unified st_dev / va_fsid / ATTR_CMN_DEVID / ATTR_CMN_FSID = data_fsid (unless VA_REALFSID /
++ *   FSOPT_RETURN_REALDEV, while ATTR_CMNEXT_REALDEVID/REALFSID stay on the real mount).
++ * - Safe lock-free hot path: never caches a dereferenceable mount_t pointer; stores only uintptr_t
++ *   mount identities and a value copy of data_fsid in a single kalloc_data() context (8 B __bss).
++ * - Cold reverse lookups (vnode_getfromid / volfs) resolve target mounts in mountlist under
++ *   mount_list_lock() -> mount_iterref -> vfs_busy(LK_NOWAIT) -> mount_iterdrop -> VFS_VGET/ROOT.
++ * - Consolidated diagnostic sysctl vfs.owner_vg_vfs ("<active> vget=<n> dirent=<n> anom=<n>").
++ */
++/* NATIVE_VG_VFS_CORE_BEGIN */
++#define NATIVE_VG_PREFIX_MASK        0xFFFFFFFF00000000ULL
++#define NATIVE_VG_INO_MASK           0x00000000FFFFFFFFULL
++#define NATIVE_VG_SYS_BASE_NATIVE    0x0FFFFFFF00000000ULL
++#define NATIVE_VG_SYS_TOP_PREFIX     0x0FFFFFFE00000000ULL
++#define NATIVE_VG_SYS_BASE_LOW       0x0FFFFFFD00000000ULL
++#define NATIVE_VG_DATA_ROOT_INO      0x0FFFFFFF00000002ULL
++
++enum native_vg_role {
++	NATIVE_VG_ROLE_NONE = 0,
++	NATIVE_VG_ROLE_SYS_TOP = 1,
++	NATIVE_VG_ROLE_SYS_BASE = 2,
++	NATIVE_VG_ROLE_DATA = 3,
++};
++
++static uint64_t
++native_vg_encode_ino_pure(enum native_vg_role role, uint64_t raw_ino, bool *anomaly)
++{
++	if (anomaly != NULL) {
++		*anomaly = false;
++	}
++	if (raw_ino == 0ULL) {
++		return 0ULL;
++	}
++	const uint64_t prefix = raw_ino & NATIVE_VG_PREFIX_MASK;
++	switch (role) {
++	case NATIVE_VG_ROLE_SYS_TOP:
++		if (raw_ino == 2ULL) {
++			return 2ULL;
++		}
++		if (prefix == NATIVE_VG_SYS_TOP_PREFIX) {
++			return raw_ino;
++		}
++		if (prefix == 0ULL) {
++			return NATIVE_VG_SYS_TOP_PREFIX | (raw_ino & NATIVE_VG_INO_MASK);
++		}
++		if (anomaly != NULL) {
++			*anomaly = true;
++		}
++		return raw_ino;
++	case NATIVE_VG_ROLE_SYS_BASE:
++		if (raw_ino == 2ULL) {
++			return 2ULL;
++		}
++		if (prefix == NATIVE_VG_SYS_BASE_NATIVE && raw_ino != NATIVE_VG_DATA_ROOT_INO) {
++			return raw_ino;
++		}
++		if (prefix == NATIVE_VG_SYS_BASE_LOW) {
++			return raw_ino;
++		}
++		if (prefix == 0ULL) {
++			return NATIVE_VG_SYS_BASE_LOW | (raw_ino & NATIVE_VG_INO_MASK);
++		}
++		if (anomaly != NULL) {
++			*anomaly = true;
++		}
++		return raw_ino;
++	case NATIVE_VG_ROLE_DATA:
++		if (raw_ino == 2ULL || raw_ino == NATIVE_VG_DATA_ROOT_INO) {
++			return NATIVE_VG_DATA_ROOT_INO;
++		}
++		if (prefix == 0ULL) {
++			return raw_ino;
++		}
++		if (anomaly != NULL) {
++			*anomaly = true;
++		}
++		return raw_ino;
++	case NATIVE_VG_ROLE_NONE:
++	default:
++		return raw_ino;
++	}
++}
++
++static int
++native_vg_decode_route(enum native_vg_role lookup_role, uint64_t objid, int realfsid,
++    enum native_vg_role *target_role, uint64_t *raw_ino, bool *use_vfs_root)
++{
++	if (lookup_role == NATIVE_VG_ROLE_NONE || objid == 0ULL ||
++	    target_role == NULL || raw_ino == NULL || use_vfs_root == NULL) {
++		return ENOENT;
++	}
++	if (objid == 2ULL) {
++		*target_role = (realfsid != 0) ? lookup_role : NATIVE_VG_ROLE_SYS_TOP;
++		*raw_ino = 2ULL;
++		*use_vfs_root = true;
++		return 0;
++	}
++	if (objid == NATIVE_VG_DATA_ROOT_INO) {
++		if (lookup_role == NATIVE_VG_ROLE_DATA) {
++			*target_role = NATIVE_VG_ROLE_DATA;
++			*raw_ino = 2ULL;
++			*use_vfs_root = true;
++			return 0;
++		}
++		return ENOENT;
++	}
++	const uint64_t prefix = objid & NATIVE_VG_PREFIX_MASK;
++	const uint64_t low = objid & NATIVE_VG_INO_MASK;
++	if (prefix == NATIVE_VG_SYS_TOP_PREFIX) {
++		if (low == 0ULL || low == 2ULL) {
++			return ENOENT;
++		}
++		*target_role = NATIVE_VG_ROLE_SYS_TOP;
++		*raw_ino = low;
++		*use_vfs_root = false;
++		return 0;
++	}
++	if (prefix == NATIVE_VG_SYS_BASE_LOW) {
++		if (low == 0ULL || low == 2ULL) {
++			return ENOENT;
++		}
++		*target_role = NATIVE_VG_ROLE_SYS_BASE;
++		*raw_ino = low;
++		*use_vfs_root = false;
++		return 0;
++	}
++	if (prefix == NATIVE_VG_SYS_BASE_NATIVE) {
++		if (low == 0ULL) {
++			return ENOENT;
++		}
++		*target_role = NATIVE_VG_ROLE_SYS_BASE;
++		*raw_ino = objid;
++		*use_vfs_root = false;
++		return 0;
++	}
++	if (prefix == 0ULL) {
++		*target_role = NATIVE_VG_ROLE_DATA;
++		*raw_ino = objid;
++		*use_vfs_root = false;
++		return 0;
++	}
++	return ENOENT;
++}
++
++static size_t
++native_vg_rewrite_direntries64(void *buf, size_t nbytes, enum native_vg_role role,
++    uint64_t *rewritten_out, uint64_t *anom_out)
++{
++	uint8_t *p = (uint8_t *)buf;
++	const size_t min_rec = offsetof(struct direntry, d_name);
++	size_t off = 0;
++	uint64_t rewritten = 0;
++	uint64_t anom = 0;
++
++	if (p == NULL || role == NATIVE_VG_ROLE_NONE) {
++		if (rewritten_out != NULL) {
++			*rewritten_out = 0;
++		}
++		if (anom_out != NULL) {
++			*anom_out = 0;
++		}
++		return 0;
++	}
++	while (off + min_rec <= nbytes) {
++		uint16_t reclen = 0;
++		memcpy(&reclen, p + off + offsetof(struct direntry, d_reclen), sizeof(reclen));
++		if (reclen < min_rec || (size_t)reclen > nbytes - off) {
++			break;
++		}
++		uint64_t d_ino = 0;
++		memcpy(&d_ino, p + off + offsetof(struct direntry, d_ino), sizeof(d_ino));
++		if (d_ino != 0ULL && d_ino != 2ULL) {
++			bool is_anom = false;
++			uint64_t enc = native_vg_encode_ino_pure(role, d_ino, &is_anom);
++			if (is_anom) {
++				anom++;
++			}
++			if (enc != d_ino) {
++				memcpy(p + off + offsetof(struct direntry, d_ino), &enc, sizeof(enc));
++				rewritten++;
++			}
++		}
++		off += reclen;
++	}
++	if (rewritten_out != NULL) {
++		*rewritten_out = rewritten;
++	}
++	if (anom_out != NULL) {
++		*anom_out = anom;
++	}
++	return off;
++}
++/* NATIVE_VG_VFS_CORE_END */
++
++struct native_vg_ctx {
++	_Atomic uint32_t active;
++	fsid_t           data_fsid;
++	uintptr_t        sys_top_addr;
++	uintptr_t        sys_base_addr;
++	uintptr_t        data_addr;
++	_Atomic uint64_t vget_cnt;
++	_Atomic uint64_t dirent_cnt;
++	_Atomic uint64_t anom_cnt;
++};
++
++static TUNABLE(uint32_t, native_owner_vg_vfs, "owner-vg-vfs", 0);
++static struct native_vg_ctx * _Atomic native_vg_ctx_ptr;
++
++bool native_vg_vfs_enabled(void);
++bool native_vg_vfs_activate(mount_t sys_mount, mount_t base_mount, mount_t data_mount);
++void native_vg_on_unmount(mount_t mp);
++int native_vg_mount_role(mount_t mp);
++bool native_vg_get_data_fsid(fsid_t *out_fsid);
++uint64_t native_vg_encode_ino(int role, uint64_t raw_ino);
++void native_vg_encode_vattr(mount_t mp, struct vnode_attr *vap, bool realfsid);
++int native_vg_vget(mount_t mp, uint64_t objid, int realfsid, vnode_t *vpp, vfs_context_t ctx);
++void native_vg_rewrite_dirent64_buf(void *buf, size_t nbytes, int role);
++
++bool
++native_vg_vfs_enabled(void)
++{
++	return native_owner_vg_vfs != 0;
++}
++
++bool
++native_vg_vfs_activate(mount_t sys_mount, mount_t base_mount, mount_t data_mount)
++{
++	if (native_owner_vg_vfs == 0 || sys_mount == NULL || data_mount == NULL ||
++	    sys_mount == data_mount) {
++		return false;
++	}
++	struct native_vg_ctx *vg = os_atomic_load(&native_vg_ctx_ptr, acquire);
++	if (vg == NULL) {
++		vg = kalloc_data(sizeof(*vg), Z_WAITOK | Z_ZERO);
++		if (vg == NULL) {
++			return false;
++		}
++	}
++	vg->data_fsid = data_mount->mnt_vfsstat.f_fsid;
++	vg->sys_top_addr = (uintptr_t)sys_mount;
++	vg->sys_base_addr = (base_mount != NULL && base_mount != sys_mount && base_mount != data_mount) ?
++	    (uintptr_t)base_mount : 0;
++	vg->data_addr = (uintptr_t)data_mount;
++	os_atomic_store(&vg->active, 1U, release);
++	os_atomic_store(&native_vg_ctx_ptr, vg, release);
++	return true;
++}
++
++void
++native_vg_on_unmount(mount_t mp)
++{
++	struct native_vg_ctx *vg = os_atomic_load(&native_vg_ctx_ptr, acquire);
++	if (vg == NULL || mp == NULL) {
++		return;
++	}
++	const uintptr_t addr = (uintptr_t)mp;
++	if (addr == vg->data_addr || addr == vg->sys_top_addr ||
++	    (vg->sys_base_addr != 0 && addr == vg->sys_base_addr)) {
++		os_atomic_store(&vg->active, 0U, release);
++	}
++}
++
++int
++native_vg_mount_role(mount_t mp)
++{
++	struct native_vg_ctx *vg = os_atomic_load(&native_vg_ctx_ptr, acquire);
++	if (__probable(vg == NULL) || mp == NULL || os_atomic_load(&vg->active, acquire) == 0U) {
++		return NATIVE_VG_ROLE_NONE;
++	}
++	const uintptr_t addr = (uintptr_t)mp;
++	if (addr == vg->data_addr) {
++		return NATIVE_VG_ROLE_DATA;
++	}
++	if (addr == vg->sys_top_addr) {
++		return NATIVE_VG_ROLE_SYS_TOP;
++	}
++	if (vg->sys_base_addr != 0 && addr == vg->sys_base_addr) {
++		return NATIVE_VG_ROLE_SYS_BASE;
++	}
++	return NATIVE_VG_ROLE_NONE;
++}
++
++bool
++native_vg_get_data_fsid(fsid_t *out_fsid)
++{
++	struct native_vg_ctx *vg = os_atomic_load(&native_vg_ctx_ptr, acquire);
++	if (__probable(vg == NULL) || out_fsid == NULL || os_atomic_load(&vg->active, acquire) == 0U) {
++		return false;
++	}
++	*out_fsid = vg->data_fsid;
++	return true;
++}
++
++uint64_t
++native_vg_encode_ino(int role, uint64_t raw_ino)
++{
++	bool is_anom = false;
++	uint64_t encoded = native_vg_encode_ino_pure((enum native_vg_role)role, raw_ino, &is_anom);
++	if (__improbable(is_anom)) {
++		struct native_vg_ctx *vg = os_atomic_load(&native_vg_ctx_ptr, acquire);
++		if (vg != NULL) {
++			os_atomic_inc(&vg->anom_cnt, relaxed);
++		}
++	}
++	return encoded;
++}
++
++void
++native_vg_encode_vattr(mount_t mp, struct vnode_attr *vap, bool realfsid)
++{
++	if (mp == NULL || vap == NULL) {
++		return;
++	}
++	int role = native_vg_mount_role(mp);
++	if (__probable(role == NATIVE_VG_ROLE_NONE)) {
++		return;
++	}
++	if (VATTR_IS_SUPPORTED(vap, va_fileid)) {
++		vap->va_fileid = native_vg_encode_ino(role, vap->va_fileid);
++	}
++	if (VATTR_IS_SUPPORTED(vap, va_linkid)) {
++		vap->va_linkid = native_vg_encode_ino(role, vap->va_linkid);
++	}
++	if (VATTR_IS_SUPPORTED(vap, va_parentid)) {
++		vap->va_parentid = native_vg_encode_ino(role, vap->va_parentid);
++	}
++	if (!realfsid) {
++		fsid_t dfsid;
++		if (native_vg_get_data_fsid(&dfsid)) {
++			if (VATTR_IS_ACTIVE(vap, va_fsid)) {
++				VATTR_RETURN(vap, va_fsid, dfsid.val[0]);
++			}
++			if (VATTR_IS_SUPPORTED(vap, va_fsid64)) {
++				vap->va_fsid64 = dfsid;
++			}
++			if (VATTR_IS_SUPPORTED(vap, va_devid)) {
++				vap->va_devid = dfsid.val[0];
++			}
++		}
++	}
++}
++
++/*
++ * Consumes the caller's vfs_busy(mp) reference on every exit path, matching XNU's
++ * unionget pattern in vnode_getfromid(): drops vfs_busy(mp) BEFORE acquiring
++ * mount_list_lock() and vfs_busy(target_mp, LK_NOWAIT) so two mounts' mnt_rwlocks
++ * are never nested (preventing AB-BA deadlocks with exclusive mnt_rwlock writers).
++ */
++int
++native_vg_vget(mount_t mp, uint64_t objid, int realfsid, vnode_t *vpp, vfs_context_t ctx)
++{
++	if (mp == NULL) {
++		return ENOENT;
++	}
++	struct native_vg_ctx *vg = os_atomic_load(&native_vg_ctx_ptr, acquire);
++	if (vg == NULL || vpp == NULL || os_atomic_load(&vg->active, acquire) == 0U) {
++		vfs_unbusy(mp);
++		return ENOENT;
++	}
++	enum native_vg_role lookup_role = (enum native_vg_role)native_vg_mount_role(mp);
++	enum native_vg_role target_role = NATIVE_VG_ROLE_NONE;
++	uint64_t raw_ino = 0;
++	bool use_vfs_root = false;
++	int error = native_vg_decode_route(lookup_role, objid, realfsid,
++	    &target_role, &raw_ino, &use_vfs_root);
++	if (error != 0) {
++		vfs_unbusy(mp);
++		return error;
++	}
++	if (target_role == lookup_role) {
++		error = use_vfs_root ? VFS_ROOT(mp, vpp, ctx) : VFS_VGET(mp, (ino64_t)raw_ino, vpp, ctx);
++		vfs_unbusy(mp);
++		return error;
++	}
++	uintptr_t target_addr = 0;
++	switch (target_role) {
++	case NATIVE_VG_ROLE_SYS_TOP:
++		target_addr = vg->sys_top_addr;
++		break;
++	case NATIVE_VG_ROLE_SYS_BASE:
++		target_addr = vg->sys_base_addr;
++		break;
++	case NATIVE_VG_ROLE_DATA:
++		target_addr = vg->data_addr;
++		break;
++	default:
++		vfs_unbusy(mp);
++		return ENOENT;
++	}
++	/* Release caller's busy ref on mp BEFORE mount_list_lock / vfs_busy(target_mp). */
++	vfs_unbusy(mp);
++	if (target_addr == 0) {
++		return ENOENT;
++	}
++	mount_t target_mp = NULL, scan;
++	mount_list_lock();
++	if (os_atomic_load(&vg->active, acquire) != 0U) {
++		TAILQ_FOREACH(scan, &mountlist, mnt_list) {
++			if ((uintptr_t)scan == target_addr &&
++			    !(scan->mnt_kern_flag & MNTK_UNMOUNT) &&
++			    !(scan->mnt_lflag & (MNT_LDEAD | MNT_LUNMOUNT))) {
++				if (mount_iterref(scan, 1) == 0) {
++					target_mp = scan;
++				}
++				break;
++			}
++		}
++	}
++	mount_list_unlock();
++	if (target_mp == NULL) {
++		return ENOENT;
++	}
++	if (vfs_busy(target_mp, LK_NOWAIT) != 0) {
++		mount_iterdrop(target_mp);
++		return ENOENT;
++	}
++	mount_iterdrop(target_mp);
++	os_atomic_inc(&vg->vget_cnt, relaxed);
++	error = use_vfs_root ? VFS_ROOT(target_mp, vpp, ctx) : VFS_VGET(target_mp, (ino64_t)raw_ino, vpp, ctx);
++	vfs_unbusy(target_mp);
++	return error;
++}
++
++void
++native_vg_rewrite_dirent64_buf(void *buf, size_t nbytes, int role)
++{
++	uint64_t rewritten = 0, anom = 0;
++	(void)native_vg_rewrite_direntries64(buf, nbytes, (enum native_vg_role)role, &rewritten, &anom);
++	struct native_vg_ctx *vg = os_atomic_load(&native_vg_ctx_ptr, acquire);
++	if (vg != NULL) {
++		if (rewritten > 0) {
++			os_atomic_add(&vg->dirent_cnt, rewritten, relaxed);
++		}
++		if (__improbable(anom > 0)) {
++			os_atomic_add(&vg->anom_cnt, anom, relaxed);
++		}
++	}
++}
++
++static const char native_vg_sysctl_fmt[] __attribute__((section("__DATA_CONST,__const"))) =
++    "%u vget=%llu dirent=%llu anom=%llu";
++
++static int
++sysctl_vfs_owner_vg_vfs(__unused struct sysctl_oid *oidp, __unused void *arg1,
++    __unused int arg2, struct sysctl_req *req)
++{
++	struct native_vg_ctx *vg = os_atomic_load(&native_vg_ctx_ptr, acquire);
++	uint32_t active = 0;
++	uint64_t vget = 0, dirent = 0, anom = 0;
++
++	if (vg != NULL) {
++		active = os_atomic_load(&vg->active, acquire);
++		vget = os_atomic_load(&vg->vget_cnt, relaxed);
++		dirent = os_atomic_load(&vg->dirent_cnt, relaxed);
++		anom = os_atomic_load(&vg->anom_cnt, relaxed);
++	}
++	char text[96];
++	int len = snprintf(text, sizeof(text), native_vg_sysctl_fmt, active,
++	    (unsigned long long)vget, (unsigned long long)dirent, (unsigned long long)anom);
++	if (len < 0) {
++		return EINVAL;
++	}
++	if ((size_t)len >= sizeof(text)) {
++		len = (int)(sizeof(text) - 1);
++	}
++	return SYSCTL_OUT(req, text, (size_t)len + 1);
++}
++
++SYSCTL_PROC(_vfs, OID_AUTO, owner_vg_vfs,
++    CTLTYPE_STRING | CTLFLAG_RD | CTLFLAG_LOCKED,
++    NULL, 0, sysctl_vfs_owner_vg_vfs, "A", "");
+ #endif /* XNU_TARGET_OS_OSX */
+diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
+index 07c6f35..c81131f 100644
+--- a/bsd/vfs/vfs_syscalls.c
++++ b/bsd/vfs/vfs_syscalls.c
+@@ -3123,6 +3123,13 @@ dounmount(struct mount *mp, int flags, int withref, vfs_context_t ctx)
+ 		}
+ 	}
+ 
++#if XNU_TARGET_OS_OSX
++	if (forcedunmount != 0) {
++		extern void native_vg_on_unmount(mount_t mp);
++		native_vg_on_unmount(mp);
++	}
++#endif
++
+ 	IOBSDMountChange(mp, kIOMountChangeUnmount);
+ 
+ #if CONFIG_TRIGGERS
+@@ -3154,6 +3161,10 @@ dounmount(struct mount *mp, int flags, int withref, vfs_context_t ctx)
+ 
+ 	/* increment the operations count */
+ 	if (!error) {
++#if XNU_TARGET_OS_OSX
++		extern void native_vg_on_unmount(mount_t mp);
++		native_vg_on_unmount(mp);
++#endif
+ 		OSAddAtomic(1, &vfs_nummntops);
+ 	}
+ 
+@@ -4322,6 +4333,21 @@ vnode_getfromid(int volfs_id, uint64_t objid, vfs_context_t ctx, int realfsid, v
+ 		return ENOTSUP;
+ 	}
+ 
++#if XNU_TARGET_OS_OSX
++	{
++		extern int native_vg_mount_role(mount_t mp);
++		extern int native_vg_vget(mount_t mp, uint64_t objid, int realfsid, vnode_t *vpp, vfs_context_t ctx);
++		if (native_vg_mount_role(mp) != 0) {
++			/* native_vg_vget consumes the vfs_busy(mp) ref from mount_lookupby_volfsid. */
++			error = native_vg_vget(mp, objid, realfsid, &vp, ctx);
++			if (!error) {
++				*vpp = vp;
++			}
++			return error;
++		}
++	}
++#endif
++
+ #if CONFIG_UNION_MOUNTS
+ unionget:
+ #endif /* CONFIG_UNION_MOUNTS */
+@@ -11260,8 +11286,36 @@ unionread:
+ #endif /* MAC */
+ 
+ 	loff = fp->fp_glob->fg_offset;
++#if XNU_TARGET_OS_OSX
++	void *vg_kbuf = NULL;
++	size_t vg_klen = 0;
++	{
++		extern int native_vg_mount_role(mount_t mp);
++		if ((flags & VNODE_READDIR_EXTENDED) && bufsize > 0 &&
++		    vp->v_mount != NULL && native_vg_mount_role(vp->v_mount) == 1) {
++			if (bufsize > 65536U) {
++				bufsize = 65536U;
++			}
++			vg_klen = (size_t)bufsize;
++			vg_kbuf = kalloc_data(vg_klen, Z_WAITOK);
++			if (vg_kbuf == NULL) {
++				(void)vnode_put(vp);
++				error = ENOMEM;
++				goto out;
++			}
++		}
++	}
++	if (vg_kbuf != NULL) {
++		auio = uio_createwithbuffer(1, loff, UIO_SYSSPACE, UIO_READ, &uio_buf[0], sizeof(uio_buf));
++		uio_addiov(auio, CAST_USER_ADDR_T(vg_kbuf), vg_klen);
++	} else {
++		auio = uio_createwithbuffer(1, loff, spacetype, UIO_READ, &uio_buf[0], sizeof(uio_buf));
++		uio_addiov(auio, bufp, bufsize);
++	}
++#else
+ 	auio = uio_createwithbuffer(1, loff, spacetype, UIO_READ, &uio_buf[0], sizeof(uio_buf));
+ 	uio_addiov(auio, bufp, bufsize);
++#endif
+ 
+ 	if (flags & VNODE_READDIR_EXTENDED) {
+ 		error = vnode_readdir64(vp, auio, flags, eofflag, &numdirent, &context);
+@@ -11270,6 +11324,27 @@ unionread:
+ 		error = VNOP_READDIR(vp, auio, 0, eofflag, &numdirent, &context);
+ 		fp->fp_glob->fg_offset = uio_offset(auio);
+ 	}
++#if XNU_TARGET_OS_OSX
++	if (vg_kbuf != NULL) {
++		if (error == 0) {
++			user_ssize_t resid = uio_resid(auio);
++			if (resid < 0 || resid > (user_ssize_t)vg_klen) {
++				error = EIO;
++			} else {
++				size_t nread = vg_klen - (size_t)resid;
++				if (nread > 0) {
++					extern void native_vg_rewrite_dirent64_buf(void *buf, size_t nbytes, int role);
++					native_vg_rewrite_dirent64_buf(vg_kbuf, nread, 1);
++					error = copyout(vg_kbuf, bufp, nread);
++				}
++			}
++		}
++		kfree_data(vg_kbuf, vg_klen);
++		if (error != 0) {
++			fp->fp_glob->fg_offset = loff;
++		}
++	}
++#endif
+ 	if (error) {
+ 		(void)vnode_put(vp);
+ 		goto out;
+diff --git a/bsd/vfs/vfs_vnops.c b/bsd/vfs/vfs_vnops.c
+index 00a2567..513670f 100644
+--- a/bsd/vfs/vfs_vnops.c
++++ b/bsd/vfs/vfs_vnops.c
+@@ -1596,8 +1596,10 @@ vn_stat_noauth(struct vnode *vp, void *sbptr, kauth_filesec_t *xsec, int isstat6
+ 		sb->st_ino = (ino_t)va.va_fileid;
+ 	}
+ #if XNU_TARGET_OS_OSX
++	extern int native_vg_mount_role(mount_t mp);
+ 	/* A file of the root volume under the union is on the union (native_union_identity). */
+-	if (native_union_identity(vp->v_mount) != vp->v_mount) {
++	if ((needsrealdev != 0 || native_vg_mount_role(vp->v_mount) == 0) &&
++	    native_union_identity(vp->v_mount) != vp->v_mount) {
+ 		dev_t root_dev = native_union_identity(vp->v_mount)->mnt_vfsstat.f_fsid.val[0];
+ 		if (isstat64 != 0) {
+ 			sb64->st_dev = root_dev;
