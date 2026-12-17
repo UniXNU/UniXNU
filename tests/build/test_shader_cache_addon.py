@@ -42,10 +42,10 @@ class ShaderCacheAddon(unittest.TestCase):
             (contents / 'MacOS' / name).write_bytes(name.encode())
         (contents / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier':'org.unixnu.ShaderCache'}))
 
-    def pack(self, root, prefix):
+    def pack(self, root, prefix, extra=()):
         output = root / 'addon.bin'
         result = subprocess.run([sys.executable, str(ROOT / 'scripts/make-gpu-addon.py'),
-            '--no-daemon', '--prefix', prefix, str(output)],
+            '--no-daemon', '--prefix', prefix, *extra, str(output)],
             env=dict(os.environ, ADRENO_PLUGIN_DIR=str(root)), capture_output=True, text=True)
         return result, output
 
@@ -86,6 +86,39 @@ class ShaderCacheAddon(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('registration helper', result.stderr)
             self.assertFalse(output.exists())
+
+    def test_allow_no_shader_cache_emits_disabled_stub_launch_agent_and_executable_modes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            macos_dir = root / 'NativeAdrenoMetal.bundle/Contents/MacOS'
+            res_dir = root / 'NativeAdrenoMetal.bundle/Contents/Resources'
+            macos_dir.mkdir(parents=True)
+            res_dir.mkdir(parents=True)
+            (macos_dir / 'NativeAdrenoMetal').write_bytes(b'plugin bin')
+            (macos_dir / 'helper_tool').write_bytes(b'helper bin')
+            (res_dir / 'extra.dylib').write_bytes(b'dylib bin')
+            (res_dir / 'gpu-build.json').write_text('{"backend":"native_adreno740"}\n')
+
+            # Without --allow-no-shader-cache, missing Shader Cache.app is still refused.
+            refused, output = self.pack(root, 'GPUBundles')
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertFalse(output.exists())
+
+            # With --allow-no-shader-cache, a disabled stub LaunchAgent neutralizes any leftover m2v registration job.
+            result, output = self.pack(root, 'GPUBundles', extra=('--allow-no-shader-cache',))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            files = entries(output)
+            self.assertFalse(any(name.startswith('Applications/Shader Cache.app/') for name in files))
+            self.assertEqual(files['GPUBundles/NativeAdrenoMetal.bundle/Contents/MacOS/NativeAdrenoMetal'][0], 0o755)
+            self.assertEqual(files['GPUBundles/NativeAdrenoMetal.bundle/Contents/MacOS/helper_tool'][0], 0o755)
+            self.assertEqual(files['GPUBundles/NativeAdrenoMetal.bundle/Contents/Resources/extra.dylib'][0], 0o755)
+            self.assertEqual(files['GPUBundles/NativeAdrenoMetal.bundle/Contents/Resources/gpu-build.json'][0], 0o644)
+            job_mode, job_data = files['Library/LaunchAgents/org.unixnu.ShaderCache.register.plist']
+            job = plistlib.loads(job_data)
+            self.assertEqual(job_mode, 0o644)
+            self.assertEqual(job['Label'], 'org.unixnu.ShaderCache.register')
+            self.assertFalse(job['RunAtLoad'])
+            self.assertEqual(job['ProgramArguments'], ['/usr/bin/true'])
 
 
 if __name__ == '__main__':

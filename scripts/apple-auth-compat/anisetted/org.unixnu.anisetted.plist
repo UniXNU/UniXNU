@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnablePressuredExit</key>
+	<false/>
+	<key>ExitTimeOut</key>
+	<integer>3</integer>
+	<key>JetsamProperties</key>
+	<dict>
+		<key>ActiveSoftMemoryLimit</key>
+		<integer>48</integer>
+		<key>InactiveHardMemoryLimit</key>
+		<integer>32</integer>
+		<key>JetsamMemoryLimit</key>
+		<integer>48</integer>
+		<key>JetsamPriority</key>
+		<integer>100</integer>
+	</dict>
+	<key>KeepAlive</key>
+	<dict>
+		<key>PathState</key>
+		<dict>
+			<key>/private/var/db/unixnu-auth/anisette_url.txt</key>
+			<true/>
+		</dict>
+	</dict>
+	<key>Label</key>
+	<string>org.unixnu.anisetted</string>
+	<key>ProcessType</key>
+	<string>Adaptive</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/private/var/ngpu/bin/unixnu-anisetted</string>
+	</array>
+	<key>RunAtLoad</key>
+	<false/>
+	<key>StandardErrorPath</key>
+	<string>/private/var/log/unixnu-anisetted.log</string>
+	<key>StandardOutPath</key>
+	<string>/private/var/log/unixnu-anisetted.log</string>
+	<key>ThrottleInterval</key>
+	<integer>1</integer>
+	<key>UserName</key>
+	<string>root</string>
+</dict>
+</plist>
