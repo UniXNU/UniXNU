@@ -201,8 +201,8 @@ def render(record, repository, revision, zh=False):
         if area['components']:
             lines += [('组件' if zh else 'Components') + ': ' + ', '.join(f'`{c}`' for c in area['components']) + '.', '']
         for key, labels in FIELDS.items():
-            lines += [f'### {labels[locale]}', ''] + ['- ' + markdown_text(entry) for entry in area[key]] + ['']
-        lines += ['### ' + ('证据' if zh else 'Evidence'), '']
+            lines += [f'### {labels[locale]} {{#{anchor}-{key}}}', ''] + ['- ' + markdown_text(entry) for entry in area[key]] + ['']
+        lines += ['### ' + ('证据' if zh else 'Evidence') + f' {{#{anchor}-evidence}}', '']
         evidence = area.get('evidence', [])
         for item in evidence:
             ref = item['reference']
