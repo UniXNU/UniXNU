@@ -1,0 +1,89 @@
+A device-tree property asked for by name and not found is recorded, and the board may answer it
+
+IORegistryEntry::getProperty(const char *) returned NULL without a trace. When the entry is a device-tree entry (a plain
+IORegistryEntry, an IOPlatformDevice nub or the IOPlatformExpertDevice root), the miss now goes into a 64-slot ring
+unixnu_dt_misses: the entry's registry ID, the caller's unslid return address, mach_absolute_time() and the name. The
+board formats the ring as kern.unixnu_dt_miss. FairPlayIOKit's _getDeviceProperty reports such a miss as -42651
+(FairPlayUtilities.cpp:44) without naming the property; the ring names it.
+
+Every miss is then offered to unixnu_dt_property_fallback(entry, key, caller). The default here, a weak definition, answers
+nothing; a board's strong definition replaces it (sheng's FairPlayIdentity.cpp answers FairPlayIOKit's lookups of /chosen
+unique-device-id and the root serial-number only). The object it returns is borrowed, as getProperty()'s are.
+
+Run on hardware (the record, cd42): FairPlayIOKit's two misses were /chosen unique-device-id and the root serial-number.
+The fallback: not run on hardware.
+
+--- a/iokit/Kernel/IORegistryEntry.cpp	2026-11-27 01:05:46
++++ b/iokit/Kernel/IORegistryEntry.cpp	2026-11-27 10:24:50
+@@ -40,6 +40,58 @@
+ #include <machine/atomic.h>
+ 
+ #include "IOKitKernelInternal.h"
++#include <IOKit/IOPlatformExpert.h>
++#include <ptrauth.h>
++
++/*
++ * The last 64 properties a caller asked a device-tree entry for by name (getProperty(const char *)) and did not find:
++ * the entry's registry ID, the caller's return address (unslid), the time and the name. A device-tree entry is a plain
++ * IORegistryEntry, an IOPlatformDevice nub or the IOPlatformExpertDevice root. The board formats them as
++ * kern.unixnu_dt_miss. seq is 0 while a slot is written.
++ */
++struct unixnu_dt_miss {
++	uint32_t seq;
++	uint32_t reserved;
++	uint64_t entry_id;
++	uint64_t caller;
++	uint64_t time;
++	char key[32];
++};
++static_assert(sizeof(struct unixnu_dt_miss) == 64, "kern.unixnu_dt_miss entry layout");
++static_assert(offsetof(struct unixnu_dt_miss, key) == 32, "kern.unixnu_dt_miss key offset");
++extern "C" {
++struct unixnu_dt_miss unixnu_dt_misses[64];
++uint32_t unixnu_dt_miss_seq;
++}
++
++/*
++ * The board may answer a by-name lookup that missed (FairPlayIdentity.cpp on sheng answers FairPlayIOKit only). The object
++ * it returns is borrowed, as getProperty()'s are, and must stay valid. This default answers nothing.
++ */
++extern "C" __attribute__((weak)) OSObject *
++unixnu_dt_property_fallback(const IORegistryEntry * entry __unused, const char * key __unused, const void * caller __unused)
++{
++	return NULL;
++}
++
++static void __attribute__((noinline))
++unixnu_note_dt_miss(const IORegistryEntry * entry, const char * key, const void * caller)
++{
++	if (entry->getMetaClass() != IORegistryEntry::metaClass && !OSDynamicCast(IOPlatformDevice, entry) &&
++	    !OSDynamicCast(IOPlatformExpertDevice, entry)) {
++		return;
++	}
++	const uint32_t seq = os_atomic_inc(&unixnu_dt_miss_seq, relaxed);
++	struct unixnu_dt_miss * slot = &unixnu_dt_misses[(seq - 1) & 63];
++
++	os_atomic_store(&slot->seq, 0u, relaxed);
++	os_atomic_thread_fence(release);
++	slot->entry_id = const_cast<IORegistryEntry *>(entry)->getRegistryEntryID();
++	slot->caller = VM_KERNEL_UNSLIDE((vm_offset_t)caller);
++	slot->time = mach_absolute_time();
++	strlcpy(slot->key, key, sizeof(slot->key));
++	os_atomic_store(&slot->seq, seq, release);
++}
+ 
+ /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
+ 
+@@ -839,6 +891,12 @@
+ 	OSObject * obj = getProperty( tmpKey );
+ 
+ 	tmpKey->release();
++	if (!obj && aKey) {
++		const void * caller = ptrauth_strip(__builtin_return_address(0), ptrauth_key_return_address);
++
++		unixnu_note_dt_miss(this, aKey, caller);
++		obj = unixnu_dt_property_fallback(this, aKey, caller);
++	}
+ 	return obj;
+ }
+ 

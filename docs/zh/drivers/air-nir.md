@@ -10,7 +10,7 @@
 
 ## 状态
 
-离线工具。运行时 Metal 路径使用 metal2vulkan 和 Turnip。
+直接 Apple AIR -> Mesa NIR -> Adreno 740 IR3 编译现已成为 [NativeMetal](/zh/drivers/native-metal) (`cpp/air-to-nir`) 的主线着色器路径，取代了已废弃的 `metal2vulkan` / Turnip 方案。`AirNir` 仍可作为独立离线编译器工具包使用。
 
 ## 构建
 

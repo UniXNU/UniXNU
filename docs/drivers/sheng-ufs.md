@@ -44,6 +44,13 @@ buffers are transferred by zero-copy DMA of up to 1 MiB per command. On the
 reference board every read test matches or exceeds the mainline Linux driver;
 see [UFS performance](/porting/ufs#performance).
 
+Recent SM8550 enhancements:
+
+- **16K-safe DPU SMMU mapping**: Cleanly maps 16 KiB CPU pages into 4 KiB display SMMU descriptors without dropping sub-page offsets when `dpu-scanout=2` is active on a 16 KiB CPU kernel.
+- **WriteBooster**: Supports UFS WriteBooster flushing and turbo write buffer control for sustained persistent Data throughput.
+- **Non-quarantining QSEE RPMB**: Keeps normal LUN 0/4 storage operations isolated from RPMB without triggering QSEE RPMB quarantine.
+- **4 MiB pipelined `RamBlock`**: Pairs with [RamBlock](/drivers/ram-block) for 4 MiB pipelined persistent Data transfers.
+
 ## Wi-Fi DMA window
 
 The WCN7850 DMA window maps 128 MiB at IOVA 0x10000000 using 64 two-MiB

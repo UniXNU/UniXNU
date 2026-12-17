@@ -260,7 +260,7 @@ data_ramdisk = "/path/to/data-seed.dbr"
 - HID 和显示构建器使用的已确认 `build/xnu-prelink/*candidate.macho` 及其 JSON ABI 记录。
 - 所选配置需要的 VerifiedRoot 和 verified VirtIO 策略 archive。
 - `proprietary-files.txt` 列出的板级固件，包括 GPU 固件。
-- Metal 插件使用的 `.cache/mesa-work`、已构建的 Turnip 和 metal2vulkan 输入。
+- 主线 [NativeMetal](/zh/drivers/native-metal) 插件构建所需的 Rust/C++ 与锁定的 Mesa 寄存器定义（已废弃的旧版 `AdrenoMetal` 才需要 `.cache/mesa-work`、Turnip 与 `metal2vulkan`）。
 - 所选 IPSW 成员、平台种子、trust cache、Data seed 和固件 DTB。
 
 按所选配方和[驱动适配](/zh/porting/drivers)中链接的子系统指南确定所需输入。
@@ -359,9 +359,9 @@ npm --prefix docs run build
 
 `ipados-27.0.1-24A446` 配置可通过 `build-sheng-source-drivers.py`，使用已准备好的
 XNU 12377 C/C++ 编译参数构建 ShengUfs、ShengHidInput 和板级输入传输代码。
-配置固定了 Apple [macOS 26.5 源码清单](https://github.com/apple-oss-distributions/distribution-macOS/blob/83390100289cedfe669c31a96c94326d31afa1ed/release.json)
+配置固定了 Apple [macOS 26.5 源码清单](https://github.com/apple-oss-distributions/distribution-macOS)
 中的 IOStorageFamily 337.100.1 与 IOHIDFamily 2238.120.5。
-Apple 的 [iOS 26.5 清单](https://github.com/apple-oss-distributions/distribution-iOS/blob/f92ef8bfffdb54c4aa4709717e3609f1647f59ed/release.json)
+Apple 的 [iOS 26.5 清单](https://github.com/apple-oss-distributions/distribution-iOS)
 未发布这两个 Family。macOS 公开源码版本用于构建，不代表已证明与去除符号的
 原版 iOS 或 iPadOS 二进制兼容。
 

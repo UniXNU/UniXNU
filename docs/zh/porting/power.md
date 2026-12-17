@@ -22,9 +22,9 @@
 
 | 源码 | 阅读内容 |
 | --- | --- |
-| [AdspProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/AdspProbe.cpp) | 固件加载、SMEM、SMP2P、GLINK、邮箱和资源初始化 |
-| [ShengAdsp.h](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/ShengAdsp.h#L15) | `ShengAdspClient`、通道注册和发送队列 |
-| [LegacyDisplayProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/LegacyDisplayProbe.cpp#L493) | DSP 与消费者的初始化顺序 |
+| [AdspProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/AdspProbe.cpp) | 固件加载、SMEM、SMP2P、GLINK、邮箱和资源初始化 |
+| [ShengAdsp.h](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengAdsp.h) | `ShengAdspClient`、通道注册和发送队列 |
+| [LegacyDisplayProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/LegacyDisplayProbe.cpp) | DSP 与消费者的初始化顺序 |
 
 链接的文件提供 Qualcomm GLINK 集成参考。使用该接口时：
 
@@ -47,9 +47,9 @@ Qualcomm AudioReach/GPR 固件按执行顺序参考以下源码：
 
 | 源码 | 用途 |
 | --- | --- |
-| [ShengGpr.h](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/ShengGpr.h)、[ShengAudioReach.h](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/ShengAudioReach.h) | 包头、APM 就绪查询、graph 打开与配置、内存映射、PRM 投票和时钟 |
-| [AudioProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/AudioProbe.cpp)、[ShengCs35l43.c](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/ShengCs35l43.c) | 通过 I2C 配置功放、graph 启动、周期缓冲区流程、codec SoundWire 启动、麦克风采集 |
-| [ShengAudioService.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/ShengAudioService.cpp)、[ShengAudioPlugIn.c](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/hal/ShengAudioPlugIn.c) | 供系统音频服务使用的音频服务及其插件 |
+| [ShengGpr.h](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengGpr.h)、[ShengAudioReach.h](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengAudioReach.h) | 包头、APM 就绪查询、graph 打开与配置、内存映射、PRM 投票和时钟 |
+| [AudioProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/AudioProbe.cpp)、[ShengCs35l43.c](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengCs35l43.c) | 通过 I2C 配置功放、graph 启动、周期缓冲区流程、codec SoundWire 启动、麦克风采集 |
+| [ShengAudioService.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengAudioService.cpp)、[ShengAudioPlugIn.c](https://github.com/UniXNU/UniXNU-sheng/blob/main/hal/ShengAudioPlugIn.c) | 供系统音频服务使用的音频服务及其插件 |
 | [Linux q6apm.h](https://github.com/torvalds/linux/blob/v6.12/sound/soc/qcom/qdsp6/q6apm.h)、[q6apm.c](https://github.com/torvalds/linux/blob/v6.12/sound/soc/qcom/qdsp6/q6apm.c) | 图生命周期、内存映射和读写请求 |
 | [Linux audioreach.c](https://github.com/torvalds/linux/blob/v6.12/sound/soc/qcom/qdsp6/audioreach.c)、[topology.c](https://github.com/torvalds/linux/blob/v6.12/sound/soc/qcom/qdsp6/topology.c) | 模块配置、图连接、媒体格式和端点参数 |
 | [Linux q6apm-dai.c](https://github.com/torvalds/linux/blob/v6.12/sound/soc/qcom/qdsp6/q6apm-dai.c) | `q6apm_dai_prepare`、流事件和周期缓冲区数据流 |
@@ -117,9 +117,9 @@ Linux 提供协议和流生命周期参考。使用选定 XNU 的接口实现其
 
 | 源码 | 用途 |
 | --- | --- |
-| [ShengBattmgr.h](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/ShengBattmgr.h#L30)、[ShengBattmgr.c](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/ShengBattmgr.c) | 请求/响应格式、刷新状态机和单位转换 |
-| [ShengBattery.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/ShengBattery.cpp#L39) | `IOPMPowerSource` 属性、工作循环、计时器和通知处理 |
-| [BatteryProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/BatteryProbe.cpp#L16) | 类注册与服务启动 |
+| [ShengBattmgr.h](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengBattmgr.h)、[ShengBattmgr.c](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengBattmgr.c) | 请求/响应格式、刷新状态机和单位转换 |
+| [ShengBattery.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengBattery.cpp) | `IOPMPowerSource` 属性、工作循环、计时器和通知处理 |
+| [BatteryProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/BatteryProbe.cpp) | 类注册与服务启动 |
 | [XNU IOPMPowerSource.h](https://github.com/apple-oss-distributions/xnu/blob/xnu-10063.141.1/iokit/IOKit/pwr_mgt/IOPMPowerSource.h) | power-source 属性设置与状态发布 API，使用时匹配选定 XNU 版本 |
 | [Linux qcom_battmgr.c](https://github.com/torvalds/linux/blob/v6.12/drivers/power/supply/qcom_battmgr.c) | Qualcomm 电池管理器协议变体和属性处理 |
 
@@ -196,9 +196,9 @@ python3 ../UniXNU-sheng/scripts/run-sheng-charge-test.py \
 
 ## 5. 实现调频与电源操作 {#power}
 
-阅读 [CpuFreqProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/CpuFreqProbe.cpp) 的 EPSS LUT 和 CPU/L3 工作点访问、[QcomRpmh.h](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/QcomRpmh.h) 的资源投票，
-以及 [ShengPlatformPower.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/ShengPlatformPower.cpp) 的 OS 平台电源集成。这些实现供对应 Qualcomm 硬件接口参考。
-[GpuPowerProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/552b67499135bae191f415f444d782a6942c252e/package/GpuPowerProbe.cpp) 包含 GPU 调频。
+阅读 [CpuFreqProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/CpuFreqProbe.cpp) 的 EPSS LUT 和 CPU/L3 工作点访问、[QcomRpmh.h](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/QcomRpmh.h) 的资源投票，
+以及 [ShengPlatformPower.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengPlatformPower.cpp) 的 OS 平台电源集成。这些实现供对应 Qualcomm 硬件接口参考。
+[GpuPowerProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/GpuPowerProbe.cpp) 包含 GPU 调频。
 
 1. 将 CPU affinity 映射到性能域。读取目标 LUT、参考时钟和使能状态，按该控制器编码换算频率。
 2. 实现工作点请求和状态回读，按规定顺序执行目标稳压器、互连和温控要求。
@@ -226,7 +226,7 @@ sysctl -n kern.unixnu_cpufreq
 while :; do sysctl -n kern.unixnu_cpufreq; sleep 0.25; done
 ```
 
-`cpufreq=4` 每个 governor 窗口更新缓存，标称间隔为 16 ms。模式 1–3 随板级日志
+`cpufreq=4` 每个 governor 窗口更新缓存，标称间隔为 16 ms。模式 1-3 随板级日志
 轮询更新，`busy_valid=0`。读取时在 governor 锁内复制缓存，解锁后格式化；读取路径
 不访问 MMIO、不投频率、不导出诊断、不做存储 I/O。快照独立于 `diag`、`gpu-trace`
 和 `diag-export`。
@@ -236,11 +236,11 @@ while :; do sysctl -n kern.unixnu_cpufreq; sleep 0.25; done
 | `version=1`、`available`、`sequence` | 文本格式版本、是否已有样本、样本序号。探针初始化前 `available=0`，此时频率和负载字段不可用。 |
 | `sample_ns`、`age_ns`、`interval_ns` | 换算为纳秒的 Mach absolute 采样时间、读取时的样本年龄、governor 负载窗口长度。序号不变而年龄持续增加表示采样停止；`available=1` 时仍须检查年龄。 |
 | `mode`、`busy_valid`、`touch_boost`、`frame_floor` | 配置模式、是否已采负载、当前 governor 触摸 boost 和帧频率下限标志。 |
-| `d0`、`d1`、`d2` | EPSS 调频域：CPU0–2 A510/E；CPU3–6 A715/A710/P；CPU7 X3/P。这是三个频率域；XNU 将这些核归入 E/P 两类调度组。 |
-| `mapped`、`enabled`、`ready` | MMIO 是否映射、采样时硬件是否使能、governor 档位表是否就绪。未使能或未映射域的当前状态和投票无效；模式 1–3 也为 `ready=0`。 |
+| `d0`、`d1`、`d2` | EPSS 调频域：CPU0-2 A510/E；CPU3-6 A715/A710/P；CPU7 X3/P。这是三个频率域；XNU 将这些核归入 E/P 两类调度组。 |
+| `mapped`、`enabled`、`ready` | MMIO 是否映射、采样时硬件是否使能、governor 档位表是否就绪。未使能或未映射域的当前状态和投票无效；模式 1-3 也为 `ready=0`。 |
 | `state_khz` | EPSS domain-state 寄存器换算的 kHz。空闲时可下降；这是硬件状态观测，不是周期计数器测频或性能分数。 |
 | `vote_khz`、`vote_valid` | 最近一次软件频率请求，仅在 `vote_valid=1` 时有效，与 `state_khz` 分开判断。 |
-| `busy_pm`、`cpu_busy_pm` | 窗口内域中最忙 CPU、以及 CPU0–7 的利用率，单位千分比，1000 表示 100%；仅在 `busy_valid=1` 时有效。 |
+| `busy_pm`、`cpu_busy_pm` | 窗口内域中最忙 CPU、以及 CPU0-7 的利用率，单位千分比，1000 表示 100%；仅在 `busy_valid=1` 时有效。 |
 | `lut_min_khz`、`lut_max_khz` | 原始非 turbo LUT 上下界，不含配置的 floor/cap；在域首次使能时缓存。 |
 | `min_khz`、`max_khz` | 经过 floor/cap 筛选的 governor 档位表上下界，表建立前为零；不保证硬件能持续运行在最高档。 |
 
@@ -305,7 +305,7 @@ PSCI CPU_OFF 关闭，启动 CPU 等待开盖、电源键或 `platform-sleep-wak
 ## 6. 构建并验证接口
 
 按[驱动接入步骤](/zh/porting/drivers#build-integration)加入源码、ABI 绑定、初始化调用和归档输入。
-参考 [build-gop-legacy-display.py](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/scripts/build-gop-legacy-display.py#L253) 中 DSP、电池服务和音频探测的编译方式，以及 [LegacyDisplayProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/LegacyDisplayProbe.cpp#L493) 中的调用顺序。
+参考 [build-gop-legacy-display.py](https://github.com/UniXNU/UniXNU-sheng/blob/main/scripts/build-gop-legacy-display.py) 中 DSP、电池服务和音频探测的编译方式，以及 [LegacyDisplayProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/LegacyDisplayProbe.cpp) 中的调用顺序。
 为目标选择满足平台、传输和 OS 依赖的初始化时机。
 
 选定目标后，从主仓库运行：

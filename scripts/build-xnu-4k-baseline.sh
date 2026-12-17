@@ -268,6 +268,25 @@ if [ -d "$MOCKFS_OBJECT_DIR" ]; then
 fi
 EXTRA_MAKE_ARGS+=("vfs_conf.o_CFLAGS_ADD=-DMOCKFS=$MOCKFS_MODE")
 CS_HASH_CACHE_MODE=${XNU_NATIVE_CS_HASH_CACHE:-0}
+ARM64_16K_PAGES=${XNU_ARM64_16K_PAGES:-0}
+if [ "$ARM64_16K_PAGES" != 0 ] && [ "$ARM64_16K_PAGES" != 1 ]; then
+  echo 'XNU_ARM64_16K_PAGES must be 0 or 1' >&2
+  exit 1
+fi
+PAGE_SIZE_OBJ_DIR=$ROOT/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837
+PAGE_SIZE_STAMP=$PAGE_SIZE_OBJ_DIR/.page-size-mode
+if [ -d "$PAGE_SIZE_OBJ_DIR" ]; then
+  PREV_PAGE_MODE=$(cat "$PAGE_SIZE_STAMP" 2>/dev/null || echo 0)
+  if [ "$PREV_PAGE_MODE" != "$ARM64_16K_PAGES" ]; then
+    echo "build-xnu-4k-baseline.sh: page size mode changed ($PREV_PAGE_MODE -> $ARM64_16K_PAGES); cleaning $PAGE_SIZE_OBJ_DIR" >&2
+    rm -rf "$PAGE_SIZE_OBJ_DIR"
+  fi
+fi
+mkdir -p "$PAGE_SIZE_OBJ_DIR"
+printf '%s\n' "$ARM64_16K_PAGES" > "$PAGE_SIZE_STAMP"
+if [ "$ARM64_16K_PAGES" = 1 ] && [ -z "${XNU_NATIVE_CS_HASH_CACHE+x}" ]; then
+  CS_HASH_CACHE_MODE=0
+fi
 if [ "$CS_HASH_CACHE_MODE" != 0 ] && [ "$CS_HASH_CACHE_MODE" != 1 ]; then
   echo 'XNU_NATIVE_CS_HASH_CACHE must be 0 or 1' >&2
   exit 1
@@ -280,6 +299,9 @@ if [ -d "$MOCKFS_OBJECT_DIR" ]; then
 fi
 EXTRA_MAKE_ARGS+=("ubc_subr.o_CFLAGS_ADD=-DXNU_NATIVE_CS_HASH_CACHE=$CS_HASH_CACHE_MODE")
 EXTRA_CFLAGS=${XNU_EXTRA_CFLAGS:--Wno-reserved-identifier -Wno-pre-c11-compat -Wno-missing-designated-field-initializers -Wno-suggest-override -Wno-unnecessary-virtual-specifier -Wno-suggest-destructor-override -Wno-ms-bitfield-padding}
+if [ "$ARM64_16K_PAGES" = 1 ]; then
+  EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_ARM64_16K_PAGES=1"
+fi
 OWNER_ROOT_PROBE=${XNU_VERIFIED_ROOT_PROBE:-0}
 if [ "$OWNER_ROOT_PROBE" != 0 ] && [ "$OWNER_ROOT_PROBE" != 1 ]; then
   echo 'XNU_VERIFIED_ROOT_PROBE must be 0 or 1' >&2

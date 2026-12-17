@@ -1,8 +1,13 @@
 # 基带与移动网络适配
 
-没有蜂窝基带的 Wi-Fi 平板可以跳过本页。在 `porting.toml` 中将蜂窝网络项设为 `not-applicable`，在 `limits` 写明硬件原因。
+::: info 纯 Wi-Fi 设备（含 sheng）
+`sheng`（Xiaomi Pad 6S Pro）为纯 Wi-Fi 平板，不含蜂窝基带。纯 Wi-Fi 设备可跳过本页，在 `porting.toml` 中将蜂窝网络项设为 `not-applicable`，并在 `limits` 写明硬件原因。
+:::
 
-示例使用 **HoshinoYumeka（[@chiba233](https://github.com/chiba233)）** 编写的 `QcomBaseband`。它把 iOS 的 ABM、BBUpdater 和 CommCenter 接到高通 modem。Coachz 示例使用 SC7180、IPA v4.2 和 iOS 17（21H461）。
+UniXNU 按 SoC 与 OS 配置提供两个高通基带组件：
+
+- **[QcomBaseband](/zh/drivers/qcom-baseband)**（**HoshinoYumeka [@chiba233](https://github.com/chiba233)**）：SC7180 / IPA v4.2，面向 iOS/iPadOS 17（`21H461`）。
+- **[QcomSdx70Baseband](/zh/drivers/qcom-sdx70-baseband)**（致谢 [breezeczz/unixnu-xigua](https://github.com/breezeczz/unixnu-xigua)）：骁龙 X70 / SM8550 MPSS，面向 iOS 27（`24A446`），支持双卡 CBD `0x4f`、QMI NAS `0x0044 -> 0x0040` 运营商名称桥接、AP-IMS 与 Skywalk `pdp_ip`。
 
 先完成[平台内存与 DMA](/zh/porting/platform)，确认 modem 型号、控制传输、数据引擎、固件、SIM 接口和 EFS/NV 存储。
 

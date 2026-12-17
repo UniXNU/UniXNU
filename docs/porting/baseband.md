@@ -1,10 +1,17 @@
 # Baseband and cellular adaptation
 
-Wi-Fi-only tablets without a cellular modem can skip this page. Set the cellular area of `porting.toml` to `not-applicable` and give the hardware reason in `limits`.
+::: info Wi-Fi-only devices (including sheng)
+`sheng` (Xiaomi Pad 6S Pro) is a Wi-Fi-only tablet with no cellular baseband. On Wi-Fi-only devices, skip this page, set the `cellular` area of `porting.toml` to `not-applicable`, and note the hardware reason in `limits`.
+:::
 
-The example is `QcomBaseband`, written by **HoshinoYumeka ([@chiba233](https://github.com/chiba233))**. It connects iOS's ABM, BBUpdater and CommCenter to a Qualcomm modem. Its Coachz example targets SC7180, IPA v4.2 and iOS 17 (21H461).
+UniXNU provides two Qualcomm baseband components depending on SoC generation and OS profile:
 
-Start after [platform memory and DMA](/porting/platform). Identify the modem, its control transport, data engine, firmware, SIM connection and EFS/NV storage.
+| Component | Target modem and SoC | OS profile | Reference origin |
+| --- | --- | --- | --- |
+| [QcomBaseband](/drivers/qcom-baseband) | SC7180 / IPA v4.2 (`coachz`) | iPadOS 17 (`21H461`) | HoshinoYumeka ([@chiba233](https://github.com/chiba233)) |
+| [QcomSdx70Baseband](/drivers/qcom-sdx70-baseband) | Snapdragon X70 / SM8550 MPSS | iOS 27 (`24A446`) | [breezeczz/unixnu-xigua](https://github.com/breezeczz/unixnu-xigua) |
+
+Start after [platform memory and DMA](/porting/platform). Identify the modem, its control transport, data engine, firmware, SIM connection, and EFS/NV storage.
 
 ## 1. Separate the layers {#layers}
 
@@ -61,11 +68,22 @@ The Coachz example displays IMEI, ICCID and modem firmware with its factory FSG.
 
 Challenge, authentication and download preparation retain the owning client's channel. Terminal operations, errors, disconnect and 180 seconds of inactivity close it and restore the original slot mapping. Recovery queries return an empty record set. A four-entry read-only ES10 cache answers repeated queries without a physical-slot switch; state-changing card commands clear it. The host models pass. Coachz shows eSIM in Settings with an incomplete page; profile provisioning remains unverified. Test cellular traffic with a SIM that has an active data plan.
 
-## 5. Build and record {#build}
+## 5. Snapdragon X70 / SM8550 MPSS (`QcomSdx70Baseband`) {#sdx70}
 
-Add `QcomBaseband` to the device's existing component selection. Its normal archive command is `component:QcomBaseband`. For the Coachz IPA adapter, use `build-qcom-baseband.py --coachz` in the kernel archive recipe.
+For SM8550 smartphones and cellular tablets targeting iOS 27 (`24A446`), use [QcomSdx70Baseband](/drivers/qcom-sdx70-baseband) (crediting [breezeczz/unixnu-xigua](https://github.com/breezeczz/unixnu-xigua)). In addition to the core QMI/QRTR bridge above, the SM8550 / Snapdragon X70 path addresses four iOS 27 cellular requirements:
 
-When updating QcomBaseband, pin the same commit in `components.toml` and the main repository's `drivers/QcomBaseband` submodule.
+| Area | Behavior |
+| --- | --- |
+| Dual-SIM CBD `0x4f` | Routes dual-SIM control and subscription state using CBD `0x4f` framing expected by iOS 27 `CommCenter`. |
+| QMI NAS `0x0044 -> 0x0040` carrier name | Bridges QMI NAS operator/serving-system responses (`0x0044` to `0x0040`) so Settings and the status bar show the active carrier name. |
+| AP-IMS | Exposes the application-processor IMS path required for VoLTE and IMS registration. |
+| Skywalk `pdp_ip` | Attaches cellular `pdp_ip` interfaces to XNU's Skywalk networking datapath rather than legacy BSD-only mbuf plumbing. |
+
+## 6. Build and record {#build}
+
+Add `QcomBaseband` (for SC7180 / iOS 17) or `QcomSdx70Baseband` (for SM8550 / X70 / iOS 27) to the device's component selection. For `QcomBaseband`, its normal archive command is `component:QcomBaseband` (or `build-qcom-baseband.py --coachz` for the SC7180 IPA adapter).
+
+When updating a baseband component, pin the same commit in `components.toml` and the main repository's `drivers/` submodule.
 
 From the resolved target tree after building XNU:
 
@@ -73,8 +91,8 @@ From the resolved target tree after building XNU:
 python3 scripts/build-qcom-baseband.py --coachz
 ```
 
-The output is `build/qcom-baseband/libQcomBaseband.a`. The recipe compiles `coachz_ipa_config.c`, `coachz_gsi.c` and `coachz_modem.c` with the C compile record, and `coachz_baseband.cpp` with the C++ record. `coachz_modem.c` includes the command, RX and modem implementations as one translation unit. The PDP source is included by the baseband C++ unit.
+The output is `build/qcom-baseband/libQcomBaseband.a`. The recipe compiles `coachz_ipa_config.c`, `coachz_gsi.c`, and `coachz_modem.c` with the C compile record, and `coachz_baseband.cpp` with the C++ record. `coachz_modem.c` includes the command, RX, and modem implementations as one translation unit. The PDP source is included by the baseband C++ unit.
 
-Link the archive and connect its IOKit class initialization and startup calls using [driver build integration](/porting/drivers#build-integration). Record modem boot, QMI, SIM identity, registration, data, reset and eSIM as separate checkpoints in `porting.toml`.
+Link the archive and connect its IOKit class initialization and startup calls using [driver build integration](/porting/drivers#build-integration). Record modem boot, QMI, SIM identity, registration, data, reset, and eSIM as separate checkpoints in `porting.toml`.
 
-Continue with [DSP, audio and power](/porting/power), or return to the [driver checklist](/porting/drivers).
+Continue with [Security and Apple services](/porting/security-services), or return to the [driver checklist](/porting/drivers).

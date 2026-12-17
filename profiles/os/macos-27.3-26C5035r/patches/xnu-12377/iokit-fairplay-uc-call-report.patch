@@ -1,0 +1,94 @@
+FairPlayIOKit's external-method calls are recorded
+
+FairPlay Streaming's SPC creation fails (-42966) inside Music within 16 ms and leaves no log in the kernel or in the FairPlay
+daemons (cd44, after every device-tree lookup FairPlayIOKit makes was answered). IOUserClient::callExternalMethod now notes
+each call to a user client whose class name starts com_apple_driver_FairPlayIOKit: per selector 0..63 the calls, the
+failures and the last failing result (unixnu_uc_sel_*; 64 and above in unixnu_uc_other_selectors), and in a 64-slot ring
+unixnu_uc_calls the pid, the selector, the result, the scalar and structure counts in and out (bit 31: through a memory
+descriptor) and mach_absolute_time(). The board formats them as kern.unixnu_fp_calls. Every other user client pays one
+class-name comparison.
+
+Not run on hardware.
+
+--- a/iokit/Kernel/IOUserClient.cpp	2026-11-27 11:26:53
++++ b/iokit/Kernel/IOUserClient.cpp	2026-11-27 11:34:30
+@@ -6615,7 +6615,71 @@
+ 	return kIOReturnSuccess;
+ }
+ } /* extern "C" */
++
++/*
++ * The external-method calls to FairPlayIOKit's user clients (class names starting com_apple_driver_FairPlayIOKit): per
++ * selector 0..63 the calls, the failures and the last failing result, and the last 64 calls with the pid, the selector, the
++ * result, the argument counts and sizes (bit 31: through a memory descriptor) and the time, for the board's
++ * kern.unixnu_fp_calls. FairPlay Streaming's SPC creation fails (-42966) inside Music without a log; this shows whether a
++ * kernel call failed first. seq is 0 while a slot is written.
++ */
++struct unixnu_uc_call {
++	uint32_t seq;
++	int32_t  pid;
++	uint32_t selector;
++	int32_t  result;
++	uint32_t scalar_in;
++	uint32_t struct_in;
++	uint32_t scalar_out;
++	uint32_t struct_out;
++	uint64_t time;
++};
++static_assert(sizeof(struct unixnu_uc_call) == 40, "kern.unixnu_fp_calls entry layout");
++extern "C" {
++struct unixnu_uc_call unixnu_uc_calls[64];
++uint32_t unixnu_uc_seq;
++uint32_t unixnu_uc_other_selectors;
++uint32_t unixnu_uc_sel_calls[64];
++uint32_t unixnu_uc_sel_failures[64];
++int32_t unixnu_uc_sel_last_failure[64];
++}
+ 
++static void __attribute__((noinline))
++unixnu_note_uc_call(const IOUserClient * client, uint32_t selector, const IOExternalMethodArguments * args, IOReturn ret)
++{
++	static const char prefix[] = "com_apple_driver_FairPlayIOKit";
++	const char * name = client->getMetaClass()->getClassName();
++
++	if (!args || !name || strncmp(name, prefix, sizeof(prefix) - 1) != 0) {
++		return;
++	}
++	if (selector < 64) {
++		__atomic_fetch_add(&unixnu_uc_sel_calls[selector], 1u, __ATOMIC_RELAXED);
++		if (ret != kIOReturnSuccess) {
++			__atomic_fetch_add(&unixnu_uc_sel_failures[selector], 1u, __ATOMIC_RELAXED);
++			__atomic_store_n(&unixnu_uc_sel_last_failure[selector], (int32_t)ret, __ATOMIC_RELAXED);
++		}
++	} else {
++		__atomic_fetch_add(&unixnu_uc_other_selectors, 1u, __ATOMIC_RELAXED);
++	}
++	const uint32_t seq = __atomic_add_fetch(&unixnu_uc_seq, 1u, __ATOMIC_RELAXED);
++	struct unixnu_uc_call * slot = &unixnu_uc_calls[(seq - 1) & 63];
++
++	__atomic_store_n(&slot->seq, 0u, __ATOMIC_RELAXED);
++	__atomic_thread_fence(__ATOMIC_RELEASE);
++	slot->pid = proc_selfpid();
++	slot->selector = selector;
++	slot->result = (int32_t)ret;
++	slot->scalar_in = args->scalarInputCount;
++	slot->struct_in = args->structureInputDescriptor ?
++	    (0x80000000u | (uint32_t)(args->structureInputDescriptor->getLength() & 0x7fffffffu)) : args->structureInputSize;
++	slot->scalar_out = args->scalarOutputCount;
++	slot->struct_out = args->structureOutputDescriptor ?
++	    (0x80000000u | (args->structureOutputDescriptorSize & 0x7fffffffu)) : args->structureOutputSize;
++	slot->time = mach_absolute_time();
++	__atomic_store_n(&slot->seq, seq, __ATOMIC_RELEASE);
++}
++
+ IOReturn
+ IOUserClient::callExternalMethod(uint32_t selector, IOExternalMethodArguments * args)
+ {
+@@ -6628,6 +6692,7 @@
+ 		ret = externalMethod(selector, args);
+ 	}
+ 	ipcExit(defaultLocking ? (defaultLockingSingleThreadExternalMethod ? kIPCLockWrite : kIPCLockRead) : kIPCLockNone);
++	unixnu_note_uc_call(this, selector, args, ret);
+ 
+ 	return ret;
+ }

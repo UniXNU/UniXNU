@@ -1,0 +1,274 @@
+Isolate latency-sensitive wireless, networking, and audio system daemons
+(airportd, wifid, bluetoothd, sharingd, wifip2pd, mDNSResponder, configd,
+coreaudiod) from tg_system into dedicated THREAD_GROUP_FLAGS_STRICT_TIMERS
+thread groups without altering struct task or struct image_params ABI
+(preserving prelinked binary kext layouts such as EndpointSecurity).
+
+Ported from breezeczz/UniXNU-caihong (ff3f7ef911, opd2404-sched-clutch-tg.patch),
+originally adapted from brunostjohn/ios-on-switch-lmao (3a69a954d8,
+connectivity_tg.h). Kept separate from sched_clutch pending ageout, which is
+already provided by arm64-ui-critical-tg-ageout.patch.
+
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+index e9c7160..ad1b32f 100644
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -474,6 +474,32 @@ exec_add_user_string(struct image_params *imgp, user_addr_t str, int seg, boolea
+  */
+ #define EXECUTABLE_KEY "executable_path="
+ 
++#if CONFIG_THREAD_GROUPS
++static const char *
++native_connectivity_tg_exec_name(const char *path)
++{
++	if (path == NULL) {
++		return NULL;
++	}
++	const char *base = path;
++	for (const char *p = path; *p != '\0'; p++) {
++		if (*p == '/') {
++			base = p + 1;
++		}
++	}
++	static const char *const kNames[] = {
++		"airportd", "wifid", "bluetoothd", "sharingd",
++		"wifip2pd", "mDNSResponder", "configd", "coreaudiod",
++	};
++	for (size_t i = 0; i < sizeof(kNames) / sizeof(kNames[0]); i++) {
++		if (strcmp(base, kNames[i]) == 0) {
++			return kNames[i];
++		}
++	}
++	return NULL;
++}
++#endif /* CONFIG_THREAD_GROUPS */
++
+ /*
+  * exec_save_path
+  *
+@@ -5477,6 +5503,15 @@ bad:
+ 		    psa->psa_darwin_role, &port_actions);
+ 	}
+ 
++#if CONFIG_THREAD_GROUPS
++	if (error == 0 && imgp->ip_new_thread != THREAD_NULL) {
++		const char *conn_tg = native_connectivity_tg_exec_name(p->p_name);
++		if (conn_tg != NULL) {
++			native_task_isolate_thread_group(get_threadtask(imgp->ip_new_thread), conn_tg);
++		}
++	}
++#endif /* CONFIG_THREAD_GROUPS */
++
+ 	/* Transfer the turnstile watchport boost to new task if in exec */
+ 	if (error == 0 && !spawn_no_exec) {
+ 		task_transfer_turnstile_watchports(old_task, new_task, imgp->ip_new_thread);
+@@ -6332,6 +6367,15 @@ exit_with_error:
+ 			task_clear_return_wait(get_threadtask(imgp->ip_new_thread), TCRW_CLEAR_INITIAL_WAIT);
+ 		}
+ 
++#if CONFIG_THREAD_GROUPS
++		if (!error && imgp->ip_new_thread != THREAD_NULL) {
++			const char *conn_tg = native_connectivity_tg_exec_name(p->p_name);
++			if (conn_tg != NULL) {
++				native_task_isolate_thread_group(get_threadtask(imgp->ip_new_thread), conn_tg);
++			}
++		}
++#endif /* CONFIG_THREAD_GROUPS */
++
+ 		/* Transfer the watchport boost to new task */
+ 		if (!error) {
+ 			task_transfer_turnstile_watchports(old_task,
+diff --git a/osfmk/kern/coalition.c b/osfmk/kern/coalition.c
+index fc540c4..17ba183 100644
+--- a/osfmk/kern/coalition.c
++++ b/osfmk/kern/coalition.c
+@@ -1725,6 +1725,10 @@ task_coalition_adjust_carplay_mode_count(task_t task, int count, uint32_t *new_c
+ struct thread_group *
+ task_coalition_get_thread_group(task_t task)
+ {
++	struct thread_group *isolated_tg = native_task_get_isolated_thread_group(task);
++	if (isolated_tg != NULL) {
++		return isolated_tg;
++	}
+ 	coalition_t coal = task->coalition[COALITION_TYPE_JETSAM];
+ 	/* return system thread group for non-jetsam coalitions */
+ 	if (coal == COALITION_NULL) {
+diff --git a/osfmk/kern/task.c b/osfmk/kern/task.c
+index bac41b9..35ab8ca 100644
+--- a/osfmk/kern/task.c
++++ b/osfmk/kern/task.c
+@@ -2172,6 +2172,9 @@ task_deallocate_internal(
+ #if CONFIG_COALITIONS
+ 	task_release_coalitions(task);
+ #endif /* CONFIG_COALITIONS */
++#if CONFIG_THREAD_GROUPS
++	native_task_release_isolated_thread_group(task);
++#endif /* CONFIG_THREAD_GROUPS */
+ 
+ 	bzero(task->coalition, sizeof(task->coalition));
+ 
+diff --git a/osfmk/kern/thread_group.c b/osfmk/kern/thread_group.c
+index c6b09a7..023c06f 100644
+--- a/osfmk/kern/thread_group.c
++++ b/osfmk/kern/thread_group.c
+@@ -906,6 +906,143 @@ thread_resolve_and_enforce_thread_group_hierarchy_if_needed(thread_t t)
+ }
+ #endif
+ 
++#define NATIVE_MAX_ISOLATED_TGS 32
++
++static struct {
++	task_t task;
++	struct thread_group *tg;
++} native_isolated_tgs[NATIVE_MAX_ISOLATED_TGS];
++static uint32_t native_isolated_tg_active;
++static uint32_t native_isolated_tg_spin;
++
++uint64_t native_conn_tg_count;
++
++struct thread_group *
++native_task_get_isolated_thread_group(task_t task)
++{
++	if (task == TASK_NULL || __atomic_load_n(&native_isolated_tg_active, __ATOMIC_ACQUIRE) == 0) {
++		return NULL;
++	}
++	for (uint32_t i = 0; i < NATIVE_MAX_ISOLATED_TGS; i++) {
++		if (__atomic_load_n(&native_isolated_tgs[i].task, __ATOMIC_ACQUIRE) == task) {
++			struct thread_group *tg = __atomic_load_n(&native_isolated_tgs[i].tg, __ATOMIC_ACQUIRE);
++			if (tg != NULL && __atomic_load_n(&native_isolated_tgs[i].task, __ATOMIC_ACQUIRE) == task) {
++				return tg;
++			}
++		}
++	}
++	return NULL;
++}
++
++void
++native_task_release_isolated_thread_group(task_t task)
++{
++	if (task == TASK_NULL || __atomic_load_n(&native_isolated_tg_active, __ATOMIC_ACQUIRE) == 0) {
++		return;
++	}
++	struct thread_group *to_release = NULL;
++	spl_t s = splsched();
++	while (__atomic_exchange_n(&native_isolated_tg_spin, 1u, __ATOMIC_ACQUIRE) != 0) {
++#if defined(__arm64__)
++		__builtin_arm_yield();
++#endif
++	}
++	for (uint32_t i = 0; i < NATIVE_MAX_ISOLATED_TGS; i++) {
++		if (native_isolated_tgs[i].task == task) {
++			to_release = native_isolated_tgs[i].tg;
++			__atomic_store_n(&native_isolated_tgs[i].task, TASK_NULL, __ATOMIC_RELEASE);
++			__atomic_store_n(&native_isolated_tgs[i].tg, NULL, __ATOMIC_RELEASE);
++			__atomic_sub_fetch(&native_isolated_tg_active, 1u, __ATOMIC_RELEASE);
++			break;
++		}
++	}
++	__atomic_store_n(&native_isolated_tg_spin, 0u, __ATOMIC_RELEASE);
++	splx(s);
++	if (to_release != NULL) {
++		thread_group_release(to_release);
++	}
++}
++
++void
++native_task_isolate_thread_group(task_t task, const char *name)
++{
++	if (task == TASK_NULL || name == NULL) {
++		return;
++	}
++	struct thread_group *existing = native_task_get_isolated_thread_group(task);
++	if (existing != NULL) {
++		thread_group_set_name(existing, name);
++		return;
++	}
++	struct thread_group *tg = thread_group_create_and_retain(
++	    THREAD_GROUP_FLAGS_DEFAULT | THREAD_GROUP_FLAGS_STRICT_TIMERS);
++	if (tg == NULL) {
++		return;
++	}
++	thread_group_set_name(tg, name);
++
++	bool installed = false;
++	task_lock(task);
++	spl_t s = splsched();
++	while (__atomic_exchange_n(&native_isolated_tg_spin, 1u, __ATOMIC_ACQUIRE) != 0) {
++#if defined(__arm64__)
++		__builtin_arm_yield();
++#endif
++	}
++	for (uint32_t i = 0; i < NATIVE_MAX_ISOLATED_TGS; i++) {
++		if (native_isolated_tgs[i].task == task) {
++			goto already_set;
++		}
++	}
++	for (uint32_t i = 0; i < NATIVE_MAX_ISOLATED_TGS; i++) {
++		if (native_isolated_tgs[i].task == TASK_NULL) {
++			__atomic_store_n(&native_isolated_tgs[i].tg, tg, __ATOMIC_RELEASE);
++			__atomic_store_n(&native_isolated_tgs[i].task, task, __ATOMIC_RELEASE);
++			__atomic_add_fetch(&native_isolated_tg_active, 1u, __ATOMIC_RELEASE);
++			installed = true;
++			break;
++		}
++	}
++already_set:
++	__atomic_store_n(&native_isolated_tg_spin, 0u, __ATOMIC_RELEASE);
++	splx(s);
++	if (!installed) {
++		task_unlock(task);
++		thread_group_release(tg);
++		return;
++	}
++
++	thread_t thread;
++	queue_iterate(&task->threads, thread, thread_t, task_threads) {
++		spl_t ts = splsched();
++		thread_lock(thread);
++		struct thread_group *old_tg = thread->thread_group;
++		struct thread_group *resolved_tg = NULL;
++		if (thread_compute_resolved_thread_group(thread, &resolved_tg)) {
++			if ((thread->state & (TH_RUN | TH_IDLE)) != TH_RUN) {
++				thread->thread_group = resolved_tg;
++				thread_mark_thread_group_hierarchy_resolved(thread);
++			} else if (thread == current_thread()) {
++				thread_set_resolved_thread_group(thread, old_tg, resolved_tg, true);
++			} else if (thread_run_queue_remove(thread)) {
++				thread_set_resolved_thread_group(thread, old_tg, resolved_tg, false);
++				thread_run_queue_reinsert(thread, SCHED_TAILQ);
++			} else {
++#if CONFIG_PREADOPT_TG
++				thread_set_reevaluate_tg_hierarchy_locked(thread);
++#else
++				thread->thread_group = resolved_tg;
++#endif
++			}
++		}
++		thread_unlock(thread);
++		splx(ts);
++	}
++	task_unlock(task);
++
++	__atomic_fetch_add(&native_conn_tg_count, 1, __ATOMIC_RELAXED);
++}
++
+ #if CONFIG_PREADOPT_TG
+ /*
+  * The thread being passed can be the current thread and it can also be another
+diff --git a/osfmk/kern/thread_group.h b/osfmk/kern/thread_group.h
+index f11863b..da4e1c2 100644
+--- a/osfmk/kern/thread_group.h
++++ b/osfmk/kern/thread_group.h
+@@ -164,6 +164,12 @@ void thread_set_preadopt_thread_group(thread_t t, struct thread_group *tg);
+ 
+ void             thread_resolve_and_enforce_thread_group_hierarchy_if_needed(thread_t t);
+ 
++#if KERNEL
++struct thread_group *native_task_get_isolated_thread_group(task_t task);
++void            native_task_release_isolated_thread_group(task_t task);
++void            native_task_isolate_thread_group(task_t task, const char *name);
++#endif /* KERNEL */
++
+ #if XNU_KERNEL_PRIVATE
+ void            thread_group_vm_add(void);
+ #endif

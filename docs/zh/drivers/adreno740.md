@@ -10,9 +10,9 @@ Adreno740 实现 SM8550 上的 A740 内核 GPU 接口，负责内存映射、命
 
 ## 运行路径
 
-Metal → AdrenoMetal → metal2vulkan → Turnip → Darwin KMD → Adreno740 → A740。
+主线路径: `Metal API -> NativeMetal (AIR -> NIR -> IR3 + PM4) -> Adreno740 -> ArmSmmu4K (4 KiB GPU SMMU) -> A740`。
 
-每个客户端拥有独立地址空间和队列编号范围。GPU 使用 4 KiB SMMU 页。自有 buffer 使用系统内存，导入页保留所有者。分配容量随可用内存变化。映射句柄通过索引查找，解除映射时失效对应转换。
+每个客户端拥有独立地址空间和队列编号范围。GPU 通过 [ArmSmmu4K](/zh/drivers/arm-smmu4k) 使用 4 KiB SMMU 页（支持 2 MiB 块与 64 KiB 连续页提升），同时兼容默认 16 KiB CPU 与可选 4 KiB CPU 模式。`NativeAdrenoABI v2` 提供 **Method 21 (`SubmitManifestFlex`)** 直接接收 [NativeMetal](/zh/drivers/native-metal) 的原生 PM4 提交。旧版 `AdrenoMetal` / `metal2vulkan` / Turnip 路径已废弃，不推荐使用。
 
 ## 调度
 
@@ -21,7 +21,7 @@ Metal → AdrenoMetal → metal2vulkan → Turnip → Darwin KMD → Adreno740 �
 | High（0）、normal-high（4）、real-time（5） | ring 0 |
 | Normal（1）、low（2）、background（3）、未指定 | ring 1 |
 
-任务的 GPU role 决定采用前台还是后台请求。ring 0 优先；ring 0 空闲，或 ring 1 最早的任务等待超过 250 ms 时，调度 ring 1。超时等待获得的执行时间片为 2 ms，避免立即来回切环。切换完成后重新检查排队中的高优先级任务。显示端使用两个环共同完成的连续 fence 范围。队列在已有任务完成前保持原来的环，改优先级时仍按提交顺序执行。IB 句柄只标识命令存储，不用于推断资源依赖。Turnip 客户端的队列共用一个内核 FIFO，未解析的同步等待生产者提交。
+任务的 GPU role 决定采用前台还是后台请求。ring 0 优先；ring 0 空闲，或 ring 1 最早的任务等待超过 250 ms 时，调度 ring 1。超时等待获得的执行时间片为 2 ms，避免立即来回切环。切换完成后重新检查排队中的高优先级任务。显示端使用两个环共同完成的连续 fence 范围。队列在已有任务完成前保持原来的环，改优先级时仍按提交顺序执行。IB 句柄只标识命令存储，不用于推断资源依赖。客户端队列共用内核 FIFO 顺序，未解析的同步等待生产者提交。
 
 每个环独立记录已排队的上下文和页表。CP 在 `CP_SMMU_TABLE_UPDATE` 后记录实际执行的页表，抢占恢复该快照。切环保存 GMEM，执行性能计数器 SRAM postamble，并保持 GMU keepalive，直到目标环 WPTR 恢复。读指针使用各环自己的 shadow。fence 历史表绕回后，未完成任务仍保留正确的环归属。
 

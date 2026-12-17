@@ -121,7 +121,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
  	}
  
  	/* Save space for envv[] NULL terminator */
-@@ -7481,7 +7551,47 @@
+@@ -7481,7 +7551,54 @@
   *		ETXTBSY			Text file busy [misuse of error code]
   *	vnode_getattr:???
   *	vnode_authorize:???
@@ -139,7 +139,9 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
 + * (-[MobileActivationMacOS getUCRTDEPEnrollmentState:]) and the login stopped in MCXMechanism:login (macOS run41/run42). Without
 + * the stand-in the exec fails with EPERM as before.
   */
++static const char native_deny_exec_default[] = "/usr/libexec/mobileactivationd,/usr/libexec/cryptexd,/usr/libexec/wifip2pd";
 +static TUNABLE_STR(native_deny_exec, 256, "deny-exec", "/usr/libexec/mobileactivationd,/usr/libexec/cryptexd,/usr/libexec/wifip2pd");
++static TUNABLE(uint32_t, native_awdl_enable, "awdl", 0);
 +static bool
 +native_exec_denied(struct vnode *vp)
 +{
@@ -160,6 +162,11 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
 +				break;
 +			}
 +			n += l + (n[l] == ',');
++		}
++		if (denied && native_awdl_enable &&
++		    strcmp(native_deny_exec, native_deny_exec_default) == 0 &&
++		    strcmp(path, "/usr/libexec/wifip2pd") == 0) {
++			denied = false;
 +		}
 +	}
 +	zfree(ZV_NAMEI, path);
@@ -373,25 +380,31 @@ diff --git a/bsd/vfs/vfs_attrlist.c b/bsd/vfs/vfs_attrlist.c
  #endif
  
  /*
-@@ -1020,6 +1033,9 @@
- 	attr_max_buffer = proc_support_long_paths(vfs_context_proc(ctx)) ?
- 	    ATTR_MAX_BUFFER_LONGPATHS : ATTR_MAX_BUFFER;
- 	mnt = vp->v_mount;
+@@ -1034,7 +1047,10 @@
+ 	if (native_root_union_covered(mnt) != NULL) {
+ 		mnt = native_root_union_covered(mnt);
+ 	}
+ #endif
 +#if XNU_TARGET_OS_OSX
 +	mnt = native_union_identity(mnt);   /* the volume at "/" is the union, as statfs says */
 +#endif
  
  	/* Check for invalid or dead mounts. */
  	if (!mnt || mnt == dead_mountp) {
-@@ -1768,17 +1784,21 @@
- 		attrlist_pack_string(abp, cnp, cnl);
- 		abp->actual.commonattr |= ATTR_CMN_NAME;
- 	}
+@@ -1787,22 +1803,26 @@
+ 	mount_t root_covered = native_root_union_covered(mp != NULL ? mp : (vp != NULL ? vp->v_mount : NULL));
+ #endif
 +#if XNU_TARGET_OS_OSX
 +	/* A file of the root volume under the union is on the union, in every form of the device id and fsid (also the "real" ones). */
 +	const mount_t union_top = native_union_pack_top(mp, vp);
 +#endif
  	if (alp->commonattr & ATTR_CMN_DEVID) {
+ #if !XNU_TARGET_OS_OSX
+ 		if (root_covered != NULL) {
+ 			ATTR_PACK4((*abp), root_covered->mnt_vfsstat.f_fsid.val[0]);
+ 			abp->actual.commonattr |= ATTR_CMN_DEVID;
+ 		} else
+ #endif
 +#if XNU_TARGET_OS_OSX
 +		if (union_top) {
 +			ATTR_PACK4((*abp), union_top->mnt_vfsstat.f_fsid.val[0]);
@@ -411,10 +424,16 @@ diff --git a/bsd/vfs/vfs_attrlist.c b/bsd/vfs/vfs_attrlist.c
  		} else if (VATTR_IS_ACTIVE(vap, va_fsid) && VATTR_IS_SUPPORTED(vap, va_fsid)) {
  			ATTR_PACK4((*abp), vap->va_fsid);
  			abp->actual.commonattr |= ATTR_CMN_DEVID;
-@@ -1794,15 +1814,16 @@
+@@ -1815,21 +1835,22 @@
  		}
  	}
  	if (alp->commonattr & ATTR_CMN_FSID) {
+ #if !XNU_TARGET_OS_OSX
+ 		if (root_covered != NULL) {
+ 			ATTR_PACK8((*abp), root_covered->mnt_vfsstat.f_fsid);
+ 			abp->actual.commonattr |= ATTR_CMN_FSID;
+ 		} else
+ #endif
 +#if XNU_TARGET_OS_OSX
 +		if (union_top) {
 +			ATTR_PACK8((*abp), union_top->mnt_vfsstat.f_fsid);
@@ -433,14 +452,19 @@ diff --git a/bsd/vfs/vfs_attrlist.c b/bsd/vfs/vfs_attrlist.c
  		} else if (VATTR_IS_SUPPORTED(vap, va_fsid64)) {
  			ATTR_PACK8((*abp), vap->va_fsid64);
  			abp->actual.commonattr |= ATTR_CMN_FSID;
-@@ -2508,7 +2529,16 @@
- 		abp->actual.forkattr |= ATTR_CMNEXT_NOFIRMLINKPATH;
- 	}
- 
+@@ -2542,12 +2563,21 @@
+ 	mount_t root_covered = native_root_union_covered(mp != NULL ? mp : (vp != NULL ? vp->v_mount : NULL));
+ #endif
 +#if XNU_TARGET_OS_OSX
 +	const mount_t union_top = native_union_pack_top(mp, vp);
 +#endif
  	if (alp->forkattr & ATTR_CMNEXT_REALDEVID) {
+ #if !XNU_TARGET_OS_OSX
+ 		if (root_covered != NULL) {
+ 			ATTR_PACK4((*abp), root_covered->mnt_vfsstat.f_fsid.val[0]);
+ 			abp->actual.forkattr |= ATTR_CMNEXT_REALDEVID;
+ 		} else
+ #endif
 +#if XNU_TARGET_OS_OSX
 +		if (union_top) {
 +			ATTR_PACK4((*abp), union_top->mnt_vfsstat.f_fsid.val[0]);
@@ -450,10 +474,16 @@ diff --git a/bsd/vfs/vfs_attrlist.c b/bsd/vfs/vfs_attrlist.c
  		if (mp) {
  			ATTR_PACK4((*abp),
  			    mp->mnt_vfsstat.f_fsid.val[0]);
-@@ -2526,6 +2556,12 @@
+@@ -2569,12 +2599,18 @@
  	}
  
  	if (alp->forkattr & ATTR_CMNEXT_REALFSID) {
+ #if !XNU_TARGET_OS_OSX
+ 		if (root_covered != NULL) {
+ 			ATTR_PACK8((*abp), root_covered->mnt_vfsstat.f_fsid);
+ 			abp->actual.forkattr |= ATTR_CMNEXT_REALFSID;
+ 		} else
+ #endif
 +#if XNU_TARGET_OS_OSX
 +		if (union_top) {
 +			ATTR_PACK8((*abp), union_top->mnt_vfsstat.f_fsid);
@@ -657,12 +687,17 @@ diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
  #if XNU_TARGET_OS_OSX
  extern mount_t native_union_identity(mount_t mp);
  #define NATIVE_UNION_IDENTITY(mp) native_union_identity(mp)
-@@ -3848,7 +3849,7 @@
+@@ -3848,12 +3849,12 @@
  #endif
  	sfs->f_owner = vsfs->f_owner;
  	sfs->f_type = mp->mnt_vtable->vfc_typenum;
 -	sfs->f_flags = mp->mnt_flag & MNT_VISFLAGMASK;
 +	sfs->f_flags = native_union_visflags(mp);
+ #if !XNU_TARGET_OS_OSX
+ 	if (native_root_union) {
+ 		sfs->f_flags |= MNT_ROOTFS;
+ 	}
+ #endif
  	sfs->f_fssubtype = vsfs->f_fssubtype;
  	sfs->f_flags_ext = vfs_getextflags(mp);
  	vfs_getfstypename(mp, sfs->f_fstypename, MFSTYPENAMELEN);

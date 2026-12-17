@@ -10,19 +10,32 @@ import tempfile
 from pathlib import Path
 
 from . import components, ipsw, patches
-from .config import load_toml
+from .config import active_page_size, load_toml, parse_config
 from .util import Error, expand, log, run, sha256_file, tool
 
 
 def xnu_env(ctx):
     """CONFIG_XNU_* of the defconfig become XNU_* variables of the legacy kernel build script."""
+    config = ctx.need_config()
     env = {}
-    for key, value in ctx.need_config().items():
+    for key, value in config.items():
         if not key.startswith('XNU_'):
             continue
         if isinstance(value, str):
             value = value.replace('{tree}', str(ctx.tree))
         env[key] = '1' if value is True else '0' if value is False else str(value)
+    page_size = active_page_size(ctx)
+    env.setdefault('XNU_ARM64_16K_PAGES', '1' if page_size == 16384 else '0')
+    if env['XNU_ARM64_16K_PAGES'] == '1':
+        # 16 KiB native pages verify 16 KiB code-signature hashes directly; disable the 4K derived hash
+        # cache by default unless the board's own defconfig (or standalone .config) explicitly overrides it.
+        explicit_override = 'XNU_NATIVE_CS_HASH_CACHE' in config
+        if getattr(ctx, 'config_name', None) and getattr(ctx, 'device', None):
+            selected = Path(ctx.device) / 'configs' / ctx.config_name
+            if selected.is_file():
+                explicit_override = 'XNU_NATIVE_CS_HASH_CACHE' in parse_config(selected.read_text())
+        if not explicit_override:
+            env['XNU_NATIVE_CS_HASH_CACHE'] = '0'
     return env
 
 
@@ -260,7 +273,15 @@ def build(ctx, modules):
         generated.mkdir(parents=True, exist_ok=True)
         env['UNIXNU_GENERATED_DIR'] = str(generated)
     env['JOBS'] = str(ctx.jobs)
-    record = ctx.tree / 'build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/osfmk/DEVELOPMENT/startup.o.json'
+    obj_dir = ctx.tree / 'build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837'
+    page_stamp = obj_dir / '.page-size-mode'
+    page_mode = env.get('XNU_ARM64_16K_PAGES', '0')
+    if obj_dir.is_dir():
+        previous_mode = page_stamp.read_text().strip() if page_stamp.is_file() else '0'
+        if previous_mode != page_mode:
+            log(f'kernel: page size mode changed ({previous_mode} -> {page_mode}); cleaning {obj_dir}')
+            shutil.rmtree(obj_dir)
+    record = obj_dir / 'osfmk/DEVELOPMENT/startup.o.json'
     framework = ctx.tree / '.cache/fakeroot/System/Library/Frameworks/Kernel.framework/Versions/A'
     headers_ready = any((framework / directory / 'kern/clock.h').is_file()
                         for directory in ('Headers', 'PrivateHeaders'))
@@ -370,7 +391,10 @@ def prelink(ctx, adreno_abi=None):
         command += ['--root', root]
     if spec.get('early_security_init'):
         command += ['--early-security-init', spec['early_security_init']]
-    command += spec.get('extra_args', [])
+    extra_args = list(spec.get('extra_args', []))
+    if not any(arg == '--page-size' or str(arg).startswith('--page-size=') for arg in extra_args):
+        extra_args += ['--page-size', str(active_page_size(ctx))]
+    command += extra_args
     # A failed rebuild must not remove the last candidate or its record.
     with tempfile.TemporaryDirectory(dir=output.parent, prefix='.prelink-') as directory:
         candidate = Path(directory) / output.name

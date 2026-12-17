@@ -10,9 +10,14 @@ Framebuffer presentation using the firmware GOP handoff.
 
 [Source repository](https://github.com/UniXNU/GopFramebuffer).
 
-The implementation reads the firmware framebuffer through PE_current_console and integrates with the selected MobileFramebuffer ABI. Board hooks supply display policy and GPU scanout integration.
+The implementation reads the firmware framebuffer through `PE_current_console` and integrates with the selected `MobileFramebuffer` ABI. Board hooks supply display policy and hardware scanout integration.
 
-Direct display fixes each swap's target at its first successful GPU fence query. Busy or unavailable queries retry after 200 microseconds. A 250-millisecond wait records a slow frame and continues waiting. The previous frame remains displayed until completion or swap cancellation; cancellation clears the retry timer and target.
+On SM8550 (`sheng`), direct display (`dpu-scanout=2`) drives DPU 9.0 hardware pipes directly with:
+
+- **Multi-layer composition and SmartDMA**: Offloads multiple `IOSurface` layers to hardware SSPP/SmartDMA planes.
+- **QSEED4 scaling and NV12/P010 video planes**: Scans out 8-bit NV12 and 10-bit P010 video surfaces directly from [QcomIris](/drivers/qcom-iris) / VideoToolbox with hardware scaling.
+- **UBWC 4.0 and DSPP color**: Scans out UBWC 4.0 compressed buffers from [NativeMetal](/drivers/native-metal) with hardware DSPP color transforms.
+- **Bidirectional GPU/DPU sync and 120 Hz anti-latchup pacing**: Fixes each swap's target at its first successful GPU fence query (retrying busy queries after 200 microseconds; logging slow frames at 250 ms), signals retirement back to the GPU before surface reuse, and guards dual-DSI 120 Hz CTL flush latches against latchup. The previous frame remains displayed until completion or swap cancellation.
 
 ## Integration
 

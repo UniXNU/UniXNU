@@ -126,13 +126,24 @@ Booting the artifacts is a separate step with its own record.
 
 [Build and boot](/building), [Device repository](/porting/device-repository)
 
-## Runtime inputs for iOS 27
+## Runtime inputs for iOS 27 and macOS 27.3 {#runtime-inputs-for-ios-27}
 
 The payload's `runtime` table enables preparation before kernel compilation.
-Apple static/System/App trust modules come from the selected IPSW unchanged. Turnip,
-AdrenoMetal and the board audio HAL are built from source; their CDHashes are
-appended as a separate owner trust module. Wallpaper overlays come from the
-read-only OS image. The official Xiaomi fastboot archive still supplies the
+Apple static/System/App trust modules come from the selected IPSW unchanged.
+[NativeMetal](/drivers/native-metal) (the mainline direct AIR -> NIR -> IR3 + PM4 Metal frontend)
+and the board audio/wireless runtimes are built from source; their CDHashes are
+appended as a separate owner trust module.
+
+Match the code-signing page size to the board's [page table configuration](/porting/page-tables):
+16 KiB CPU + 4 KiB GPU hybrid builds (`CONFIG_XNU_ARM64_16K_PAGES=y`, default on `sheng`)
+sign userspace addons and plugins with 16 KiB CodeDirectory pages directly; 4 KiB CPU builds
+(`CONFIG_XNU_ARM64_16K_PAGES=n`, `CONFIG_XNU_NATIVE_CS_HASH_CACHE=y`) derive 4 KiB page digests
+at kernel load time from standard 16 KiB CodeDirectories.
+
+The deprecated legacy `AdrenoMetal` (`metal2vulkan` + Turnip) plugin build path is retained only
+for legacy installations and is not recommended for new ports.
+
+Wallpaper overlays come from the read-only OS image. The official Xiaomi fastboot archive still supplies the
 firmware inputs through the board preflight scripts.
 
 An existing installation must reuse its original `data.dbr` with

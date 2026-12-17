@@ -136,7 +136,7 @@ owner identified.
 | Accepted official input | Canonical ID |
 | --- | --- |
 | `NativeAdreno` | `Adreno740` |
-| `NativeMetal` | `AdrenoMetal` |
+| `NativeMetal` | `NativeMetal` (mainline; `AdrenoMetal` is deprecated legacy) |
 | `NativeUfs` | `ShengUfs` |
 | `NativeHidInput` | `ShengHidInput` |
 | `NativeNovatekTouch` | `ShengNovatekTouch` |
@@ -155,10 +155,7 @@ lists, build entry points, archives, build directories, CI, and documentation.
 Keep the source filenames, runtime classes, bundle IDs, plugin filenames,
 exported symbols, and protocol IDs recorded in `runtime_identifiers`.
 
-Adreno740 provides the A740 kernel GPU interface. AdrenoMetal provides the Metal
-frontend. Their metadata records A740/SM8550 scope and per-device verification.
-The board supplies firmware, power policy, memory adjustments, and display
-integration.
+`Adreno740` provides the A740 kernel GPU interface. [NativeMetal](/drivers/native-metal) is the mainline direct AIR -> NIR -> IR3 + PM4 Metal frontend (replacing the deprecated `AdrenoMetal` `metal2vulkan`/Turnip path). Their metadata records A740/SM8550 scope and per-device verification. The board supplies firmware, power policy, memory adjustments, and display integration.
 
 Match each origin URL to the catalog before renaming it. A community fork
 retains its repository identity and pinned revision. Add its metadata and
@@ -336,7 +333,7 @@ Prepare the inputs used by the selected archive and image recipes:
 - Qualified `build/xnu-prelink/*candidate.macho` files and their JSON ABI records for the HID and display builders.
 - VerifiedRoot and verified VirtIO policy archives required by the selected configuration.
 - Board firmware listed in `proprietary-files.txt`, including the GPU firmware.
-- `.cache/mesa-work`, built Turnip, and metal2vulkan inputs for the Metal plugin.
+- `NativeMetal` compiler/PM4 toolchain inputs (Rust + C++ + pinned Mesa register headers) for the mainline Metal bundle. (Deprecated legacy `AdrenoMetal` builds additionally required `.cache/mesa-work`, Turnip, and `metal2vulkan`.)
 - The selected IPSW members, platform seed, trust-cache bundle, Data seed, and firmware DTB.
 
 Use the selected recipes and the subsystem guides linked from
@@ -466,10 +463,10 @@ device's `porting.toml`.
 ## Public-source storage and input builds {#source-drivers}
 
 For the `ipados-27.0.1-24A446` profile, `build-sheng-source-drivers.py` compiles
-ShengUfs, ShengHidInput and the board input transport using the prepared XNU
+ShengUfs, ShengHidInput, and the board input transport using the prepared XNU
 12377 C/C++ recipes. The profile pins IOStorageFamily 337.100.1 and IOHIDFamily
-2238.120.5 from Apple's [macOS 26.5 source manifest](https://github.com/apple-oss-distributions/distribution-macOS/blob/83390100289cedfe669c31a96c94326d31afa1ed/release.json).
-Apple's [iOS 26.5 manifest](https://github.com/apple-oss-distributions/distribution-iOS/blob/f92ef8bfffdb54c4aa4709717e3609f1647f59ed/release.json)
+2238.120.5 from Apple's [distribution-macOS](https://github.com/apple-oss-distributions/distribution-macOS) manifest (26.5 release).
+Apple's [distribution-iOS](https://github.com/apple-oss-distributions/distribution-iOS) manifest (26.5 release)
 does not publish these families. The public macOS pins are source inputs, not
 proof of compatibility with the stripped iOS or iPadOS binaries.
 

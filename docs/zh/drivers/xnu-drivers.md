@@ -255,7 +255,7 @@ Provider 需要发布中断控制器或中断资源。通用 ARM64 平台上 `Ar
 | `ShengUfs` | 存储、SMMU 和命令队列 |
 | `SoftwareAES` | 带原始 ABI 的加速器子类 |
 | `Adreno740` | GPU 电源、GMU 固件、原生 4 KiB SMMU、ring 和 user client |
-| `AdrenoMetal` | Metal API 前端和到 Turnip 的 metal2vulkan 翻译 |
+| `NativeMetal` | 主线 Metal API 前端（直接 AIR -> NIR -> IR3 + Adreno 740 原生 PM4，取代已废弃的 `AdrenoMetal` / `metal2vulkan`） |
 
 Adreno 路径见 [Adreno 740 驱动](/zh/drivers/adreno740)。
 

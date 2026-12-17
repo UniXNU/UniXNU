@@ -1,6 +1,12 @@
-# 4 KiB 页表
+# 4 KiB CPU 页表（可选编译选项）
 
-Apple ARM64 内核在多数 SoC 上使用 16 KiB 页。非 Apple ARM64 SoC 常用 4 KiB granule。UniXNU 为携带 4 KiB 布局的 BCM2837 机型配置构建 XNU，并修改 XNU 中假设 16 KiB 的位置。
+::: info 默认方案与可选模式
+`sheng` 与支持 16 KiB 的现代骁龙 SoC 默认使用 **16 KiB CPU + 4 KiB GPU 混合页表**（`CONFIG_XNU_ARM64_16K_PAGES=y`、`CONFIG_XNU_NATIVE_CS_HASH_CACHE=n`），详见[页表配置](/zh/porting/page-tables)。
+
+本页说明面向仅支持 4 KiB CPU 页表的 ARM64 SoC 或 Hypervisor 的**可选 4 KiB CPU 编译模式**（`CONFIG_XNU_ARM64_16K_PAGES=n`、`CONFIG_XNU_NATIVE_CS_HASH_CACHE=y`）。
+:::
+
+Apple ARM64 内核在多数 SoC 上使用 16 KiB 页。非 Apple ARM64 SoC 常用 4 KiB granule。启用 `CONFIG_XNU_ARM64_16K_PAGES=n` 时，UniXNU 为携带 4 KiB 布局的 BCM2837 机型配置构建 XNU，并修改 XNU 中假设 16 KiB 的位置。
 
 ## granule 常量
 

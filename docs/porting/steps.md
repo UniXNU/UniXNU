@@ -39,13 +39,17 @@ before selecting drivers. Match hardware revision, firmware protocol and OS ABI.
 | `uefi-<device>` | Firmware platform and peripheral initialization |
 
 Follow [SoC support](/porting/soc-support) to select an existing implementation
-or create a shared repository. Check resources, platform operations and component
+or create a shared repository. Check resources, platform operations, and component
 dependencies, then pin the source in the device configuration.
+Select your OS profile and page-table mode before building:
+
+- **`arm64` iPadOS 17 (`ipados-17.7.11-21H461`)**: Legacy non-PAC ARM64 devices.
+- **`arm64e` iPadOS 26 / 27 (`ipados-26.5.2-23F84`, `ipados-27.0.1-24A446`)**: Active PAC-capable ARM64e profile; see [arm64e OS profiles](/porting/arm64e).
+- **`arm64e` macOS 27.3 (`macos-27.3-26C5035r`)**: macOS desktop user space on PAC-capable hardware; read [macOS profile](/porting/macos) beside each step below.
+- **Page tables**: Choose the default 16 KiB CPU + 4 KiB GPU hybrid mode (`CONFIG_XNU_ARM64_16K_PAGES=y`) or the optional 4 KiB CPU compile option (`CONFIG_XNU_ARM64_16K_PAGES=n`); see [Page tables](/porting/page-tables).
+
 A new OS profile needs the [XNU and patch inputs](/xnu/source-and-patches) and
 [prelink ABI work](/concepts/prelink) before hardware drivers can be qualified.
-An arm64e OS such as iOS or iPadOS 27 applies only to supported devices; see
-[arm64e OS profiles](/porting/arm64e). macOS uses the arm64e profile
-`macos-27.3-26C5035r`; read [macOS profile](/porting/macos) beside each step below.
 
 **Result:** selected repositories and exact source revisions, with unresolved
 hardware or ABI work recorded.
@@ -129,9 +133,9 @@ the board DTS for XNU's ADT, and the firmware DTB for boot-image assembly.
 
 ## 6. Adapt drivers in dependency order
 
-Work through [driver adaptation](/porting/drivers): platform and memory,
-storage, display and brightness, input, GPU, Wi-Fi, Bluetooth, USB, then DSP, audio and power.
-Each guide identifies source files, board inputs, build integration and expected
+Work through [driver adaptation](/porting/drivers): platform, memory, and [page tables](/porting/page-tables),
+storage, display and brightness, input, [GPU and NativeMetal](/porting/gpu), Wi-Fi, Bluetooth, USB, [audio](/porting/audio), [video codecs](/porting/video), [baseband](/porting/baseband), [security and Apple services](/porting/security-services), and [power, thermal and sleep](/porting/power).
+Each guide identifies source files, board inputs, build integration, and expected
 observations. Select only implementations whose required inputs are satisfied.
 macOS adds the [macOS adaptations](/porting/macos#drivers) to the same sequence.
 

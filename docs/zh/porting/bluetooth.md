@@ -10,11 +10,11 @@
 
 | 实现部分 | 源码 | 阅读与实现内容 |
 | --- | --- | --- |
-| 协议核心 | [qbt.h](https://github.com/UniXNU/QcaBluetooth/blob/22ff97f93416452335bb61badb14c762da653487/include/qbt.h) | `qbt_platform` 回调、`qbt_create`、`qbt_boot`、`qbt_step`、`qbt_deadline` |
-| UART | [qbt_geni.h](https://github.com/UniXNU/QcaBluetooth/blob/22ff97f93416452335bb61badb14c762da653487/include/qbt_geni.h) | GENI DMA、中断服务、排空和静默 |
-| 内核管道 | [qbt_transport.h](https://github.com/UniXNU/QcaBluetooth/blob/22ff97f93416452335bb61badb14c762da653487/include/qbt_transport.h) | UART.SK 操作和电源请求 |
-| 板级集成 | [BluetoothProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/ce0c600fa015964d4ecb6af864fa2ab66efa915f/package/BluetoothProbe.cpp)、[WcnPower.h](https://github.com/UniXNU/UniXNU-sheng/blob/ce0c600fa015964d4ecb6af864fa2ab66efa915f/package/WcnPower.h) | 资源、上电顺序、工作线程和共享电源 |
-| 原生协议栈 | [native-ios27.md](https://github.com/UniXNU/QcaBluetooth/blob/22ff97f93416452335bb61badb14c762da653487/native-ios27.md) | `bluetoothd` 路由、扫描和能力 |
+| 协议核心 | [qbt.h](https://github.com/UniXNU/QcaBluetooth/blob/main/include/qbt.h) | `qbt_platform` 回调、`qbt_create`、`qbt_boot`、`qbt_step`、`qbt_deadline` |
+| UART | [qbt_geni.h](https://github.com/UniXNU/QcaBluetooth/blob/main/include/qbt_geni.h) | GENI DMA、中断服务、排空和静默 |
+| 内核管道 | [qbt_transport.h](https://github.com/UniXNU/QcaBluetooth/blob/main/include/qbt_transport.h) | UART.SK 操作和电源请求 |
+| 板级集成 | [BluetoothProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/BluetoothProbe.cpp)、[WcnPower.h](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/WcnPower.h) | 资源、上电顺序、工作线程和共享电源 |
+| 原生协议栈 | [native-ios27.md](https://github.com/UniXNU/QcaBluetooth/blob/main/native-ios27.md) | `bluetoothd` 路由、扫描和能力 |
 
 ## 1. 收集硬件输入
 
@@ -99,7 +99,7 @@ bluetooth_target = "ios27"
 `audio_system_plugins` 让蓝牙 HAL 插件穿过音频覆盖层后仍然可见。
 
 适配器锁定到一个 `bluetoothd` 哈希。其他 OS 版本按
-[native-ios27.md](https://github.com/UniXNU/QcaBluetooth/blob/22ff97f93416452335bb61badb14c762da653487/native-ios27.md)
+[native-ios27.md](https://github.com/UniXNU/QcaBluetooth/blob/main/native-ios27.md)
 重新定位补丁位置。
 
 配对密钥依赖钥匙串，钥匙串依赖 [AppleKeyStoreState](/zh/porting/platform#block-and-os-services)。

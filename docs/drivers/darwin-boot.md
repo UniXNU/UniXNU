@@ -12,9 +12,7 @@ UEFI bootloader. Installs the loader protocol and hands the kernel, ADT, trust c
 
 Not a driver. Used by every XNU boot path.
 
-The loader accepts arm64 and arm64e `MH_EXECUTE` kernels. CPU subtype
-capability bits are retained. XNU initializes pointer authentication and
-applies its chained fixups. `MH_FILESET` input is not supported yet.
+The loader accepts arm64 and arm64e `MH_EXECUTE` kernels built for either the default 16 KiB CPU + 4 KiB GPU hybrid mode or the optional 4 KiB CPU mode (see [Page tables](/porting/page-tables)). CPU subtype capability bits are retained. XNU initializes pointer authentication and applies its chained fixups. `MH_FILESET` input is not supported yet.
 
 ## Build
 

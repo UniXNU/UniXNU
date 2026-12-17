@@ -1,9 +1,9 @@
 # Bluetooth adaptation
 
 Complete [platform interrupts and DMA](/porting/platform) and supply the
-[runtime inputs](/porting/packaging#runtime-inputs-for-ios-27). [QcaBluetooth](https://github.com/UniXNU/QcaBluetooth)
+[runtime inputs](/porting/packaging#runtime-inputs-for-ios-27). [QcaBluetooth](/drivers/qca-bluetooth)
 runs the Linux `btqca.c` initialization over a GENI UART and carries H4 bytes to Apple's
-`bluetoothd` through UART.SK. Apple's stack owns scanning, pairing, keys, BLE and audio
+`bluetoothd` through UART.SK. Apple's stack owns scanning, pairing, keys, BLE Continuity (including RPA), and audio
 profiles.
 
 Use [driver build integration](/porting/drivers#build-integration) to connect the
@@ -13,11 +13,11 @@ recipe, then run this page's checks.
 
 | Implementation | Source | What to read and implement |
 | --- | --- | --- |
-| Protocol core | [qbt.h](https://github.com/UniXNU/QcaBluetooth/blob/22ff97f93416452335bb61badb14c762da653487/include/qbt.h) | `qbt_platform` callbacks, `qbt_create`, `qbt_boot`, `qbt_step`, `qbt_deadline` |
-| UART | [qbt_geni.h](https://github.com/UniXNU/QcaBluetooth/blob/22ff97f93416452335bb61badb14c762da653487/include/qbt_geni.h) | GENI DMA, IRQ service, drain and quiesce |
-| Kernel pipe | [qbt_transport.h](https://github.com/UniXNU/QcaBluetooth/blob/22ff97f93416452335bb61badb14c762da653487/include/qbt_transport.h) | UART.SK operations and power requests |
-| Board integration | [BluetoothProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/ce0c600fa015964d4ecb6af864fa2ab66efa915f/package/BluetoothProbe.cpp), [WcnPower.h](https://github.com/UniXNU/UniXNU-sheng/blob/ce0c600fa015964d4ecb6af864fa2ab66efa915f/package/WcnPower.h) | Resources, power order, worker and shared supplies |
-| Native stack | [native-ios27.md](https://github.com/UniXNU/QcaBluetooth/blob/22ff97f93416452335bb61badb14c762da653487/native-ios27.md) | `bluetoothd` routing, scanning and capabilities |
+| Protocol core | [qbt.h](https://github.com/UniXNU/QcaBluetooth/blob/main/include/qbt.h) | `qbt_platform` callbacks, `qbt_create`, `qbt_boot`, `qbt_step`, `qbt_deadline` |
+| UART | [qbt_geni.h](https://github.com/UniXNU/QcaBluetooth/blob/main/include/qbt_geni.h) | GENI DMA, IRQ service, drain, and quiesce |
+| Kernel pipe | [qbt_transport.h](https://github.com/UniXNU/QcaBluetooth/blob/main/include/qbt_transport.h) | UART.SK operations and power requests |
+| Board integration | [BluetoothProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/BluetoothProbe.cpp), [WcnPower.h](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/WcnPower.h) | Resources, power order, worker, and shared supplies |
+| Native stack | [native-ios27.md](https://github.com/UniXNU/QcaBluetooth/blob/main/native-ios27.md) | `bluetoothd` routing, scanning, BLE Continuity RPA, and capabilities |
 
 ## 1. Collect the hardware inputs
 
@@ -103,10 +103,10 @@ The tool stages signed BlueTool, `bluetoothd` and `QcaBTType0.dylib` with the fi
 `audio_system_plugins` keeps the Bluetooth HAL plug-in visible through the audio overlay.
 
 The adapter is locked to one `bluetoothd` hash. For another OS build, follow
-[native-ios27.md](https://github.com/UniXNU/QcaBluetooth/blob/22ff97f93416452335bb61badb14c762da653487/native-ios27.md)
+[native-ios27.md](https://github.com/UniXNU/QcaBluetooth/blob/main/native-ios27.md)
 and locate its patch sites again.
 
-Pairing keys need the keychain, which needs [AppleKeyStoreState](/porting/platform#block-and-os-services).
+BLE Continuity RPA (Resolvable Private Address) and Wi-Fi/AWDL coexistence operate over the shared WCN7850 radio when both `QcaBluetooth` and [Ath12kWifi](/drivers/ath12k-wifi) are active. Pairing keys need the keychain, which needs [AppleKeyStoreState](/porting/security-services#apple-key-store-state).
 The board returns `/chosen/unique-chip-id` through `native_aks_device_id`.
 
 ## 6. Build and verify

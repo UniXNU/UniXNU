@@ -1,8 +1,8 @@
 # USB adaptation
 
-Complete [platform interrupts and DMA](/porting/platform) first. [QcomDwc3](https://github.com/UniXNU/QcomDwc3)
+Complete [platform interrupts and DMA](/porting/platform) first. [QcomDwc3](/drivers/qcom-dwc3)
 derives from Apple's `AppleUSBXDCI` and `AppleUSBXHCI`. The port supplies the register
-window, interrupt, power and PHYs. Apple's USB stacks, `configd` and `lockdownd` run
+window, interrupt, power, Type-C orientation/DP Alt-Mode retimer, and PHYs. Apple's USB stacks, `configd`, and `lockdownd` run
 unchanged.
 
 Use [driver build integration](/porting/drivers#build-integration) to connect the
@@ -12,11 +12,11 @@ recipe, then run this page's checks.
 
 | Implementation | Source | What to read and implement |
 | --- | --- | --- |
-| Controller | [QcomDwc3.cpp](https://github.com/UniXNU/QcomDwc3/blob/e4efe95c903a737e0f5955e5b50a8fb4d2a7d718/QcomDwc3.cpp) | `bringUp`, `qcom_dwc3_publish`, class overrides and role changes |
-| PHYs | [QcomEusb2Phy.h](https://github.com/UniXNU/QcomDwc3/blob/e4efe95c903a737e0f5955e5b50a8fb4d2a7d718/QcomEusb2Phy.h), [QcomQmpUsb3.h](https://github.com/UniXNU/QcomDwc3/blob/e4efe95c903a737e0f5955e5b50a8fb4d2a7d718/QcomQmpUsb3.h) | eUSB2, repeater and QMP sequences |
-| Cable role | [QcomUcsi.h](https://github.com/UniXNU/QcomDwc3/blob/e4efe95c903a737e0f5955e5b50a8fb4d2a7d718/QcomUcsi.h), [ShengBattery.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/ce0c600fa015964d4ecb6af864fa2ab66efa915f/package/ShengBattery.cpp) | UCSI messages over the charger's GLINK channel |
-| Board entry | [UsbProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/ce0c600fa015964d4ecb6af864fa2ab66efa915f/package/UsbProbe.cpp) | Kext loads and class registration |
-| Build | [build-gop-legacy-display-27.py](https://github.com/UniXNU/UniXNU-sheng/blob/ce0c600fa015964d4ecb6af864fa2ab66efa915f/scripts/build-gop-legacy-display-27.py), [board.toml](https://github.com/UniXNU/UniXNU-sheng/blob/ce0c600fa015964d4ecb6af864fa2ab66efa915f/board.toml) | Generated class header and prelink roots |
+| Controller | [QcomDwc3.cpp](https://github.com/UniXNU/QcomDwc3/blob/main/QcomDwc3.cpp) | `bringUp`, `qcom_dwc3_publish`, class overrides, role changes, and sleep/wake recovery |
+| PHYs | [QcomEusb2Phy.h](https://github.com/UniXNU/QcomDwc3/blob/main/QcomEusb2Phy.h), [QcomQmpUsb3.h](https://github.com/UniXNU/QcomDwc3/blob/main/QcomQmpUsb3.h) | eUSB2, repeater, QMP combo PHY (USB3 + DP Alt-Mode), and Type-C orientation |
+| Cable role | [QcomUcsi.h](https://github.com/UniXNU/QcomDwc3/blob/main/QcomUcsi.h), [ShengBattery.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/ShengBattery.cpp) | UCSI messages over the charger's GLINK channel |
+| Board entry | [UsbProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/UsbProbe.cpp) | Kext loads and class registration |
+| Build | [build-gop-legacy-display-27.py](https://github.com/UniXNU/UniXNU-sheng/blob/main/scripts/build-gop-legacy-display-27.py), [board.toml](https://github.com/UniXNU/UniXNU-sheng/blob/main/board.toml) | Generated class header and prelink roots |
 
 The hardware sequences follow [mainline Linux](https://github.com/ianchb/sm8550-mainline).
 
@@ -151,10 +151,12 @@ Unlock it and tap Trust; the Mac then reports it as paired and starts a lockdown
 | A passcode prompt after Trust | Lock state |
 
 To test host mode, set `usb-host=<s>` to force it after a delay and
-`usb-back=<s>` to return to the cable's role. Record device results as described in
+`usb-back=<s>` to return to the cable's role. Confirm Type-C cable orientation switching,
+DisplayPort Alt-Mode lane configuration on the QMP combo PHY / PS5169 retimer, and clean
+PHY/controller recovery after platform sleep and wake. Record device results as described in
 [Porting record](/porting/records).
 
 ## Next step
 
-Continue with [baseband and cellular](/porting/baseband) on devices with a modem, or
-[DSP, audio and power](/porting/power).
+Continue with [Audio](/porting/audio), [Video codecs](/porting/video), or
+[Baseband and cellular](/porting/baseband) on devices with a modem.

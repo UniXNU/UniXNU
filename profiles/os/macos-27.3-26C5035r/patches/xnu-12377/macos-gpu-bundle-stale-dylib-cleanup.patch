@@ -1,0 +1,91 @@
+Remove any leftover SF_RESTRICTED libvulkan_freedreno.dylib from persistent Data
+when installing a standalone macOS NativeAdrenoMetal.bundle without Turnip.
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+index c1e42bf..04813e5 100644
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -8544,6 +8544,47 @@ native_gpu_bundle_protect(const char *path)
+ 	int error = native_gpu_bundle_protect_one(part);
+ 	return first ? first : error;
+ }
++extern int unlink1(vfs_context_t, vnode_t, user_addr_t, enum uio_seg, int);
++static int
++native_gpu_bundle_clear_restricted(const char *path, vfs_context_t ctx)
++{
++	vnode_t vp = NULLVP;
++	int error = vnode_lookup(path, VNODE_LOOKUP_NOFOLLOW, &vp, ctx);
++	if (error) {
++		return error;
++	}
++	struct vnode_attr va;
++	VATTR_INIT(&va);
++	VATTR_WANTED(&va, va_flags);
++	error = vnode_getattr(vp, &va, ctx);
++	if (!error && (va.va_flags & SF_RESTRICTED)) {
++		uint32_t flags = va.va_flags & ~(uint32_t)SF_RESTRICTED;
++		VATTR_INIT(&va);
++		VATTR_SET(&va, va_flags, flags);
++		error = vnode_setattr(vp, &va, ctx);
++	}
++	vnode_put(vp);
++	return error;
++}
++/* Remove a leftover m2v Turnip dylib from persistent Data when booting a standalone NativeMetal bundle. */
++static int
++native_gpu_bundle_remove_stale_dylib(void)
++{
++	static const char parent[] = "/Library/GPUBundles/NativeAdrenoMetal.bundle/Contents/MacOS";
++	static const char stale[] = "/Library/GPUBundles/NativeAdrenoMetal.bundle/Contents/MacOS/libvulkan_freedreno.dylib";
++	vfs_context_t ctx = vfs_context_kernel();
++	int error = native_gpu_bundle_clear_restricted(stale, ctx);
++	if (error == ENOENT) {
++		return 0;
++	}
++	if (error) {
++		return error;
++	}
++	(void)native_gpu_bundle_clear_restricted(parent, ctx);
++	error = unlink1(ctx, NULLVP, CAST_USER_ADDR_T(stale), UIO_SYSSPACE, 0);
++	int protect_error = native_gpu_bundle_protect_one(parent);
++	return error ? error : protect_error;
++}
+ #endif /* XNU_TARGET_OS_OSX */
+ static void
+ native_gpu_addon_install(proc_t p, user_addr_t scratch)
+@@ -8601,6 +8642,9 @@ native_gpu_addon_install(proc_t p, user_addr_t scratch)
+ 	native_gpu_addon_files = (int)count;
+ 	vfs_context_t ctx = vfs_context_current();
+ 	char path[192];
++#if XNU_TARGET_OS_OSX
++	bool saw_native_metal_bin = false, saw_vulkan_dylib = false;
++#endif
+ 	at = 24;
+ 	for (uint32_t i = 0; i < count; ++i) {
+ 		uint32_t name_bytes = 0, mode = 0;
+@@ -8640,6 +8684,11 @@ native_gpu_addon_install(proc_t p, user_addr_t scratch)
+ 			if (protect_error) {
+ 				native_gpu_bundle_protect_error = protect_error;
+ 			}
++			if (!strcmp(name, "GPUBundles/NativeAdrenoMetal.bundle/Contents/MacOS/NativeAdrenoMetal")) {
++				saw_native_metal_bin = true;
++			} else if (!strcmp(name, "GPUBundles/NativeAdrenoMetal.bundle/Contents/MacOS/libvulkan_freedreno.dylib")) {
++				saw_vulkan_dylib = true;
++			}
+ 		}
+ #endif
+ 		if (data) {
+@@ -8655,6 +8704,14 @@ native_gpu_addon_install(proc_t p, user_addr_t scratch)
+ 		}
+ 		at += (packed + 7) & ~7ULL;
+ 	}
++#if XNU_TARGET_OS_OSX
++	if (saw_native_metal_bin && !saw_vulkan_dylib) {
++		int stale_error = native_gpu_bundle_remove_stale_dylib();
++		if (stale_error && !native_gpu_bundle_protect_error) {
++			native_gpu_bundle_protect_error = stale_error;
++		}
++	}
++#endif
+ }
+ /* The OS cryptex where iPadOS looks for it. The root volume's entries for cryptex content are links into /System/Cryptexes/OS, which
+  * leads to /private/preboot/Cryptexes/OS; WebKit's processes are ExtensionKit extensions reached that way

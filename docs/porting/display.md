@@ -15,10 +15,10 @@ examples.
 
 | Implementation | Source | What to read and implement |
 | --- | --- | --- |
-| OS display interface | [NativeLegacyDisplay.cpp](https://github.com/UniXNU/GopFramebuffer/blob/cf3b42979a9c44219e7bb149543e6fc3388b58ed/NativeLegacyDisplay.cpp), [OriginalMobileFramebufferABI.h](https://github.com/UniXNU/GopFramebuffer/blob/cf3b42979a9c44219e7bb149543e6fc3388b58ed/OriginalMobileFramebufferABI.h) | Provider methods, request layouts and selected MobileFramebuffer ABI |
-| Frame ownership | [NativeGOPWire.h](https://github.com/UniXNU/GopFramebuffer/blob/cf3b42979a9c44219e7bb149543e6fc3388b58ed/NativeGOPWire.h#L6), [NativeGOPPresenter.cpp](https://github.com/UniXNU/GopFramebuffer/blob/cf3b42979a9c44219e7bb149543e6fc3388b58ed/NativeGOPPresenter.cpp) | `NGPPresent`, `NGPSwap`, `NGPComplete`: buffer bounds and swap retirement |
-| Brightness implementation | [AppleARMBacklight.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/AppleARMBacklight.cpp), [GeniI2c.h](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/GeniI2c.h#L80) | OS properties and `geni_i2c_start_write/read`, event and timeout handling |
-| Timing reference | [DisplayTimingProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/516a780473a2ac59c8b438e132bb60204dda9e22/package/DisplayTimingProbe.cpp) | Target controller counters and refresh measurement |
+| OS display interface | [NativeLegacyDisplay.cpp](https://github.com/UniXNU/GopFramebuffer/blob/main/NativeLegacyDisplay.cpp), [OriginalMobileFramebufferABI.h](https://github.com/UniXNU/GopFramebuffer/blob/main/OriginalMobileFramebufferABI.h) | Provider methods, request layouts, and selected MobileFramebuffer ABI |
+| Frame ownership | [NativeGOPWire.h](https://github.com/UniXNU/GopFramebuffer/blob/main/NativeGOPWire.h), [NativeGOPPresenter.cpp](https://github.com/UniXNU/GopFramebuffer/blob/main/NativeGOPPresenter.cpp) | `NGPPresent`, `NGPSwap`, `NGPComplete`: buffer bounds and swap retirement |
+| Brightness implementation | [AppleARMBacklight.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/AppleARMBacklight.cpp), [GeniI2c.h](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/GeniI2c.h) | OS properties and `geni_i2c_start_write/read`, event, and timeout handling |
+| Timing reference | [DisplayTimingProbe.cpp](https://github.com/UniXNU/UniXNU-sheng/blob/main/package/DisplayTimingProbe.cpp) | Target controller counters and refresh measurement |
 
 ## 1. Establish firmware scanout
 
@@ -67,33 +67,30 @@ factory and validates its backing memory and geometry before transferring owners
 to the display family. The family's `create_default_fb_surface()` slot returns void;
 its residual return register is not an object pointer.
 
-### Read the display pipes {#dpu-pipes}
+### SM8550 DPU 9.0 direct scanout and multi-layer composition {#dpu-pipes}
 
-Before changing what the display fetches, read how firmware left it.
-The reference `DisplayTimingProbe.cpp` exposes these stages:
+Before changing what the display fetches, inspect how firmware left the pipes with `DisplayTimingProbe.cpp`:
 
 | Argument | Reads |
 | --- | --- |
-| `dpu=2` | VIG 0 and 1 source, size, format and fetch settings; CTL 0 state; the tear check of both interfaces; the display streams in the apps SMMU |
-| `dpu=3` | Also rewrites each pipe's current address and times the CTL flush latch |
+| `dpu=2` | VIG 0 and 1 source, size, format, and fetch settings; CTL 0 state; dual-DSI tear check; display streams in the apps SMMU |
+| `dpu=3` | Rewrites each pipe's current address and times the CTL flush latch |
 
-In this reference, both VIG pipes fetch one 32-bit physical address, the right pipe from
-its own source x, and a flush latches within 5.4 ms without a start because the
-panel refreshes by itself. The display context bank starts with translation off.
+With `dpu-scanout=2`, the display driver takes over the display SMMU stage-1 context bank (16K-safe mapping via `ShengUfs` / `ArmSmmu4K`, with TCR2 SEP bits `17:15 = 7` so bit-31 addresses do not fault at level 0) and scans out compositor surfaces directly. Any unsupported configuration falls back cleanly to GPU composition.
 
-Direct scanout (`dpu-scanout=2`) is experimental and off by default: it
-gives the display bank a stage 1 window (ShengUfs) and points the pipes at the
-compositor's surfaces. Any failure falls back to the GPU copy.
+SM8550 DPU 9.0 capabilities on `sheng`:
 
-The window's TCR2 sets the sign extension field (SEP, bits 17:15) to 7, as
-arm-smmu does for AArch64 contexts; with SEP 0 an address with bit 31 set faults
-at level 0. The compositor submits a swap when its command buffer is scheduled,
-not when the GPU finished it, so the display driver flips only after the GPU
-wrote everything handed to it before the swap arrived (the Adreno driver exports
-the newest and the completed fence). Without that wait the pipes scan a surface
-the GPU is still writing and the panel flickers. The boot log row
-`[direct scanout]` shows flips, mapped surfaces, latch times and the time the
-flips waited for the GPU. The framebuffer must be 8-bit BGRA.
+| Capability | Role |
+| --- | --- |
+| Multi-layer composition & SmartDMA | Assigns multiple hardware SSPP planes (including SmartDMA multi-rect sub-planes) so the compositor offloads overlays without GPU blending. |
+| QSEED4 scaling | Hardware video and UI plane scaling on VIG/DMA pipes. |
+| NV12 and P010 video planes | Direct 8-bit NV12 and 10-bit P010 YCbCr scanout from [QcomIris](/drivers/qcom-iris) / VideoToolbox `IOSurface` buffers. |
+| UBWC 4.0 scanout | Direct compressed scanout of UBWC 4.0 surfaces rendered by [NativeMetal](/drivers/native-metal), reducing DDR bandwidth. |
+| DSPP color management | Hardware color transform, gamma, and Night Shift / True Tone matrix adjustments in DSPP. |
+| Bidirectional GPU/DPU sync | Display flips wait on the GPU's submitted render fence before latching, and the GPU observes DPU retirement fences before reusing scanout buffers, preventing both tearing and premature overwrite. |
+| 120 Hz anti-latchup pacing | Tracks dual-DSI tear-check counters and CTL flush latches at 120 Hz (`vsync=120 vsync-fixed=1`) with bounded pacing guards to prevent panel/CTL latchup. |
+
+The boot log row `[direct scanout]` records flips, mapped surfaces, latch times, and GPU wait durations.
 
 ## 3. Identify the brightness transport
 

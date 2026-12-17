@@ -1,0 +1,122 @@
+Enable optional native 16 KiB CPU page translation on BCM2837 builds when
+XNU_ARM64_16K_PAGES=1 (CONFIG_XNU_ARM64_16K_PAGES=y), while keeping 4 KiB
+builds completely unchanged when unset or 0.
+
+Combines native 16 KiB granule setup and full 47-bit user L1 / 39-bit kernel
+subpage L1 geometry (adapted from UniXNU-caihong opd2404-native-16k.patch and
+opd2404-user-va.patch):
+- makedefs/MakeInc.def: forward -DXNU_ARM64_16K_PAGES=1 from CFLAGS_EXTRA into
+  SFLAGS_GEN so start.s and genassym match C on ARM_PGSHIFT=14 / TCR_EL1_BOOT.
+- pexpert/pexpert/arm64/BCM2837.h: enable __ARM_16K_PG__,
+  HAS_ARM_INDEPENDENT_TNSZ, __ARM64_PMAP_KERN_SUBPAGE_L1__, and
+  ARM_PARAMETERIZED_PMAP, and suppress __ARM64_PMAP_SUBPAGE_L1__ when
+  XNU_ARM64_16K_PAGES=1.
+- osfmk/arm64/start.s: distinguish TTBR0 identity mappings from TTBR1 kernel
+  mappings in create_l1_table_entry when XNU_ARM64_16K_PAGES=1.
+- osfmk/arm/pmap/pmap.c: size dynamic TTBR0 root allocations with
+  ARM_PTE_T0_REGION_MASK and assign bcm2837_16k_kernel_pt_attr to kernel_pmap.
+
+--- a/makedefs/MakeInc.def
++++ b/makedefs/MakeInc.def
+@@ -855,7 +855,8 @@
+ #
+ # Default SFLAGS
+ #
+-SFLAGS_GEN = -D__ASSEMBLER__ -DASSEMBLER $(OTHER_CFLAGS)
++SFLAGS_GEN = -D__ASSEMBLER__ -DASSEMBLER $(OTHER_CFLAGS) \
++	     $(filter -DXNU_ARM64_16K_PAGES=1,$(CFLAGS_EXTRA))
+ 
+ SFLAGS_RELEASE	=
+ SFLAGS_DEVELOPMENT	=
+--- a/pexpert/pexpert/arm64/BCM2837.h
++++ b/pexpert/pexpert/arm64/BCM2837.h
+@@ -11,12 +11,21 @@
+ #define BCM2837
+ #define ARM_ARCH_TIMER
+ 
++#if defined(XNU_ARM64_16K_PAGES) && XNU_ARM64_16K_PAGES
++/* Optional native 16 KiB CPU granule with independent 47-bit user / 39-bit kernel L1. */
++#define __ARM_16K_PG__                 1
++#define HAS_ARM_INDEPENDENT_TNSZ       1
++#define __ARM64_PMAP_KERN_SUBPAGE_L1__ 1
++#define ARM_PARAMETERIZED_PMAP         1
++#endif
+ #define __ARM_ARCH__              8
+ #define __ARM_VMSA__              8
+ #define __ARM_VFP__               4
+ #define __ARM_COHERENT_CACHE__    1
+ #define __ARM_DEBUG__             7
++#if !defined(XNU_ARM64_16K_PAGES) || !XNU_ARM64_16K_PAGES
+ #define __ARM64_PMAP_SUBPAGE_L1__ 1
++#endif
+ 
+ /* Native ARMv8.1+ targets select PAN explicitly; the original A53 target has none. */
+ #if defined(XNU_NATIVE_PAN) && XNU_NATIVE_PAN
+--- a/osfmk/arm64/start.s
++++ b/osfmk/arm64/start.s
+@@ -373,6 +373,12 @@
+  */
+ .macro create_l1_table_entry
+ 	and		$3,	$0, #(ARM_PTE_T1_REGION_MASK(TCR_EL1_BOOT))
++#if defined(XNU_ARM64_16K_PAGES) && XNU_ARM64_16K_PAGES
++	// Use the full user L1 index for the physical identity mapping (TTBR0).
++	and		$4, $0, #(ARM_PTE_T0_REGION_MASK(TCR_EL1_BOOT))
++	tst		$0, #TTBR_SELECTOR
++	csel		$3, $4, $3, eq
++#endif
+ 	lsr		$3, $3, #(ARM_TT_L1_SHIFT)			// Get index in L1 table for L2 table
+ 	lsl		$3, $3, #(TTE_SHIFT)				// Convert index into pointer offset
+ 	add		$3, $1, $3							// Get L1 entry pointer
+--- a/osfmk/arm/pmap/pmap.c
++++ b/osfmk/arm/pmap/pmap.c
+@@ -125,7 +125,12 @@
+ #include <IOKit/IOHibernatePrivate.h>
+ #endif /* HIBERNATION */
+ 
++#if defined(XNU_ARM64_16K_PAGES) && XNU_ARM64_16K_PAGES
++/* Dynamic root allocations are for TTBR0. TTBR1 is allocated at bootstrap. */
++#define PMAP_L1_MAX_ENTRY (ARM_PTE_T0_REGION_MASK(TCR_EL1_BOOT) >> ARM_TT_L1_SHIFT)
++#else
+ #define PMAP_L1_MAX_ENTRY (ARM_PTE_T1_REGION_MASK(TCR_EL1_BOOT) >> ARM_TT_L1_SHIFT)
++#endif
+ #define PMAP_ROOT_ALLOC_SIZE ((PMAP_L1_MAX_ENTRY + 1) * sizeof(tt_entry_t))
+ 
+ #ifndef __ARM64_PMAP_SUBPAGE_L1__
+@@ -328,6 +333,27 @@
+ 	.pta_page_shift = 14,
+ 	.pta_va_valid_mask = ARM_PTE_T0_REGION_MASK(TCR_EL1_16KB),
+ };
++
++#if defined(XNU_ARM64_16K_PAGES) && XNU_ARM64_16K_PAGES
++/* TTBR1 uses the same 16 KiB granule and levels, with a shorter 39-bit L1 index. */
++static const struct page_table_attr bcm2837_16k_kernel_pt_attr = {
++	.pta_level_info = pmap_table_level_info_16k,
++	.pta_root_level = PMAP_TT_L1_LEVEL,
++	.pta_commpage_level = PMAP_TT_L2_LEVEL,
++	.pta_max_level = PMAP_TT_L3_LEVEL,
++	.pta_ops = &native_pt_ops,
++	.ap_ro = ARM_PTE_AP(AP_RORO),
++	.ap_rw = ARM_PTE_AP(AP_RWRW),
++	.ap_rona = ARM_PTE_AP(AP_RONA),
++	.ap_rwna = ARM_PTE_AP(AP_RWNA),
++	.ap_xn = ARM_PTE_PNX | ARM_PTE_NX,
++	.ap_x = ARM_PTE_PNX,
++	.pta_page_size = 16384,
++	.pta_pagezero_size = 16384,
++	.pta_page_shift = 14,
++	.pta_va_valid_mask = ARM_PTE_T1_REGION_MASK(TCR_EL1_16KB),
++};
++#endif
+ 
+ #if __ARM_16K_PG__
+ const struct page_table_attr * const native_pt_attr = &pmap_pt_attr_16k;
+@@ -2284,6 +2310,9 @@
+ #if ARM_PARAMETERIZED_PMAP
+ 	kernel_pmap->pmap_pt_attr = native_pt_attr;
+ #endif /* ARM_PARAMETERIZED_PMAP */
++#if defined(XNU_ARM64_16K_PAGES) && XNU_ARM64_16K_PAGES
++	kernel_pmap->pmap_pt_attr = &bcm2837_16k_kernel_pt_attr;
++#endif
+ #if HAS_APPLE_PAC
+ 	kernel_pmap->disable_jop = 0;
+ #endif /* HAS_APPLE_PAC */

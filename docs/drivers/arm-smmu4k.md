@@ -10,9 +10,9 @@ ARM SMMUv2 native 4 KiB table kit. Builds and programs stage-1/stage-2 context t
 
 ## State
 
-Used by Adreno740 and the storage drivers.
+Used by [Adreno740](/drivers/adreno740), [ShengUfs](/drivers/sheng-ufs), [QcomIris](/drivers/qcom-iris), and display/PCIe DMA contexts. `ArmSmmu4K` provides the 4 KiB peripheral/GPU SMMU half of the default **16 KiB CPU + 4 KiB GPU hybrid page-table** architecture (as well as the optional 4 KiB CPU mode); see [Page tables](/porting/page-tables).
 
-Live updates map or unmap a batch of pages in one transaction: one page publication, one TLB synchronization and one recheck per batch. `ArmSmmu4KLiveMapContextBatchExclusive` maps pages the caller owns exclusively and skips the alias check against the existing ranges; the changes are still checked against each other. An unmap of up to 512 pages invalidates each removed page with TLBIVAL; a larger unmap invalidates the ASID.
+Live updates map or unmap a batch of pages in one transaction: one page publication, one TLB synchronization, and one recheck per batch. Aligned contiguous ranges are promoted to **2 MiB block** and **64 KiB contiguous** descriptors to minimize SMMU TLB pressure on large buffers and framebuffers. `ArmSmmu4KLiveMapContextBatchExclusive` maps pages the caller owns exclusively and skips the alias check against existing ranges; the changes are still checked against each other. An unmap of up to 512 pages invalidates each removed page with `TLBIVAL`; a larger unmap invalidates the ASID.
 
 ## Build
 

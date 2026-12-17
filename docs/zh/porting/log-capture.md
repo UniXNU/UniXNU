@@ -213,7 +213,7 @@ Actions 构建可使用 `scripts/fetch-actions-artifact.py OWNER/REPOSITORY RUN_
 
 已安装的根镜像所用 OS 镜像及策略保持一致时，以 `root_storage=false` 触发 `macos-lab.yml`，构建 boot、内核和 payload 产物。默认设置同时构建 userdata 镜像。
 
-准备脚本通过 `--core <resolved-tree>` 选择构建树，读取匹配 Turnip 构建的 ICD 元数据，加入签名工具和 Shader Cache App，将代码标识追加到 owner trust bundle。使用 `--manual-session --preserve-data --autoreset 7200` 生成保留固件返回定时器的手动桌面会话。用户从“应用程序”打开 Shader Cache 并开始编译。`--shader-cache-view` 打开 App 窗口，`--graphics-view` 打开系统设置，`--graphics-comparison` 运行固定交互采集。
+准备脚本通过 `--core <resolved-tree>` 选择构建树，打包签名工具并将代码标识追加到 owner trust bundle。需要限时返回 fastboot 的实验会话可显式添加 `--manual-session --preserve-data --autoreset 7200`。`--graphics-view` 打开系统设置，`--graphics-comparison` 运行固定交互采集。（旧版 `AdrenoMetal`/Turnip ICD 选项已废弃，仅作历史兼容保留。）
 
 逻辑 FAT 容量为 256 MiB。sheng 配合支持该格式的固件，将其按 1 MiB 块独立压缩为 UEFI 流（`UNXNFAT1`）；编码后的 ramdisk 必须符合 190 MiB 板级上限。`UniXNURamDiskDxe` 使用 1 MiB 读取缓存提供逻辑 FAT。
 

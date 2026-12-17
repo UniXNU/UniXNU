@@ -4,6 +4,7 @@ A board can have a DRAM bank too far below the managed span (boot_args physBase/
 the kernel's virtual address space cannot hold a span that reaches it. The loader lists the free runs of such memory in
 /chosen/darwinboot-memory-outside ((base, size) pairs of 64-bit values); /chosen/darwinboot-memory-outside-kept may
 list parts of them to leave alone. Without the first property nothing changes; memory-outside=0 ignores it.
+memory-outside-report=<MiB> (a diagnostic) adopts the same pages but lets the memory sizes grow by no more than that.
 
 arm_vm_init.c keeps the runs and a twig-aligned span around them, gives the span one entry of the physical aperture's
 table and maps nothing there. The span's addresses lie below the kernel's static region, in the part of the address
@@ -453,7 +454,7 @@ diff --color -ruN a/osfmk/arm64/arm_vm_init.c b/osfmk/arm64/arm_vm_init.c
  	// Sort in descending order of segment length.  LUT traversal is linear, so largest (most likely used)
  	// segments should be placed earliest in the table to optimize lookup performance.
  	qsort(temp_ptov_table, PTOV_TABLE_SIZE, sizeof(temp_ptov_table[0]), cmp_ptov_entries);
-@@ -2112,6 +2253,21 @@
+@@ -2112,6 +2253,27 @@
  #else
  	static_memory_end = physmap_base + mem_size + (PTOV_TABLE_SIZE * ARM_TT_TWIG_SIZE); // worst possible case for block alignment
  	physmap_end = physmap_base + real_phys_size + (PTOV_TABLE_SIZE * ARM_TT_TWIG_SIZE);
@@ -461,12 +462,18 @@ diff --color -ruN a/osfmk/arm64/arm_vm_init.c b/osfmk/arm64/arm_vm_init.c
 +	if (arm_vm_outside_end != 0) {
 +		/*
 +		 * The aperture's addresses for the memory outside the span: below the static region, 4 GiB and the
-+		 * span's own length (to a whole L1 entry) under it, far above the low globals' alias at the bottom.
++		 * span's own length under it, far above the low globals' alias at the bottom.
++		 * On 16 KiB pages an L1 entry spans 64 GiB (exceeding the kernel VA budget below the static region),
++		 * so align to 32 MiB twig boundaries instead.
 +		 */
-+		const vm_map_address_t under = (gVirtBase & ~((vm_map_address_t)ARM_TT_L1_OFFMASK)) - ((vm_map_address_t)4 << 30);
 +		const vm_map_size_t length = arm_vm_outside_end - arm_vm_outside_base;
-+
++#if __ARM_16K_PG__
++		const vm_map_address_t under = (gVirtBase & ~((vm_map_address_t)ARM_TT_TWIG_OFFMASK)) - ((vm_map_address_t)4 << 30);
++		arm_vm_outside_va = under - ROUND_TWIG(length);
++#else
++		const vm_map_address_t under = (gVirtBase & ~((vm_map_address_t)ARM_TT_L1_OFFMASK)) - ((vm_map_address_t)4 << 30);
 +		arm_vm_outside_va = under - ROUND_L1(length);
++#endif
 +		arm_vm_outside_va_end = arm_vm_outside_va + length;
 +		if (arm_vm_outside_va < VM_MIN_KERNEL_AND_KEXT_ADDRESS + ((vm_map_address_t)4 << 30) || arm_vm_outside_va >= under) {
 +			panic("%s: no addresses below the static region for the memory outside the span", __func__);
@@ -478,7 +485,7 @@ diff --color -ruN a/osfmk/arm64/arm_vm_init.c b/osfmk/arm64/arm_vm_init.c
 diff --color -ruN a/osfmk/arm64/machine_routines.c b/osfmk/arm64/machine_routines.c
 --- a/osfmk/arm64/machine_routines.c	2026-11-11 06:35:53
 +++ b/osfmk/arm64/machine_routines.c	2026-11-11 06:38:34
-@@ -2278,6 +2278,103 @@
+@@ -2278,6 +2278,108 @@
  }
  
  /*
@@ -564,8 +571,13 @@ diff --color -ruN a/osfmk/arm64/machine_routines.c b/osfmk/arm64/machine_routine
 +		}
 +	}
 +	if (adopted != 0) {
-+		const uint64_t bytes = ptoa_64(adopted);
++		uint64_t bytes = ptoa_64(adopted);
++		uint32_t report = UINT32_MAX;
 +
++		/* memory-outside-report=<MiB>: the memory sizes grow by no more than that; the pages are adopted all the same. */
++		if (PE_parse_boot_argn("memory-outside-report", &report, sizeof(report)) && bytes > ((uint64_t)report << 20)) {
++			bytes = (uint64_t)report << 20;
++		}
 +		max_mem += bytes;
 +		max_mem_actual += bytes;
 +		mem_actual += bytes;
@@ -631,6 +643,7 @@ diff --color -ruN a/osfmk/vm/pmap.h b/osfmk/vm/pmap.h
  
  #if HAS_MTE
  extern bool pmap_is_tagged_page(ppnum_t);
+
 
 --- a/osfmk/mach/arm/thread_status.h
 +++ b/osfmk/mach/arm/thread_status.h

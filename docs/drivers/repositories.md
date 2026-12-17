@@ -8,23 +8,27 @@ These repositories are maintained in the UniXNU organization.
 
 | Driver | Repository | Layer | Page |
 | --- | --- | --- | --- |
+| NativeMetal | [UniXNU/NativeMetal](https://github.com/UniXNU/NativeMetal) | XNU Metal frontend (mainline) | [NativeMetal](/drivers/native-metal) |
 | Adreno740 | [UniXNU/Adreno740](https://github.com/UniXNU/Adreno740) | XNU GPU | [Adreno740](/drivers/adreno740) |
-| AdrenoMetal | [UniXNU/AdrenoMetal](https://github.com/UniXNU/AdrenoMetal) | XNU Metal frontend | [AdrenoMetal](/drivers/adreno-metal) |
+| AdrenoMetal (Deprecated) | [UniXNU/AdrenoMetal](https://github.com/UniXNU/AdrenoMetal) | Legacy Metal frontend (not recommended) | [AdrenoMetal](/drivers/adreno-metal) |
 | ShengUfs | [UniXNU/ShengUfs](https://github.com/UniXNU/ShengUfs) | XNU storage | [ShengUfs](/drivers/sheng-ufs) |
 | ShengHidInput | [UniXNU/ShengHidInput](https://github.com/UniXNU/ShengHidInput) | XNU input | [ShengHidInput](/drivers/sheng-hid-input) |
 | RamBlock | [UniXNU/RamBlock](https://github.com/UniXNU/RamBlock) | XNU storage | [RamBlock](/drivers/ram-block) |
 | GopFramebuffer | [UniXNU/GopFramebuffer](https://github.com/UniXNU/GopFramebuffer) | XNU display | [GopFramebuffer](/drivers/gop-framebuffer) |
+| ShengBacklight | [UniXNU/UniXNU-sheng](https://github.com/UniXNU/UniXNU-sheng) | XNU backlight | [ShengBacklight](/drivers/sheng-backlight) |
 | QcomGeniSpi | [UniXNU/QcomGeniSpi](https://github.com/UniXNU/QcomGeniSpi) | XNU SPI | [QcomGeniSpi](/drivers/qcom-geni-spi) |
-| QcomBaseband | [UniXNU/QcomBaseband](https://github.com/UniXNU/QcomBaseband) | XNU baseband | [QcomBaseband](/drivers/qcom-baseband) |
+| QcomIris | [UniXNU/QcomIris](https://github.com/UniXNU/QcomIris) | XNU hardware video codec | [QcomIris](/drivers/qcom-iris) |
+| QcomBaseband | [UniXNU/QcomBaseband](https://github.com/UniXNU/QcomBaseband) | XNU baseband (SC7180) | [QcomBaseband](/drivers/qcom-baseband) |
+| QcomSdx70Baseband | [UniXNU/QcomSdx70Baseband](https://github.com/UniXNU/QcomSdx70Baseband) | XNU baseband (SM8550 / X70) | [QcomSdx70Baseband](/drivers/qcom-sdx70-baseband) |
 | SoftwareAES | [UniXNU/SoftwareAES](https://github.com/UniXNU/SoftwareAES) | XNU crypto | [SoftwareAES](/drivers/software-aes) |
 | AppleKeyStoreState | [UniXNU/AppleKeyStoreState](https://github.com/UniXNU/AppleKeyStoreState) | XNU keystore | [AppleKeyStoreState](/drivers/apple-key-store-state) |
 | VirtioMmioBlock | [UniXNU/VirtioMmioBlock](https://github.com/UniXNU/VirtioMmioBlock) | XNU storage | [VirtioMmioBlock](/drivers/virtio-mmio-block) |
 | VirtioMmioConsole | [UniXNU/VirtioMmioConsole](https://github.com/UniXNU/VirtioMmioConsole) | XNU console | [VirtioMmioConsole](/drivers/virtio-mmio-console) |
-| ShengNovatekTouch | [UniXNU/ShengNovatekTouch](https://github.com/UniXNU/ShengNovatekTouch) | XNU touch | [ShengNovatekTouch](/drivers/sheng-novatek-touch) |
+| ShengNovatekTouch | [UniXNU/ShengNovatekTouch](https://github.com/UniXNU/ShengNovatekTouch) | XNU touch and stylus | [ShengNovatekTouch](/drivers/sheng-novatek-touch) |
 | XnuPrelink | [UniXNU/XnuPrelink](https://github.com/UniXNU/XnuPrelink) | Kernel tooling | [XnuPrelink](/drivers/xnu-prelink) |
 | Ath12kWifi | [UniXNU/Ath12kWifi](https://github.com/UniXNU/Ath12kWifi) | XNU Wi-Fi | [Ath12kWifi](/drivers/ath12k-wifi) |
-| QcaBluetooth | [UniXNU/QcaBluetooth](https://github.com/UniXNU/QcaBluetooth) | XNU Bluetooth |  |
-| QcomDwc3 | [UniXNU/QcomDwc3](https://github.com/UniXNU/QcomDwc3) | XNU USB |  |
+| QcaBluetooth | [UniXNU/QcaBluetooth](https://github.com/UniXNU/QcaBluetooth) | XNU Bluetooth | [QcaBluetooth](/drivers/qca-bluetooth) |
+| QcomDwc3 | [UniXNU/QcomDwc3](https://github.com/UniXNU/QcomDwc3) | XNU USB | [QcomDwc3](/drivers/qcom-dwc3) |
 | ArmCpu | [UniXNU/ArmCpu](https://github.com/UniXNU/ArmCpu) | XNU CPU and GIC | [ArmCpu](/drivers/arm-cpu) |
 | ArmDTPlatform | [UniXNU/ArmDTPlatform](https://github.com/UniXNU/ArmDTPlatform) | XNU platform expert | [ArmDTPlatform](/drivers/arm-dt-platform) |
 | ArmVirtPlatform | [UniXNU/ArmVirtPlatform](https://github.com/UniXNU/ArmVirtPlatform) | XNU platform | [ArmVirtPlatform](/drivers/arm-virt-platform) |

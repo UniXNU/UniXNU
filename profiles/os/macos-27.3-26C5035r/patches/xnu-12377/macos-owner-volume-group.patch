@@ -1,0 +1,620 @@
+The owner macOS System and Data mounts form one APFS volume group in IORegistry while keeping separate
+VFS inode namespaces for CarbonCore FileIDMap:
+- native_owner_macos_data_prepare marks the Data volume's block device Internal + Virtual Interface before
+  mount, and once firmlinks are in place binds the active System volume (and its covered root volume under
+  the SystemOS union) with Data in IORegistry: shared VolGroupUUID (Data's UUID), RoleValue 1/64, Role
+  System/Data, VolGroupMntFromName, and secondary gIOServicePlane container links so IASFilesystemUtils,
+  DistributionKit, softwareupdated and PackageKit resolve the System/Data pair in both directions while
+  keeping parents[0] unchanged. VFS MNT_EXT_ROOT_DATA_VOL and VOL_CAP_FMT_VOL_GROUPS stay unset because
+  the two volumes come from separate APFS containers with independent overlapping low inode numbers.
+- statfs, getfsstat, sysctl_vfs_ctlbyfsid and getattrlist report Data's shared container capacity and free
+  blocks on "/" while /System/Volumes/Data is live in mountlist, falling back to the root layer's own
+  vfsstat once Data unmounts at shutdown.
+
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+index 51f9cdf..ed7412f 100644
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -9663,6 +9663,9 @@ native_gpu_addon_release(void)
+ static int
+ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+ {
++	extern void native_owner_macos_data_device_internal(const char *data_mntfrom);
++	extern void native_owner_macos_volume_group(const char *sys_mntfrom,
++	    const char *base_mntfrom, const char *data_mntfrom);
+ 	uint64_t base = 0, size = 0;
+ 	dev_t device = NODEV;
+ 	int error = EINVAL;
+@@ -9685,6 +9688,7 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+ 	native_owner_data_seed_size = size;
+ 	native_owner_data_stage = 1;
+ 	strlcpy(native_owner_data_device_path, device_path, sizeof(native_owner_data_device_path));
++	native_owner_macos_data_device_internal(device_path);
+ 	uint8_t payload[0x150] = {0};
+ 	user64_addr_t spec = scratch + 0x160;
+ 	uint16_t mode = 1;
+@@ -9722,6 +9726,13 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+ 		/* The root is the read-only system volume and its Data volume is mounted (kern_newsysctl.c). */
+ 		extern volatile int native_owner_rosv_state;
+ 		native_owner_rosv_state = 2;
++		mount_t sys_mount = rootvnode != NULLVP ? vnode_mount(rootvnode) : NULL;
++		mount_t base_mount = (sys_mount != NULL && (sys_mount->mnt_flag & MNT_UNION) &&
++		    sys_mount->mnt_vnodecovered != NULLVP) ? vnode_mount(sys_mount->mnt_vnodecovered) : NULL;
++		native_owner_macos_volume_group(
++		    sys_mount != NULL ? vfs_statfs(sys_mount)->f_mntfromname : NULL,
++		    base_mount != NULL ? vfs_statfs(base_mount)->f_mntfromname : NULL,
++		    vfs_statfs(data_mount)->f_mntfromname);
+ 	}
+ 	if (!error) native_owner_macos_hardware_volume(p, scratch);
+ 	if (!error) native_owner_macos_vm_volume(p, scratch);
+diff --git a/bsd/vfs/vfs_attrlist.c b/bsd/vfs/vfs_attrlist.c
+index bf861ec..77f1503 100644
+--- a/bsd/vfs/vfs_attrlist.c
++++ b/bsd/vfs/vfs_attrlist.c
+@@ -239,6 +239,7 @@ attrlist_pack_variable(struct _attrlist_buf *ab, const void *source, ssize_t cou
+ 
+ #if XNU_TARGET_OS_OSX
+ extern mount_t native_union_identity(mount_t mp);
++extern void native_owner_root_vfsattr(mount_t mp, vfs_context_t ctx, struct vfs_attr *vap);
+ 
+ /*
+  * The union that stands in for the volume of the object being packed (native_union_identity), or NULL: from the mount the file
+@@ -1134,6 +1135,9 @@ getvolattrlist(vfs_context_t ctx, vnode_t vp, struct attrlist *alp,
+ 			VFS_DEBUG(ctx, vp, "ATTRLIST - ERROR: MAC framework returned %d", error);
+ 			goto out;
+ 		}
++#endif
++#if XNU_TARGET_OS_OSX
++		native_owner_root_vfsattr(mnt, ctx, &vs);
+ #endif
+ 		/*
+ 		 * Did we ask for something the filesystem doesn't support?
+diff --git a/bsd/vfs/vfs_subr.c b/bsd/vfs/vfs_subr.c
+index 56d16c4..c54b8ea 100644
+--- a/bsd/vfs/vfs_subr.c
++++ b/bsd/vfs/vfs_subr.c
+@@ -4933,6 +4933,10 @@ again:
+ uint32_t native_union_visflags(mount_t mp);   /* below */
+ #if XNU_TARGET_OS_OSX
+ mount_t native_union_identity(mount_t mp);
++bool native_is_owner_system_root(mount_t mp);
++bool native_is_owner_data_mount(mount_t scan);
++bool native_owner_root_space(mount_t mp, uint64_t *blocks, uint64_t *bfree, uint64_t *bavail);
++void native_owner_root_vfsattr(mount_t mp, vfs_context_t ctx, struct vfs_attr *vap);
+ #endif
+ 
+ static int
+@@ -5082,15 +5086,21 @@ sysctl_vfs_ctlbyfsid(__unused struct sysctl_oid *oidp, void *arg1, int arg2,
+ 			error = SYSCTL_OUT(req, sfs, sizeof(*sfs));
+ 		} else if (is_64_bit) {
+ 			struct user64_statfs *sfs = &sfsbuf->osfs64;
++			uint64_t vg_blocks = sp->f_blocks;
++			uint64_t vg_bfree = sp->f_bfree;
++			uint64_t vg_bavail = sp->f_bavail;
++#if XNU_TARGET_OS_OSX
++			(void)native_owner_root_space(mp, &vg_blocks, &vg_bfree, &vg_bavail);
++#endif
+ 
+ 			bzero(sfs, sizeof(*sfs));
+ 			sfs->f_flags = native_union_visflags(mp);
+ 			sfs->f_type = (short)mp->mnt_vtable->vfc_typenum;
+ 			sfs->f_bsize = (user64_long_t)sp->f_bsize;
+ 			sfs->f_iosize = (user64_long_t)sp->f_iosize;
+-			sfs->f_blocks = (user64_long_t)sp->f_blocks;
+-			sfs->f_bfree = (user64_long_t)sp->f_bfree;
+-			sfs->f_bavail = (user64_long_t)sp->f_bavail;
++			sfs->f_blocks = (user64_long_t)vg_blocks;
++			sfs->f_bfree = (user64_long_t)vg_bfree;
++			sfs->f_bavail = (user64_long_t)vg_bavail;
+ 			sfs->f_files = (user64_long_t)sp->f_files;
+ 			sfs->f_ffree = (user64_long_t)sp->f_ffree;
+ 			sfs->f_fsid = sp->f_fsid;
+@@ -5103,6 +5113,12 @@ sysctl_vfs_ctlbyfsid(__unused struct sysctl_oid *oidp, void *arg1, int arg2,
+ 		} else {
+ 			struct user32_statfs *sfs = &sfsbuf->osfs32;
+ 			long temp;
++			uint64_t vg_blocks = sp->f_blocks;
++			uint64_t vg_bfree = sp->f_bfree;
++			uint64_t vg_bavail = sp->f_bavail;
++#if XNU_TARGET_OS_OSX
++			(void)native_owner_root_space(mp, &vg_blocks, &vg_bfree, &vg_bavail);
++#endif
+ 
+ 			bzero(sfs, sizeof(*sfs));
+ 			sfs->f_flags = native_union_visflags(mp);
+@@ -5113,7 +5129,7 @@ sysctl_vfs_ctlbyfsid(__unused struct sysctl_oid *oidp, void *arg1, int arg2,
+ 			 * have to fudge the numbers here in that case.   We inflate the blocksize in order
+ 			 * to reflect the filesystem size as best we can.
+ 			 */
+-			if (sp->f_blocks > INT_MAX) {
++			if (vg_blocks > INT_MAX) {
+ 				int             shift;
+ 
+ 				/*
+@@ -5126,7 +5142,7 @@ sysctl_vfs_ctlbyfsid(__unused struct sysctl_oid *oidp, void *arg1, int arg2,
+ 				 * being smaller than f_bsize.
+ 				 */
+ 				for (shift = 0; shift < 32; shift++) {
+-					if ((sp->f_blocks >> shift) <= INT_MAX) {
++					if ((vg_blocks >> shift) <= INT_MAX) {
+ 						break;
+ 					}
+ 					if ((((long long)sp->f_bsize) << (shift + 1)) > INT_MAX) {
+@@ -5134,9 +5150,9 @@ sysctl_vfs_ctlbyfsid(__unused struct sysctl_oid *oidp, void *arg1, int arg2,
+ 					}
+ 				}
+ #define __SHIFT_OR_CLIP(x, s)   ((((x) >> (s)) > INT_MAX) ? INT_MAX : ((x) >> (s)))
+-				sfs->f_blocks = (user32_long_t)__SHIFT_OR_CLIP(sp->f_blocks, shift);
+-				sfs->f_bfree = (user32_long_t)__SHIFT_OR_CLIP(sp->f_bfree, shift);
+-				sfs->f_bavail = (user32_long_t)__SHIFT_OR_CLIP(sp->f_bavail, shift);
++				sfs->f_blocks = (user32_long_t)__SHIFT_OR_CLIP(vg_blocks, shift);
++				sfs->f_bfree = (user32_long_t)__SHIFT_OR_CLIP(vg_bfree, shift);
++				sfs->f_bavail = (user32_long_t)__SHIFT_OR_CLIP(vg_bavail, shift);
+ #undef __SHIFT_OR_CLIP
+ 				sfs->f_bsize = (user32_long_t)(sp->f_bsize << shift);
+ 				temp = lmax(sp->f_iosize, sp->f_bsize);
+@@ -5149,9 +5165,9 @@ sysctl_vfs_ctlbyfsid(__unused struct sysctl_oid *oidp, void *arg1, int arg2,
+ 			} else {
+ 				sfs->f_bsize = (user32_long_t)sp->f_bsize;
+ 				sfs->f_iosize = (user32_long_t)sp->f_iosize;
+-				sfs->f_blocks = (user32_long_t)sp->f_blocks;
+-				sfs->f_bfree = (user32_long_t)sp->f_bfree;
+-				sfs->f_bavail = (user32_long_t)sp->f_bavail;
++				sfs->f_blocks = (user32_long_t)vg_blocks;
++				sfs->f_bfree = (user32_long_t)vg_bfree;
++				sfs->f_bavail = (user32_long_t)vg_bavail;
+ 			}
+ 			sfs->f_files = (user32_long_t)sp->f_files;
+ 			sfs->f_ffree = (user32_long_t)sp->f_ffree;
+@@ -7695,6 +7711,31 @@ vfs_update_vfsstat(mount_t mp, vfs_context_t ctx, __unused int eventtype)
+ 		mp->mnt_vfsstat.f_fssubtype = va.f_fssubtype;
+ 	}
+ 
++#if XNU_TARGET_OS_OSX
++	if (native_is_owner_system_root(mp)) {
++		mount_t dmp = NULL, scan;
++		mount_list_lock();
++		TAILQ_FOREACH(scan, &mountlist, mnt_list) {
++			if (native_is_owner_data_mount(scan)) {
++				if (mount_iterref(scan, 1) == 0) {
++					dmp = scan;
++				}
++				break;
++			}
++		}
++		mount_list_unlock();
++		if (dmp != NULL) {
++			if (dmp != mp && vfs_busy(dmp, LK_NOWAIT) == 0) {
++				mount_iterdrop(dmp);
++				(void)vfs_update_vfsstat(dmp, ctx, VFS_KERNEL_EVENT);
++				vfs_unbusy(dmp);
++			} else {
++				mount_iterdrop(dmp);
++			}
++		}
++	}
++#endif
++
+ 	return 0;
+ }
+ 
+@@ -13589,3 +13630,143 @@ native_union_visflags(mount_t mp)
+ 	}
+ 	return flags;
+ }
++
++#if XNU_TARGET_OS_OSX
++/*
++ * Shared container space for the owner macOS System + Data volume group. On a single-container
++ * Mac, statfs("/") and getattrlist("/") report the APFS container's total and available blocks
++ * shared with /System/Volumes/Data; here the read-only SystemOS union on "/" has only its fixed
++ * image free space (~138 MiB), so installers (Command Line Tools, PackageKit, softwareupdated)
++ * reject "/" for multi-gigabyte installs unless "/" reports Data's container space while
++ * /System/Volumes/Data is mounted. No mount_t is cached: mountlist is checked under mount_list_lock()
++ * so unmounting Data at shutdown falls back immediately to the root layer's own vfsstat.
++ */
++bool
++native_is_owner_system_root(mount_t mp)
++{
++	mount_t top = rootvnode != NULLVP ? rootvnode->v_mount : NULL;
++	if (mp == NULL || top == NULL || mp != top || !(top->mnt_flag & MNT_RDONLY)) {
++		return false;
++	}
++	if (top->mnt_flag & MNT_ROOTFS) {
++		return true;
++	}
++	return (top->mnt_flag & MNT_UNION) && top->mnt_vnodecovered != NULLVP &&
++	       top->mnt_vnodecovered->v_mount != NULL &&
++	       (top->mnt_vnodecovered->v_mount->mnt_flag & MNT_ROOTFS);
++}
++
++static uint64_t
++native_scale_fs_blocks(uint64_t count, uint32_t from_bsize, uint32_t to_bsize)
++{
++	if (from_bsize == 0 || to_bsize == 0 || from_bsize == to_bsize) {
++		return count;
++	}
++	return (count / to_bsize) * from_bsize + ((count % to_bsize) * from_bsize) / to_bsize;
++}
++
++extern volatile int native_owner_rosv_state;
++
++bool
++native_is_owner_data_mount(mount_t scan)
++{
++	return native_owner_rosv_state == 2 && scan != NULL &&
++	       !(scan->mnt_flag & MNT_RDONLY) &&
++	       !(scan->mnt_kern_flag & MNTK_UNMOUNT) &&
++	       !(scan->mnt_lflag & (MNT_LDEAD | MNT_LUNMOUNT)) &&
++	       strcmp(scan->mnt_vfsstat.f_mntonname, "/System/Volumes/Data") == 0;
++}
++
++bool
++native_owner_root_space(mount_t mp, uint64_t *blocks, uint64_t *bfree, uint64_t *bavail)
++{
++	mount_t scan;
++	uint32_t dbsize = 0, rbsize;
++	uint64_t dblocks = 0, dbfree = 0, dbavail = 0;
++	bool found = false;
++
++	if (!native_is_owner_system_root(mp)) {
++		return false;
++	}
++	rbsize = mp->mnt_vfsstat.f_bsize;
++	mount_list_lock();
++	TAILQ_FOREACH(scan, &mountlist, mnt_list) {
++		if (scan != mp && native_is_owner_data_mount(scan) &&
++		    scan->mnt_vfsstat.f_blocks > 0) {
++			dbsize = scan->mnt_vfsstat.f_bsize;
++			dblocks = scan->mnt_vfsstat.f_blocks;
++			dbfree = scan->mnt_vfsstat.f_bfree;
++			dbavail = scan->mnt_vfsstat.f_bavail;
++			found = true;
++			break;
++		}
++	}
++	mount_list_unlock();
++	if (!found) {
++		return false;
++	}
++	if (blocks != NULL) {
++		*blocks = native_scale_fs_blocks(dblocks, dbsize, rbsize);
++	}
++	if (bfree != NULL) {
++		*bfree = native_scale_fs_blocks(dbfree, dbsize, rbsize);
++	}
++	if (bavail != NULL) {
++		*bavail = native_scale_fs_blocks(dbavail, dbsize, rbsize);
++	}
++	return true;
++}
++
++void
++native_owner_root_vfsattr(mount_t mp, vfs_context_t ctx, struct vfs_attr *vap)
++{
++	mount_t dmp = NULL, scan;
++
++	if (vap == NULL || !native_is_owner_system_root(mp) ||
++	    !(VFSATTR_IS_ACTIVE(vap, f_blocks) || VFSATTR_IS_ACTIVE(vap, f_bfree) ||
++	    VFSATTR_IS_ACTIVE(vap, f_bavail))) {
++		return;
++	}
++	mount_list_lock();
++	TAILQ_FOREACH(scan, &mountlist, mnt_list) {
++		if (scan != mp && native_is_owner_data_mount(scan)) {
++			if (mount_iterref(scan, 1) == 0) {
++				dmp = scan;
++			}
++			break;
++		}
++	}
++	mount_list_unlock();
++	if (dmp == NULL) {
++		return;
++	}
++	if (vfs_busy(dmp, LK_NOWAIT) != 0) {
++		mount_iterdrop(dmp);
++		return;
++	}
++	mount_iterdrop(dmp);
++
++	struct vfs_attr dva;
++	VFSATTR_INIT(&dva);
++	VFSATTR_WANTED(&dva, f_bsize);
++	VFSATTR_WANTED(&dva, f_blocks);
++	VFSATTR_WANTED(&dva, f_bfree);
++	VFSATTR_WANTED(&dva, f_bavail);
++	if (vfs_getattr(dmp, &dva, ctx) == 0 && VFSATTR_IS_SUPPORTED(&dva, f_blocks) && dva.f_blocks > 0) {
++		uint32_t dbsize = (VFSATTR_IS_SUPPORTED(&dva, f_bsize) && dva.f_bsize > 0) ?
++		    dva.f_bsize : dmp->mnt_vfsstat.f_bsize;
++		uint32_t rbsize = (VFSATTR_IS_SUPPORTED(vap, f_bsize) && vap->f_bsize > 0) ?
++		    vap->f_bsize : mp->mnt_vfsstat.f_bsize;
++		if (VFSATTR_IS_ACTIVE(vap, f_blocks)) {
++			VFSATTR_RETURN(vap, f_blocks, native_scale_fs_blocks(dva.f_blocks, dbsize, rbsize));
++		}
++		if (VFSATTR_IS_ACTIVE(vap, f_bfree) && VFSATTR_IS_SUPPORTED(&dva, f_bfree)) {
++			VFSATTR_RETURN(vap, f_bfree, native_scale_fs_blocks(dva.f_bfree, dbsize, rbsize));
++		}
++		if (VFSATTR_IS_ACTIVE(vap, f_bavail) && VFSATTR_IS_SUPPORTED(&dva, f_bavail)) {
++			VFSATTR_RETURN(vap, f_bavail, native_scale_fs_blocks(dva.f_bavail, dbsize, rbsize));
++		}
++	}
++	vfs_unbusy(dmp);
++}
++#endif /* XNU_TARGET_OS_OSX */
+diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
+index 79947ec..739c08d 100644
+--- a/bsd/vfs/vfs_syscalls.c
++++ b/bsd/vfs/vfs_syscalls.c
+@@ -3751,6 +3751,7 @@ statfs_internal(proc_t p, struct mount *mp, user_addr_t bufp)
+ extern uint32_t native_union_visflags(mount_t mp);   /* vfs_subr.c: MNT_ROOTFS for the root union */
+ #if XNU_TARGET_OS_OSX
+ extern mount_t native_union_identity(mount_t mp);
++extern bool native_owner_root_space(mount_t mp, uint64_t *blocks, uint64_t *bfree, uint64_t *bavail);
+ #define NATIVE_UNION_IDENTITY(mp) native_union_identity(mp)
+ #else
+ #define NATIVE_UNION_IDENTITY(mp) (mp)
+@@ -3833,6 +3834,9 @@ vfs_get_statfs64(struct mount *mp, struct statfs64 *sfs)
+ 	sfs->f_blocks = vsfs->f_blocks;
+ 	sfs->f_bfree = vsfs->f_bfree;
+ 	sfs->f_bavail = vsfs->f_bavail;
++#if XNU_TARGET_OS_OSX
++	(void)native_owner_root_space(mp, &sfs->f_blocks, &sfs->f_bfree, &sfs->f_bavail);
++#endif
+ 	sfs->f_files = vsfs->f_files;
+ 	sfs->f_ffree = vsfs->f_ffree;
+ 	sfs->f_fsid = vsfs->f_fsid;
+@@ -14699,6 +14703,13 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+ {
+ 	int             error;
+ 	int             my_size, copy_size;
++	uint64_t        vg_blocks = sfsp->f_blocks;
++	uint64_t        vg_bfree = sfsp->f_bfree;
++	uint64_t        vg_bavail = sfsp->f_bavail;
++
++#if XNU_TARGET_OS_OSX
++	(void)native_owner_root_space(mp, &vg_blocks, &vg_bfree, &vg_bavail);
++#endif
+ 
+ 	if (is_64_bit) {
+ 		struct user64_statfs sfs;
+@@ -14709,9 +14720,9 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+ 		sfs.f_reserved1 = (short)sfsp->f_fssubtype;
+ 		sfs.f_bsize = (user64_long_t)sfsp->f_bsize;
+ 		sfs.f_iosize = (user64_long_t)sfsp->f_iosize;
+-		sfs.f_blocks = (user64_long_t)sfsp->f_blocks;
+-		sfs.f_bfree = (user64_long_t)sfsp->f_bfree;
+-		sfs.f_bavail = (user64_long_t)sfsp->f_bavail;
++		sfs.f_blocks = (user64_long_t)vg_blocks;
++		sfs.f_bfree = (user64_long_t)vg_bfree;
++		sfs.f_bavail = (user64_long_t)vg_bavail;
+ 		sfs.f_files = (user64_long_t)sfsp->f_files;
+ 		sfs.f_ffree = (user64_long_t)sfsp->f_ffree;
+ 		sfs.f_fsid = sfsp->f_fsid;
+@@ -14739,7 +14750,7 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+ 		 * have to fudge the numbers here in that case.   We inflate the blocksize in order
+ 		 * to reflect the filesystem size as best we can.
+ 		 */
+-		if ((sfsp->f_blocks > INT_MAX)
++		if ((vg_blocks > INT_MAX)
+ 		    /* Hack for 4061702 . I think the real fix is for Carbon to
+ 		     * look for some volume capability and not depend on hidden
+ 		     * semantics agreed between a FS and carbon.
+@@ -14749,9 +14760,9 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+ 		     * disk as they look huge. This change should not affect
+ 		     * XSAN as they should not setting these to -1..
+ 		     */
+-		    && (sfsp->f_blocks != 0xffffffffffffffffULL)
+-		    && (sfsp->f_bfree != 0xffffffffffffffffULL)
+-		    && (sfsp->f_bavail != 0xffffffffffffffffULL)) {
++		    && (vg_blocks != 0xffffffffffffffffULL)
++		    && (vg_bfree != 0xffffffffffffffffULL)
++		    && (vg_bavail != 0xffffffffffffffffULL)) {
+ 			int             shift;
+ 
+ 			/*
+@@ -14764,7 +14775,7 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+ 			 * being smaller than f_bsize.
+ 			 */
+ 			for (shift = 0; shift < 32; shift++) {
+-				if ((sfsp->f_blocks >> shift) <= INT_MAX) {
++				if ((vg_blocks >> shift) <= INT_MAX) {
+ 					break;
+ 				}
+ 				if ((sfsp->f_bsize << (shift + 1)) > INT_MAX) {
+@@ -14772,9 +14783,9 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+ 				}
+ 			}
+ #define __SHIFT_OR_CLIP(x, s)   ((((x) >> (s)) > INT_MAX) ? INT_MAX : ((x) >> (s)))
+-			sfs.f_blocks = (user32_long_t)__SHIFT_OR_CLIP(sfsp->f_blocks, shift);
+-			sfs.f_bfree = (user32_long_t)__SHIFT_OR_CLIP(sfsp->f_bfree, shift);
+-			sfs.f_bavail = (user32_long_t)__SHIFT_OR_CLIP(sfsp->f_bavail, shift);
++			sfs.f_blocks = (user32_long_t)__SHIFT_OR_CLIP(vg_blocks, shift);
++			sfs.f_bfree = (user32_long_t)__SHIFT_OR_CLIP(vg_bfree, shift);
++			sfs.f_bavail = (user32_long_t)__SHIFT_OR_CLIP(vg_bavail, shift);
+ #undef __SHIFT_OR_CLIP
+ 			sfs.f_bsize = (user32_long_t)(sfsp->f_bsize << shift);
+ 			sfs.f_iosize = (int)lmax(sfsp->f_iosize, sfsp->f_bsize);
+@@ -14782,9 +14793,9 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+ 			/* filesystem is small enough to be reported honestly */
+ 			sfs.f_bsize = (user32_long_t)sfsp->f_bsize;
+ 			sfs.f_iosize = (user32_long_t)sfsp->f_iosize;
+-			sfs.f_blocks = (user32_long_t)sfsp->f_blocks;
+-			sfs.f_bfree = (user32_long_t)sfsp->f_bfree;
+-			sfs.f_bavail = (user32_long_t)sfsp->f_bavail;
++			sfs.f_blocks = (user32_long_t)vg_blocks;
++			sfs.f_bfree = (user32_long_t)vg_bfree;
++			sfs.f_bavail = (user32_long_t)vg_bavail;
+ 		}
+ 		sfs.f_files = (user32_long_t)sfsp->f_files;
+ 		sfs.f_ffree = (user32_long_t)sfsp->f_ffree;
+diff --git a/iokit/bsddev/IOKitBSDInit.cpp b/iokit/bsddev/IOKitBSDInit.cpp
+index 2b49e3c..2ee3c7a 100644
+--- a/iokit/bsddev/IOKitBSDInit.cpp
++++ b/iokit/bsddev/IOKitBSDInit.cpp
+@@ -1943,3 +1943,165 @@ IOVnodeGetEntitlement(vnode_t vnode, int64_t off, const char *entitlement)
+ 	}
+ 	return value;
+ }
++
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++/*
++ * The owner macOS System + Data volume group in IORegistry. On a Mac, System and Data are two
++ * AppleAPFSVolume entries of one AppleAPFSContainer whose VolGroupUUID equals Data's UUID, with
++ * RoleValue 1 ("System") and 64 ("Data"), on an internal solid-state block device. Here the
++ * verified System image(s) and the writable Data volume come from separate containers (for
++ * instance UFS verified windows and NativeRamBlock). IASFilesystemUtils, DistributionKit,
++ * softwareupdated and DiskArbitration resolve the pair from statfs + IORegistry without talking
++ * to apfs.kext: they check "Protocol Characteristics" -> "Physical Interconnect Location" =
++ * "Internal" on the ancestor IOBlockStorageDevice, read RoleValue and VolGroupUUID on each
++ * AppleAPFSVolume, and iterate the parent AppleAPFSContainer's gIOServicePlane children to find
++ * the sibling role volume. Attaching Data to System's container and the active System volume to
++ * Data's container adds the secondary gIOServicePlane child links while keeping each volume's
++ * primary parent (parents[0], returned by getParentEntry/copyParentEntry) unchanged.
++ */
++static IOService *
++native_copy_apfs_volume(const char *mntfrom)
++{
++	if (mntfrom == NULL || mntfrom[0] == '\0') {
++		return NULL;
++	}
++	const char *bsd = strncmp(mntfrom, "/dev/", 5) == 0 ? mntfrom + 5 : mntfrom;
++	if (bsd[0] == '\0') {
++		return NULL;
++	}
++	OSDictionary *matching = IOBSDNameMatching(bsd);
++	if (matching == NULL) {
++		return NULL;
++	}
++	IOService *found = NULL;
++	OSIterator *iter = IOService::getMatchingServices(matching);
++	matching->release();
++	if (iter != NULL) {
++		while (OSObject *obj = iter->getNextObject()) {
++			IOService *svc = OSDynamicCast(IOService, obj);
++			if (svc != NULL && svc->metaCast("AppleAPFSVolume") != NULL) {
++				svc->retain();
++				found = svc;
++				break;
++			}
++		}
++		iter->release();
++	}
++	return found;
++}
++
++static void
++native_set_apfs_volume_group_props(IOService *vol, OSString *group_uuid,
++    uint16_t role_value, const char *role_name, const char *mntfrom)
++{
++	if (vol == NULL || group_uuid == NULL) {
++		return;
++	}
++	vol->setProperty("VolGroupUUID", group_uuid);
++	vol->setProperty("RoleValue", (unsigned long long)role_value, 16);
++	OSString *role_str = OSString::withCString(role_name);
++	OSArray *role_arr = OSArray::withCapacity(1);
++	if (role_str != NULL && role_arr != NULL && role_arr->setObject(role_str)) {
++		vol->setProperty("Role", role_arr);
++	}
++	OSSafeReleaseNULL(role_arr);
++	OSSafeReleaseNULL(role_str);
++	if (mntfrom != NULL && mntfrom[0] != '\0') {
++		vol->setProperty("VolGroupMntFromName", mntfrom);
++	}
++}
++
++extern "C" void native_owner_macos_data_device_internal(const char *data_mntfrom);
++extern "C" void native_owner_macos_volume_group(const char *sys_mntfrom,
++    const char *base_mntfrom, const char *data_mntfrom);
++
++extern "C" void
++native_owner_macos_data_device_internal(const char *data_mntfrom)
++{
++	IOService *vol = native_copy_apfs_volume(data_mntfrom);
++	if (vol == NULL) {
++		return;
++	}
++	for (IORegistryEntry *cur = vol->getParentEntry(gIOServicePlane);
++	    cur != NULL; cur = cur->getParentEntry(gIOServicePlane)) {
++		if (cur->metaCast("IOBlockStorageDevice") == NULL) {
++			continue;
++		}
++		if (cur->getProperty("Protocol Characteristics") == NULL) {
++			OSDictionary *proto = OSDictionary::withCapacity(2);
++			OSString *loc = OSString::withCString("Internal");
++			OSString *ic = OSString::withCString("Virtual Interface");
++			if (proto != NULL && loc != NULL && ic != NULL &&
++			    proto->setObject("Physical Interconnect Location", loc) &&
++			    proto->setObject("Physical Interconnect", ic)) {
++				cur->setProperty("Protocol Characteristics", proto);
++			}
++			OSSafeReleaseNULL(ic);
++			OSSafeReleaseNULL(loc);
++			OSSafeReleaseNULL(proto);
++		}
++		if (cur->getProperty("Device Characteristics") == NULL) {
++			OSDictionary *chars = OSDictionary::withCapacity(1);
++			OSString *med = OSString::withCString("Solid State");
++			if (chars != NULL && med != NULL &&
++			    chars->setObject("Medium Type", med)) {
++				cur->setProperty("Device Characteristics", chars);
++			}
++			OSSafeReleaseNULL(med);
++			OSSafeReleaseNULL(chars);
++		}
++		break;
++	}
++	vol->release();
++}
++
++extern "C" void
++native_owner_macos_volume_group(const char *sys_mntfrom, const char *base_mntfrom,
++    const char *data_mntfrom)
++{
++	IOService *sys_vol = native_copy_apfs_volume(sys_mntfrom);
++	IOService *data_vol = native_copy_apfs_volume(data_mntfrom);
++	IOService *base_vol = (base_mntfrom != NULL && sys_mntfrom != NULL &&
++	    strcmp(base_mntfrom, sys_mntfrom) != 0) ? native_copy_apfs_volume(base_mntfrom) : NULL;
++
++	if (sys_vol != NULL && data_vol != NULL) {
++		OSObject *uuid_obj = data_vol->copyProperty("UUID");
++		OSString *group_uuid = OSDynamicCast(OSString, uuid_obj);
++		if (group_uuid != NULL) {
++			native_set_apfs_volume_group_props(sys_vol, group_uuid, 1, "System", sys_mntfrom);
++			native_set_apfs_volume_group_props(data_vol, group_uuid, 64, "Data", data_mntfrom);
++			if (base_vol != NULL && base_vol != sys_vol) {
++				native_set_apfs_volume_group_props(base_vol, group_uuid, 1, "System", sys_mntfrom);
++			}
++			IORegistryEntry *sys_container = sys_vol->copyParentEntry(gIOServicePlane);
++			IORegistryEntry *data_container = data_vol->copyParentEntry(gIOServicePlane);
++			if (sys_container != NULL && data_container != NULL && sys_container != data_container &&
++			    sys_container->metaCast("AppleAPFSContainer") != NULL &&
++			    data_container->metaCast("AppleAPFSContainer") != NULL) {
++				data_vol->attachToParent(sys_container, gIOServicePlane);
++				sys_vol->attachToParent(data_container, gIOServicePlane);
++			}
++			if (base_vol != NULL && base_vol != sys_vol) {
++				IORegistryEntry *base_container = base_vol->copyParentEntry(gIOServicePlane);
++				if (base_container != NULL && base_container != sys_container &&
++				    base_container != data_container &&
++				    base_container->metaCast("AppleAPFSContainer") != NULL) {
++					data_vol->attachToParent(base_container, gIOServicePlane);
++				}
++				OSSafeReleaseNULL(base_container);
++			}
++			OSSafeReleaseNULL(data_container);
++			OSSafeReleaseNULL(sys_container);
++			IOLog("owner Data: APFS volume group %s (%s System, %s Data)\n",
++			    group_uuid->getCStringNoCopy(),
++			    sys_mntfrom != NULL ? sys_mntfrom : "?",
++			    data_mntfrom != NULL ? data_mntfrom : "?");
++		}
++		OSSafeReleaseNULL(uuid_obj);
++	}
++
++	OSSafeReleaseNULL(base_vol);
++	OSSafeReleaseNULL(data_vol);
++	OSSafeReleaseNULL(sys_vol);
++}
++#endif /* defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX */

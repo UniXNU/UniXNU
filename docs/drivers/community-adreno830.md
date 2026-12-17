@@ -1,6 +1,6 @@
 # Adreno830
 
-Adreno 830 (Gen8) kernel GPU driver for the OnePlus 13T (PKX110, SM8750), started from Adreno740 `5c8c145`. It brings up the GMU, CP and SMMU and serves the accelerator interfaces that AdrenoMetal, metal2vulkan and Turnip use.
+Adreno 830 (Gen8) kernel GPU driver for the OnePlus 13T (PKX110, SM8750), started from Adreno740 `5c8c145`. It brings up the GMU, CP, and SMMU and exposes the kernel accelerator interfaces (tested historically with the deprecated legacy `AdrenoMetal` / `metal2vulkan` / Turnip stack on iPadOS 17).
 
 | Repository | Maintainer | Scope |
 | --- | --- | --- |

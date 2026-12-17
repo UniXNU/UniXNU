@@ -38,14 +38,13 @@ UniXNU 根目录的 `components.toml` 记录维护中的组件。配置通过 `[
 | `outputs` | 目标树中的输出路径 |
 | `runtime_identifiers` | 源文件名、类名、bundle/plugin ID、符号和协议 |
 
-实现范围和硬件验证分别记录。Adreno740 实现 SM8550 使用的 A740 GPU 接口。AdrenoMetal 通过 metal2vulkan 和 Turnip 提供 Metal
-前端，依赖内核接口和 OS ABI。
+实现范围和硬件验证分别记录。`Adreno740` 实现 SM8550 使用的 A740 内核 GPU 接口。[NativeMetal](/zh/drivers/native-metal) 是主线 Metal 前端（直接 AIR -> NIR -> IR3 + 原生 PM4）。旧版 `AdrenoMetal`（`metal2vulkan` + Turnip）已废弃，不推荐新移植使用。
 
 ## 选择
 
 ```toml
 [components]
-include = ["ArmDTPlatform", "ArmCpu", "Adreno740", "AdrenoMetal", "GopFramebuffer"]
+include = ["ArmDTPlatform", "ArmCpu", "Adreno740", "NativeMetal", "GopFramebuffer"]
 ```
 
 内核阶段构建命令按依赖顺序运行。`[kernel] archives` 可以在辅助命令之间用 `component:<ID>` 指定组件位置。payload、固件、预链接和嵌入式条目描述对应阶段的集成。

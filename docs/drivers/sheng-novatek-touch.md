@@ -2,7 +2,7 @@
 
 Start with the [adaptation procedure](/porting/input) for board inputs, source changes, build integration and verification order.
 
-ShengNovatekTouch is an independent UniXNU module, included by UniXNU-sheng. It is a complete touch driver for the Novatek NT36532E controller and a worked example for new touch drivers.
+ShengNovatekTouch is an independent UniXNU module, included by UniXNU-sheng. It is a complete touch and active stylus driver for the Novatek NT36532E controller (supporting Xiaomi Focus Pen / Smart Pen Gen 2 packets alongside finger contacts) and a worked example for new touch drivers.
 
 | Repository | Path | Contents |
 | --- | --- | --- |
