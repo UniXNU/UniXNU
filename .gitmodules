@@ -67,6 +67,3 @@
 [submodule "drivers/QcomSdx70Baseband"]
 	path = drivers/QcomSdx70Baseband
 	url = https://github.com/UniXNU/QcomSdx70Baseband.git
-[submodule "drivers/QcomIris"]
-	path = drivers/QcomIris
-	url = https://github.com/UniXNU/QcomIris.git
