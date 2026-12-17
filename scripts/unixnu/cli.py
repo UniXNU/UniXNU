@@ -18,7 +18,7 @@ def common():
     p = argparse.ArgumentParser(add_help=False)
     p.add_argument('--config', metavar='FILE', help='local build inputs (default: unixnu.local.toml in the UniXNU checkout)')
     p.add_argument('-D', '--device', metavar='DIR', help='device repository (remembered; or UNIXNU_DEVICE)')
-    p.add_argument('--os', metavar='VERSION', help='OS profile for this run: 17, 26, 27 or a profiles/os directory name (default: the board\'s os_profile)')
+    p.add_argument('--os', metavar='VERSION', help='OS profile for this run: 17, 26, 27, macos-27 or a profiles/os directory name (default: the board\'s os_profile)')
     p.add_argument('--out', metavar='DIR', help='output root (default: out/ here, or UNIXNU_OUT)')
     p.add_argument('-j', '--jobs', type=int, help='parallel jobs')
     p.add_argument('--local', metavar='DIR', help='directory laid out like this repository; its drivers, kits, patches, scripts and package are used')
@@ -42,6 +42,8 @@ def common():
     p.add_argument('--data-ramdisk', metavar='FILE', help='preserved Data ramdisk seed for this installation')
     p.add_argument('--init-data', action='store_true', help='create and retain a new Data seed from the IPSW for a FIRST installation; requires kernel build')
     p.add_argument('--gpu-addon', metavar='FILE', help='GPU addon file (scripts/make-gpu-addon.py) the kernel writes into the Data volume at boot')
+    p.add_argument('--gpu-backend', choices=('native', 'm2v'),
+                   help='Metal GPU backend for runtime addon builds: native (NativeMetal, macOS 27 default) or m2v (deprecated metal2vulkan + Turnip); or UNIXNU_GPU_BACKEND')
     p.add_argument('--unique-chip-id', metavar='HEX', help='platform seed for the device tree; or UNIXNU_UNIQUE_CHIP_ID')
     p.add_argument('--ipsw', metavar='PATH_OR_URL', help='the target IPSW: a local file or an https URL (default: url of board.toml [ipsw]); or UNIXNU_IPSW')
     p.add_argument('--dry-run', action='store_true', help='userdata: check sizes and pins, write nothing')

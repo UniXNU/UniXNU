@@ -89,9 +89,12 @@ def validate_clang_bin(directory):
         output = run([directory / name, '--version'], capture=True)
         match = re.search(r'\b(\d+\.\d+\.\d+)\b', output)
         versions.append(match.group(1) if match else '')
-    if not versions[0] or versions[0] != versions[1]:
+    majors = [value.split('.', 1)[0] if value else '' for value in versions]
+    if not majors[0] or majors[0] != majors[1]:
         raise Error(f'CLANGPDB requires matching LLVM and LLD releases (clang {versions[0]}, LLD {versions[1]}); '
                     'set CLANG_BIN to a directory containing matching clang, lld-link, llvm-lib and llvm-rc')
+    if versions[0] != versions[1]:
+        log(f'warning: CLANGPDB minor/patch version drift (clang {versions[0]}, LLD {versions[1]}); major release {majors[0]} matches')
     return str(directory) + '/'
 
 

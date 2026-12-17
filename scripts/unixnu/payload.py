@@ -69,10 +69,11 @@ def check_data_input(ctx, data):
                     'persistent Data still needs its original seed to publish the volume')
 
 
-def check_native_root(kernel, arguments, vmm_present=False):
+def check_native_root(kernel, arguments, vmm_present=False, pmgr_symbol=None):
     """Refuse the known bare-metal AMFI panic before the volume is written.
 
-    A board whose device tree declares vmm-present has no PMGR for AMFI to wait for; it needs no PMGR stand-in."""
+    A board whose device tree declares vmm-present has no PMGR for AMFI to wait for; it needs no PMGR stand-in.
+    Boards may specify [payload] pmgr_symbol (or "" to disable the board-specific PMGR symbol check)."""
     if vmm_present:
         return
     values = {}
@@ -84,9 +85,13 @@ def check_native_root(kernel, arguments, vmm_present=False):
         return
     if values.get('pmgr') != ['2']:
         raise Error('native UFS root boot needs exactly one pmgr=2; the unchanged target AMFI otherwise panics with No PMGR')
+    if pmgr_symbol == '':
+        return
+    expected = [pmgr_symbol] if pmgr_symbol else ['_unixnu_pmgr_run', '_sheng_pmgr_run']
     symbols = run([tool('llvm-nm', 'brew install llvm'), '--defined-only', kernel], capture=True)
-    if not any(line.split()[-1:] == ['_sheng_pmgr_run'] for line in symbols.splitlines()):
-        raise Error('the native UFS root kernel lacks the linked sheng PMGR integration')
+    defined = {line.split()[-1] for line in symbols.splitlines() if line.split()}
+    if not any(sym in defined for sym in expected):
+        raise Error(f'the native UFS root kernel lacks the linked PMGR integration ({", ".join(expected)})')
 
 
 def write_volume(stage, image, label, size_mib):
@@ -144,7 +149,12 @@ def build(ctx, kernel=None):
     arguments = extra + [item for item in spec.get('kernel_args', []) if item.split('=', 1)[0] not in names]
     line = check_args(arguments)
     log(f'kernel args: {line}')
-    check_native_root(kernel, arguments, bool(ctx.board.get('adt', {}).get('defaults', {}).get('u32', {}).get('vmm-present')))
+    check_native_root(
+        kernel,
+        arguments,
+        bool(ctx.board.get('adt', {}).get('defaults', {}).get('u32', {}).get('vmm-present')),
+        pmgr_symbol=spec.get('pmgr_symbol'),
+    )
     owner_trust = getattr(args, 'owner_trust_cache', None)
     trust = expand(owner_trust or args.trust_cache) if (owner_trust or getattr(args, 'trust_cache', None)) else None
     if trust:

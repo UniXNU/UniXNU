@@ -99,7 +99,16 @@ def make_prime_list(request, work, os_root):
     return output
 
 
-def build_plugin(target):
+def resolve_pagesize(request=None):
+    raw = (request.get('page_size') if isinstance(request, dict) else None) or os.environ.get('UNIXNU_PAGE_SIZE', '4096')
+    size = int(raw)
+    if size not in (4096, 16384):
+        raise ValueError(f'page_size must be 4096 or 16384, got {raw!r}')
+    return size
+
+
+def build_plugin(target, pagesize=None):
+    pagesize = resolve_pagesize({'page_size': pagesize} if pagesize is not None else None)
     translator = json.loads((ROOT / 'scripts/data/gpu-metal-vulkan-inputs.json').read_text())['translator']
     checkout(ROOT / '.cache/gpu-reference/metal2vulkan', translator)
     script('build-adreno-metal-bridge.py', '--target', target, '--manifest-only')
@@ -117,20 +126,28 @@ def build_plugin(target):
     script('build-turnip-darwin.py', '--target', target)
     # Replay is a diagnostic capture from a host GPU simulation, not a runtime
     # dependency. Do not require unrelated test fixtures in a release build.
-    script('build-adreno-metal-plugin.py', '--target', target, '--no-replay', '--reuse-bridge')
+    script('build-adreno-metal-plugin.py', '--target', target, '--no-replay', '--reuse-bridge', '--pagesize', str(pagesize))
     return ROOT / 'build' / {'ios27': 'adreno-metal-plugin27', 'macos27': 'adreno-metal-plugin-macos27'}.get(target, 'adreno-metal-plugin')
 
 
-def build_boot_shims(work, base=None):
+def build_native_plugin(pagesize=None):
+    pagesize = resolve_pagesize({'page_size': pagesize} if pagesize is not None else None)
+    out_dir = ROOT / 'build/native-metal-plugin-macos27'
+    script('build-native-metal-plugin.py', '--out', out_dir / 'NativeAdrenoMetal.bundle', '--pagesize', str(pagesize))
+    return out_dir
+
+
+def build_boot_shims(work, base=None, pagesize=None):
     """macOS on a read-only root container: the owner apfs_boot_util (scripts/macos-boot-shims) below bootshim/ of the addon
     (BASE, or one of its own), which the kernel shows over apfs.fs/Contents/Resources with apfs-boot-shim=1."""
+    pagesize = resolve_pagesize({'page_size': pagesize} if pagesize is not None else None)
     tree = work / 'boot-shims'
     (tree / 'bootshim').mkdir(parents=True)
     exe = tree / 'bootshim/apfs_boot_util'
     sdk = subprocess.check_output(['xcrun', '--sdk', 'macosx', '--show-sdk-path'], text=True).strip()
     run('xcrun', '--sdk', 'macosx', 'clang', '-target', 'arm64e-apple-macos27.0', '-isysroot', sdk, '-O2', '-Wall', '-Werror',
         ROOT / 'scripts/macos-boot-shims/apfs_boot_util.c', '-o', exe)
-    run('codesign', '--force', '--sign', '-', '--pagesize', '4096', '--identifier', 'org.unixnu.apfs_boot_util', exe)
+    run('codesign', '--force', '--sign', '-', '--pagesize', str(pagesize), '--identifier', 'org.unixnu.apfs_boot_util', exe)
     if base is None:
         base = work / 'boot-shims-empty.bin'
         base.write_bytes(b'NGPUADD2' + struct.pack('<IIQ', 0, 0, 24))
@@ -247,10 +264,11 @@ def merge_launchd_cache(source, daemons, destination, job_environment=None, job_
                 job_environment=job_environment or {}, job_overrides=job_overrides or {}, serializer='Apple plutil binary1')
 
 
-def sign_launchd_cache(path):
+def sign_launchd_cache(path, pagesize=None):
     """The unchanged OS cache loader checks this signature and its trust hash."""
+    pagesize = resolve_pagesize({'page_size': pagesize} if pagesize is not None else None)
     signature = path.with_suffix('.plist.sig')
-    run('codesign', '--force', '--sign', '-', '--pagesize', '4096',
+    run('codesign', '--force', '--sign', '-', '--pagesize', str(pagesize),
         '--digest-algorithm', 'sha256', '--identifier', 'org.unixnu.wifi.launchd-cache',
         '--detached', signature, path)
     return dict(cdhash=verified_cdhash(path, signature),
@@ -315,12 +333,93 @@ def icon_cache_job():
     return dict(Label='org.unixnu.icon-cache.generation', RunAtLoad=True, ProgramArguments=['/bin/sh', '-c', command])
 
 
-def build_session_restorer_runtime(addon, work, out, target='macos27'):
+def airplay_sw_encoder_prefs():
+    """System preferences for AirPlay mirroring sender & receiver on macOS boards without Apple AVE / 4:4:4 HEVC HW decode.
+
+    AVConfBasedMirroringSenderAllowAllDevices=false makes APSHasUDPMirroringSenderSupport() return false so
+    AirPlayXPCHelper takes classic TCP APEndpointStreamScreen (FigVirtualDisplayProcessor) instead of
+    AVConference UDP (VCPRealtimeEncoder, which hardcodes Apple AVE hardware).
+    AVConfBasedMirroringReceiverAllowAllDevices=false makes APSHasUDPMirroringReceiverSupport() return false so
+    AirPlayReceiver disables AVConference UDP (where VCHardwareSettingsMac unconditionally advertises 4:4:4 HEVC
+    '444f' on macOS) and Mac senders fall back to classic TCP APEndpointStreamScreen (single-stream 4:2:0 decoded
+    via VideoToolbox / Qualcomm Iris VPU, honoring receiverSupports444=false).
+    receiverSupports444=false makes AirPlayReceiver (APReceiverSystemInfoCopyDisplaysInfoForUserVersion) advertise
+    4:2:0 instead of 4:4:4 HEVC ('444f' / HEVC_Main444_AutoLevel) on the classic TCP path, avoiding
+    kVTVideoDecoderUnsupportedDataFormatErr (-12910) on boards without 4:4:4 HEVC hardware decode.
+    In FigVirtualDisplayProcessor (fvdp_initFromPrefs):
+    - wirelessdisplay_enable_hw_acc=false passes EnableHardwareAcceleratedVideoEncoder=false to VideoToolbox.
+    - wirelessdisplay_encoder_codec_type='avc1' and input/writeback '420f' select AppleH264SW 4:2:0 H.264 instead of
+      HEVC 'ftvh' / 4:4:4 '444f' (which have no software encoder in VideoToolbox).
+    - wirelessdisplay_encoderusage='facetime' maps to EncoderUsage=1 (zero-lookahead real-time mode in AppleH264SW;
+      the default 'airplay'=20 buffers 13 frames before emitting frame 0 and deadlocks against fvdp's pending limit).
+    - wirelessdisplay_encodermaxframes=8 provides headroom over fvdp's default 3-frame pending cap.
+    """
+    return {
+        'com.apple.airplay.plist': {
+            'AVConfBasedMirroringSenderAllowAllDevices': False,
+            'AVConfBasedMirroringReceiverAllowAllDevices': False,
+            'receiverSupports444': False,
+        },
+        'com.apple.coremedia.plist': {
+            'wirelessdisplay_enable_hw_acc': False,
+            'wirelessdisplay_encoder_codec_type': 'avc1',
+            'wirelessdisplay_encoder_input_pixel_format': '420f',
+            'wirelessdisplay_writeback_pixel_format': '420f',
+            'wirelessdisplay_encoderusage': 'facetime',
+            'wirelessdisplay_encodermaxframes': 8,
+        },
+    }
+
+
+def build_fingerprint_runtime(request, addon, work, out):
+    """Build the selected device fingerprint service into the owner addon; no target installer."""
+    if request.get('target') != 'macos27' or addon is None:
+        raise ValueError('fingerprint service requires a macOS runtime addon')
+    fingerprint = work / 'fingerprint'
+    builder = Path(request['device']) / 'scripts/build-fingerprint-app.py'
+    if not builder.is_file():
+        raise ValueError('selected device has no fingerprint runtime builder')
+    firmware = work / 'fingerprint-firmware'
+    run(sys.executable, Path(request['device']) / 'scripts/stage-fingerprint-firmware.py', firmware)
+    run(sys.executable, builder, fingerprint)
+    jobs = work / 'fingerprint-jobs'
+    jobs.mkdir()
+    plist_candidates = sorted(fingerprint.glob('org.unixnu.*fingerprint*.plist'))
+    if not plist_candidates:
+        raise ValueError('fingerprint runtime builder produced no LaunchDaemon plist')
+    shutil.copy2(plist_candidates[0], jobs)
+    candidate = work / 'fingerprint-addon.bin'
+    script('addon-add-dir.py', addon, candidate, 'fingerprint', fingerprint,
+           'Library/LaunchDaemons', jobs, 'firmware', firmware / 'firmware')
+    addon = out / 'fingerprint-addon.bin'
+    candidate.replace(addon)
+    return addon
+
+
+def build_power_bridge_runtime(addon, work, out, target='macos27', pagesize=None):
+    """Build and stage the event-driven unixnu-power-bridge LaunchDaemon into the macOS runtime addon."""
+    if target != 'macos27' or addon is None:
+        raise ValueError('power-bridge service requires a macOS runtime addon')
+    pagesize = resolve_pagesize({'page_size': pagesize} if pagesize is not None else None)
+    power_bridge = work / 'power-bridge'
+    script('power-bridge/build.py', power_bridge, target, '--pagesize', str(pagesize))
+    report = json.loads((power_bridge / 'report.json').read_text())
+    candidate = work / 'power-bridge-addon.bin'
+    script('addon-add-dir.py', addon, candidate, 'bin', power_bridge / 'bin',
+           'Library/LaunchDaemons', power_bridge / 'daemons')
+    staged = out / 'power-bridge-addon.bin'
+    candidate.replace(staged)
+    (out / 'power-bridge.json').write_bytes((power_bridge / 'report.json').read_bytes())
+    return staged, report
+
+
+def build_session_restorer_runtime(addon, work, out, target='macos27', pagesize=None):
     """Build and stage the wallpaper-first ordered unixnu-session-restorer LaunchAgent into the macOS runtime addon."""
     if target != 'macos27' or addon is None:
         raise ValueError('session-restorer service requires a macOS runtime addon')
+    pagesize = resolve_pagesize({'page_size': pagesize} if pagesize is not None else None)
     session_restorer = work / 'session-restorer'
-    script('session-restorer/build.py', session_restorer, target)
+    script('session-restorer/build.py', session_restorer, target, '--pagesize', str(pagesize))
     report = json.loads((session_restorer / 'report.json').read_text())
     candidate = work / 'session-restorer-addon.bin'
     script('addon-add-dir.py', addon, candidate, 'bin', session_restorer / 'bin',
@@ -340,6 +439,8 @@ def main():
     addon = Path(request['gpu_addon']) if request.get('gpu_addon') else None
     trust = Path(request['trust_cache']) if request.get('trust_cache') else None
     want_addon = request.get('gpu_addon_enabled', True)
+    pagesize = resolve_pagesize(request)
+    os.environ['UNIXNU_PAGE_SIZE'] = str(pagesize)
     with tempfile.TemporaryDirectory(prefix='prepare-', dir=out) as td:
         work = Path(td)
         if not seed.is_file() or (addon is None and want_addon):
@@ -350,8 +451,14 @@ def main():
                     script('make-data-seed.py', mount, seed, '--gib', str(request['data_gib']),
                            '--build', request['build'], *(['--skip-setup'] if request.get('skip_setup') else []))
                 if addon is None and want_addon:
-                    prime_list = make_prime_list(request, work, mount) if request['target'] == 'macos27' else None
-                    plugin = build_plugin(request['target'])
+                    gpu_backend = request.get('gpu_backend') or ('native' if request['target'] == 'macos27' else 'm2v')
+                    if gpu_backend not in ('native', 'm2v'):
+                        raise SystemExit(f'unsupported gpu_backend: {gpu_backend}')
+                    prime_list = (make_prime_list(request, work, mount)
+                                  if request['target'] == 'macos27' and gpu_backend == 'm2v' else None)
+                    plugin = (build_native_plugin(pagesize=pagesize)
+                              if request['target'] == 'macos27' and gpu_backend == 'native'
+                              else build_plugin(request['target'], pagesize=pagesize))
                     extra = []
                     if prime_list is not None:
                         extra += ['--prime-list', prime_list]
@@ -363,28 +470,41 @@ def main():
                     # macOS: the plugin goes to /Library/GPUBundles (GPUBundles/ files; the kernel writes and protects them).
                     if request['target'] == 'macos27':
                         extra += ['--prefix', 'GPUBundles']
+                        if gpu_backend == 'native':
+                            extra += ['--allow-no-shader-cache']
                     script('make-gpu-addon.py', '--publish', '--no-daemon', *extra, candidate,
                            env=dict(os.environ, ADRENO_PLUGIN_DIR=str(plugin)))
                     if request.get('boot_shims'):
-                        candidate = build_boot_shims(work, candidate)
+                        candidate = build_boot_shims(work, candidate, pagesize=pagesize)
                     if request.get('audio_tool'):
                         audio = work / 'audio'
                         run(sys.executable, Path(request['device']) / request['audio_tool'], audio, request['audio_target'])
                         combined = work / 'combined.bin'
                         # macOS: the audio server's own driver directory on Data (Library/ files of the addon).
                         prefix = ('Library/Audio/Plug-Ins/HAL' if request['target'] == 'macos27' else 'audio')
-                        bundles = [f'{prefix}/ShengAudio.driver', audio / 'ShengAudio.driver']
+                        audio_drivers = request.get('audio_drivers')
+                        if audio_drivers is None:
+                            configured = request.get('audio_driver')
+                            if configured is not None:
+                                audio_drivers = [configured] if configured else []
+                            else:
+                                discovered = sorted(p.name for p in audio.glob('*.driver') if p.is_dir())
+                                audio_drivers = discovered or ['ShengAudio.driver']
+                        bundles = []
+                        for driver_name in audio_drivers:
+                            bundles += [f'{prefix}/{driver_name}', audio / driver_name]
                         # The overlay hides the system's plug-in directory from the audio server's listing,
                         # so a system plug-in the board needs is listed by carrying its unchanged bundle.
                         for name in request.get('audio_system_plugins', []):
                             bundles += [f'audio/{name}', Path(mount) / 'System/Library/Audio/Plug-Ins/HAL' / name]
-                        script('addon-add-dir.py', candidate, combined, *bundles)
-                        candidate = combined
+                        if bundles:
+                            script('addon-add-dir.py', candidate, combined, *bundles)
+                            candidate = combined
                     addon = out / 'gpuaddon.bin'
                     candidate.replace(addon)
         if addon is None and not want_addon and request.get('boot_shims'):
             addon = out / 'boot-shims.bin'
-            build_boot_shims(work).replace(addon)
+            build_boot_shims(work, pagesize=pagesize).replace(addon)
         bluetooth_report = None
         if request.get('bluetooth_tool'):
             bluetooth = work / 'bluetooth'
@@ -422,7 +542,7 @@ def main():
                     cache_report = merge_launchd_cache(mount / 'System/Library/xpc/launchd.plist',
                         wifi / 'daemons', wifi / 'xpc/launchd.plist', request.get('launchd_job_environment'),
                         bluetooth_report['launchd_job_overrides'] if bluetooth_report else None)
-                cache_report.update(sign_launchd_cache(wifi / 'xpc/launchd.plist'))
+                cache_report.update(sign_launchd_cache(wifi / 'xpc/launchd.plist', pagesize=pagesize))
                 extra += ['xpc', wifi / 'xpc']
                 (out / 'wifi-launchd-cache.json').write_text(json.dumps(cache_report, indent=2) + '\n')
             candidate = work / 'wifi-addon.bin'
@@ -440,7 +560,7 @@ def main():
             with os_mount(request['os_image'], cache_work) as mount:
                 cache_report = merge_launchd_cache(mount / 'System/Library/xpc/launchd.plist',
                     daemons, cache, request.get('launchd_job_environment'), bluetooth_report['launchd_job_overrides'])
-            cache_report.update(sign_launchd_cache(cache))
+            cache_report.update(sign_launchd_cache(cache, pagesize=pagesize))
             candidate = work / 'bluetooth-cache-addon.bin'
             script('addon-add-dir.py', addon, candidate, 'xpc', cache.parent)
             addon = out / 'bluetooth-addon.bin'
@@ -470,7 +590,7 @@ def main():
             mount_work = work / 'appsync-os'
             mount_work.mkdir()
             with os_mount(request['os_image'], mount_work) as mount:
-                script('appsync/build.py', '--os-root', mount, '--output', appsync)
+                script('appsync/build.py', '--os-root', mount, '--output', appsync, '--pagesize', str(pagesize))
             appsync_report = json.loads((appsync / 'report.json').read_text())
             directories = [arg for prefix, directory in appsync_report['directories'].items()
                            for arg in (prefix, appsync / directory)]
@@ -479,23 +599,87 @@ def main():
             addon = out / 'appsync-addon.bin'
             candidate.replace(addon)
             (out / 'appsync-service.json').write_bytes((appsync / 'report.json').read_bytes())
+        apple_auth_report = None
+        if request.get('apple_auth_compat') and request.get('target') != 'macos27' and addon is not None:
+            apple_auth = work / 'apple-auth-compat'
+            script('apple-auth-compat/build.py', apple_auth, request['target'], '--pagesize', str(pagesize))
+            apple_auth_report = json.loads((apple_auth / 'report.json').read_text())
+            directories = [arg for prefix, directory in apple_auth_report['directories'].items()
+                           for arg in (prefix, apple_auth / directory)]
+            candidate = work / 'apple-auth-compat-addon.bin'
+            script('addon-add-dir.py', addon, candidate, *directories)
+            addon = out / 'apple-auth-compat-addon.bin'
+            candidate.replace(addon)
+            (out / 'apple-auth-compat.json').write_bytes((apple_auth / 'report.json').read_bytes())
         absent_report = None
+        music_report = None
+        ids_report = None
+        airdrop_report = None
+        corefp_report = None
+        power_bridge_report = None
         session_restorer_report = None
         if request.get('target') == 'macos27' and addon is not None:
             # macOS: the stand-in the kernel runs in place of a daemon on its deny-exec list (scripts/absent-service), at
             # /private/var/ngpu/bin/unixnu-absentd; its hash joins the owner trust with the addon's other executables.
             absent = work / 'absent'
-            script('absent-service/build.py', absent, 'macos27')
+            script('absent-service/build.py', absent, 'macos27', '--pagesize', str(pagesize))
             absent_report = json.loads((absent / 'report.json').read_text())
             candidate = work / 'absent-addon.bin'
             script('addon-add-dir.py', addon, candidate, 'bin', absent / 'bin')
             addon = out / 'absent-addon.bin'
             candidate.replace(addon)
             (out / 'absent-service.json').write_bytes((absent / 'report.json').read_bytes())
+            # macOS: owner Music.app in-process EME+MSE playback bridge (/usr/lib/libunixnu_music_bridge.dylib)
+            # and disabled LaunchAgent stub overriding legacy persistent Data org.unixnu.music-sidecar.plist.
+            music = work / 'music-bridge'
+            script('music-bridge/build.py', music, 'macos27', '--pagesize', str(pagesize))
+            music_report = json.loads((music / 'report.json').read_text())
+            candidate = work / 'music-addon.bin'
+            script('addon-add-dir.py', addon, candidate, 'lib', music / 'lib',
+                   'Library/LaunchAgents', music / 'agents')
+            addon = out / 'music-addon.bin'
+            candidate.replace(addon)
+            (out / 'music-bridge.json').write_bytes((music / 'report.json').read_bytes())
+            # macOS: owner identityservicesd MessageProtection P-256 software fallback (/usr/lib/libunixnu_ids_compat.dylib).
+            ids = work / 'ids-compat'
+            script('ids-compat/build.py', ids, 'macos27', '--pagesize', str(pagesize))
+            ids_report = json.loads((ids / 'report.json').read_text())
+            candidate = work / 'ids-compat-addon.bin'
+            script('addon-add-dir.py', addon, candidate, 'lib', ids / 'lib')
+            addon = out / 'ids-compat-addon.bin'
+            candidate.replace(addon)
+            (out / 'ids-compat.json').write_bytes((ids / 'report.json').read_bytes())
+            # macOS: owner rapportd same-Apple-ID AirDrop pairing compatibility (/usr/lib/libunixnu_airdrop_compat.dylib).
+            airdrop = work / 'airdrop-compat'
+            script('airdrop-compat/build.py', airdrop, 'macos27', '--pagesize', str(pagesize))
+            airdrop_report = json.loads((airdrop / 'report.json').read_text())
+            candidate = work / 'airdrop-compat-addon.bin'
+            script('addon-add-dir.py', addon, candidate, 'lib', airdrop / 'lib')
+            addon = out / 'airdrop-compat-addon.bin'
+            candidate.replace(addon)
+            (out / 'airdrop-compat.json').write_bytes((airdrop / 'report.json').read_bytes())
+            # macOS: pure-arm64 (non-arm64e) software FairPlay helper daemon (/private/var/ngpu/bin/unixnu-corefp-helper)
+            # + LaunchDaemon. Proprietary libCoreFP.so is never bundled by default; helper runs in not_configured state
+            # until the user stages local blobs to /private/var/db/unixnu-corefp/lib/ (or sets UNIXNU_COREFP_LOCAL_DIR).
+            corefp = work / 'corefp-helper'
+            script('corefp-helper/build.py', corefp, 'macos27', '--pagesize', str(pagesize))
+            corefp_report = json.loads((corefp / 'report.json').read_text())
+            corefp_args = ['bin', corefp / 'bin', 'Library/LaunchDaemons', corefp / 'daemons']
+            local_corefp_dir = os.environ.get('UNIXNU_COREFP_LOCAL_DIR')
+            if local_corefp_dir and (Path(local_corefp_dir) / 'libCoreFP.so').is_file():
+                corefp_args += ['lib/corefp', Path(local_corefp_dir)]
+            candidate = work / 'corefp-helper-addon.bin'
+            script('addon-add-dir.py', addon, candidate, *corefp_args)
+            addon = out / 'corefp-helper-addon.bin'
+            candidate.replace(addon)
+            (out / 'corefp-helper.json').write_bytes((corefp / 'report.json').read_bytes())
+            # macOS: event-driven Low/High Power Mode bridge daemon (/private/var/ngpu/bin/unixnu-power-bridge) + LaunchDaemon.
+            if request.get('power_bridge', True):
+                addon, power_bridge_report = build_power_bridge_runtime(addon, work, out, request['target'], pagesize=pagesize)
             # macOS: wallpaper-first, lightweight-first serial session restorer (/private/var/ngpu/bin/unixnu-session-restorer)
             # + Aqua LaunchAgent (/Library/LaunchAgents/org.unixnu.session-restorer.plist). Opt out with session_restorer=false.
             if request.get('session_restorer', True):
-                addon, session_restorer_report = build_session_restorer_runtime(addon, work, out, request['target'])
+                addon, session_restorer_report = build_session_restorer_runtime(addon, work, out, request['target'], pagesize=pagesize)
             # macOS: .skipbuddy in the Data volume's user template (/Library/User Template/Non_localized, which createhomedir copies
             # into every new home). A new account's first login otherwise runs Setup Assistant's MiniBuddy (MiniLauncherPlugin sets
             # MiniBuddyLaunch unless the home holds .skipbuddy), which keeps loginwindow from starting the Dock and Finder; this
@@ -509,14 +693,26 @@ def main():
             script('addon-add-dir.py', addon, candidate, 'Library/User Template/Non_localized', template)
             addon = out / 'template-addon.bin'
             candidate.replace(addon)
+            # macOS: unpack AirPlay TCP + software-encoder defaults into /Library/Preferences before launchd/cfprefsd
+            # start (APSHasUDPMirroringSenderSupport caches its value via dispatch_once inside root AirPlayXPCHelper).
+            # Boards that later enable a hardware VideoToolbox encoder can opt out with runtime.airplay_sw_encoder=false.
+            if request.get('airplay_sw_encoder', True):
+                airplay_prefs = work / 'airplay-sw-prefs'
+                airplay_prefs.mkdir()
+                for pref_name, pref_body in airplay_sw_encoder_prefs().items():
+                    (airplay_prefs / pref_name).write_bytes(plistlib.dumps(pref_body, fmt=plistlib.FMT_XML))
+                candidate = work / 'airplay-sw-prefs-addon.bin'
+                script('addon-add-dir.py', addon, candidate, 'Library/Preferences', airplay_prefs)
+                addon = out / 'airplay-sw-prefs-addon.bin'
+                candidate.replace(addon)
         test_scripts = os.environ.get('UNIXNU_MACOS_TEST')
         if request.get('target') == 'macos27' and addon is not None:
             jobs = work / 'desktop-jobs'
             jobs.mkdir()
-            command = ("source='/System/Library/Extensions/Shader Cache.app'; "
-                       "[ -d \"$source\" ] || source='/Library/GPUBundles/Shader Cache.app'; "
+            command = ("source='/Library/GPUBundles/Shader Cache.app'; "
                        "destination='/Applications/Shader Cache.app'; "
-                       '[ -d "$source" ] || exit 1; /bin/mkdir -p /Applications; '
+                       'if [ ! -d "$source" ]; then [ -L "$destination" ] && /bin/rm -f "$destination"; exit 0; fi; '
+                       '/bin/mkdir -p /Applications; '
                        'if [ -L "$destination" ] || [ ! -e "$destination" ]; then '
                        '/bin/ln -sfn "$source" "$destination"; fi')
             (jobs / 'org.unixnu.shader-cache.install.plist').write_bytes(plistlib.dumps(dict(
@@ -557,8 +753,27 @@ def main():
                    'Library/LaunchAgents', jobs_a)
             addon = out / 'test-addon.bin'
             candidate.replace(addon)
+        if request.get('fingerprint'):
+            addon = build_fingerprint_runtime(request, addon, work, out)
+        if request.get('focus_pen'):
+            if request.get('target') != 'macos27' or addon is None:
+                raise ValueError('Focus Pen needs a macOS runtime addon')
+            pen = work / 'focus-pen'
+            run(sys.executable, Path(request['device']) / 'scripts/build-focus-pen.py', '--out', pen)
+            (out / 'focus-pen-service.json').write_bytes((pen / 'manifest.json').read_bytes())
+            candidate = work / 'focus-pen-addon.bin'
+            script('addon-add-dir.py', addon, candidate, 'bin', pen / 'bin',
+                   'Applications', pen / 'Applications', 'Library/LaunchDaemons', pen / 'Library/LaunchDaemons',
+                   'Library/LaunchAgents', pen / 'Library/LaunchAgents')
+            addon = out / 'focus-pen-addon.bin'
+            candidate.replace(addon)
         if trust is not None and (request.get('wifi_tool') or bluetooth_report is not None or appsync_report is not None
-                                  or absent_report is not None or session_restorer_report is not None):
+                                  or apple_auth_report is not None
+                                  or absent_report is not None or music_report is not None or ids_report is not None
+                                  or airdrop_report is not None or corefp_report is not None
+                                  or power_bridge_report is not None
+                                  or session_restorer_report is not None
+                                  or request.get('fingerprint') or request.get('focus_pen')):
             # Keep every original module intact. Append only absent hashes;
             # rebuilding from a previously integrated addon stays idempotent.
             hashes = addon_hashes(addon, work / 'signed-addon', request.get('audio_system_plugins', ()),

@@ -11,6 +11,7 @@ import sys
 import uuid
 from pathlib import Path
 
+from .config import active_page_size
 from .ipsw import Ipsw
 from .util import Error, log, run, sha256_file
 
@@ -46,6 +47,20 @@ def bind_seed(ctx, seed, kernel_build=False):
         ctx.config_path.write_text(text)
         ctx.need_config()
     return identity
+
+
+def resolve_gpu_backend(args, spec, environ=None):
+    """Select userspace Metal GPU backend: --gpu-backend > UNIXNU_GPU_BACKEND > board.toml > target default."""
+    env = os.environ if environ is None else environ
+    target = spec.get('target', '')
+    default = 'native' if target == 'macos27' else 'm2v'
+    raw = getattr(args, 'gpu_backend', None) or env.get('UNIXNU_GPU_BACKEND') or spec.get('gpu_backend') or default
+    backend = str(raw).strip().lower()
+    if backend not in ('native', 'm2v'):
+        raise Error(f'gpu_backend must be native or m2v, got {raw!r}')
+    if backend == 'native' and target != 'macos27':
+        raise Error(f'gpu_backend = "native" requires target macos27, got {target!r}')
+    return backend
 
 
 def prepare(ctx, kernel_build=False):
@@ -92,8 +107,11 @@ def prepare(ctx, kernel_build=False):
     # collected CDHashes, so an explicit trust bundle alone is not sufficient.
     if trust and not addon and want_addon:
         raise Error('Pass both --gpu-addon and its --owner-trust-cache, or omit both to build them from source')
+    gpu_backend = resolve_gpu_backend(args, spec) if want_addon else None
+    page_size = active_page_size(ctx)
     request = dict(spec, tree=str(ctx.tree), device=str(ctx.device), output=str(out),
                    data_ramdisk=str(seed), init_data=init, gpu_addon_enabled=want_addon,
+                   gpu_backend=gpu_backend, page_size=page_size,
                    gpu_addon=str(Path(addon).expanduser().resolve()) if addon else None,
                    trust_cache=str(Path(trust).expanduser().resolve()) if trust else None)
     if spec.get('appsync'):
@@ -105,11 +123,11 @@ def prepare(ctx, kernel_build=False):
             raise Error('QcaBluetooth source missing; run unixnu fetch')
         request['bluetooth_component'] = str(bluetooth.path.resolve())
     if (not seed.is_file() or not trust or (want_addon and not addon) or spec.get('wifi_tool') or spec.get('bluetooth_tool') or spec.get('appsync') or
-            spec.get('firmware_tools')):
+            spec.get('firmware_tools') or spec.get('fingerprint') or spec.get('focus_pen') or spec.get('apple_auth_compat')):
         source = Ipsw(ctx)
         if not seed.is_file() or (want_addon and not addon) or spec.get('wifi_launchd_cache') or spec.get('bluetooth_tool') or spec.get('appsync'):
             request['os_image'] = str(source.disk_image('OS'))
-        if want_addon and not addon and spec.get('target') == 'macos27':
+        if want_addon and not addon and spec.get('target') == 'macos27' and gpu_backend == 'm2v':
             prefixes = {'OS': '/', 'SystemOS': '/System/Cryptexes/OS', 'App': '/System/Cryptexes/App'}
             request['prime_images'] = [dict(name=window['name'], image=str(source.disk_image(window['component'])),
                                           prefix=prefixes[window['name']])
@@ -121,7 +139,8 @@ def prepare(ctx, kernel_build=False):
         report = out / 'generated.json'
         report.unlink(missing_ok=True)
         run([sys.executable, ctx.tree / spec['tool'], '--request', request_path], cwd=ctx.tree,
-            env=dict(os.environ, UNIXNU_DEVICE=str(ctx.device)), log_file=ctx.logs / 'runtime.log')
+            env=dict(os.environ, UNIXNU_DEVICE=str(ctx.device), UNIXNU_PAGE_SIZE=str(page_size)),
+            log_file=ctx.logs / 'runtime.log')
         if not report.is_file():
             raise Error('runtime builder did not produce generated.json')
         generated = json.loads(report.read_text())
