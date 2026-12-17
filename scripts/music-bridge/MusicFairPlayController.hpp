@@ -139,6 +139,7 @@ M3u8Playlist parseM3u8Playlist(const std::string &text, const std::string &baseU
 int selectBestM3u8Variant(const std::vector<M3u8Variant> &variants, const std::string &qualityPref);
 
 struct Fmp4InitInfo {
+    uint32_t audioTrackId = 0;     // Track ID from audio trak's tkhd (or single trex fallback)
     uint32_t origFormat = 0;       // FourCC, e.g. 'mp4a' or 'alac'
     uint32_t schemeType = 0;       // FourCC, e.g. 'cbc2', 'cbcs', or 0 (clear)
     uint32_t mdhdTimescale = 44100;
@@ -169,6 +170,15 @@ struct Fmp4SegmentInfo {
 
 bool parseFmp4InitSegment(const uint8_t *data, size_t len, Fmp4InitInfo *out);
 bool parseFmp4MediaSegment(const uint8_t *data, size_t len, const Fmp4InitInfo &initInfo, Fmp4SegmentInfo *out);
+
+struct AutoFlushEvent {
+    double monoSec = 0.0;
+    double mediaSec = 0.0;
+};
+
+// Record an automatic renderer flush event and return true when recent flushes exceed the safe
+// recovery budget (> 6 flushes within 10s with < 2s net media progress, or > 12 within 10s).
+bool recordAutoFlushAndCheckLoop(std::deque<AutoFlushEvent> &history, double nowMono, double mediaSec);
 
 // Probe unixnu-corefp-helper Unix socket via OP_STATUS to check whether kd_fps_decrypt is ready.
 bool probeCoreFpFairPlayAvailable(const std::string &socketPath, double timeoutSec = 0.8);
@@ -204,6 +214,12 @@ public:
         return enqueuedSamplesCount_.load(std::memory_order_acquire);
     }
     std::string lastCodecForTesting() const;
+    size_t cachedKeyCountForTesting() const noexcept {
+        return cachedKeyCount_.load(std::memory_order_acquire);
+    }
+    // Simulate AVSampleBufferAudioRendererWasFlushedAutomaticallyNotification for host tests.
+    // Pass flushTimeSec < 0 to simulate a notification without AVSampleBufferAudioRendererFlushTimeKey.
+    void simulateAutoFlushForTesting(double flushTimeSec = -1.0);
 
 private:
     struct Impl;
@@ -213,6 +229,7 @@ private:
     std::atomic<bool> appFinishedLaunching_{false};
     std::atomic<uint64_t> decryptedSamplesCount_{0};
     std::atomic<uint64_t> enqueuedSamplesCount_{0};
+    std::atomic<size_t> cachedKeyCount_{0};
 };
 
 } // namespace unixnu::music
