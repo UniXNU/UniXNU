@@ -32,7 +32,7 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 
 组件: `ArmDTPlatform`, `ArmCpu`, `XnuPrelink`, `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - SoC: SDM845 \(Qualcomm codename Napali\) \[MU\]. No upstream UniXNU-sdm845-common exists; this SoC layer must be created \[DOC\].
 - CPU: 4x Cortex-A75 \(part 0x803, rev 12\) + 4x Cortex-A55 \(part 0x802, rev 13\); MIDR\_EL1\(cpu0\) = 0x00000000517f803c \[LOCAL\].
@@ -41,15 +41,15 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - SKU: 8 GB RAM / 128 GB storage -&gt; dram\_size 0x200000000; do NOT inherit the 6 GB 0x180000000 value from bringup \[LOCAL\]\[PORT\].
 - DTS: dts/enchilada.dts does not exist in any candidate repository; it must be authored. Required ADT roots: /cpus /arm-io /defaults /options \[DOC\].
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - Pin the SDM845 SoC commit and record every board.toml override; no REQUIRED\_ placeholder may remain before build.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - Fill board.toml \[board\] \[components\] \[kernel\] \[kernel.prelink\] \[firmware\] \[bootimg\] \[payload\] \[payload.adt\] from the inputs above, then run scripts/package.sh --check --os ios-16.7.16-20H392.
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - Upstream registers all three enchilada repositories as format 1 legacy, so a format 2 device repository must be created rather than migrated in place.
 - Format 2 key names differ from the skeleton draft: \[device\_tree\] takes source/include\_dirs \(not path\), \[kernel\] patch\_series is a list of series files \(a bare string is iterated character by character by scripts/unixnu/patches.py:12\), and \[package\] unixnu plus \[package.defconfig\] are required by templates/package.sh and scripts/unixnu/config.py:154-159 \[DOC\]
@@ -106,19 +106,19 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - \[HOST 2026-11-14\] Fixed kernel-only run43568447607 delivered native9a18f6e4 with actual native root/preboot/UID/MAC/cache-range rejection paths, initial system/process enforcement1, disabled weakening helpers, retained early MAC registration and all prior crypto/pthread/UBSan/allocator/import gates. Independent actual-Mach-O control-flow review confirms conditional signature coverage, anonymous/zero-fill exceptions and the remaining debug-plus-disable cs\_init risk; this is not complete Apple trust or AMFI/Sandbox validation. Remove the inherited launchd\_unsecure\_cache=1 and unentitled\_ios\_sim\_launch=1 arguments. Original20H392 community reverse-engineering identifies the first as a launchd\_cache\_loader signature/AMFI bypass, while Apple8796 sources identify the second as an OSX internal iOS spawn entitlement exception; the latter strings are absent from this actual iOS native binary. These are not harmless logging flags. Current-board argument regression rejects the historical input and15 unsafe cases. Keep the cache-loader detached-signature, trust-cache and AMFI service failures observable instead of bypassing them. No new kernel build is needed for this argument-only packaging change, but regenerate and independently verify the payload, ADT, final HMAC and exact command line before any authorized B-slot device test. No device operation or root change is claimed by this edit.
 - \[DEVICE/HOST 2026-11-14\] The matched native9a18f6e4 and argument-clean payload29837d9a were independently accepted and flashed only to authorized system\_b, then the new photograph showed pmap\_ttne Attempt to demote L2 block at kernel\_pmap and VAfffffff002604000. Actual Mach-O and fixed-object review confirm the manual early-framebuffer L2 descriptor0x6000009c000605 covers VAfffffff002000000 through fffffff004000000, but the enumerated permanent kernel-map reservation covers only the first32MiB at low globals. This establishes a reservation ownership defect, not the precise calling stack or cache success. Patch0217 extends existing region2 to two L2 blocks only in the SWEET16KiB build, retaining the mapping/empty-slot and new non-overlap bounds, the normal FIXED\_PERMANENT/PROT\_NONE path and every pmap panic. Six real before/after reservation-function builds with ASan/UBSan confirm the old entire32MiB hole, all2048 new16KiB pages covered, unchanged other build branches and rejection of an overlapping image bound. Host globals remain fixtures: complete XNU construction, actual VM map reservation and device results are still required. No extra device write or root change accompanies this source fix. Do not disable the demotion guard, blindly tear down the live console, or reinstate cache-signature bypass arguments.
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - All source pins resolve; every selected component has a record; status shows the intended overrides and patch order.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - Matched Darwin22 firmware and source-sealed kernels reached root and launchd, not stable iOS. Native POST runtime and consumers, true persistent logs, all-CPU/IRQ acceptance, complete AMFI/Sandbox and UID/SEP/keybag equivalence remain unverified. Original APFS metadata and old HFS headers are not current writable-root or complete Apple signature proof.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Build and independently inspect the0217 framebuffer-VA reservation candidate after the actual0216 kernel-map L2-block panic. Verify the complete alias window is permanently reserved through pmap\_virtual\_region and kmem\_init before normal allocation, with all existing bounds and demotion panics intact. Recheck all seven native gates, actual argument-clean payload and unchanged ADT/608 firmware before a later authorized B-slot test. Do not reinstate either cache/spawn bypass argument. Preserve early MAC/RO, single pthread/source crypto, POST, UBSan and CPU/GIC/phandles. Diagnose real dyld-cache and launchd\_cache\_loader signature/trust/AMFI-service failures without fabricating flags, adding bypasses, rewriting the root or declaring complete Apple security. Continue all CPU, persistent-log, root/userland, touch/UI and peripheral issues.
 
-### 证据
+### 证据 {#configuration-evidence}
 
 按下一步操作收集证据。
 
@@ -126,7 +126,7 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - Candidate: Project-Silicium/Mu-Silicium commit 8471e47f5248ebbffc2e6196b683204163efe155; platform package Platforms/OnePlus/enchiladaPkg \(10 files\) \[MU\].
 - DSC: PLATFORM\_GUID F8A6C376-C5D3-4F61-B911-CE778BCB5DEB, USE\_CUSTOM\_DISPLAY\_DRIVER=1, includes NapaliPkg/NapaliPkg.dsc.inc \[MU\].
@@ -137,15 +137,15 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - RAW.inc references Binaries/enchilada/RawFiles/&\#123;SecParti.cfg,QcomChargerCfg.cfg,BATTERY.PROVISION&\#125;; the Binaries submodule is not present locally \[MU\].
 - Mu ConfigurationMapLib.c sets ImageFVFlashed = 0x0 and its consumer is not in the source tree; neither Mu nor edk2 uses the ImageFv partition \[MU\].
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - Record the firmware defines: DEVICE\_MODEL=enchilada, ENABLE\_SECUREBOOT=0, MEMORY\_PROTECTION=TRUE, SHIP\_MODE=FALSE.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - Build via DeviceBuild.py on a host with git \(build\_uefi.py runs submodule update plus four git apply steps\).
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - Neither UEFI candidate contains any UniXNU, DarwinBoot or initrd integration; that work is entirely ours to add.
 - The integration gap is four INF plus one library mapping, not a rewrite: enchilada.dsc \[Components\] appends only enchilada/AcpiTables.inf while SiliciumPkg.dsc.inc:379 already supplies SEC, the DXE core and the runtime services, and same-named sections merge under EDK II semantics \[MU\]
@@ -160,19 +160,19 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - SEC entry-argument fix, first attempt, crashed the device: firmware/mu-silicium-sec-entryarg.patch v1 stored x0 as the very first instruction of \_ModuleEntryPoint, before PlatformAssemblyInitialize installs the exception vectors and before MainEntryPoint sets SP, and Sec.c read the tree header and reserved it with BuildMemoryAllocationHob before ProcessLibraryConstructorList ran. On 2026-11-07 23:32 the image carrying it \(sha256 b72ee9bd\) went from Booting OKAY to no USB enumeration at all, and the phone reset into the Android boot screen with no UEFI output; the same build without the patch \(sha256 58cf21ae has it, bootimg9 does not\) still reaches the menu. Isolated by flashing out/bootimg10/boot/boot.img, which has the patch and a one-byte ramdisk, and losing USB, against the earlier menu run \[HOST\]
 - SEC entry-argument fix, second attempt: the patch now moves x0 into the callee-saved x19 at entry, writes it to gSecEntryArg0 only inside MainEntryPoint after the stack is live, and in Sec.c does a single BuildGuidDataHob after ProcessLibraryConstructorList, reading no memory and reserving nothing, so a junk value is rejected by the driver instead of killing the firmware. SiliciumPkg.dec and Sec.inf declare gSiliciumEntryArgHobGuid; the integration, PcdDxe and SEC patches apply cleanly in that order on 8471e47f \[MU\]
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - Blocked on git \(build\_uefi.py requires it\) and on a non-Windows host for edk2; bootloader lock state also unknown.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Package the built firmware into a boot image \(the package and bootimg stages are still unimplemented\), then boot it once on the device; that last step needs its own authorisation.
 
-### 证据
+### 证据 {#firmware-evidence}
 
 - `host`: [2026-11-07: run 42380779873 succeeded, SILICIUM\_UEFI.fd sha256 5bd55aa8..., packed into a 1,626,112 byte boot.img](https://github.com/dragon120820/UniXNU-enchilada/blob/be6d48abe8e9a4604980db220ae57e36f5f001d3/firmware/mu-silicium-unixnu-integration.patch)
   Command: <code>python3 ./unixnu build firmware --device ../device --os 17 --uefi ../Mu-Silicium --target RELEASE</code>. Revision: `aaaff2dfbfde8969f10ee543da40f99c919e99b1`.
@@ -185,7 +185,7 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 
 组件: `ArmCpu`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - 8 cores, all AArch64: cpu0-3 Cortex-A75, cpu4-7 Cortex-A55 \[LOCAL\].
 - Timer interrupt id 19 \(armcpu-timer-intid=19\) \[PORT\].
@@ -194,33 +194,33 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - PSCI via SMC \(psci\_method = smc in the port board.toml\) \[PORT\].
 - Observed kernel args: cpus=8, armcpu-self-ipi=1, pcpu=0xf0, sheng-smp=1 \[PORT\].
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - Record the CPU register list 0,0x100,0x200,0x300,0x400,0x500,0x600,0x700 used by the ADT payload.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Bring up one CPU first, then the remaining cores, verifying timer and IPI on each.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - Community bisect shows the CPU reaches past msr SCTLR\_EL1 and its ISB compare loop, and pmap/VM init completes; the stall is later, in root mounting.
 - The kernel reports CPU part 0x803 for cpu0-3 and 0x802 for cpu4-7, but cpuinfo\_max\_freq says 1766400 kHz for cpu0-3 and 2803200 kHz for cpu4-7. SDM845 is 4x A75 at 2.80 GHz and 4x A55 at 1.77 GHz, so the cluster assignment follows the clocks: 0x000-0x300 are the A55 \(cluster type E\) and 0x400-0x700 the A75 \(type P\) \[LOCAL\]
 - timebase-frequency does not appear on /cpus in the live device tree; the only clock-frequency is 0x124F800 = 19200000 on /soc/timer, and the board DTS sets timebase-frequency to that value on /cpus \[LOCAL\]
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - No device verification; the community evidence is from a different unit \(serial 4eeb4492\).
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Confirm the A75/A55 mask revision against the SoC layer once it exists.
 
-### 证据
+### 证据 {#cpu-evidence}
 
 按下一步操作收集证据。
 
@@ -230,7 +230,7 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 
 组件: `ArmDTPlatform`, `RamBlock`, `ArmSmmu4K`.
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - MemTotal 7,814,464 kB \(7.45 GiB\); CmaTotal 204,800 kB; dram\_size must be 0x200000000 \[LOCAL\]\[PORT\].
 - Authoritative MMIO map: Mu MemoryMapLib.c, 66 entries, which carries lengths the device tree does not \[MU\].
@@ -240,34 +240,34 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - sheng owned\_memory\_size 0x130000000 \(4.75 GiB\): 3 GiB ran out of memory 2 minutes into userland \[PORT\].
 - CONFINFLICT: Mu maps pinctrl as TLMM\_EAST/NORTH/SOUTH at 0x03500000/0x03900000/0x03D00000 \(11 MiB total\), but Linux DT binds pinctrl@3400000 with reg 0x03400000 + 0xC00000 \(12 MiB\). The missing low 1 MiB holds every GPIO register \(150 GPIOs at 0x1000 stride end at 0x96000\). Use 0x03400000 + 0x00C00000 \[LOCAL\]\[MU\].
 
-### 配置
+### 配置 {#memory-configuration}
 
 - Record every handoff region and the cache policy each DMA engine is given.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Reconcile the 66 MemoryMapLib entries against the device tree reserved-memory nodes before flashing anything.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - The TLMM discrepancy would send every GPIO access to unmapped memory, breaking touch pinmux, buttons, panel reset and backlight enable.
 - TLMM is one 12 MiB window at 0x03400000, confirmed twice: /proc/iomem reports pinctrl\_regs 03400000-03ffffff and the device tree gives reg &lt;0x03400000 0x00C00000&gt; \[LOCAL\]. The firmware memory map splits it into three 3 MiB windows starting at 0x03500000, which omits the first MiB, the block holding the control registers for GPIO 0..15 \[MU\]\[LOCAL\]
 - apps-smmu is compatible qcom,qsmmu-v500 with reg &lt;0x15000000 0x80000 0x150c2000 0x20&gt; and \#iommu-cells = 2, i.e. a V500 generation controller; XNU has no qsmmu-v500 driver, so ArmSmmu4K cannot be reused as-is \[LOCAL\]
 - The ufshc node in the live device tree has no iommus property and no stream id 0x100 appears anywhere in the tree, so the community kernel arguments native-ufs-smmu-stream/mask/size/adopt have no device tree backing on this handset \[LOCAL\]
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - /proc/iomem is unreadable without root, so the TLMM base still lacks a direct device read.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Adopt 0x03400000 + 0x00C00000 in the SoC layer and confirm with su when root is available.
 
-### 证据
+### 证据 {#memory-evidence}
 
 按下一步操作收集证据。
 
@@ -277,7 +277,7 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 
 组件: `VerifiedRoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - UFS HC 0x01D84000 \(node 1d84000.ufshc\), UFS PHY 0x01D87000 \(1d87000.ufsphy\_mem\), UFS ICE 0x01D90000 \(1d90000.ufsice\) \[LOCAL\].
 - Mu maps the whole controller block as UFS REGS 0x01D80000 + 0x20000, which covers HC, PHY and ICE. This differs in meaning from ShengUfs \(SM8550\), whose PHY base is also 0x01d80000; never copy that constant \[MU\].
@@ -290,36 +290,36 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - Write windows are derived from last\_lba at runtime \(NativeUfs.cpp:1289-1340, 1498-1532\). For 128 GB: log \[30,429,179, 30,437,370\] 8192 blocks; export \[30,363,643, 30,429,178\] 65536 blocks; store last LBA 30,175,226 \(reserve 1024 MiB\) \[PORT\].
 - The community driver reports write protection unconditionally \(NativeUfs.cpp:1681\) while still containing three code paths that write into userdata; native-data-writeback=1 sends Data writes without FUA \[PORT\].
 
-### 配置
+### 配置 {#storage-configuration}
 
 - Record the LUN geometry, the SHNGROOT manifest policy for OS and SystemOS, and the exact reserve value.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Probe capacity and read the same block repeatedly before any write; derive every window from the measured last\_lba.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - Community bisect on a sibling unit isolates the XNU stall to \_vfs\_mountroot: NativeUfs.cpp:1093 finds \!gStoreGeometry.valid \|\| \!gHost.ready, so no root layout is published without a SHNGROOT manifest.
 - The storage partitions are not all on the first LUN: boot\_a, boot\_b, dtbo\_a, dtbo\_b, vbmeta\_a, vbmeta\_b, vendor\_a and vendor\_b live on LUN 4 \(sde\), while sda carries only system, odm, userdata, persist and the small configuration partitions \[LOCAL\]
 - The userdata geometry of the 8 GB / 128 GB SKU is first\_lba 0x186f40, last\_lba 0x1d06ffa at 4096 bytes, 28836027 blocks = 118112366592 bytes = 110.00 GiB, which matches the formatted ext4 size df reports; the community port records the 64 GB SKU values 0x186f40..0xe217fa, 50.41 GiB, and those must not be used here \[LOCAL\]\[PORT\]
 - ImageFv on LUN 4 is 2 MiB of zeros, checked block by block at 4096 bytes with no non-zero block, which agrees with the firmware configuration ImageFVFlashed = 0x0; the first round does not use that channel \[LOCAL\]\[MU\]
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory.
 - Reads: SCSI capacity, GPT and known blocks are correct; OS/SystemOS windows stay within userdata.
 - Root: the configured volume mounts and launchd starts. Persistence: writes survive reboot within the allocated Data region.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - GPT bytes and partition sizes unreadable without root; the 128 GB windows above are computed, not measured on this unit.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Measure last\_lba with sgdisk once root is available and re-check every window against the table in NEXT\_TASKS.md T-008.
 
-### 证据
+### 证据 {#storage-evidence}
 
 按下一步操作收集证据。
 
@@ -329,7 +329,7 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 
 组件: `GopFramebuffer`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - MDP 0x0AE00000; DSI ctrl0 0x0AE94000; DSI PHY0 0x0AE94400; DSI PLL 0x0AE94A00; DP PLL 0x088EA000; four CSIPHY at 0x0AC65000/66000/67000/68000 \[LOCAL\].
 - Mu maps MDSS as 0x0AE00000 + 0x134000, which covers the DSI blocks above \[MU\].
@@ -339,31 +339,31 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - BootVideo.h:31 hardcodes Video\[1\]=1 and NativeLegacyDisplay.cpp:611 takes the firmware framebuffer, so boot-progress=2 is the only on-screen progress channel \[PORT\].
 - Known limitation: logical resolution is widened to 2048x2732 and on-screen text is about 4 px, effectively unreadable \[PORT\].
 
-### 配置
+### 配置 {#display-configuration}
 
 - Record DSI lane count and panel timings once they can be read; all 23 dsi-display@N nodes exist but dtbo\_idx=5 selects one unspecified variant.
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Bring up the firmware framebuffer first; DSI and panel power are a later stage.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - The official template's KTZ8866 backlight does not apply; this board exposes a single panel0-backlight node.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - Panel compatible, DSI lane count and timings unverified on this unit; modes and edid are empty as expected for DSI.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Read the active dsi-display node and its panel timing once root access exists.
 
-### 证据
+### 证据 {#display-evidence}
 
 按下一步操作收集证据。
 
@@ -371,7 +371,7 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - Touch controller: Synaptics RMI on I2C-3 at address 0x20; controller i2c@a90000 at 0x0A90000; DT node soc/i2c@a90000/synaptics-rmi-ts@20 \[LOCAL\].
 - Part number is S3706B \(GENI I2C\), per the community build script build-enchilada-touch.py producing libEnchiladaTouch.a. The Android kernel enables CONFIG\_TOUCHSCREEN\_SYNAPTICS\_S3320\_I2C\_RMI, i.e. it reuses the S3320 driver family, which does not make the part an S3320 \[PORT\]\[CFG\].
@@ -380,31 +380,31 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - Fingerprint: both fpc\_fpc1020 and goodix\_fp exist in the tree, persist.vendor.oem.fp.version=3 \[LOCAL\].
 - Eight input event nodes event0-event7 exist, but their names are unreadable \[LOCAL\].
 
-### 配置
+### 配置 {#input-configuration}
 
 - Record the RMI function pages actually exposed by S3706B before writing a register map.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Bind I2C, read the product and firmware IDs, then map touch coordinates onto the 1080x2280 panel.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - Assuming an S3320 register layout is unsafe: the same RMI family can expose different function page layouts per part number.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - No device verification; the S3706B identification comes from a third-party build script.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Read the touch product ID through the I2C bus once a driver can bind.
 
-### 证据
+### 证据 {#input-evidence}
 
 按下一步操作收集证据。
 
@@ -412,37 +412,37 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - GPU is Adreno 630 at 5000000.qcom,kgsl-3d0; KGSL 0x05000000, GPU SMMU 0x05040000, GMU 0x0506A000 \[LOCAL\].
 - Upstream components.toml has no Adreno 630 entry; only Adreno 740 is supported \[DOC\].
 - First round keeps the GPU off by project decision.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - No configuration in the first round.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Not applicable until the GPU stage opens.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - GPU acceleration requires a new component and is out of scope for the first round.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - Deliberately out of scope for the first round.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - Record as not-applicable for the first round once the plan confirms GPU stays off.
 
-### 证据
+### 证据 {#gpu-evidence}
 
 按下一步操作收集证据。
 
@@ -450,7 +450,7 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - Wi-Fi and Bluetooth are Qualcomm ICNSS with an integrated WCN3990-class part, not a PCIe card: ICNSS 0x18800000 \(18800000.qcom,icnss\), wlan0 driver symlinks to /sys/bus/platform/drivers/icnss, module qca\_cld3\_wlan.ko \[LOCAL\].
 - /sys/bus/pci/devices is empty, confirming there is no discrete Wi-Fi card \[LOCAL\].
@@ -459,31 +459,31 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - NFC is an NXP PN5xx on I2C-1 at 0x28, controller i2c@88c000 \[LOCAL\].
 - The official Ath12kWifi and MhiBoot components target a different \(PCIe/MHI\) class of hardware \[DOC\].
 
-### 配置
+### 配置 {#network-configuration}
 
 - Record the ICNSS firmware names and the BT transport selection.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Treat networking as out of scope until the platform and storage stages pass.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - The upstream network component match is wrong for this board; an ICNSS-class component would be required.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - Out of scope for the first round; no component exists upstream.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Defer until boot, storage and display are verified.
 
-### 证据
+### 证据 {#network-evidence}
 
 按下一步操作收集证据。
 
@@ -491,38 +491,38 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - LPASS 0x17300000; SLIMbus buses at 0x171C0000 and 0x17240000 \[LOCAL\].
 - Codec: WCD934x \(snd-soc-wcd934x.ko, wcd-core.ko, snd-soc-wcd-mbhc.ko\); speaker amps WSA881x \(snd-soc-wsa881x.ko\) \[LOCAL\].
 - Smart amp: Maxim MAX98927 on I2C-2 at 0x3A \(max98927@3a\) \[LOCAL\].
 - Also loaded: snd-soc-wcd-spi.ko, wcd-dsp-glink.ko, swr-wcd-ctrl.ko, pinctrl-wcd.ko, snd-soc-sdm845.ko \[LOCAL\].
 
-### 配置
+### 配置 {#audio-configuration}
 
 - Record the codec, amp and SLIMbus topology if audio is ever brought up.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Not applicable until the earlier stages pass.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - No upstream audio component matches WCD934x plus MAX98927.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - Out of scope for the first round.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Defer.
 
-### 证据
+### 证据 {#audio-evidence}
 
 按下一步操作收集证据。
 
@@ -530,7 +530,7 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - SPMI 0x0C440000 \(c440000.qcom,spmi\); PMIC arbiter block 0x0C400000 + 0x2800000 \[LOCAL\]\[MU\].
 - PMICs: pm8998, pm8005 and pmi8998 are all present in the SPMI tree \[LOCAL\].
@@ -540,31 +540,31 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - Thermal: TSENS0 0x0C222000, TSENS1 0x0C223000; 72 thermal zones and 22 cooling devices exposed \[LOCAL\]\[MU\].
 - APPS RSC 0x179C0000 + 0x30000 and QMP AOP 0x0C300000 are the sleep/resume path \[MU\]\[LOCAL\].
 
-### 配置
+### 配置 {#power-configuration}
 
 - Record the regulator and charger topology before enabling any power management.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Defer until the platform and storage stages pass.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - The official ShengPlatformPower inputs are board specific and must be re-derived from the PMIC inventory above.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - Out of scope for the first round.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Defer.
 
-### 证据
+### 证据 {#power-evidence}
 
 按下一步操作收集证据。
 
@@ -574,7 +574,7 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 
 组件: `DarwinBoot`, `XnuPrelink`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - Boot image format measured on the stock OnePlus boot.img and on LineageOS 22.2: header\_version 0, pagesize 4096, base 0x0, kernel\_offset 0x8000, ramdisk\_offset 0x1000000, tags\_offset 0x100 \[PORT\].
 - Superseded: boot\_a on this unit parses as header\_version = 1 \(kernel 14770103 bytes at 0x8000, ramdisk 22254283 bytes at 0x01000000\) and Android boots from that slot, so the handset loads v1. The format2 boot image still defaults to v0 because v0 is the conservative shape, not because v1 is rejected \[LOCAL\].
@@ -586,15 +586,15 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - ABL refuses fastboot boot after the active slot fails to boot \(Load Error\) and each reset consumes a retry, so set\_active must precede every attempt \[PORT\].
 - The bundled fastboot in C:\\platform-tools is a 32-bit binary and raises std::bad\_alloc on an 8.74 GiB raw image; sparse chunks are required \[PORT\].
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - Record the boot image fields and the payload volume once Route 2 is confirmed on this unit.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - Build the payload, write it to system\_b, build a boot image with ramdisk none, then fastboot set\_active before each boot attempt.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - The 18 MiB initrd window, not the ABL image size limit, is what forbids carrying the payload in the ramdisk.
 - The live device tree writes linux,initrd-start 0x841c9000 and linux,initrd-end 0x856fe8cb, a 0x15358cb = 21.21 MiB window that is byte-identical to the ramdisk\_size field of the boot\_a header, so 21.21 MiB is what this boot actually loaded and not a ceiling. The community figure of about 18 MiB is neither: it starts 3.52 MiB higher and ends 0x6ae lower than this range, and no measurement on this unit supports it as an upper bound \[LOCAL\]
@@ -602,19 +602,19 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - Layer 3 of the porting guide is the boot manager, and until now it had never been built: .github/workflows/package.yml answered mode=package with the package stage is not implemented and exit 1, so UniXNU.efi, UniXNUDxe.efi and UniXNURamDiskDxe.efi did not exist anywhere. The mode now fetches the edk2 refer tree, initialises the three submodules MdePkg submodule check in package/build.sh demands \(MdePkg/Library/BaseFdtLib/libfdt, MdePkg/Library/MipiSysTLib/mipisyst, BaseTools/Source/C/BrotliCompress/brotli\), runs unixnu build package --target RELEASE, and fails the job unless all three .efi products are on disk \[LOCAL\]. This matters beyond bookkeeping: without the boot manager the firmware volume drops straight from UEFI into whatever the shim payload carries, which is the architecture this port has been using.
 - The IOKit C++ ABI in xnu-8796 has no kernelContent member in struct IORPC, while the iig that ships with Xcode 16.4 and Xcode 26 generates code that reads it and designates it. iokitcpp is on unconditionally \(config/MASTER:510\), so the 8796 DriverKit sources cannot compile at all. Runs 42875463977 \(macos-26, Xcode 26\) and 42877902675 \(macos-15, Xcode 16.4\) failed identically, so the SDK is not the variable: macosx and iphoneos both carry that iig. patches/xnu/iokitcpp-kernel-content.patch adds the fifth field to both copies of the header under the same KERNEL guard xnu-10063 uses, so user space keeps the four-field layout. Replaying the 182-patch community series on xnu-8796.141.3 and applying this board patch last is clean; the struct grows only for KERNEL builds \[HOST\].
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - No build host; bootloader lock state unknown, which may forbid fastboot entirely.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Confirm system\_b is free and its size matches 2,998,927,360 B before planning any write.
 
-### 证据
+### 证据 {#packaging-evidence}
 
 按下一步操作收集证据。
 
@@ -624,7 +624,7 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 
 组件: `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - Diagnostic log lives in the last kLogReserveBlocks of userdata \(8192 blocks = 32 MiB\) with a 256 MiB export region below it \(NativeUfs.cpp:1289-1292, 1498-1532\) \[PORT\].
 - For this 128 GB unit those regions are log \[30,429,179, 30,437,370\] and export \[30,363,643, 30,429,178\] \[PORT\].
@@ -632,31 +632,31 @@ OnePlus 6 \(A6003\) / SDM845 / Cortex-A75+A55, arm64 only \(no FEAT\_PAuth\). Sk
 - Community probe arguments already exist: entry\_probe\_reset\_after, entry\_probe\_reset\_in, entry\_probe\_reset\_occurrence, panic\_screen \[PORT\].
 - Community bisect history records 22 numbered runs narrowing the stall to \_vfs\_mountroot; the \_load\_context no-reset result is a false positive because that function does not return on success \[PORT\].
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - Record each probe argument and the stage it targets.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - One probe per boot; record the last confirmed stage and the log path before reflashing.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - No SHLOG001 dump exists in any candidate repository, so there is currently no reproducible device log to compare against.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - No device verification on this unit; all bisect evidence comes from a sibling device.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Establish a local log capture path before the first boot attempt.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
 按下一步操作收集证据。
 

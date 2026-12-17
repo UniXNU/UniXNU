@@ -32,20 +32,20 @@ This page is generated from the device record.
 
 Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`, `AppleKeyStoreState`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - Four profile files merged in a fixed order: profiles/arch/arm64/profile.toml, the SoC profile from the feed checkout out/feeds/UniXNU-sm8250-common-HASH/soc.toml, profiles/os/ipados-17.7.11-21H461/profile.toml, then this repository's board.toml.
 - feeds.toml pins the SoC repository \(FFT-infra/UniXNU-sm8250-common, a6e7e36c\) and four driver sources: ShengUfs, GopFramebuffer, QcomXnuUsbDebug and Adreno740. The OS profile pins XNU d8b80295 and the IPSW iPad\_Pro\_HFR\_17.7.11\_21H461.
 - unixnu.lock records the resolved git sources, so a checkout resolves to the same commits without moving.
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - schema\_version = 2. \[board\]: name alioth, soc SM8250, soc\_source sm8250, os\_profile ipados-17.7.11-21H461, kit alioth. \[components\] include names twelve components; ShengUfs pulls VirtioMmioBlock and VerifiedRoot, and ShengHidInput pulls ShengNovatekTouch, so status resolves fifteen.
 - profiles.merge is a recursive dictionary merge and replaces a list wholesale: the board's config\_fragments, patch\_series and archives are the whole lists, not additions to the arch profile's.
 - configs/alioth\_defconfig holds 29 CONFIG\_XNU\_ switches. unixnu defconfig writes them into out/DEVICE/OS/CONFIG/.config, and build kernel reads .config, never the defconfig.
 - Patch order is the four series in sequence: arch 57 entries, soc 2 \(native-smp-secondary, native-smp-type-clusters\), os 9 \(including two QcomXnuUsbDebug and two XnuPrelink component patches\), device 0. status --json reports all 68 in that order.
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - ./unixnu defconfig alioth\_defconfig -D ../UniXNU-alioth. Run it after every edit of configs/alioth\_defconfig: build kernel reads .config and does not notice a changed defconfig.
 - ./unixnu fetch -D ../UniXNU-alioth updates submodules, shallow-fetches the git sources and writes unixnu.lock.
@@ -53,7 +53,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - ./unixnu tree -D ../UniXNU-alioth assembles the build tree. Compare the modules it links with what status reports.
 - Acceptance, from the UniXNU checkout: python3 scripts/porting-record.py check --device ../UniXNU-alioth, which prints 13 structured areas checked.
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - Array values replace and dictionaries merge. profiles.merge deep-copies the overlay over the base and recurses only when both sides are dictionaries, so a board list is the final list. That is why board.toml repeats the arch profile's patch\_series and archives in full instead of adding to them.
 - Measured 2026-10-30: status prints a catalog revision beside the module it resolved, and the two disagree twice. ShengUfs shows e2b32cc4 \(UniXNU/ShengUfs\) while the module is ab54059 \(FFT-infra/NativeUfs-alioth from feeds.toml\); ShengHidInput shows 5f3a37ce while the device submodule is f35c4ff1. The build compiles the resolved module, so a catalog pin does not describe the image. This replaces the earlier claim that components.toml names the revisions the build compiles.
@@ -66,21 +66,21 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - The board's own driver forks are pinned by this device repository, not by the main repository's submodules: GopFramebuffer and QcomXnuUsbDebug moved to feeds.toml with their exact commits, because porting/device-repository gives board driver submodules to the device repository and AGENTS.md does not list .gitmodules among the main repository's allowed edits. build script and tree resolve both through feeds/. AdrenoMetal stays a submodule until build-adreno-metal-plugin.py reads it from a feed path.
 - sheng-build-tag is no longer kept in board.toml. Every image build rewrote it, which touched this area's paths on every commit and made the record check demand a finding each time; the tag now arrives as --kernel-arg NAME=VALUE, which payload.py replaces over the board's argument of the same name.
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - All source pins resolve, every selected component has a record, and status shows the intended overrides and patch order.
 - Measured 2026-10-30: status --json resolves fifteen components, 29 modules and 68 patches from the four profile files, and porting-record.py check passes with 13 areas.
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - Two catalog pins disagree with the modules the build resolves, and the booted images were built from --local-module overrides that no repository records. This record describes the configuration; it cannot yet name the exact source set behind a given image.
 - The two SoC patches are applied only in the build feed checkout and are not committed to FFT-infra/UniXNU-sm8250-common, so a fetch or tree refresh loses them.
 
-### Next action
+### Next action {#configuration-next_action}
 
 - Commit the two SoC patches to the SoC repository's patch series, then decide whether the ShengUfs and ShengHidInput catalog rows should name what the build compiles.
 
-### Evidence
+### Evidence {#configuration-evidence}
 
 - `source`: [The 29 kernel switches unixnu defconfig writes into .config, the file build kernel actually reads.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/configs/alioth_defconfig)
 - `source`: [The SoC source and the four driver sources pinned by commit, including the two forks that exist only for this board.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/feeds.toml)
@@ -89,14 +89,14 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - NEW/uefi-alioth, a Mu-Silicium port for this board; upstream is Project-Silicium/Mu-Silicium. The board platform is Platforms/Xiaomi/aliothPkg/, the SoC support is Silicon/Qualcomm/KonaPkg/, and the EDK II tree is the Mu\_Basecore submodule.
 - The firmware volume is 3 MiB at 0x9FC00000 \(Resources/Configs/alioth.toml \[uefi\_fd\], base 0x9FC00000, size 0x300000\), which MemoryMapLib places between Display Reserved \(0x9C000000+0x02400000\) and UEFI Stack \(0x9FF90000+0x00040000\).
 - The frame buffer is the phone's own cont\_splash\_region: 0x9C000000, 0x2300000 bytes, 1080x2400 at 32 bpp with 4320-byte rows. The firmware hands it over in the memory map and UniXNU republishes it to the OS.
 - No Android vendor blob is consumed. proprietary-files.txt records that the UEFI firmware, the device tree, the kernel and kexts, both root volumes and the Data seed are all built from source or taken from the target IPSW.
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - \[firmware\] in board.toml: config alioth, dsc Platforms/Xiaomi/aliothPkg/alioth.dsc, fd Build/aliothPkg/&\#123;target&\#125;\_CLANGPDB/FV/SILICIUM\_UEFI.fd, preflight scripts/check-alioth.py.
 - patches = Resources/MuPatches/Gic-Spurious.patch, applied to the EDK2 tree for the build and reverted in a finally block. It masks an unhandled level interrupt after acknowledging it, because such a source re-fires immediately and starves the CPU.
@@ -104,7 +104,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - \[firmware.defines\]: ENABLE\_SECUREBOOT 1, DEVICE\_MODEL 1 \(Redmi K40 / M2012K11AC\), MEMORY\_PROTECTION TRUE, SHIP\_MODE FALSE, BUILDID\_STRING alioth-research.
 - The DSC \[Components\] lists AcpiTables, UniXNU, UniXNUDxe, ShengBootMemoryDxe, UniXNURamDiskDxe and DarwinBoot. alioth.fdf pulls Include/APRIORI.inc, Include/DXE.inc and Include/RAW.inc, and DXE.inc adds DiskIoDxe, PartitionDxe, Fat and EnglishDxe.
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - ./unixnu build firmware -D ../UniXNU-alioth --uefi ../uefi-alioth, run from the UniXNU checkout. firmware.py reads git log of the Mu-Silicium tree, applies the board patches to the EDK2 checkout, runs the EDK II build with -a AARCH64 -b DEBUG -t CLANGPDB and the board defines, then reverts the patches.
 - The driver refuses to finish unless the FD exists and is exactly 0x300000 bytes, which is the \[uefi\_fd\] size bootimg also enforces.
@@ -112,7 +112,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - Check the firmware before a boot attempt: UNIXNU\_UEFI=&lt;uefi checkout&gt; python3 scripts/check-alioth.py from the device repository, which verifies the DSC/FDF/DXE.inc module list, the memory descriptors, the boot image geometry and that every Binaries/alioth input exists.
 - Inspect Build/aliothPkg/DEBUG\_CLANGPDB/FV/FVMAIN.Fv.txt for the module list, and boot/boot.json ramdisk\_bytes for the payload section of the boot image.
 
-### Development findings
+### Development findings {#firmware-findings}
 
 - Measured 2026-10-30: the FD builds to 3,145,728 bytes \(0x300000\), sha256 44fae8ef3e255828515a1f647a9e4a57ce547867d58aebe17dc43cdde2112888. FVMAIN is 9,232,384 bytes at 99 percent full \(240 bytes free\) and FVMAIN\_COMPACT is 3,145,728 bytes at 51 percent \(1,521,632 bytes free\), so the compressed volume has room but the inner one does not.
 - The required-integration gap that AGENTS.md records is not real, measured 2026-10-30. alioth.dsc does not name DiskIoDxe or Fat in its own \[Components\] block, but it includes KonaPkg/KonaPkg.dsc.inc, which includes QcomPkg/QcomPkg.dsc.inc, which includes SiliciumPkg/SiliciumPkg.dsc.inc, and that file's \[Components\] lists DiskIoDxe, PartitionDxe, EnglishDxe and Fat at lines 437-450. Both places the guide asks for therefore exist; the gap was read from the board DSC alone, without following the include chain.
@@ -122,22 +122,22 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - On orb, CLANG\_BIN must point at a plain toolchain: the nix clang wrapper injects --gcc-toolchain, and EDK II CLANGPDB compiles with -Werror, which makes the unused-argument warning fatal. The one-second failure and the error 7000 / F002 lines are the tell.
 - bootimg packs the FD as-is and does not check what is inside it. A firmware volume built before UniXNU.efi existed produced a boot image with no boot manager, which returned to fastboot in about 20 seconds and looked like a kernel fault. Rebuild the firmware after any package build.
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - The firmware volume builds, enters UniXNU, publishes the frame buffer and preserves the documented memory reservations.
 - Measured 2026-10-30: the FD is 0x300000 bytes and carries the boot manager, its registrar, the payload block device and the XNU loader; the preflight passes with 36 memory descriptors, 97 vendor inputs and 0 missing, and the frame buffer at 0x9C000000+0x2300000 lies inside Display Reserved.
 
-### Current limits
+### Current limits {#firmware-limits}
 
 - There is no firmware-stage log export: AdvancedLogDxe and AdvancedLoggerLib are not wired into the DSC or the FDF, so firmware observations come from the USB console and photographs only.
 - DiskIoDxe and PartitionDxe enter the volume as prebuilt PE32 files from Binaries/alioth while the same modules are also compiled and discarded, so the firmware contains code whose source is not the one the build just produced. Whether the prebuilt pair matches the checkout is unchecked.
 - The UEFI firmware has been booted on the board, but no device log of that boot was kept in this repository, so this area is implemented rather than device-verified.
 
-### Next action
+### Next action {#firmware-next_action}
 
 - Wire AdvancedLogDxe and AdvancedLoggerLib into the DSC and the FDF so firmware-stage logs reach a readable channel, and decide whether the FDF should keep overriding DiskIoDxe and PartitionDxe with the prebuilt pair or take the compiled ones.
 
-### Evidence
+### Evidence {#firmware-evidence}
 
 - `source`: [Records that the firmware, device tree, kernel, root volumes and Data seed are built from source or taken from the IPSW, so there is no vendor blob to download.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/proprietary-files.txt)
 - `source`: [Refuses a firmware tree whose DSC, FDF or DXE.inc lacks the required modules, whose memory descriptors are unaligned or overlapping, whose boot image geometry differs from the board contract, or whose Binaries/alioth inputs are absent.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/scripts/check-alioth.py)
@@ -146,19 +146,19 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - kona: four Cortex-A55 \(cpu0-3\) and four Cortex-A77 \(cpu4-7\), MPIDR core number in Affinity1 so phys ids are 0x000-0x700. Interrupts and timers come from the ArmCpu component; secondary start is PSCI CPU\_ON over smc.
 
-### Configuration
+### Configuration {#cpu-configuration}
 
 - board.toml: sheng-smp=1 starts secondary CPUs, armcpu-spi-ipi=1 routes IPIs through software-pended SPIs, armcpu-self-ipi=1 makes each core signal itself so XNU enables its IPI \(a component argument, not one of the documented boot arguments\), armcpu-diagnostics=1 reports the bring-up. dts: unixnu,cluster-type E on cpu0-3 and P on cpu4-7.
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - Apply both SoC patches \(native-smp-secondary, native-smp-type-clusters\) through the SoC repository's patch series, then build kernel, payload and boot image and boot over USB. Verify in the build tree that MAX\_CPUS is 8 in the BCM2837 block, MAX\_CPU\_CLUSTERS is 2 and \_\_ARM\_AMP\_\_ survives the later \#undef.
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - The CPU IRQ row carried the literal text sleep-disabled=1, so it read as a measurement of a state nothing on this board samples. It was removed rather than guessed at; the row still reports the phase, the quiesce and halt counts and the IPI phase, which are readings.
 - SMP is live on all eight cores and the E/P split reaches the scheduler, which is what porting/platform asks for. Evidence from the u260 boot: the per-process CPU rows read c0 through c7 for each process \(p54: 4661, 22904, 16537, 15363, 27199, 26747, 27027, 27437\), so every secondary core entered and took work; the P cluster \(c4 to c7\) carries several times the E cluster's count, which is the UI workload landing in the P domain; and CPU IRQ reads phase=0 quiesce=0 halt=0 with the IPI phase reached. The cluster tags come from dts/alioth.dts, which must stay paired with the SoC series' native-smp-type-clusters.patch -- without it the topology parser writes past cluster\_phys\_to\_logical and the kernel dies before the console.
@@ -167,20 +167,20 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - unixnu,cluster-type must never ship without native-smp-type-clusters.patch. With MAX\_CPU\_CLUSTERS still 1 the topology parser takes phys\_cluster\_id = \(cluster\_type == P\), which is 1, and writes cluster\_phys\_to\_logical\[1\] past the end of a one-element stack array. Release builds do not assert: the kernel dies before the console comes up. scripts/check-smp-topology.py refuses that combination.
 - Both patches are private to UniXNU-pipa, not present in UniXNU/UniXNU. They live in the SM8250 SoC repository because the topology they describe is a property of the SoC, which is why the pins differ from the SM8550 device's.
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - Secondary CPUs have not been brought up on hardware yet. The two patches are applied only in the build feed checkout, not yet committed to FFT-infra/UniXNU-sm8250-common, so a fetch or tree refresh loses them.
 - unixnu,cluster-type is still declared in the board DTS rather than the SoC DTSI.
 
-### Next action
+### Next action {#cpu-next_action}
 
 - Boot the image carrying both patches and read SMP run count, armcpu\_smp\_step, psci\_rc and the boot time.
 
-### Evidence
+### Evidence {#cpu-evidence}
 
 - `source`: [Refuses a device tree that declares cluster-type without the cluster patch applied and MAX\_CPU\_CLUSTERS &gt;= 2, the combination that killed three boots silently.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/scripts/check-smp-topology.py)
 
@@ -188,14 +188,14 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - 8 GiB of DRAM in one bank from 0x80000000, size 0x200000000, which is the \[payload\] dram\_size and the /memory node of dts/alioth.dts. The generated ADT carries dram-base 0x80000000 and dram-size 0x200000000, and devicetree.py refuses a dram\_size that differs from the hardware DTS.
 - The firmware's own reserved regions come from the stock device tree at uefi-alioth/Resources/DTBs/alioth.dtb, 33 reserved-memory children: cont\_splash\_region 0x9C000000+0x2300000, disp\_rdump\_region 0xB0400000+0x1000000, dfps\_data\_region 0x9E300000+0x100000, pil\_gpu\_region 0x8681A000+0x2000, removed\_region 0x80B00000+0x5300000, hyp\_region 0x80000000+0x600000.
 - Two SMMU instances: the apps SMMU at 0x15000000 \(0x100000, plus an implementation window at 0x15182000\) with qcom,skip-init, and the GPU SMMU at 0x3DA0000 \(0x10000\) with qcom,skip-init and qcom,no-dynamic-asid. Both inherit the bootloader's state and neither is initialised by its driver.
 - The UFS host is at 0x1D84000 \(0x3000\) with its PHY at 0x1D87000; the DWC3 controller the USB console uses is at 0xA600000 and its stream is SID 0 through the apps SMMU \(iommus = &lt;&amp;apps\_smmu 0 0&gt;\).
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - \[payload\] dram\_size 0x200000000 and \[payload.adt\] owned\_memory\_size 0x100000000: DarwinBoot copies the kernel into a 4 GiB contiguous window and writes /chosen/darwinboot-memory-size; the generator accepts 256 MiB to 8 GiB in 2 MiB steps.
 - \[payload.adt\] packed\_data\_ramdisk = true, so /chosen/memory-map carries PackedRAMDisk and the kernel reads the DBRDISK1 extent table instead of copying the whole seed. The Data seed is 3 GiB logical, packed to 1.2 MB.
@@ -204,14 +204,14 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - UFS streams: board.toml passes native-ufs-stream=0xe0 and native-ufs-stream2=0x4e0, because NativeUfs defaults to sheng's 0x60 and SM8250 routes the UFS host through both 0xe0 and 0x4e0. The driver reuses the bypass context the bootloader already programmed rather than building one.
 - Cache policy: the MMIO windows are mapped kIOMapInhibitCache, and the SMMU context for a UFS stream is S1\_TRANS\_S2\_BYPASS with SCTLR.M clear, so the transport is physical pass-through, with CBA2R VA64 set because a 32-bit-only bypass rejects addresses above 32 bits.
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - dtc -I dts -O dtb -i ../UniXNU-sm8250-common/dts -o out/device-tree/hardware.dtb dts/alioth.dts, which is what ./unixnu build payload runs before it generates the ADT.
 - dtc -I dtb -O dts out/device-tree/hardware.dtb to read back the merged tree: one memory bank, one reserved-memory node \(splash\_region\), eight enabled CPUs and the UFS nodes.
 - Read the generated sidecar out of the payload with mcopy -i payload/payload.img ::/EFI/UniXNU/Payloads/kernel.macho.adt, then check for dram-base, dram-size, darwinboot-memory-size, PackedRAMDisk and TrustCache.
 - On the board, read the storage rows on the console and the GPUROW lines for the SMMU: GPUROW13/14 carry the GMU routes and GPUROW18 carries the GPU context's four routes.
 
-### Development findings
+### Development findings {#memory-findings}
 
 - The GPU SMMU's free-slot test compares the whole S2CR word against 0x00020000, and this part's unused slots read 0x000203ff, which is FAULT with CBNDX 0xff left in the low byte. Every slot came back busy and no route was written, so Attach returned e00002ca. The board now rewrites the slots it is about to use to the canonical FAULT word, and only where the type is already FAULT; clearing a slot to zero turns FAULT into TRANSLATE and makes it look busy again. Measured: routes 2, phase 5 with 13 writes, SCTLR enabled, GMU firmware in 16 blocks.
 - The two SMMUs are owned by different code and that split is deliberate. Moving the slot normalisation into ArmSmmu4K was measured to produce byte-identical rows, so the board keeps the change because it is one site, it is reversible, and the kit stays where upstream maintains it.
@@ -220,22 +220,22 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - sCR0 has no SMMUEN bit on this part: bit 0 is CLIENTPD and 0 means translation is enabled, which is SMMUv3's CR0 bit and not this unit's. The kit's global\(\) test is \(scr0 &amp; 0x407\) == 0x406, and the recorded readings pass it. Reading SMMUEN as zero and calling the unit disabled was wrong.
 - The reserved-memory node in dts/alioth.dts holds only splash\_region, and that is all the kernel needs: the other 32 regions are the bootloader's, described in the firmware DTB, and UniXNU receives the frame buffer through the UEFI memory map rather than through the DTS. The handoff contract is therefore two trees: the small one the ADT is generated from, and the firmware one the bootloader reads.
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - Every handoff region is accounted for and each enabled DMA engine reaches its allocated range with the documented cache policy.
 - Measured: the ADT carries one 8 GiB DRAM range, a 4 GiB owned window and a packed Data ramdisk; the UFS transport runs through the bootloader's bypass context on streams 0xe0 and 0x4e0; the GPU SMMU routes the GMU and GPU contexts after the board's slot normalisation.
 
-### Current limits
+### Current limits {#memory-limits}
 
 - The apps SMMU's bank 0 is not reachable: CBAR\[0\], CBA2R\[0\], CB0 SCTLR and ATS1PR each take the machine down about two seconds after the access, while CBAR\[1\], CBA2R\[1\] and CB1 in the same 4 KiB page read and write normally. Whether bank 0 belongs to the secure world is not verified.
 - SMR slot 5 \(0x8000007f\) reads back zero, and writing 0xff sticks. Whether the stream table refuses a new valid route or slot 5 is reserved is unverified.
 - Two differences from the vendor driver are recorded but unfixed in ArmSmmu4K: S2CR writes carry no SHCFG, and SMR matching supports no mask range.
 
-### Next action
+### Next action {#memory-next_action}
 
 - Decide whether bank 0 belongs to the secure world, with one boot that reads 0x9000 and 0x8000 separately, then record the result here and in the GPU area.
 
-### Evidence
+### Evidence {#memory-evidence}
 
 - `source`: [One 8 GiB DRAM bank from 0x80000000, and the one reserved region the board itself declares: splash\_region@9c000000, 0x2300000 bytes, which is where the bootloader places the payload ramdisk and which the phone's own tree also names cont\_splash\_region.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/dts/alioth.dts)
 - `device`: [routes 2, phase 5 with 13 writes, rb 1, en 1; GMU firmware 16 blocks, version 20010008, cm3 1, HFI acked c6 -- the GPU SMMU routes only after the board writes the canonical FAULT word.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/docs/evidence/2026-10-29-gpu-smmu-slot.md)
@@ -247,43 +247,43 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 Components: `ShengUfs`, `VerifiedRoot`, `VirtioMmioBlock`, `RamBlock`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - UFS 3.1 host on SM8250, bound through ShengUfs, plus the two authenticated volume windows \(OS and SystemOS\) inside userdata.
 - The Data seed is a raw APFS container: scripts/prepare-owner-data-fixture.py requires NXSB at 0x20, so the ADT reserves RAMDisk rather than PackedRAMDisk.
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - CONFIG\_XNU\_NATIVE\_UFS=y, CONFIG\_XNU\_VERIFIED\_ROOT\_PROBE=y, CONFIG\_XNU\_OWNER\_ROOT\_AUDIT=y, CONFIG\_XNU\_OWNER\_ROOT\_TRUST=y.
 - CONFIG\_XNU\_NATIVE\_RAM\_BLOCK=y and CONFIG\_XNU\_OWNER\_DATA\_MOUNT=y; the Data mount must go through the RamBlock IOKit device, not /dev/md0.
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - ./unixnu build payload --data-ramdisk &lt;seed&gt;, then bootimg, then fastboot flash boot\_b.
 - The panel reports UFS read progress and the RAMDisk capacity; the USB console carries exit records.
 
-### Development findings
+### Development findings {#storage-findings}
 
 - UFS reads run through ShengUfs and the panel reports verified blocks; the root is published only with an owner-signed policy, so CONFIG\_XNU\_VERIFIED\_ROOT\_PROBE must stay on or IOFindBSDRoot times out ten times and panics.
 - The Data mount fails with ENOENT through /dev/md0 \(measured 2026-10-26, panic screen offline scratch Data mount failed: 2\); publishing the seed through RamBlock as a real IOMedia is the path that mounts.
 - The Data volume is 32 MiB and holds the original private/var excluding staged\_system\_apps \(39 files, 611715 bytes\). Measured 2026-10-27: 20000 directories fit in 5.8 MiB, so capacity and inodes are not the limit for the services that fail.
 - cryptexd aborts with mkdirat \[28: No space left on device\] while that volume reports 31 MiB free, so the ENOSPC names a different mount than /private/var.
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - The configured OS volume mounts and launchd starts; the Data volume mounts read-write as apfs and is accepted by native\_owner\_data\_prepare.
 - Persistence within the allocated Data region is not yet demonstrated across a reboot.
 
-### Current limits
+### Current limits {#storage-limits}
 
 - The write that fails with ENOSPC is not yet identified: the mkdir probe that prints its path is built but has not run on hardware.
 - The Data seed cannot simply be enlarged: boot\_a and boot\_b are 192 MiB and the payload is a FAT volume, so a seed larger than that does not fit.
 
-### Next action
+### Next action {#storage-next_action}
 
 - Run the mkdir probe build and read the path it prints, then decide whether the failing write is on /private/var or elsewhere.
 
-### Evidence
+### Evidence {#storage-evidence}
 
 - `device`: [The kernel reports cryptexd aborting with mkdirat ENOSPC while the Data volume reports 31 MiB free, which places the failing write on a mount other than /private/var.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/docs/evidence/2026-10-27-boot-diagnostics.md)
   Command: <code>read /dev/tty.usbmodem&lt;N&gt; at 115200 8N1 and collect EXITLOG records</code>. Revision: `24d127c47217eb580dbe3f3a94c32ad25cbaae00`.
@@ -294,22 +294,22 @@ Components: `ShengUfs`, `VerifiedRoot`, `VirtioMmioBlock`, `RamBlock`.
 
 Components: `GopFramebuffer`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - The panel is 1080x2400 and the loader hands over a framebuffer at 0x9c000000 with 4320-byte rows and 32 bpp, so the display path starts from that memory rather than from a GPU.
 - IOMobileFramebufferLegacy is prelinked and exports nothing, so the board archive binds each name to its original absolute address.
 
-### Configuration
+### Configuration {#display-configuration}
 
 - CONFIG\_XNU\_NATIVE\_LEGACY\_DISPLAY=y; offline-component-load-probes.patch calls both display entry points, so the archive must resolve them or the link fails.
 - build-xnu-4k-baseline.sh force-loads libNativeLegacyDisplay.late.a and re-proves every address against this kernel on each run.
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Boot the image and read the diagnostic page rows for DISPLAY stage, CLIENT and SWAP; the USB console carries the exit records.
 - A photograph of the panel is the frame evidence until a swap is submitted.
 
-### Development findings
+### Development findings {#display-findings}
 
 - Brightness goes through the panel's own DCS 0x51 register, not an I2C controller: this panel is qcom,mdss\_dsi\_k11a\_38\_08\_0a\_dsc\_cmd with bl\_ctrl\_dcs. The packet leaves through DSI0's TPG command FIFO with no DMA buffer, the path dsi\_ctrl\_hw\_cmn\_kickoff\_fifo\_command takes. Two host tests cover the packet and address arithmetic and caught three errors before any boot: the DCS read wrote 0x72 rather than the command byte, max-return used 0x15, and the GPIO PPID was sheng's 0x18c rather than this board's 0x0c6. Not verified on hardware.
 - The brightness interface is the panel's own DCS register over DSI, not an I2C controller, so UniXNU-sheng's AppleARMBacklight.cpp does not port here. This board's panel is qcom,mdss\_dsi\_k11a\_38\_08\_0a\_dsc\_cmd \(alioth.dts:27435\) with qcom,mdss-dsi-bl-pmic-control-type bl\_ctrl\_dcs, bl-min-level 0x01 and bl-max-level 0x7ff \(27487-27489\), plus mi,mdss-dsi-bl-dcs-big-endian-type \(27472\). There is no KTZ8866 node anywhere in the tree -- zero occurrences -- and the only WLED node, qcom,pm8150l-spmi-wled at 5477, is status disabled. sheng drives two KTZ8866 parts over GENI I2C, which this phone does not have. The level goes out through DSI0's test-pattern command FIFO with no DMA buffer \(dsi\_ctrl\_hw\_cmn\_kickoff\_fifo\_command, reference/k40-kernel/techpack/display/msm/dsi/dsi\_ctrl\_hw\_cmn.c:703\); the controller is qcom,dsi-ctrl-hw-v2.4 \(alioth.dts:30915\).
@@ -321,23 +321,23 @@ Components: `GopFramebuffer`.
 - Measured 2026-10-27 on boot-usb34: the lock screen is stable, SWAP calls=7 ok=7 rej=0, and backboardd creates its resources with kret=0. Earlier builds never submitted a frame at all.
 - The panel is driven directly by the kernel's own renderer, which is why the boot-progress page and the colour bands are visible before any userspace renderer runs.
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 - Brightness, when a driver lands: a DCS 0x52 read comes back inside 0x01..0x7ff, and the panel visibly changes at maximum, at the minimum and at the configured level.
 
-### Current limits
+### Current limits {#display-limits}
 
 - No wallpaper: the lock screen draws its date and time over a black field, so composition reaches the text layer only. gpu offered=0 confirms the GPU stack takes no part.
 - dcls was withdrawn on 2026-10-30. It republished the display service as IOClass AppleCLCD2 to test whether the sandbox refusal on our class name gated the wallpaper; the refusal did not gate it, and PosterBoard kept aborting about fifteen times per boot while the service carried a class name that is not upstream's. The argument is gone from board.toml and the code path stays dormant behind it.
 - No brightness driver is on this branch. The interface above is read from the device tree and the vendor sources, not implemented here; the probe written for it lives on branch claude/backlight-buttons and is not merged, so this record describes what the panel requires rather than code in the tree.
 - The Metal plugin is pinned to the ipados27-gpu-parity branch as of u258, which conflicts with the recorded decision to follow the main branch's model. It is kept only because it is the first image that draws: GPUFB nonblack 992/1000 luma 236 and GPUSWAP 215 retired with reason 0, against 86/1000 and zero to nine swaps on the main-based pin. The branch's costs are also measured: 11702 fence timeouts, SpringBoard refusing buffer and texture allocations with OutOfMemory, and four processes left without a device, PosterBoard among them. Reverting means restoring the 16-patch list and translator 720ef1ce9ae2, so the choice needs the owner's decision rather than a silent default.
 
-### Next action
+### Next action {#display-next_action}
 
 - Get backboardd to start before investigating frame submission: with no render server there is no client that could call Swap.
 
-### Evidence
+### Evidence {#display-evidence}
 
 - `device`: [DISPLAY stage=10 with CLIENT calls=4 class=IOMobileFramebufferUserClient, and SWAP calls=0: a client connects but no frame is submitted.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/docs/evidence/2026-10-27-boot-diagnostics.md)
   Command: <code>read the diagnostic page and the USB console after booting the image</code>. Revision: `24d127c47217eb580dbe3f3a94c32ad25cbaae00`.
@@ -348,19 +348,19 @@ Components: `GopFramebuffer`.
 
 Components: `QcomGeniSpi`, `ShengHidInput`, `ShengNovatekTouch`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - FocalTech FT5652 on GENI SE4 \(QUPv3 wrapper 0\), per alioth-sm8250.dtsi: spi-max-frequency 6000000, interrupts &lt;39 0x2008&gt;, reset GPIO 33, irq GPIO 39, vdd L10C, vcc\_i2c L1C, display-coords 0 0 8640 19200, max-touch-number 10.
 
-### Configuration
+### Configuration {#input-configuration}
 
 - board.toml: native-touch=1 starts kits/alioth-touch, sheng-touch-hid=1 enables the publication path in ShengHidInput, native-touch-diag=1 is a measurement-only round and must be removed for release images. SPI clock is the device tree's 6 MHz; the source is TCXO 19.2 MHz on DFS level 0.
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Build with component ShengHidInput selected and the board display recipe, which invokes build-sheng-hid-input.py and archives NativeHidInput.late.o plus hid-original-bindings.o into the force-loaded libNativeLegacyDisplay.late.a. Then build payload and boot image, verify the payload carries the built kernel, and boot over USB.
 
-### Development findings
+### Development findings {#input-findings}
 
 - The part answers register reads \(ID 0x5652\) and returns a CRC-correct all-0xFF buffer while it has no report; an earlier version of FocalTouchProtocol.c treated that buffer as a successful empty frame, which is why every image reported frames=valid with contacts=0.
 - Frame reads gated on GPIO 39 going low produced real contacts: at t=100 s two contacts, low count 284, raw 0002805f4598; the part's interrupt counter 0x8F rose from 01 to e0 and its work counter 0x91 advances 60 per second, so the sensor, the SPI link, the CRC and the interrupt line are all working.
@@ -370,22 +370,22 @@ Components: `QcomGeniSpi`, `ShengHidInput`, `ShengNovatekTouch`.
 - Buttons, from the vendor tree: power and volume-down are the PM8150 PON's RT\_STS bits 0 and 1 \(alioth.dts:4193-4218, QPNP\_PON\_KPDPWR\_N\_SET and QPNP\_PON\_RESIN\_N\_SET at reference/k40-kernel/drivers/input/misc/qpnp-power-on.c:113-114\), and volume-up is PM8150 GPIO 6, declared GPIO\_ACTIVE\_LOW by gpio\_keys \(alioth.dts:39116-39128\). The arbiter keys on ppid = sid &lt;&lt; 8 \| \(addr &gt;&gt; 8\) \(spmi-pmic-arb.c:977 for v2, :996 for v5\), so the PON is 0x008 and GPIO 6 is 0x0c6; GPIO 6's own SPMI interrupt names peripheral 0xc6 \(alioth.dts:4261\). Copying sheng's 0x013 and 0x18d would ask this arbiter for peripheral pages this phone does not have.
 - This board's SPMI arbiter is not sheng's. alioth.dts:4172-4176 gives reg-names core/chnls/obsrvr/intr/cnfg as 0xc440000 / 0xc600000 / 0xe600000 / 0xe700000 / 0xc40a000, and its 32 MiB chnls window uses the version-5 layout: 0x10000 per apid with ACC\_ENABLE, IRQ\_STATUS and IRQ\_CLEAR at +0x100, +0x104 and +0x108 inside the channel, and the APID map at 0x900 + 4 \* n \(spmi-pmic-arb.c:1069-1105, 1113\). The v2 layout puts the channel at 0x1000 \* apid with the interrupt registers in the intr window instead, so the version has to be read at run time rather than assumed.
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### Current limits
+### Current limits {#input-limits}
 
 - No HID report has reached the OS yet: native\_touch\_hid\_reports stays 0 while contacts arrive, so the remaining work is the publication path, not the sensor.
 - No button driver is on this branch. BootLog.c already prints a B row from native\_buttons\_stats and BootProgressStubs.c defines that array as a weak zero, so the row reads all zeros and no press can reach the HID device. The probe written for it is on branch claude/backlight-buttons, unmerged; the hardware facts below are from the vendor sources and hold regardless.
 - Only one probe argument fits the kernel command line at a time: board.toml's own argument list is 966 bytes of the 1000 DarwinBoot accepts, and the built line with --kernel-arg sheng-build-tag is 987, so a round carries one of the brightness or button arguments, not both.
 
-### Next action
+### Next action {#input-next_action}
 
 - Boot the image that carries the archived HID objects and confirm native\_touch\_hid\_reports rises and the UI responds to a swipe.
 - Merge or discard claude/backlight-buttons, then boot with the button probe at its interrupt mode and read native\_buttons\_stats: the two APID fields, the report count and the pressed mask.
 
-### Evidence
+### Evidence {#input-evidence}
 
 - `source`: [Frame parsing treats an all-0xFF payload as no data, decodes 15-bit coordinates with the low bits in the pressure byte, and records the CRC it compared so 'passed' is visible rather than inferred.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/kits/alioth-touch/FocalTouchProtocol.c)
 
@@ -395,7 +395,7 @@ Components: `QcomGeniSpi`, `ShengHidInput`, `ShengNovatekTouch`.
 
 Components: `Adreno650`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - Adreno 650 on SM8250-AC; chip id 0x06050002; blocks GPU 0x3d00000, GMU 0x3d6a000, GPUCC 0x3d90000, SMMU 0x3da0000.
 - Firmware already embedded in package/GpuFirmwareA650.c: gmu 41548 B, sqe 31632 B, and the zap image 13964 B \(ELF header 148 B at 0, the 6712 B hash at 0x1000, the 1676 B segment at 0x3000\). The vendor's a650\_zap.mdt is packed as \[header 148\]\[hash 6712\] and would not satisfy its own program headers; the embedded image is laid out by those headers, which is what zapLoad and qcom\_mdt\_load read.
@@ -404,18 +404,18 @@ Components: `Adreno650`.
 - The on-device known-image check \(plugin: NativeAdrenoMetal.selftest beside the bundle, then make-gpu-addon.py --selftest\) reports wrong-pixel counts on the \[gpu client text\] row. Measured 2026-10-29 \(u253\): SpringBoard and iconservicesagent each reported ok cb=0 rb=0 ib=0, so compute, render-to-texture and import are correct on the GPU side and a black panel is not a rendering-correctness fault.
 - Open deviation: packing that marker uses a new --selftest flag on scripts/make-gpu-addon.py in the core repository, which AGENTS.md limits to mount points and build-script macro branches. It is opt-in, changes no default, and implements the known-image step the GPU porting guide asks for; move it into a device-side script, or record it as accepted, before the next core sync.
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - board.toml passes pipa-gpu=&lt;mode&gt;; CONFIG\_XNU\_NATIVE\_ADRENO=y links the archive, which must be produced at build/adreno740/libAdreno740.a because build-xnu-4k-baseline.sh hard-codes that name and ignores CONFIG\_XNU\_NATIVE\_ADRENO\_ARCHIVE.
 - CONFIG\_XNU\_NATIVE\_ADRENO\_ARCHIVE uses the &\#123;tree&\#125; token so the path is absolute and satisfies both the checkout-rooted check in scripts/unixnu/kernel.py and the tree-rooted check in the shell script.
 - Mode 12 \(the Metal accelerator\) is compiled out with PIPA\_GPU\_ACCELERATOR=0: the accelerator is an IOAccelerator subclass and this kernel has no IOAccelerator class \(IOAcceleratorFamily2 is absent\).
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - Build with --local-module driver:Adreno650=&lt;checkout&gt;, ADRENO650\_DRIVER, ADRENO650\_KITS and ADRENO650\_PACKAGE set; the kits and the driver are not in the generated tree because Adreno650 is not in UniXNU's catalogue.
 - Boot with pipa-gpu=&lt;n&gt; and read the GPUROW lines on the console; native\_gpu\_rows is not rendered by this board's page.
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - The GPU driver compiled in this image is reference/repo/Adreno650, which cannot be pushed to an upstream repo. Two local commits sit on top of pipa \(bdee54c pool: read pipa-gpu-pool, d7bfe27 publish: keep two client text lines per process\) and make the build reproducible from this machine only. The fork exists and the two commits are on its fft branch; feeds.toml now carries a \[\[source\]\] for Adreno650 pinned at bdee54c. The build script still passes driver:Adreno650 and driver:Adreno740 by --local-module, because neither name is in components.toml and removing the override would resolve Adreno740 to its own submodule \(the A760-family one\) instead of this driver. Switching the build to the feed needs the catalog to carry Adreno650 first."
 - The BO pool is not exhausted, so the upstream change that removes it would not address this board's OutOfMemory. \[bo pool\] on four boots: an idle one reads 277 BOs from the pool, 0 fell back, 182 MiB in use; the two touched ones read 2836 and 2610 BOs with 3 and 4 fell back and peaks of 701 and 683 MiB of 768. Adreno740's 882f4bf describes the opposite shape -- 404 BOs falling back and 96 allocations of 96 MiB failing -- and that is the case its system-memory rewrite answers. Ours allocates from the pool almost always, so whatever refuses SpringBoard's buffer and texture must be elsewhere, and porting that rewrite now would replace a component that is working.
@@ -437,11 +437,11 @@ Components: `Adreno650`.
 - The plan's control is satisfied in the stronger form: the same image with the accelerator but without the plugin bundle \(the original Data seed\) shows no crash at all, which is the software-rendering fallback the plan predicts.
 - The screenshot channel of the USB console does not work on this board: every SCREENSHOT/SHOTNEXT transfer dies with ENXIO a second in, on the image without the plugin as well, so it is independent of the graphics stack. The LIVE and FAULTS rows are the substitute evidence.
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - Frame pacing, measured on u260 with the desktop in use: \[fence wait\] outer waits=169, 65142 us total, mean 385 us, longest 7787 us -- 47 percent of a 60 Hz frame budget for one wait. The polls behind it run 50 per submission \(GPUROW25 t97388 over 1897 submissions\), each a zero-timeout wait under the connection lock with a pause outside it. That is the quantified form of the report that the desktop is usable but still slow, and it is where the next work belongs rather than in the resource limits.
 - Modes 8 through 12 complete: GX power, the GPU's own context with a CP\_MEM\_WRITE, the zap shader and secure-mode exit with the GPU interrupt, the published device with 36 of 36 user-client steps, and the registered accelerator with two user-space clients connected.
@@ -469,11 +469,11 @@ Components: `Adreno650`.
 - The os\_log export has never produced a file, because the daemon that runs it never starts. NativeOsLogExport.mm is compiled into adrenoprobed and NativeAdrenoProbeDaemon.cpp:27 calls it, and its launchd job is mounted \(mount2=5/0\), but adrenoprobed appears zero times in every persistent log under build/sheng-logs/ and in tmp/console-u266.log, and no oslog\*.gz exists in the workspace. Any diagnosis that needs a userspace process's own os\_log lines is blocked on this, not on the export's format.
 - The poster extensions open the GPU and map nothing before aborting, so their fault is not GPU allocation. AegirPoster's final u266 row is opens 8 refused 1 closes 8 slot 255 peak 0 last e00002d5: eight successful mounts and eight successful teardowns, and peak\_mib advances only on a successful BoMap \(NativeAdrenoPublish.cpp:453\) or clientClose \(:312\), so peak 0 means not one byte of GPU address space was mapped. PosterBoard is the same shape \(opens 1 closes 1 peak 0\). The same crash PC \(1e9af2f74\) repeats in all fifteen AegirPoster records. A client-visible OutOfMemory\(Device\) also cannot come from this driver in that boot: every GPUSLOT row reports refused 0, so no BoAlloc was refused.
 
-### Next action
+### Next action {#gpu-next_action}
 
 - Stop backboardd dying. It finds the plugin and takes slot 0, then faults on a userspace pointer \(SIGBUS at 0x106da915c, ESR 0x82000007\) with the same backtrace every time; the control image without the publish file decides whether the plugin is the cause. In parallel, give the four client windows room for the four processes that ask for one \(kIOReturnNoSpace\), and set sheng-fb-gpu=1 once frames are submitted so the composited frame reaches scanout.
 
-### Evidence
+### Evidence {#gpu-evidence}
 
 - `device`: [Mode 1 reads and mode 6 powers the CX domain with the SMMU and GMU clocks running: gcc=ok cc=ok smmu=ok cx1 clocks1.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
   Command: <code>sh scripts/run-sheng-unattended.sh &lt;boot.img&gt; 180, then read GPUROW lines from the console capture of that run</code>. Revision: `002ccaa75267bcc70ea1ba97dfefea14c6f7211d`.
@@ -498,23 +498,23 @@ Components: `Adreno650`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - QCA6390 at 17cb:1101 behind qcom,pcie@1c00000; parf 0x01c00000+0x3000, phy 0x01c06000+0x1000, dm\_core 0x60000000+0xf1d, ELBI 0x60000f20+0xa8, IATU 0x60001000+0x1000, conf 0x60100000+0x100000.
 - package/alioth\_pcie.c is the 723-line bring-up measured on this phone in the ios-sweet series.
 
-### Configuration
+### Configuration {#network-configuration}
 
 - board.toml passes pcie=&lt;steps&gt;; pcie\_skip=&lt;mask&gt; skips a step, and pcie\_skip=32 skips the PHY sequence.
 - The file was wrapped in \#if defined\(ARM64\_BOARD\_CONFIG\_SWEET\) and compiled to an empty object under this board; the guard now accepts BCM2837 as well.
 - The kernel's C record carries -Werror and the driver leaves struct fields implicit, so the recipe passes -Wno-missing-field-initializers; sweet\_log\_flush is shimmed because that log belongs to the ios-sweet tree.
 - printf does not reach this board's console, so the driver's line\(\) tees to qcom\_usb\_debug\_write and the rows appear as PCIE &lt;step&gt;: &lt;text&gt;.
 
-### Procedure
+### Procedure {#network-procedure}
 
 - Build with the archive entry and call alioth\_pcie\_init\(\) from the late display probe; a run is pcie=&lt;n&gt; on the kernel command line.
 
-### Development findings
+### Development findings {#network-findings}
 
 - Step 9 now reads the clock vote register once more after the PHY reference generator is running, and changes nothing. The question it answers: step 3 votes CLOCK\_VOTES \(0x2f, bits 0-3 and 5\) and leaves bit 4, pipe, out because that clock comes from the PHY. If bit 4 is still clear when step 10 touches the IATU window, the controller's AXI branches are unclocked at that moment, which is what a bus that never returns looks like. This is the read the next board session should take before any vote is changed.
 - Step 10 was run on the board on 2026-10-30 and produced exactly what step\_dbi's own comment predicts: with pcie=10 the board never returned, no console device enumerated and no fastboot or adb endpoint appeared, so the first access to the controller's DBI window \(the iatu\_viewport read\) takes the machine down. The step table in alioth\_pcie.c already carries all ten steps including step\_dbi, so the record's earlier statement that step 10 had never run is out of date; what is now known is that it runs and kills the board rather than that it is missing. Deciding between the mapping and the access rule needs a probe that writes its line before the access and survives it, which this board has no channel for.
@@ -524,20 +524,20 @@ Components: `Adreno650`.
 - Step 4 reports phy\_status 0x68 with bit 6 set before any PHY write, so the bootloader left the PHY initialised and the sequence can be skipped.
 - Step 9 with pcie\_skip=32 reaches the PARF: parf\_mhi\_clock\_reset\_ctrl 0x3 written to 0x13, parf\_axi\_mstr\_wr\_addr\_halt\_v2 unchanged at 0x80000014, both matching the reference.
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware.
 
-### Current limits
+### Current limits {#network-limits}
 
 - Step 10 stops at its first access, and the window addresses are not the reason. Every one of parf, phy, dm\_core, elbi and iatu matches the vendor DTS byte for byte \(kona-pcie.dtsi:7-13\); only the conf window differs, 0x100000 there against 0x1000 here, and that is not the access that hangs. What differs is the clock vote set: step\_clocks votes slv\_axi, mstr\_axi, cfg\_ahb, aux and slv\_q2a, while the vendor clock-names also carries pcie\_0\_ldo, pcie\_phy\_refgen\_clk, pcie\_0\_ref\_clk\_src, pcie\_tbu\_clk and pcie\_ddrss\_sf\_tbu\_clk. The LDO and the PHY reference generator decide whether the core and the PHY are powered and clocked at all, so a bus that never returns is what their absence predicts. Next: vote those two only and run to step 9 without touching DBI, then retry step 10.
 - No link has ever trained \(parf\_ltssm 0\) and no endpoint has been enumerated; MHI, QMI and ath11k do not exist in this tree, and the local reference Ath12kWifi is ath12k, a different driver for a different part.
 
-### Next action
+### Next action {#network-next_action}
 
 - Establish the pipe clock without the PHY sequence that hangs this phone, then run step 10 and read the configuration space for 17cb:1101.
 
-### Evidence
+### Evidence {#network-evidence}
 
 - `device`: [gcc pcie\_0\_gdscr reads 0x22f001, the value the ios-sweet series recorded for a fully collapsed controller.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
   Command: <code>boot a pcie=1 image and read the PCIE 1 lines from the console capture</code>. Revision: `dc3ab04aa4b05d38a1c372fa2ec257b3ae8547ce`.
@@ -550,35 +550,35 @@ Components: `Adreno650`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - Identify the audio hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for audio.
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - Follow the audio stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#audio-findings}
 
 - Collect the first audio observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### Current limits
+### Current limits {#audio-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#audio-next_action}
 
 - Inventory the required audio inputs before implementation.
 
-### Evidence
+### Evidence {#audio-evidence}
 
 Collect evidence using the next action.
 
@@ -586,35 +586,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - Identify the power hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#power-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for power.
 
-### Procedure
+### Procedure {#power-procedure}
 
 - Follow the power stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#power-findings}
 
 - Collect the first power observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### Current limits
+### Current limits {#power-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#power-next_action}
 
 - Inventory the required power inputs before implementation.
 
-### Evidence
+### Evidence {#power-evidence}
 
 Collect evidence using the next action.
 
@@ -624,13 +624,13 @@ Collect evidence using the next action.
 
 Components: `DarwinBoot`, `XnuPrelink`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - The prelinked kernel from build kernel, the firmware volume from build firmware, the device tree the bootloader reads \(uefi-alioth/Resources/DTBs/alioth.dtb, 933,795 bytes, not the 3 KB hardware DTB the ADT is built from\), and the target IPSW's trust cache.
 - Inputs that are not in any repository: the Data seed \(--data-ramdisk\), the platform seed \(--unique-chip-id, board.toml marks it required\), and optionally a GPU addon \(--gpu-addon\).
 - The board's own inputs: 3 MiB firmware volume at 0x9FC00000, 180 MiB payload volume, boot\_a and boot\_b at 192 MiB each, and a 987-byte kernel command line against DarwinBoot's 1000-byte limit.
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - \[payload\]: volume ALIOTHESP, size\_mib 180, loader firmware, title Boot, dram\_size 0x200000000, skip\_setup\_tool scripts/seed-data-skip-setup.py. payload.py refuses content above 95 percent of size\_mib, which is 171 MiB.
 - size\_mib history: 192 does not fit with the shim, the FD and the appended device tree; 184 leaves less than the 8 MiB margin; 176 is what the archived port booted; 180 since the Metal staging took the payload files to 168 MiB.
@@ -638,7 +638,7 @@ Components: `DarwinBoot`, `XnuPrelink`.
 - \[payload\] panic\_screen true patches the panic screen into a copy of the kernel. It shares the zero padding after \_start with one stage-4 probe cave, and a third cave pushes the screen past PANIC\_CAVE\_END, which scripts/patch-xnu-entry-probe.py then refuses.
 - boot image geometry comes from uefi-alioth/Resources/Configs/alioth.toml, not board.toml: header\_version 1, base 0x10000000, kernel\_offset 0x8000, ramdisk\_offset 0x16000000, tags\_offset 0x100, pagesize 2048. scripts/check-alioth.py refuses any other value.
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - ./unixnu defconfig alioth\_defconfig -D ../UniXNU-alioth, then ./unixnu build kernel -D ../UniXNU-alioth --local-module driver:ShengUfs=../NativeUfs-alioth --local-module driver:ArmCpu=../ArmCpu-alioth.
 - ./unixnu build payload -D ../UniXNU-alioth --uefi ../uefi-alioth --unique-chip-id 0xe835c44a614a1914 --trust-cache &lt;owner bundle&gt; --data-ramdisk &lt;seed&gt; --gpu-addon &lt;addon&gt; --kernel-arg sheng-build-tag=uNNN.
@@ -646,7 +646,7 @@ Components: `DarwinBoot`, `XnuPrelink`.
 - python3 scripts/check-payload-kernel.py --kernel out/DEVICE/OS/CONFIG/kernel/kernel.macho --image tmp/boot-uNNN.img, which must exit 0 before the image is flashed.
 - fastboot boot tmp/boot-uNNN.img, which loads the image into RAM and writes no slot; a flash goes to boot\_b. Read boot/boot.json and payload/payload.json for the hashes of the parts actually packed.
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - The XNU kernel does not live in boot.img's kernel section. That section is the boot shim plus the UEFI firmware volume, gzipped, followed by the device tree; the kernel travels inside the payload ramdisk at EFI/UniXNU/Payloads/kernel.macho. Running build kernel and then bootimg without build payload therefore packs the previous kernel, and the device boots and looks healthy on stale code. That is what boot-usb65 did.
 - check-payload-kernel.py closes that hole by checking both links: payload.json kernel\_sha256 against the built kernel, and the kernel inside the image against payload.json payload\_kernel\_sha256. The two payload hashes differ from each other because build payload patches a staged copy of the kernel. Measured 2026-10-30: the check refuses boot-u269, whose payload carries a kernel the current payload record does not name, which is exactly the staleness it exists to catch.
@@ -655,22 +655,22 @@ Components: `DarwinBoot`, `XnuPrelink`.
 - The device tree that bootimg packs must be uefi-alioth/Resources/DTBs/alioth.dtb \(933,795 bytes\), not the dtc output of dts/alioth.dts \(3,218 bytes\). The small tree is the hardware input the ADT is generated from; the bootloader needs the firmware tree, which is the phone's own. Passing the small one produced an image that never reached the kernel.
 - bootimg verifies its own output: it unpacks the image and compares the gzip stream, the firmware volume, the appended device tree and the ramdisk bytes with their inputs, and refuses a firmware volume whose size differs from \[uefi\_fd\]. The output is deterministic apart from the ADT's random seed.
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - The kernel and prelink succeed, the payload contains all declared inputs, and the boot image matches the bootloader format and the 192 MiB partition limit.
 - Measured on the device: the image booted from fastboot, reached the lock screen at about 104 s, and the same build path has produced every image since, through the one that first published the GPU accelerator.
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - The build inputs that no repository carries are passed on the command line every time: --unique-chip-id, --trust-cache, --data-ramdisk and --gpu-addon. A checkout alone cannot rebuild a given image byte for byte.
 - The payload volume is 180 MiB against a 192 MiB partition and the kernel command line has 13 bytes of head room, so the next added argument or asset needs something removed first.
 - The images at the end of the run have not all been booted: four in a row \(u268, u269 twice, u271\) failed to reach the kernel through fastboot boot while the same u269 image reached the GPU after a manual power cycle, and that load path is not yet attributed.
 
-### Next action
+### Next action {#packaging-next_action}
 
 - Attribute the fastboot boot failures: read the persistent log's tag field on a boot that reaches the kernel, which says whether the board ran the booted image or the active slot.
 
-### Evidence
+### Evidence {#packaging-evidence}
 
 - `source`: [Refuses a boot image whose payload was not rebuilt from the kernel just built, by checking the record against the build and the image against the record; it refused boot-u269 on 2026-10-30.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/scripts/check-payload-kernel.py)
 - `device`: [boot-usb34 reached a stable lock screen: the date and time stayed drawn, SWAP calls=7 ok=7 rej=0, and backboardd created its resources with kret=0 -- the image assembly path produced a bootable image.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/docs/evidence/2026-10-27-boot-diagnostics.md)
@@ -682,25 +682,25 @@ Components: `DarwinBoot`, `XnuPrelink`.
 
 Components: `QcomXnuUsbDebug`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - The board's DWC3 controller, its apps SMMU stream, and the boot arguments qcom-usb-debug=1 and qcom-usb-ctl=1 in board.toml.
 - The diagnostic page is boot-progress=2 with boot-diag-resume=10, so it returns after scanout stops.
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - board.toml selects the QcomXnuUsbDebug component and passes qcom-usb-debug=1 and qcom-usb-ctl=1.
 - configs/alioth\_defconfig sets CONFIG\_XNU\_BOOT\_PROGRESS=y and CONFIG\_XNU\_QCOM\_USB\_DEBUG=y.
 - The apps SMMU is iommu@15000000 with qcom,skip-init; the USB node's iommus = &lt;0x47 0x00 0x00&gt; gives SID 0.
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - ./unixnu build kernel, then build payload and bootimg, then fastboot flash boot\_b.
 - Read the console at /dev/tty.usbmodem&lt;N&gt; with a raw 115200 8N1 tty; the dock's SN234567892 node is not the phone.
 - Control frames are SXNU1 &lt;16 hex session&gt; &lt;8 hex seq&gt; &lt;VERB&gt; &lt;8 hex crc32&gt;, HELLO first to learn the session.
 - One unattended round is scripts/run-sheng-unattended.sh &lt;image&gt; \[timeout\]: fastboot boot the image, wait for the board's own return, boot the reader from slot a, read and decode into build/sheng-logs/&lt;tag&gt;-&lt;boot id&gt;/, then restore the slot. Fail-closed, and the timeout must exceed sheng-autoreset by 60 s.
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - package/tests/adt\_properties\_host.py covers scripts/check-adt-properties.py: one fixture node carrying a non-writable key must fail with that key named, one carrying only writable keys must pass. The checker runs the real read\_fdt and hardware\_properties path, so the test exercises the omission rather than a mock of it.
 - Four images in a row failed to reach the kernel through fastboot boot \(u268, u269 twice, u271\) while the same u269 image reached the GPU and the wallpaper after a manual power cycle. The four span different contents -- two carried timer rows, one was rebuilt without them, one differs by a single driver string -- so the content is not what decides it. What all four share is the load path: fastboot boot has the bootloader pull 182.4 MB over USB into memory and jump to it, while a power cycle reads the active slot from flash. Whether the board then runs the slot image rather than the booted one is unverified; the persistent log's tag field would say, and reading it needs a boot that reaches the kernel.
@@ -717,12 +717,12 @@ Components: `QcomXnuUsbDebug`.
 - The reader must seek relative to the partition: /dev/block/by-name/userdata starts at LBA 0x2a8000, so the window's last 8192 blocks are skip=59086843, not the absolute LBA 61872123 the header records. Passing the absolute value reads nothing at all and looks like a hung read.
 - The console's death is a latch, not a transient: dwc3\_poll\(\) returns -1 forever once d-&gt;failed is set \(Dwc3.c:570/581/584\), and nothing in the driver clears it, so the worker's retry path cannot revive the link.
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - The console enumerates and answers HELLO and STATUS on the board; STATUS reports usb=3 er=0.
 - Every process exit and crash reaches the host console, which is what the exit-loop investigation needs.
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
 - cryptexd's fault is not yet attributed: OWNER\_CRYPTEX\_FILES is 0 by design because UNION\_SYSTEMOS requires it off, so cryptexd's expected paths do not exist. Its crash PC is captured but not symbolicated.
 - The MAC exec refusal is intermittent. One boot showed backboardd, imagent, lockdownd, cfprefsd, sharingd and nfcd exiting with status=9 ns=9 code=8; the next showed none of them, so the errno the patch now reports has not been observed yet.
@@ -732,13 +732,13 @@ Components: `QcomXnuUsbDebug`.
 - installd is not running on the board, and the usual count of processes is wrong. EXITLOG records only process exits \(BootProgress.c boot\_progress\_exit\), so it cannot enumerate running daemons: u266's EXITLOG yields 37 distinct names while its \[spawn\] census reports names=233. That census lists containermanagerd, misagent, appstored and lockdownd but not installd or afcd. com.apple.mobile.installd.plist carries MachServices and no RunAtLoad, so the job starts on demand; the board has not asked for it. Diagnosing why needs userspace os\_log, which has no channel today.
 - The Device documentation workflow fails on every push with 'unknown component QcomXnuUsbDebug'. The workflow reuses UniXNU/UniXNU's checker at main, whose catalog lists 25 components, all from the UniXNU organisation; QcomXnuUsbDebug is this port's own CDC-ACM console and exists only in the FFT-infra fork of the base repository. The checker tests 'component in catalog or allow\_custom\_components' and never passes the second argument. Locally the check passes because the fork's components.toml carries the entry. Resolving it needs a decision: contribute the component upstream, move the repository into the UniXNU organisation, or accept the red check. The record itself is not wrong; only the component's absence from the upstream catalog is.
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - Make the console survive its first error: clear d-&gt;failed and re-initialise the controller from the worker, with backoff, and draw the worker's retry and error counters on the diagnostic page so the failure is readable without the link it is about.
 - Attribute cryptexd's fault, then decide whether the fix is a stub, a mount change, or accepting the crash.
 - Wait for the MAC refusal to reproduce and read the ip\_mac\_return value it now prints.
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
 - `device`: [Console enumerated as 1209:316d named QcomXnuUsbDebug; STATUS returned usb=3 er=0 with the worker polling, so the port is live in both directions.](https://github.com/Taishang1024/UniXNU-alioth/blob/520581af69b6fc57d346b60d614756f04612823a/docs/evidence/2026-10-27-boot-diagnostics.md)
   Command: <code>read /dev/tty.usbmodem&lt;N&gt; at 115200 8N1 and send SXNU1 ... HELLO / STATUS</code>. Revision: `15a15d7cc526262a64531ff56b3a33bdbc46379c`.

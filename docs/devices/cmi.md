@@ -31,23 +31,23 @@ This page is generated from the device record.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - Format 2 device config derived from examples/device/board.toml, not from umi \(format 1, standalone repository\).
 - SoC source is UniXNU-sm8250-common, pinned in feeds.toml at 3f6034d21b4e5f6830c76ca4da4fe3b6fc0125fa.
 - OS profile ipados-17.7.11-21H461 exists in the UniXNU tree and is shared with umi.
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - board.toml: schema\_version = 2, board.name=cmi, board.soc=SM8250, board.soc\_source=sm8250, board.kit=cmi.
 - kernel.defconfig=cmi\_defconfig; config\_fragments and patch\_series follow the template layer order arch, soc, os, device.
 - Arrays replace inherited values, so every fragment and series entry is listed explicitly.
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - Validated board.toml parses with tomllib: schema\_version 2, dram\_size 0x1fbb00000, payload.adt.chip\_id 164 \(hex\).
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - payload.adt.chip\_id is parsed as hexadecimal by scripts/unixnu/devicetree.py \(int\(str\(chip\_id\), 16\)\); the template value 207 means 0x207, so cmi uses 164 = 0x164.
 - board.example must stay unset: build and bootimg reject example repositories.
@@ -71,21 +71,21 @@ This page is generated from the device record.
 - fastboot boot needs an Android boot image, not the raw firmware volume: scripts/unixnu/bootimg.py compiles BootShim/BootShim.S, appends the FD, gzips the pair, appends the patched device tree and calls Resources/Scripts/mkbootimg.py with the parameters of Resources/Configs/cmi.toml \[boot\_image\]. Handing a bare FD to fastboot leaves the phone on a black screen in fastboot mode without writing anything.
 - ShengUfs was selected on 2026-11-06 and reverted the same day: the kernel link failed on verified-root, boot-progress and IOBlockStorageDevice symbols, so board.toml is back to the five-component baseline with no \[kernel\] archives \(letting the build derive it\) and no native-ufs-root=1. What survives the revert is selection-independent: the \[userdata\] geometry and umi's cpu\_regs stay, and dts/cmi.dts keeps the extra compatible. Four rules of the tooling were learned the hard way and are worth keeping: an explicit \[kernel\] archives list replaces the derived one and must reproduce it in full \("unixnu: \[kernel\] archives needs component entries for: ArmCpu, ArmDTPlatform, SoftwareAES", then test -f "$CRYPTO\_ARCHIVE" failed, because build-corecrypto-14.py, its --namespace pass and build-libpthread-kernel.py are derived entries too\); porting-record expands the dependency closure of \[components\] include \("components without an area: \['VerifiedRoot', 'VirtioMmioBlock'\]"\); and the area that owns a changed file must update its findings or evidence in the same commit \("board.toml: update configuration findings or evidence with this change"\).
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - All source pins resolve; every selected component belongs to an area; status shows intended overrides and patch order.
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - The SoC repository is private, so the pinned commit cannot be fetched or reviewed from a host without credentials; the pin is only as good as that push.
 - The record was checked by replaying the rules of scripts/porting-record.py locally \(tools/check\_record.py\); the official Porting record workflow has not yet run on this revision.
 - No UniXNU checkout exists on this host, so ./unixnu defconfig, fetch and status have never run against board.toml.
 
-### Next action
+### Next action {#configuration-next_action}
 
 - Push this revision and confirm the Porting record check on the published commit, then run ./unixnu defconfig cmi\_defconfig -D ../UniXNU-cmi in a real checkout.
 
-### Evidence
+### Evidence {#configuration-evidence}
 
 Collect evidence using the next action.
 
@@ -95,23 +95,23 @@ Collect evidence using the next action.
 
 Components: `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - Android boot image: header version 1, 4096-byte pages \(Xiaomi SM8250 convention, confirmed in the stock header\).
 - Identity: qcom,msm-id 0x164 with SoC revision 0x00020001, qcom,board-id 0x24.
 - Splash handoff region: cont\_splash\_region 0x9c000000 size 0x2300000, taken from the device device tree.
 - Reference firmware package uefi-umi/Platforms/Xiaomi/umiPkg: Application/, Drivers/, Include/, Library/, umi.dec, umi.dsc, umi.fdf. Its DSC includes KonaPkg/KonaPkg.dsc.inc, so the SM8250 SoC layer is shared and only board PCDs and board drivers need changing.
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - \[\[bootimg.dtb\_node\]\] adds /reserved-memory/splash\_region with label cont\_splash\_region for the stock bootloader.
 - firmware.config=cmi, dsc=Platforms/Xiaomi/cmiPkg/cmi.dsc, fd=Build/cmiPkg/&\#123;target&\#125;\_CLANGPDB/FV/SILICIUM\_UEFI.fd.
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - Compile the board DTS with dtc -I dts -O dtb -i &lt;soc dts dir&gt;; apply bootimg.dtb\_node with fdtput via ./unixnu bootimg.
 
-### Development findings
+### Development findings {#firmware-findings}
 
 - cmiPkg is a line-for-line derivative of Platforms/Xiaomi/umiPkg: same \!include KonaPkg/KonaPkg.dsc.inc, same library and driver list; only the SMBIOS PCDs, the stack base and the CCD flags differ.
 - scripts/unixnu/firmware.py runs "build -p &lt;firmware.dsc&gt; -a AARCH64 -b &lt;target&gt; -t CLANGPDB", then requires the file named by firmware.fd to exist and to be exactly uefi\_fd.size bytes from Resources/Configs/cmi.toml \(0x00300000 here\); a base value in the config is only passed to the build as -D FD\_BASE.
@@ -126,21 +126,21 @@ Components: `DarwinBoot`.
 - cmi.fdf includes Include/DXE.inc, so an INF listed in both places is emitted twice and GenFv aborts with "the Nth file and Mth file have the same file GUID"; APRIORI.inc is a priority list and may repeat an INF that DXE.inc or the FDF already lists.
 - The arm\_init panic probe was withdrawn the same evening it was written, and it answered nothing. The first revision died in git apply \("corrupt patch ...:16": blank context lines need a leading space and the hunk counts did not match\); the corrected diff applied, arm\_init.c compiled without a single warning, and the build then failed at a make target the baseline never reaches \("LDFILELIST bsd", then Error 2\) with no compiler diagnostic anywhere in the step log. The design was wrong anyway: \[payload\] panic\_screen needs a framebuffer too, and the kernel has none, so a panic would have painted nothing either. Kernel-side visibility therefore has to start with the framebuffer handoff, not with a probe.
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### Current limits
+### Current limits {#firmware-limits}
 
 - The menu, its configuration and volume keys are confirmed on the handset, but memory-reservation preservation and the kernel handoff are not: there is no Payloads/kernel.macho yet, so choosing the entry cannot succeed.
 - cmiPkg has no panel init and no backlight control yet; it reuses umiPkg panel-less GOP handoff, so the panel stays whatever the stock bootloader initialized.
 - The build needs uefi-umi at 030effd or newer: earlier revisions have no cmiPkg/Include tree, so the \!include lines of cmi.fdf fail.
 
-### Next action
+### Next action {#firmware-next_action}
 
 - Package Payloads/kernel.macho with the package workflow on a macOS runner, repack the payload volume with it, and flash the result.
 
-### Evidence
+### Evidence {#firmware-evidence}
 
 - `host`: [The firmware step completed in 58 s and wrote uefi-cmi/Build/cmiPkg/DEBUG\_CLANGPDB/FV/SILICIUM\_UEFI.fd; the follow-up size check passed against uefi\_fd.size 0x00300000, and the uploaded cmi-uefi-fd artifact is 412840 bytes compressed. Nothing was booted.](https://github.com/wangjiaxue001/UniXNU-cmi/actions/runs/42015025767)
   Command: <code>./unixnu firmware -D ../UniXNU-cmi --uefi ../uefi-cmi --edk2 ../uefi-cmi/Mu_Basecore</code>. Revision: `c245f21cbf3e135e0d6d629b09159116101e5232`.
@@ -151,40 +151,40 @@ Components: `DarwinBoot`.
 
 Components: `ArmCpu`, `ArmDTPlatform`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - 8 CPUs, compatible qcom,kryo, MPIDR affinity 0x0, 0x100, 0x200, 0x300, 0x400, 0x500, 0x600, 0x700 \(device DT /cpus/cpu@N\).
 - GICD 0x17a00000 size 0x10000; GICR 0x17a60000 size 0x100000; redistributor-stride 0x20000 \(device DT\).
 - PSCI method smc \(device DT /psci\).
 
-### Configuration
+### Configuration {#cpu-configuration}
 
 - dts/sm8250.dtsi declares /cpus with timebase-frequency, /psci, and the GIC node with unixnu,adt-name = "intc" and phandle 1.
 - Each CPU carries unixnu,cluster-type: cpu@0-300 are "E" and cpu@400-700 are "P", derived from the measured capacity-dmips-mhz values 0x1c0 versus 0x3fe-0x400.
 - The interrupt-controller at 0x0b220000 is qcom,kona-pdc, not GICR, and is deliberately not exported yet.
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - dtc compiles the tree; check\_adt.py confirms 8 CPUs, timebase-frequency present, psci method valid, phandle unique.
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - timebase-frequency is absent from the vendor device tree; 19200000 is the SM8250 architectural timer constant and is unverified on hardware.
 - \#address-cells is not in the ADT property whitelist and was dropped from the GIC node.
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - No kernel build; timer frequency not measured on device.
 
-### Next action
+### Next action {#cpu-next_action}
 
 - Read the arch timer frequency from a booted kernel log or a hardware measurement, then confirm or correct timebase-frequency.
 
-### Evidence
+### Evidence {#cpu-evidence}
 
 Collect evidence using the next action.
 
@@ -194,39 +194,39 @@ Collect evidence using the next action.
 
 Components: `SoftwareAES`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - Three DRAM banks: 0x80000000+0x3bb00000, 0xc0000000+0xc0000000, 0x180000000+0x100000000.
 - Bank sum 0x1fbb00000 \(7.93 GiB\); a 0x4500000 \(69 MiB\) hole sits at 0xbbb00000..0xc0000000.
 - 22 reserved-memory regions with base and size read from the device tree, including cont\_splash\_region, dfps\_data\_region and disp\_rdump\_region.
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - cmi.dts declares exactly one enabled memory node with one reg range: base 0x80000000, size 0x1fbb00000.
 - payload.dram\_size in board.toml equals that size; the ADT generator rejects any difference.
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - dtc compiles the tree; check\_adt.py verifies one memory node, single range and exact dram\_size equality.
 
-### Development findings
+### Development findings {#memory-findings}
 
 - The ADT generator requires one contiguous DRAM range, so the three banks are expressed as their sum rather than the 0x200000000 span; the hole is not declared as DRAM.
 - reserved-memory no-map and reusable attributes are not set: they were not measured and affect whether the kernel may allocate those ranges.
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### Current limits
+### Current limits {#memory-limits}
 
 - no-map/reusable per region unknown; SMMU ownership and DMA bit width not inventoried.
 
-### Next action
+### Next action {#memory-next_action}
 
 - Read the no-map/reusable flags from the vendor device tree and set them per region before any XNU boot.
 
-### Evidence
+### Evidence {#memory-evidence}
 
 Collect evidence using the next action.
 
@@ -234,23 +234,23 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - UFS host: compatible qcom,ufshc, reg 0x1d84000+0x3000 and 0x1d90000+0x8000 \(ICE\), interrupt SPI 0x109 level-high, lanes-per-direction 2.
 - userdata GPT entry: first\_lba 0x2C0000, last\_lba 0x3B4B7FA, lba\_bytes 4096 \(measured on this handset, 226.18 GiB\).
 - Device storage: sda 254.7 GB with super 8.5 GiB of dynamic partitions.
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - dts/sm8250.dtsi defines ufs \(label ufs, unixnu,adt-name ufshc, interrupt-parent &lt;&amp;intc&gt;\) and ufsphy \(0x1d87000, qcom,ufs-phy-qmp-v4\); both default to disabled.
 - dts/cmi.dts enables them with status = "okay" and adds "qcom,sm8250-ufshc" to the &amp;ufs compatible list after the stock "qcom,ufshc"; the extra value exists only so the ShengUfs personality \(rewritten by scripts/build-cmi-ufs.py\) can bind.
 - board.toml does not select ShengUfs yet. The selection, \[kernel\] archives and native-ufs-root=1 were tried on 2026-11-06 and reverted the same day after the kernel link failed; what stays in board.toml is only what is independent of the selection \(\[userdata\] geometry and the umi cpu\_regs\), and dts/cmi.dts keeps the extra compatible for the day it returns.
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - GPT was read by dumping 8 sectors of /dev/block/sda and parsing the header on the host, because TWRP ships no sgdisk, parted or fdisk.
 
-### Development findings
+### Development findings {#storage-findings}
 
 - scripts/build-cmi-ufs.py rewrites the fetched ShengUfs copy for SM8250: GCC\_UFS\_PHY\_AXI\_ENABLE 0x77018 -&gt; 0x77010, GCC\_UFS\_PHY\_AHB\_ENABLE 0x77024 -&gt; 0x77018, compatible qcom,sm8550-ufshc -&gt; qcom,sm8250-ufshc, GDSCR 0x77004 unchanged. Verified on the host against the real GccUfs.h and NativeUfs.cpp, and the CI log shows the recipe executing from &lt;tree&gt;/scripts/ during the kernel build.
 - ShengUfs still ships IONameMatch qcom,sm8550-ufshc; the component-side change is the qcom,sm8250-ufshc rewrite above, not a local fork.
@@ -259,22 +259,22 @@ Collect evidence using the next action.
 - The bookkeeping is settled for when that stack exists: an explicit \[kernel\] archives list replaces the derived one, so it must carry build-corecrypto-14.py, build-corecrypto-14.py --namespace, component:ArmDTPlatform, component:ArmCpu, component:SoftwareAES, build-cmi-ufs.py immediately before component:ShengUfs, and build-libpthread-kernel.py. Both failure modes were observed in CI \("needs component entries for: ...", then test -f "$CRYPTO\_ARCHIVE" failed\).
 - porting-record expands the dependency closure of \[components\] include, so a selected ShengUfs also requires VirtioMmioBlock and VerifiedRoot to be claimed by an area.
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory. Reads: capacity, GPT and known blocks correct. Root: volume mounts and launchd starts.
 
-### Current limits
+### Current limits {#storage-limits}
 
 - No PHY, clock, reset, regulator or SMMU inventory; no component build.
 - ShengUfs is not selected: this revision compiles it with verified-root forced on, so it cannot link without the VerifiedRoot kit, a root policy bundle, boot-progress and IOStorageFamily.
 - Root mount is untested because \[payload.adt\] root\_match\_volume\_uuid and \[userdata\] windows are still unset.
 - The SM8250 branch-enable offsets come from umi, not from this board, and have never run on cmi.
 
-### Next action
+### Next action {#storage-next_action}
 
 - Port umi's package/boot-progress \(the kernel-output prerequisite the handover ranks first\) together with the VerifiedRoot kit and a root policy bundle, then re-select ShengUfs using the full archives list recorded here.
 
-### Evidence
+### Evidence {#storage-evidence}
 
 Collect evidence using the next action.
 
@@ -282,41 +282,41 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - Panel selected by the bootloader: msm\_drm.dsi\_display0=qcom,mdss\_dsi\_j2\_p2\_1\_38\_0c\_0a\_dsc\_cmd.
 - Timings: 1080x2340, 24 bpp, 60 Hz \(clock 681489024 Hz\) and 90 Hz, DSC command mode, mi,panel-id 0x4a32.
 - Panel GPIOs: reset GPIO 12, TE GPIO 66; rails vci, vddio, dvdd, lab, ibb.
 - DCS init, off and timing-switch sequences copied byte-exact from the device tree into dts/panel-j2-p2-1-38-0c-0a.dtsi.
 
-### Configuration
+### Configuration {#display-configuration}
 
 - GopFramebuffer reads the firmware GOP framebuffer through PE\_current\_console, so it consumes no device-tree node; no mdss or dsi node is declared.
 - Panel initialization therefore belongs to the firmware package \(cmiPkg\), not to the ADT.
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Panel node was extracted with tools/fdt2dts.py from /sys/firmware/fdt pulled in TWRP.
 
-### Development findings
+### Development findings {#display-findings}
 
 - Adding an mdss node to the SoC DTSI would be dead weight for the GOP path; the display work is firmware-side.
 - Android cross-check: dumpsys display reports 1080x2340, 60/90 Hz, density 440, HDR types 1-4, 420 nits peak.
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### Current limits
+### Current limits {#display-limits}
 
 - cmiPkg does not exist, so no panel init runs under UEFI; the panel dtsi fragment is not included by any compiled tree.
 - Candidate GopFramebuffer is not selected until a firmware package exists to hand over GOP.
 
-### Next action
+### Next action {#display-next_action}
 
 - Port the panel init sequence into cmiPkg and verify framebuffer handoff after UEFI display initialization.
 
-### Evidence
+### Evidence {#display-evidence}
 
 Collect evidence using the next action.
 
@@ -324,39 +324,39 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - Touch controller st,fts at i2c@a94000, address 0x49, interrupt hwirq 39 with flags 0x2008.
 - reset GPIO 38, irq GPIO 39, rails named vdd \(bus\) and avdd \(power\), firmware st\_fts\_j1.ftb, x-max 1080 / y-max 2340.
 - Key GPIOs are not inventoried yet.
 
-### Configuration
+### Configuration {#input-configuration}
 
 - dts/touch-fts49.dtsi is a reference transcription only: the reference device repository \(UniXNU-sheng\) exports no touch node, so touch binds through board package state, not through the ADT.
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Node extracted with tools/fdt2dts.py; properties read from /proc/device-tree in TWRP.
 
-### Development findings
+### Development findings {#input-findings}
 
 - cmi uses the same ST FTS family as umi, so umi's FTS transport work is a candidate for reuse; its always-on PM8150B GPIO5 power trick is cmi-unverified.
 - ShengHidInput binds on board-level touch state and the IOHIDFamily 2031.120.4 ABI; the ABI record is required for the archive build.
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### Current limits
+### Current limits {#input-limits}
 
 - No i2c or tlmm node in the SoC DTSI; regulator wiring and firmware loading path unverified.
 - Candidate ShengHidInput is not selected until the bus nodes exist and the IOHIDFamily ABI record is provided.
 
-### Next action
+### Next action {#input-next_action}
 
 - Add the i2c bus and tlmm nodes to the SoC DTSI from measured values, then wire the touch node.
 
-### Evidence
+### Evidence {#input-evidence}
 
 Collect evidence using the next action.
 
@@ -364,35 +364,35 @@ Collect evidence using the next action.
 
 `not-applicable`
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - SM8250 pairs with Adreno 650; no UniXNU GPU implementation targets this part.
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - No GPU component selected; Adreno740 and AdrenoMetal cover A740/SM8550 only.
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - None yet.
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - Selecting Adreno740 here would misreport the hardware range.
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - No GPU milestone is claimed for cmi: framebuffer output through the firmware GOP does not need a GPU component, and nothing in the catalog targets Adreno 650.
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - Out of scope until a GPU component declares SM8250 support; framebuffer output does not need one.
 
-### Next action
+### Next action {#gpu-next_action}
 
 - None.
 
-### Evidence
+### Evidence {#gpu-evidence}
 
 Collect evidence using the next action.
 
@@ -400,35 +400,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - WLAN chip and firmware are not inventoried; cnss\_wlan\_region and pil\_wlan\_fw\_region exist in the device tree.
 
-### Configuration
+### Configuration {#network-configuration}
 
 - No component selected.
 
-### Procedure
+### Procedure {#network-procedure}
 
 - None yet.
 
-### Development findings
+### Development findings {#network-findings}
 
 - Ath12kWifi is the only Wi-Fi implementation in the catalog and targets a different part.
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - Scanning, association, address configuration and sustained traffic pass with the selected firmware.
 
-### Current limits
+### Current limits {#network-limits}
 
 - Hardware identification pending.
 
-### Next action
+### Next action {#network-next_action}
 
 - Identify the WLAN chip from the vendor device tree or a booted Android log.
 
-### Evidence
+### Evidence {#network-evidence}
 
 Collect evidence using the next action.
 
@@ -436,36 +436,36 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#cellular-inputs}
 
 - The handset has a modem partition and mdm1m9kefs1-4; modem firmware and EFS are not inventoried.
 
-### Configuration
+### Configuration {#cellular-configuration}
 
 - No component selected.
 
-### Procedure
+### Procedure {#cellular-procedure}
 
 - None yet.
 
-### Development findings
+### Development findings {#cellular-findings}
 
 - QcomBaseband documents an SC7180 IPA path; SM8250 applicability is unproven.
 
-### Completion criteria
+### Completion criteria {#cellular-completion}
 
 - Modem firmware loads, QRTR/QMI services answer, SIM identity is read and a data session completes.
 
-### Current limits
+### Current limits {#cellular-limits}
 
 - Hardware identification and firmware extraction pending; last in the adaptation order.
 - Candidate QcomBaseband is not selected: its documented IPA data path is SC7180, SM8250 applicability unproven.
 
-### Next action
+### Next action {#cellular-next_action}
 
 - None until storage and root are verified.
 
-### Evidence
+### Evidence {#cellular-evidence}
 
 Collect evidence using the next action.
 
@@ -473,35 +473,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - Device tree shows bolero codec, wsa/rx/tx macros and cs35l41 amplifiers; ADSP firmware not inventoried.
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - No component selected.
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - None yet.
 
-### Development findings
+### Development findings {#audio-findings}
 
 - Audio depends on ADSP bring-up, which is not implemented for SM8250.
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - Each declared route carries the selected format through playback or capture and handles start/stop correctly.
 
-### Current limits
+### Current limits {#audio-limits}
 
 - Last in the adaptation order.
 
-### Next action
+### Next action {#audio-next_action}
 
 - None until platform, storage and display are verified.
 
-### Evidence
+### Evidence {#audio-evidence}
 
 Collect evidence using the next action.
 
@@ -509,35 +509,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - PMIC topology not inventoried; device tree shows pm8150-class regulators used by display and touch.
 
-### Configuration
+### Configuration {#power-configuration}
 
 - No component selected.
 
-### Procedure
+### Procedure {#power-procedure}
 
 - None yet.
 
-### Development findings
+### Development findings {#power-findings}
 
 - umi qualified a 512 MiB conventional window and a 256 MiB DarwinBoot allocation on the same SoC; cmi payload windows are still unvalidated.
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### Current limits
+### Current limits {#power-limits}
 
 - Sleep/resume and battery are unverified; owned\_memory\_size is still the template value.
 
-### Next action
+### Next action {#power-next_action}
 
 - Validate the payload memory window on hardware before claiming any power feature.
 
-### Evidence
+### Evidence {#power-evidence}
 
 Collect evidence using the next action.
 
@@ -547,21 +547,21 @@ Collect evidence using the next action.
 
 Components: `XnuPrelink`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - OS donor: iPad7,1 / iPadOS 17.7.11 / 21H461 / j120ap, ApChipID 0x8011, ApBoardID 12.
 - kernel.prelink pins kernelcache sha256 f18b4df8... and early\_security\_init com.apple.driver.AppleMobileFileIntegrity=0xfffffff005ab4ae0.
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - \[payload\] volume CMIXNU, size 64 MiB, loader firmware, kernel\_args -v serial=3.
 - \[kernel\] archives is unset, so the build derives the recipe list; whenever it is written explicitly it must reproduce that list in full.
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - dtc compiles the board DTS; check\_adt.py validates the generator preconditions.
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - patches/xnu/ is claimed by both this area and firmware, and porting-record demands a findings update from every owner in the same commit: two consecutive rejections named firmware first, then packaging, for the same patch change. Touch both areas whenever a patch is added or edited.
 - The board carries no XNU patch of its own: the klog variant of zzz-boot-progress.patch was deleted together with the implementation it needed, and patches/xnu/series lists only the two XnuPrelink patches.
@@ -570,19 +570,19 @@ Components: `XnuPrelink`.
 - Hardware DTS compiles clean with dtc 1.8.1 and passes the seven precondition checks.
 - The ADT itself has never been generated: that needs a UniXNU checkout and make-adt.py.
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit.
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - No kernel build, no archive list, no payload or boot image.
 
-### Next action
+### Next action {#packaging-next_action}
 
 - Run ./unixnu defconfig, fetch, status --json and tree against a real UniXNU checkout.
 
-### Evidence
+### Evidence {#packaging-evidence}
 
 Collect evidence using the next action.
 
@@ -590,39 +590,39 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - TWRP recovery shell over adb \(serial b7c8640e\) provides root for GPT, device tree and bootargs reads.
 - Android 14 on this handset is a user build: no su, no Magisk/KernelSU, adb root refused, dmesg and /proc/cmdline denied to shell.
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - tools/fdt2dts.py converts an FDT blob to dts; tools/check\_adt.py replays the generator preconditions.
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - dd if=/dev/block/sda bs=4096 count=8, then pull and parse the GPT header on the host.
 - adb pull /sys/firmware/fdt, then python tools/fdt2dts.py to produce a 37,086-line dts.
 - cat /proc/device-tree/chosen/bootargs to read the bootloader panel selector.
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - fdtdump rejects fdt.cmi.dtb with 'header is not valid' although the header is valid; the self-written parser is used instead.
 - dtc from the MSYS2 package needs libyaml-0-2.dll at load time even for -O dts; the DLL was added next to dtc.exe.
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result.
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
 - No logs are committed and no 40-character revision exists, so no area can be host-verified yet.
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - Commit tools and probe records, then attach the exact commands and revision to each area's evidence.
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
 Collect evidence using the next action.
 

@@ -1,0 +1,929 @@
+schema_version = 1
+
+# Machine-checked porting record for Redmi K50 Ultra (diting / Qualcomm SM8475).
+# Validated by: python3 <UniXNU>/scripts/porting-record.py check --device .
+#
+# Status vocabulary: planned, implemented, host-verified, device-verified, not-applicable.
+# Default target is iOS 27.2.1 (24B156, arm64e); legacy iPadOS 18.7.10 (22H374, arm64)
+# remains preserved under board.toml [os_overrides."ipados-18.7.10-22H374"].
+
+[device]
+name = "diting"
+soc = "SM8475"
+os_profile = "ios-27.2.1-24B156"
+summary = "Redmi K50 Ultra (diting / Qualcomm SM8475) running UniXNU iOS 27.2.1 (24B156, arm64e, iPhone18,2 / V54AP) on an eight-core XNU 12377.121.6 source kernel with strict zero-stub 24B156 MH_FILESET prelinking: verified cold boot from persistent boot_b to the iOS 27 lockscreen and home screen with SM8475 UFS/APFS three-volume boot, 1220x2712 120 Hz display and DCS backlight, Adreno 730 Turnip/Metal GPU rendering, ST61Y SPI touch and SPMI hardware buttons, software IOAESAccelerator, ADSP/battery reporting, QCA6490 Wi-Fi hardware scan, and cold-boot USB console/fastboot recovery. Legacy iPadOS 18.7.10 (22H374, Darwin 24) remains selectable via --os ipados-18.7.10-22H374."
+
+[[area]]
+id = "configuration"
+status = "host-verified"
+components = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot"]
+paths = [
+  "board.toml",
+  "feeds.toml",
+  "unixnu.lock",
+  "dts/**",
+  "configs/diting_ios27_defconfig",
+  "configs/diting-ios27-inputs.toml",
+  "configs/diting_ipados18*_defconfig",
+  "configs/thor_ipados18*_defconfig",
+  "configs/diting-native-sources.toml",
+  "os-profiles/**",
+  "migration/**",
+  ".github/**",
+  ".gitignore",
+  ".gitattributes",
+  "local.toml.example",
+  "proprietary-files.txt",
+  "assets/**",
+  "LICENSE",
+  "THIRD_PARTY_NOTICES.md",
+  "package/**",
+  "tests/test_diting_ios27.py",
+  "tests/test_diting_dtb.py",
+  "tests/test_ci_volume_layout.py",
+  "tests/test_diting_platform_identity.py",
+  "tests/diting_platform_identity.cpp",
+  "tests/diting_pac_linux.c",
+  "tests/diting_ptrauth_*.c",
+]
+inputs = [
+  "SoC: Qualcomm SM8475 (Cape), 4x Cortex-A510 + 3x Cortex-A710 + 1x Cortex-X2, GICv3, 19.2 MHz generic timer, PSCI over SMC.",
+  "Default OS restore: iPhone18,2 (V54AP) iOS 27.2.1 (24B156), Customer Erase Install (IPSW), ApChipID 0x8150, ApBoardID 0x0e, arm64e MH_FILESET kernelcache (Darwin 27.2.0 / XNU 13432.42.3).",
+  "Public source baseline: UniXNU 519d80242a5028ee123447b01bc3b809baed565f, XNU 12377.121.6 (Darwin 25.5.0, commit ac9718fb1af618d5ce8678d0dc6e8a58f252216f), libplatform-375.120.2, libdispatch-1542.100.32, AvailabilityVersions-157.2, libpthread-539.100.4, IOStorageFamily-337.100.1, IOHIDFamily-2238.120.5.",
+  "Legacy OS override: iPad7,11 (J171AP) iPadOS 18.7.10 (22H374) / Darwin 24.6.0 / XNU 11417.140.69.",
+]
+configuration = [
+  "board.toml uses schema_version = 2 with soc_source = \"sm8475\" and default os_profile = \"ios-27.2.1-24B156\".",
+  "Default [components] selects ArmDTPlatform, ArmCpu, XnuPrelink and DarwinBoot; [kernel] selects diting_ios27_defconfig, arch/os/device patch series and build-diting-ios27-drivers.py.",
+  "feeds.toml pins only the shared sm8475 SoC seed so OS-specific Apple OSS [[source]] pins in os-profiles/*/profile.toml are never shadowed.",
+  "Legacy iPadOS 18.7.10 (DitingPlatform24, diting_ipados18_defconfig, 22H374 restore, 96 MiB payload, chip_id 0x8010) is retained under [os_overrides.\"ipados-18.7.10-22H374\"] with remove = [\"ipsw.variant\", \"kernel.prelink.early_security_init\", \"kernel.prelink.extra_args\"].",
+]
+procedure = [
+  "Install repository OS profiles and component definitions into the pinned UniXNU checkout with python3 scripts/install-unixnu-inputs.py --unixnu <UniXNU>.",
+  "Prepare the isolated iOS 27.2.1 tree with python3 scripts/build-diting-ios27.py --unixnu <UniXNU> --out <build-dir> --stage prepare --jobs 8.",
+  "Validate the board configuration and porting record with python3 -m unittest discover -s tests -p test_diting_ios27.py -v and python3 <UniXNU>/scripts/porting-record.py check --device .",
+]
+findings = [
+  "Default target switched from ipados-18.7.10-22H374 to ios-27.2.1-24B156 in board.toml, feeds.toml, unixnu.lock and porting.toml while keeping --os ipados-18.7.10-22H374 resolvable.",
+  "24B156 ships both Recovery Customer Install and Customer Erase Install (IPSW) Erase BuildIdentities; diting_ios27.restore_identity() and [ipsw] variant enforce exact Customer Erase Install selection.",
+  "Because Apple has not published xnu-13432.42.3 source, the port builds xnu-12377.121.6 with arm64e compatibility patches and tracks restore kernel and source kernel versions separately.",
+]
+completion = [
+  "UniXNU resolves the four format 2 layers (arm64e, sm8475, ios-27.2.1-24B156, diting) without --os and resolves ipados-18.7.10-22H374 cleanly when --os ipados-18.7.10-22H374 is supplied.",
+  "Host identity, DTB and porting-record checks pass with zero errors.",
+]
+limits = [
+  "Apple IPSW members, private device firmware and local build trees stay outside Git.",
+  "tests/test_diting_platform_identity.py C++ subtest expects drivers/ArmDTPlatform/DitingPlatformIdentity.h which is absent from the current vendored ArmDTPlatform tree.",
+]
+next_action = [
+  "Keep configs/diting-ios27-inputs.toml, os-profiles/ios-27.2.1-24B156/profile.toml and unixnu.lock synchronized whenever upstream UniXNU or component pins advance.",
+]
+evidence = [
+  { kind = "host", reference = "tests/test_diting_ios27.py", command = "python3 -m unittest discover -s tests -p test_diting_ios27.py -v && python3 -m unittest discover -s tests -p test_diting_dtb.py -v", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "12/12 iOS 27 identity/strict-prelink/override checks and 2/2 hardware DTB tests PASS; default board.toml resolves ios-27.2.1-24B156 and --os ipados-18.7.10-22H374 resolves legacy Darwin 24." },
+  { kind = "source", reference = "migration/ios27/README.zh.md", result = "Documents exact 24B156 restore selection, arm64e source baseline, isolated build entry points and hardware bring-up record." },
+]
+
+[[area]]
+id = "firmware"
+status = "device-verified"
+components = ["DarwinBoot"]
+paths = [
+  "platform-firmware/**",
+  "drivers/DarwinBoot24/**",
+  "patches/components-ios27/darwinboot-replace-in-ram.patch",
+  "scripts/build-diting-ios27-loader.py",
+  "scripts/check-diting-ios27-loader.py",
+  "scripts/build-darwinboot24-macos.py",
+  "scripts/build-firmware.sh",
+  "scripts/build-diting-hardware-dtb.py",
+  "scripts/check-firmware-memory.py",
+  "scripts/verify-firmware.py",
+  "scripts/pack-diting-firmware.py",
+  "scripts/package-diting-private-firmware.py",
+  "scripts/stage-diting-firmware.py",
+  "tests/test_firmware_memory.py",
+]
+inputs = [
+  "Mu-Silicium UEFI firmware (Platforms/Xiaomi/ditingPkg) built as SILICIUM_UEFI.fd with 112-byte BootShim and Android boot v4 packaging.",
+  "Upstream DarwinBoot (commit 3c75734014cdab0acd9541e88057b7606ee7ae08) plus patches/components-ios27/darwinboot-replace-in-ram.patch.",
+  "DitingBootMemoryDxe PONGFAT1 initrd envelope (128 MiB scan limit; 112 MiB FAT payload used for iOS 27.2.1).",
+]
+configuration = [
+  "board.toml [firmware] selects Platforms/Xiaomi/ditingPkg/diting.dsc with DITING_INITRD_DISK_ENABLED=1 and scripts/build-diting-hardware-dtb.py preflight.",
+  "board.toml [payload] sets dram_size = 0x200000000, size_mib = 112, title = \"Diting iOS 27.2.1\" and [payload.adt] owned_memory_size = \"0x100000000\", chip_id = \"0x8150\".",
+  "EFI/UniXNU/unixnu.toml loads DarwinBoot.efi and boots kernel.macho with kernel.macho.adt, kernel.macho.trustcache and kernel.macho.gpuaddon.",
+]
+procedure = [
+  "Build DarwinBoot.efi for iOS 27 with scripts/build-diting-ios27-loader.py and check it with scripts/check-diting-ios27-loader.py.",
+  "Pack the 112 MiB FAT volume into a PONGFAT1 ramdisk and Android boot v4 image with scripts/build-diting-ios27-bootimg.py.",
+  "Test via fastboot boot <image> or convert with img2simg <raw> <sparse> 4096 and flash boot_b for persistent cold boot.",
+]
+findings = [
+  "DitingBootMemoryDxe validates the 4096-byte PONGFAT1 header and accepts up to 128 MiB; 112 MiB fits the ~94 MiB 24B156 fileset kernel, DarwinBoot.efi, ADT, trustcache bundle and GPU addon.",
+  "darwinboot-replace-in-ram.patch lets DarwinBoot place the arm64e MH_FILESET kernel cleanly within the owned 4 GiB bootstrap window on Diting's discontiguous DRAM layout.",
+  "Firmware passes the 1220x2712 GOP framebuffer at 0xb8000000 and PSCI over SMC without modifying Android boot_a.",
+]
+completion = [
+  "Cold boot from boot_b enters UniXNU UEFI, loads DarwinBoot.efi, validates the 112 MiB PONGFAT1 volume and hands off the 24B156 fileset kernel and ADT to XNU.",
+]
+limits = [
+  "Mu-Silicium UEFI checkout is external; the device repository carries ditingPkg, patches and FDT inputs.",
+  "Active persistent slot testing targets boot_b; stock Android boot_a is kept untouched.",
+]
+next_action = [
+  "Keep the verified 112 MiB PONGFAT1 v4 image layout and update boot_b only after full regression checks.",
+]
+evidence = [
+  { kind = "device", reference = "migration/ios27/README.zh.md", command = "fastboot -s 1d4eb066 -S 32M flash boot_b boot-ios27-gpu-btnbl120-3-112/diting-ios27-boot.sparse.img && fastboot -s 1d4eb066 reboot", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "Repeated pure cold boots on device 1d4eb066 from boot_b hand off 94,076,928-byte 24B156 kernel.macho to iOS 27.2.1 userspace with zero loader errors." },
+]
+
+[[area]]
+id = "cpu"
+status = "device-verified"
+components = ["ArmCpu", "ArmDTPlatform"]
+paths = [
+  "drivers/ArmCpu/**",
+  "drivers/ArmDTPlatform/**",
+  "drivers/DitingPower/DitingCpuPolicy27.cpp",
+  "patches/xnu-ios27/sm8475-secondary-affinity.patch",
+  "patches/xnu-ios27/sm8475-no-cntp-ctl.patch",
+  "patches/xnu-ios27/sm8475-no-iortc-wait.patch",
+  "patches/xnu-ios27/sm8475-secondary-cpu-bringup.patch",
+  "patches/xnu-ios27/platform-sleep-hook.patch",
+  "patches/xnu-ios27/ios27-diting-cpu-idle.patch",
+  "patches/xnu-ios27/ios27-ioworkloop-arm64e-active-eventsource.patch",
+  "scripts/build-diting-armcpu-macos.py",
+  "scripts/build-diting-platform-macos.py",
+  "scripts/prepare-cpu-diagnostic.py",
+]
+inputs = [
+  "SM8475 Kryo 8-core topology: cpu0-3 Cortex-A510 (E, MPIDR 0x000..0x300), cpu4-6 Cortex-A710 (P, 0x400..0x600), cpu7 Cortex-X2 (P, 0x700).",
+  "GICv3 distributor at 0x17100000 (0x10000), redistributor at 0x17180000 (0x200000, stride 0x40000); 19.2 MHz ARM generic timer; PSCI 1.0 over SMC.",
+  "Upstream ArmCpu (5f3702697ed80fd2e98594de1af7e32b4b77b08b) and ArmDTPlatform (417ff95d6a6e8607ddea9309ec45c3bfd4a67c60).",
+]
+configuration = [
+  "configs/diting_ios27_defconfig enables CONFIG_XNU_ARM_DT_PLATFORM=y, CONFIG_XNU_ARMCPU=y, CONFIG_XNU_NATIVE_ARCH_TIMER=y, CONFIG_XNU_NATIVE_PAN=y.",
+  "board.toml [payload] kernel_args sets cpus=8, smp=1, armcpu-self-ipi=1, armcpu-edge=1, use_contiguous_hint=0.",
+  "patches/xnu-ios27/ adds secondary-affinity, secondary-cpu-bringup, no-cntp-ctl, no-iortc-wait, arm64e IOWorkLoop active-eventsource fix, and CPU idle/EPSS hooks.",
+]
+procedure = [
+  "Compile ArmDTPlatform and ArmCpu through [kernel] archives and link them into the arm64e XNU 12377 kernel.",
+  "Boot with cpus=8 smp=1 armcpu-self-ipi=1 and verify all 7 secondary cores come online and handle IPIs and interrupts without panics.",
+]
+findings = [
+  "Secondary arm64e CPU bring-up on SM8475 requires PoC cache cleaning of ResetHandlerData, CpuDataEntries, cpu_data_ptr, cpu_ttep, native_pac_keys and reachable L1/L2/L3 page tables before PSCI CPU_ON, keeping LowExceptionVectorBase until TPIDR_EL1 is set, and issuing isb sy after CPACR_EL1 and VBAR_EL1 updates.",
+  "armcpu-self-ipi=1 restores cpu_signal() inter-processor interrupts across all 8 cores; sm8475-no-iortc-wait.patch eliminates the 30 s bsd_init() IORTC wait.",
+  "With arm64e -fptrauth-function-pointer-type-discrimination, OSMetaClassBase::_ptmf2ptf returns a shared _vfpthunk_ causing IOWorkLoop::eventSourcePerformsWork() to misclassify active IOInterruptEventSource instances as passive; ios27-ioworkloop-arm64e-active-eventsource.patch fixes this and unblocks ADSP/battery interrupt delivery.",
+  "DitingCpuPolicy27.cpp and ios27-diting-cpu-idle.patch implement iOS 27 CPU idle and EPSS frequency governance.",
+]
+completion = [
+  "All 8 SM8475 cores (CPU 0..7) come online cleanly with zero SMP failures and sustain full iOS 27.2.1 userspace.",
+]
+limits = [
+  "Native PAC feature bits are present on all 8 cores, while full EL0/EL1 PAC key-access roundtrip qualification and measured EPSS frequency readbacks under load remain ongoing.",
+  "Deep CPU cluster power-collapse / full system suspend-resume is not yet qualified.",
+]
+next_action = [
+  "Validate iOS 27 CPU idle and EPSS power reductions on device alongside the charging/power governance build.",
+]
+evidence = [
+  { kind = "device", reference = "migration/ios27/交接-2026-11-23-ios27-24B156-严格预链接清零与8核存储APFS实机验证.md", command = "fastboot -s 1d4eb066 boot boot-diag-31a/diting-ios27-boot.img", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "Device 1d4eb066 verified all 7 secondary cores online (SMP_STATE: run=7 step=0,7,7,7,7,7,7,7 fail=0,0,0,0,0,0,0,0 rc=0) with zero panics; sustained across 261 iOS 27.2.1 processes on persistent boot_b." },
+]
+
+[[area]]
+id = "memory"
+status = "host-verified"
+components = ["ArmDTPlatform"]
+paths = [
+  "configs/diting-memory-sm8475*.json",
+  "drivers/DitingAdreno/ArmSmmu4K/**",
+  "drivers/DitingPower/DitingMemoryBandwidth*",
+  "drivers/DitingPower/DitingMemoryPolicy.h",
+  "drivers/DitingPower/DitingBandwidthProbe.h",
+  "drivers/DitingPower/DitingLowDma.h",
+  "drivers/NativeRamBlock/**",
+  "scripts/diting_memory*.py",
+  "scripts/build-diting-smmu4k.py",
+  "scripts/build-diting-ram-block-macos.py",
+  "scripts/patch-unixnu-banked-dram.py",
+  "tests/test_diting_memory.py",
+  "tests/diting_memory.cpp",
+  "tests/test_diting_bandwidth_probe.py",
+  "tests/diting_bandwidth_probe.cpp",
+]
+inputs = [
+  "Measured 8 GiB Diting live Recovery memory/reg: 5 discontiguous DRAM banks (0x80000000+0x6a000000, 0xf4600000+0xba00000, 0x800000000+0x39700000, 0x839d00000+0x1e00000, 0x840000000+0x140000000; sum 8,337,227,776 bytes) plus 38 no-map reserved regions including GOP splash (0xb8000000, 43 MiB) and ramoops (0xa7000000, 4 MiB).",
+  "Apps SMMU-500 at 0x15000000 (0x100000; 75 HW context banks and 113 SMR match groups observed on this SM8475 unit).",
+  "SM8475 DDR/LLCC BCM voting units (DitingMemoryPolicy.h, DitingMemoryBandwidth.cpp).",
+]
+configuration = [
+  "dts/diting.dts carries the 5 measured DRAM banks and no-map reservations; board.toml [payload] sets dram_size = 0x200000000 and [payload.adt] owned_memory_size = \"0x100000000\".",
+  "scripts/build-diting-ios27-bootimg.py encodes diting-dram-ranges and diting-allocatable-ram in /chosen from configs/diting-memory-sm8475.json.",
+  "ArmSmmu4K provides shared 4 KiB page-table programming serialized via DitingPlatformResources for UFS (SID 0xe0, bank 74), Adreno GPU, and QCA6490 PCIe0 (SID 0x1c01).",
+]
+procedure = [
+  "Run host memory-policy and bandwidth-probe checks with python3 -m unittest tests/test_diting_memory.py tests/test_diting_bandwidth_probe.py -v.",
+  "Check firmware memory map consistency against dts/diting.dts with scripts/check-firmware-memory.py.",
+]
+findings = [
+  "Keeping nominal physical capacity (8 GiB) distinct from the reported bank sum (8,337,227,776 bytes) prevents allocating across physical DRAM holes.",
+  "DitingMemoryBandwidth.cpp and DitingMemoryPolicy.h add dynamic DDR/LLCC bandwidth profile voting instead of locking DDR at maximum frequency.",
+  "SMMU context-bank and SMR updates across UFS, GPU and Wi-Fi must be serialized under shared platform locks.",
+]
+completion = [
+  "All 5 DRAM banks and reservations pass host validation, SMMU mappings operate cleanly for UFS/GPU/Wi-Fi, and dynamic DDR/LLCC profiles pass unit tests.",
+]
+limits = [
+  "Real-time DDR/LLCC frequency readback and sustained power savings of the dynamic bandwidth profiles remain to be measured on device.",
+  "Legacy 12 GiB memory profile (configs/diting-memory-sm8475-12g-services57a.json) is preserved for reference only.",
+]
+next_action = [
+  "Measure active vs idle power impact of the dynamic DDR/LLCC bandwidth profiles on device 1d4eb066.",
+]
+evidence = [
+  { kind = "host", reference = "tests/test_diting_memory.py", command = "python3 -m unittest tests/test_diting_memory.py tests/test_diting_bandwidth_probe.py -v", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "Memory BCM unit / shared LLCC slice ownership and bandwidth-monitor contract tests PASS." },
+  { kind = "source", reference = "configs/diting-memory-sm8475.json", result = "Records measured 5-bank DRAM layout and reserved regions verified on device 1d4eb066." },
+]
+
+[[area]]
+id = "storage"
+status = "device-verified"
+components = ["XnuPrelink"]
+paths = [
+  "drivers/NativeUfs/**",
+  "patches/xnu-ios27/source-storage-runtime.patch",
+  "patches/xnu-ios27/diting-ios27-ufs-systemos-data-mount.patch",
+  "patches/xnu-ios27/ios27-block-descriptor-pac.patch",
+  "patches/xnu-ios27/ios27-data-init-from-os.patch",
+  "patches/xnu-ios27/ios27-fast-cs-debug.patch",
+  "patches/xnu-ios27/ios27-4k-arm64e-userland.patch",
+  "patches/xnu-ios27/ios27-vmwait-dyld-pager-source-release.patch",
+  "patches/xnu-ios27/ios27-shared-region-size.patch",
+  "patches/xnu-ios27/ios27-sigp-reinit-assert.patch",
+  "patches/xnu-ios27/ios27-launchd-watchdog-policy.patch",
+  "patches/xnu-ios27/csblob-identity-validity.patch",
+  "scripts/*ufs*",
+  "scripts/*storage*",
+  "scripts/*userdata*",
+  "scripts/apfs-volume-uuid.py",
+  "scripts/audit-diting-root-compression.py",
+  "scripts/plan-diting-ios27-layout.py",
+  "scripts/make-data-window.py",
+  "scripts/make-sparse-image.py",
+  "scripts/decode-sparse-image.py",
+  "scripts/install-diting-relocated-os.py",
+  "scripts/install-diting-sparse-windows.py",
+  "scripts/prepare-ipados18-os-delta.py",
+  "scripts/replace-ipados18-systemos.py",
+  "scripts/sync-diting-os-for-update.py",
+  "tools/**",
+]
+inputs = [
+  "SM8475 UFS host controller at 0x01d84000 (size 0x3000), SMMU stream ID 0xe0 (bank 74), SPI 265, LUN 0 (4096-byte logical blocks).",
+  "Measured userdata partition (/dev/block/sda37): 4 KiB LBA 0x2F8A00..0x3ADF3FA (58,616,315 blocks, 223.6 GiB).",
+  "Decrypted 24B156 OS (10,580,131,840 bytes, UUID 2913A3C9-CACD-44DB-A47E-90F19C3610A5), SystemOS (6,322,913,280 bytes, UUID C78313FC-73C7-461D-A8A7-D3273E1B2B7B), 8 GiB writable Data volume, and 47 MiB PWF2 firmware package at 64 GiB offset in sda37.",
+]
+configuration = [
+  "board.toml [userdata] pins first_lba = 0x2F8A00, last_lba = 0x3ADF3FA, lba_bytes = 4096; os-profiles/ios-27.2.1-24B156/profile.toml pins OS and SystemOS volume UUIDs.",
+  "board.toml [payload] kernel_args sets native-source-storage=1, diting_ufs_readwrite=1, diting_fast_cs=1, no-lc=1, owner-dataprotect=1, lcks=0x10.",
+  "board.toml [kernel.prelink] roots include com.apple.filesystems.apfs, com.apple.iokit.IOStorageFamily and com.apple.AppleFSCompression.AppleFSCompressionTypeZlib.",
+]
+procedure = [
+  "Publish OS, SystemOS and Data windows via DitingUfsTransport.cpp (UniXNUBlockStorageDevice) behind the SHNGROOT directory on sda37.",
+  "Mount 24B156 OS root, union-mount SystemOS over /, and mount writable Data on /private/var; on first boot or migration, ios27-data-init-from-os.patch copies the 52 removable apps from OS /private/var/staged_system_apps (501:501 ownership) into writable Data and seeds migration/preference plists.",
+  "Serve signed adsp.mbn and QCA6490 Wi-Fi firmware on demand from the 4K-aligned PWF2 package at 64 GiB offset.",
+]
+findings = [
+  "DitingUfsTransport.cpp handles both direct IOBlockStorageDevice binding (iPadOS 18) and deferred UniXNUBlockStorageDevice subclassing (iOS 27).",
+  "lcks=0x10 eliminates RWLock debug-tracking false positives between RELEASE APFS 3288.42.1 and DEVELOPMENT XNU; diting_fast_cs=1 cuts time to Early boot complete from ~130 s to ~9 s.",
+  "Copying /private/var/staged_system_apps directly into writable Data replaces the read-only /Applications MNT_UNION workaround and triggers clean DataMigration/SystemAppMigrator/LaunchServices registration.",
+  "Under Wi-Fi bring-up (wifi27-5), wifid th#1 was observed blocked inside VNOP_WRITE during SCPreferencesLock write(fd=15); APFS write-path/vnode locking on that path is under investigation.",
+]
+completion = [
+  "SM8475 UFS + SMMU + APFS 3288.42.1 reliably mounts 24B156 OS, SystemOS and writable Data across cold boots and boots /sbin/launchd into full iOS 27.2.1 userspace.",
+]
+limits = [
+  "The VNOP_WRITE stall observed in wifid SCPreferencesLock (wifi27-5) is not yet root-caused.",
+  "Image hashing and whole-image readback are skipped by local policy; SHNGROOT header checksum validation is retained.",
+]
+next_action = [
+  "Inspect the full kernel stack beneath VNOP_WRITE for wifid's SCPreferencesLock file write to unblock Wi-Fi preferences persistence.",
+]
+evidence = [
+  { kind = "device", reference = "migration/ios27/README.zh.md", command = "fastboot -s 1d4eb066 reboot", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "Device 1d4eb066 cold boots 24B156 OS (2913A3C9-...), SystemOS (C78313FC-...) and writable Data over SM8475 UFS/SMMU with APFS 3288.42.1, loading external TrustCaches and launching 261 iOS 27.2.1 processes in ~9 s to Early boot complete." },
+]
+
+[[area]]
+id = "display"
+status = "device-verified"
+components = ["ArmDTPlatform"]
+paths = [
+  "configs/diting-display-sm8475.json",
+  "configs/legacy-display-24B156.json",
+  "drivers/DitingLegacyDisplayProbe27.cpp",
+  "drivers/DitingPower/DitingBacklight*",
+  "drivers/DitingPower/DitingDisplay*",
+  "drivers/DitingPower/DitingDsiTransport.h",
+  "drivers/DitingPower/DitingPanel*",
+  "patches/xnu-ios27/ios27-mfb-uc-trace.patch",
+  "scripts/decode-diting-display.py",
+  "scripts/diting_panel_contract.py",
+  "scripts/diting-screen-capture.py",
+  "tests/test_diting_display*.py",
+  "tests/test_diting_backlight.py",
+  "tests/test_diting_panel*.py",
+  "tests/test_diting_refresh_clock.py",
+  "tests/diting_display*.cpp",
+  "tests/diting_backlight_*",
+  "tests/diting_panel_*.cpp",
+  "tests/diting_refresh_clock.cpp",
+]
+inputs = [
+  "Visionox AMOLED command-mode DSI0 panel (1220x2712, 60/90/120 Hz, 24-bit RGB888, sRGB gamut, inverted DBV 1..4095 via DCS 0x51 write / 0x52 4x readback).",
+  "SM8475 MDSS MDP (0x0ae00000), DISPCC (0x0af00000), DSI0 (0x0ae94000) and UEFI GOP framebuffer at 0xb8000000.",
+  "24B156 IOMobileFramebufferLegacy and CoreBrightness ABI (configs/legacy-display-24B156.json).",
+]
+configuration = [
+  "board.toml [payload] kernel_args enables offline-mobile-graphics-load=1, offline-mobile-graphics-client=1, offline-legacy-register=1, offline-legacy-gop=1, offline-legacy-unit-scale=3, offline-legacy-pm=1, offline-legacy-validate=1, offline-legacy-transfer=1, offline-legacy-cpu-present=1, offline-legacy-phase=4, vsync=120, vsync-fixed=1, sheng-fb-half=2, diting_panel_hz=120, diting_backlight=1.",
+  "scripts/build-diting-ios27-bootimg.py injects /chosen/diting-dsi-backlight, /chosen/diting-dpu-timing and /chosen/diting-dsi-panel.",
+]
+procedure = [
+  "Bring up IOMobileFramebufferLegacy with NativeLegacyDisplay announcing requested=1 and powered=1, switch the panel to 120 Hz via DSI0, and register DitingBacklight using AppleARMBacklight's existing metaclass.",
+  "Install the PAC-safe -[BrightnessSystemInternal initBLControl:] hook in DitingMetalPlugin.mm to switch CoreBrightness from mode=3 (VMBLControl) to mode=1 (physical BLControl).",
+  "Verify panel mode, colour order, DCS readback and framebuffer output via USB console display commands and scripts/diting-screen-capture.py.",
+]
+findings = [
+  "Announcing OriginalLegacyStateRequest{0, 1, 0, 1, 1, {}} unblocks IOMobileFramebufferLegacy swaps on 24B156 (100/100 swaps accepted, Apple boot logo transitioning to the iOS 27 lockscreen).",
+  "sheng-fb-half=2 fixes 16-bit half-float framebuffer overexposure on the iOS 27 home screen.",
+  "Panel mode switching achieves 120 Hz (panel stage=6 error=0 target_hz=120, 19.2 MHz PANEL_TS hardware scan cadence measured at 121.79 Hz; address_mode=00 RGB, pixel_format=07 RGB888, colour_error=0).",
+  "DitingBacklight DCS 0x51/0x52 readback passes (level=307 raw=1228 err=none) and CoreBrightness opens IOMobileFramebuffer clients #5/#6/#7 with zero sandbox denials.",
+]
+completion = [
+  "1220x2712 display renders iOS 27.2.1 UI at 120 Hz TE cadence with accurate RGB colours and working DCS backlight control.",
+]
+limits = [
+  "Physical 120 fps sustained UI frame pacing and display sleep/wake full power-off recovery remain to be certified.",
+]
+next_action = [
+  "Verify user-facing brightness slider, Night Shift/True Tone colour behaviour and screen-off/on display resume on device.",
+]
+evidence = [
+  { kind = "host", reference = "tests/test_diting_backlight.py", command = "python3 -m unittest tests/test_diting_backlight.py tests/test_diting_display.py tests/test_diting_display_refresh.py tests/test_diting_display_solid.py tests/test_diting_panel.py tests/test_diting_panel_selection.py tests/test_diting_refresh_clock.py -v", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "Backlight, display, refresh-clock and panel-selection host tests PASS." },
+  { kind = "device", reference = "migration/ios27/README.zh.md", command = "python3 scripts/diting-usb-libusb.py cmd 'display panel' && python3 scripts/diting-usb-libusb.py cmd 'display color'", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "Cold boot on device 1d4eb066 (boot-ios27-gpu-btnbl120-3-112): panel target_hz=120 PASS (121.79 Hz measured TE), display color PASS, DitingBacklight DCS readback PASS, CoreBrightness mode=3->1 ok=1." },
+]
+
+[[area]]
+id = "input"
+status = "device-verified"
+components = ["ArmDTPlatform"]
+paths = [
+  "drivers/DitingTouch/**",
+  "configs/diting-hid-match.json",
+  "configs/hid-device-24B156.json",
+  "scripts/diting_touch_contract.py",
+  "userland/touch.*",
+  "userland/DitingKeyboard*",
+  "userland/keyboard*",
+  "tests/test_diting_touch.py",
+  "tests/test_diting_keyboard.py",
+  "tests/diting_st61y_protocol.c",
+  "tests/diting_geni_spi.c",
+  "tests/diting_gcc_votes.c",
+  "tests/diting_keyboard_host.c",
+]
+inputs = [
+  "ST61Y SPI touchscreen on QUP0 SE4 (0x00990000): GPIO 20 reset, GPIO 21 IRQ, GPIO 71 AVDD, pm8350c_l2 VDD (1.8 V), GPIO 119 panel ID (high selects ST61Y; low retains GT9916S path).",
+  "Hardware buttons over SM8475 SPMI arbiter v7 (core 0xc400000, cnfg 0xc42d000, obsrvr 0xc440000): PMK8350 PON (PPID 0x013 bit 7 Power, bit 6 Vol-) and PM8350 GPIO6 (PPID 0x18d active-low Vol+).",
+  "24B156 IOHIDFamily ABI (configs/hid-device-24B156.json).",
+]
+configuration = [
+  "board.toml [payload] kernel_args sets offline-key-events=1, offline-hid-input=1, offline-hid-home=1, touch-hid=1, diting_touch=1, diting_buttons=1.",
+  "scripts/build-diting-ios27-bootimg.py publishes /arm-io/diting-buttons and /buttons (home-button-type = 2, opposed-power-vol-buttons = 1).",
+]
+procedure = [
+  "Build DitingTouch27.cpp, DitingButtons27.cpp and NativeHidInput27.cpp into libDitingUfs27.a.",
+  "Map normalized 0..65535 ST61Y coordinates linearly to 0..32767 HID digitizer coordinates and set kIOHIDDigitizerEventFromEdgeTip (0x800) on edge contacts in backboardd via DitingMetalPlugin.mm.",
+  "Test touch and buttons physically and via USB console hid tap / hid swipe and cmd buttons.",
+]
+findings = [
+  "Fixing double-scaling in NativeHidInput27.cpp (mapping 0..65535 directly to 0..32767) restored full-screen touch coverage across 1220x2712.",
+  "Installing a PAC-safe ObjC swizzle on -[BKHIDDirectTouchEventProcessor processEvent:sender:dispatcher:] sets kIOHIDDigitizerEventFromEdgeTip (0x800) for bottom Home Bar contacts (y > 0.921), enabling swipe-up lockscreen unlock.",
+  "DitingButtons27.cpp uses 10 ms normal / 5 ms debounce read-only SPMI observer polling to avoid PDC v2.7 (0x20700) shared interrupt storms and reports Power (0x30), Vol+ (0xe9) and Vol- (0xea) on Consumer Report 2.",
+  "DitingTouch27.cpp exposes USB remote hid tap and hid swipe commands for automated UI testing.",
+]
+completion = [
+  "ST61Y touch, edge-swipe lockscreen unlock, USB HID injection and SPMI Power/Vol+/Vol- hardware keys operate reliably in iOS 27.2.1.",
+]
+limits = [
+  "Multi-finger gestures (pinch/zoom) and long-term sleep/wake touch and button recovery require further interactive confirmation on iOS 27.2.1.",
+]
+next_action = [
+  "Confirm physical button feel, lock/wake cycle recovery and multi-touch gestures on the latest iOS 27.2.1 boot_b build.",
+]
+evidence = [
+  { kind = "host", reference = "tests/test_diting_touch.py", command = "python3 -m unittest tests/test_diting_touch.py tests/test_diting_keyboard.py -v", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "7/7 ST61Y/GENI-SPI/GCC-vote/ADT touch tests and keyboard host test PASS." },
+  { kind = "device", reference = "migration/ios27/README.zh.md", command = "python3 scripts/diting-usb-libusb.py cmd buttons", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "Cold boot on device 1d4eb066: BUTTONS stage=3 irq_mode=0 pon=407 gpio6=434 pdc=0x20700 err=0 usable=1/1/1 sink=1; edge-touch swipe down (x=0.595 y=0.962 edge=1) unlocked lockscreen to iOS 27 home screen." },
+]
+
+[[area]]
+id = "gpu"
+status = "device-verified"
+components = ["XnuPrelink"]
+paths = [
+  "drivers/DitingAdreno/**",
+  "drivers/DitingMetal/**",
+  "drivers/AdrenoMetal/**",
+  "configs/diting-iogpu-*.json",
+  "configs/diting-gpu-*.toml",
+  "configs/diting-gpu-*.json",
+  "patches/mesa/**",
+  "patches/metal2vulkan/**",
+  "patches/xnu-ios27/ios27-gpu-addon-enable.patch",
+  "scripts/*adreno*",
+  "scripts/*metal*",
+  "scripts/*turnip*",
+  "scripts/*gpu*",
+  "scripts/generate-diting-cp-profile.py",
+  "userland/gpu*",
+  "userland/metal_services18.py",
+  "tests/test_adreno_startup.py",
+  "tests/test_diting_gpu_*.py",
+  "tests/test_gpu_*.py",
+  "tests/test_render_mode_trace.py",
+  "tests/adreno_startup_*",
+  "tests/diting_gpu_*",
+  "tests/diting_render_mode_policy.cpp",
+  "tests/gpu_runtime_boot.c",
+]
+inputs = [
+  "Qualcomm Adreno 730 (SM8475 / Cape GPUCC) with device-extracted a730_sqe.fw, gmu_gen70000.bin and a730_zap.{mdt,b01,b02} firmware.",
+  "arm64e Mesa Turnip (libvulkan_freedreno.dylib), metal2vulkan Rust translator, and DitingMetalPlugin.mm packaged as kernel.macho.gpuaddon with matching trustcache-24B156-gpu.bundle.",
+  "24B156 IOGPUFamily (162.16.1), IOSurface (403.1) and MTLCompiler.framework/Versions/32023 ABI (configs/diting-iogpu-24B156.json).",
+]
+configuration = [
+  "board.toml [payload] kernel_args sets diting_adreno_start=1, gpu-metal=1, diting_metal=1, sheng-fb-gpu=1, gpu-addon=1.",
+  "board.toml [kernel.prelink] roots include com.apple.iokit.IOGPUFamily, com.apple.iokit.IOSurface and com.apple.iokit.IOMobileGraphicsFamily.",
+]
+procedure = [
+  "Compile Adreno 730 kernel driver (GMU/CP/HFI/ZAP/SMMU/DCVS) into libDitingUfs27.a and stage the arm64e Turnip/Metal userspace bundle as kernel.macho.gpuaddon.",
+  "Boot with gpu-addon=1 and inspect GPU initialization, Metal client attachment, swap completion counts and framebuffer RGB values via USB console.",
+]
+findings = [
+  "Bypassing the iPadOS-18-only IOCoreSurfaceRoot selector 0x504f4701 under DITING_GUEST_24B156 while keeping syncActiveImports enabled stable iOS 27 surface handoff.",
+  "Upgrading NativeBridgeMetalFrontend.mm to MTLCompiler.framework/Versions/32023 and adding sandbox-safe propertyFalse / METAL2VULKAN_SHADER_CACHE_OPTIONAL=1 enabled backboardd, SpringBoard, MercuryPosterExtension and WidgetRenderer_Default to acquire real Adreno 730 Metal devices (status=0x0).",
+  "Porting the linear BGRA GMEM load/store fix into arm64e libvulkan_freedreno.dylib eliminated red/blue channel inversion on the iOS 27 framebuffer.",
+  "GPU runtime DCVS was added to DitingAdrenoPlatform.cpp and DitingAdrenoGmu.c so the GPU scales down instead of remaining locked at 900 MHz.",
+]
+completion = [
+  "Adreno 730 GMU/CP boots cleanly, system UI compositors render via real Turnip/Metal acceleration with zero failed copies and accurate colours.",
+]
+limits = [
+  "Sustained 120 fps physical UI frame pacing and GPU power/frequency measurements under runtime DCVS are not yet certified.",
+  "Legacy iPadOS 18 GPU automation scripts and services198-213 diagnostics remain preserved in the repository.",
+]
+next_action = [
+  "Qualify GPU runtime DCVS stability and power savings on device 1d4eb066 under idle and active UI workloads.",
+]
+evidence = [
+  { kind = "host", reference = "tests/test_adreno_startup.py", command = "python3 -m unittest tests/test_adreno_startup.py tests/test_diting_gpu_clock.py tests/test_diting_gpu_stream.py tests/test_diting_gpu_wait.py -v", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "Adreno startup, GPU clock, stream and wait host unit tests PASS." },
+  { kind = "device", reference = "migration/ios27/README.zh.md", command = "python3 scripts/diting-usb-libusb.py cmd 'display pixels'", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "Device 1d4eb066 verified sustained Adreno 730 Metal rendering and scanout_convert (offers=26185 comp=26185 fail=0 acc=26187 rej=0 lit=1024/1024) and corrected warm RGB pixel output." },
+]
+
+[[area]]
+id = "network"
+status = "implemented"
+components = ["XnuPrelink"]
+paths = [
+  "drivers/DitingWifi/**",
+  "configs/diting-wifi-sm8475.json",
+  "patches/xnu-ios27/ios27-wifi-association-event.patch",
+  "scripts/*wifi*",
+  "scripts/*ath11k*",
+  "scripts/test-diting-ios27-wifi.py",
+  "userland/wifi-bootstrap.c",
+  "userland/package-network.c",
+  "tests/test_diting_wifi_ios27.py",
+  "tests/test_prepare_ci_wifi.py",
+]
+inputs = [
+  "Qualcomm QCA6490 WLAN over PCIe0 (0x01c00000, SMMU SID 0x1c01) with 82-entry PHY sequence, GPIO 80/94/95/96/204 and RPMh rails.",
+  "Device-extracted QCA6490 firmware (222 files: amss20.bin, m3.bin, regdb.bin, bdwlan.*) loaded from the UFS PWF2 package.",
+  "Linux 7.0.14 ath11k / MHI / QMI sources compiled as arm64e-apple-ios27.2 with -fptrauth-function-pointer-type-discrimination.",
+]
+configuration = [
+  "board.toml [payload] kernel_args sets diting_wifi=1; scripts/build-diting-ios27-bootimg.py publishes /arm-io/wlan (qcom,qca6490-wlan) to satisfy com.apple.wifid _LimitLoadToDeviceTree.",
+  "DitingWifiPlatform.cpp publishes /chosen/mac-address-wifi0 and /arm-io/wlan/local-mac-address early and updates them with the hardware MAC.",
+]
+procedure = [
+  "Compile the 37 ath11k/MHI/QMI units into arm64e DitingAth11k-linked.o and link DitingWifiNet.cpp / DitingWifiPlatform.cpp into libDitingUfs27.a.",
+  "Run host protocol/slab checks with python3 -m unittest tests/test_diting_wifi_ios27.py -v and on-device automated checks with scripts/test-diting-ios27-wifi.py.",
+]
+findings = [
+  "On device 1d4eb066 (wifi27-5), QCA6490 initializes over PCIe0/MHI/QMI, mounts en0 at ~17.4 s, and consistently scans 21-48 real access points (WIFI_STATUS ready=1, WIFI_RADIO stage=6 bss=48) with zero wifid/configd sandbox denials.",
+  "kCardCaps was extended to 32 bytes and association events aligned to iOS 27's 540-byte wire layout (DitingWifiProtocol27.h, ios27-wifi-association-event.patch); PF_SYSTEM events wake wifid and wifip2pd immediately.",
+  "Settings -> Wi-Fi list and toggle remain blocked inside userspace wifid: th#1 sleeps permanently in VNOP_WRITE during SCPreferencesLock write(fd=15), and th#3 blocks on a full 5/5 Mach port queue (msg ID 11601) inside libsystem_trace while holding a lock that stalls th#4..th#6.",
+  "kSupportedChannels / kHwSupportedChannels currently encodes 6 GHz frequencies (>= 5955 MHz) with the 5 GHz formula and needs filtering to 2.4/5 GHz.",
+]
+completion = [
+  "wifid completes WiFiDeviceOpen without stalled threads, Settings -> Wi-Fi displays live networks and toggles power, and en0 associates, obtains IPv4 via DHCP and passes packets.",
+]
+limits = [
+  "Hardware scanning, CoreWiFi read queries and PF_SYSTEM wakeups work on device, but Settings UI Wi-Fi list, toggle, association and IP data transfer are not yet working on iOS 27.2.1.",
+]
+next_action = [
+  "Root-cause and fix wifid th#1 VNOP_WRITE lock-file stall and th#3 libsystem_trace Mach port 11601 deadlock, filter supported channels to 2.4/5 GHz, and run end-to-end Wi-Fi association tests.",
+]
+evidence = [
+  { kind = "host", reference = "tests/test_diting_wifi_ios27.py", command = "python3 -m unittest tests/test_diting_wifi_ios27.py -v", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "4/4 iOS 27 Wi-Fi protocol layout, DMA slab allocator, BDF/regdb/MSI invariants and ath11k fallback tests PASS." },
+  { kind = "source", reference = "migration/ios27/交接-2026-11-24-ios27-24B156-WiFi诊断与自动测试进度.md", result = "Records wifi27-5 device observations (48 scanned APs, CoreWiFi queries, zero sandbox denials) and exact wifid thread stack root causes." },
+]
+
+[[area]]
+id = "cellular"
+status = "not-applicable"
+components = []
+paths = [
+  "userland/phone-register.m",
+  "userland/phone_components18.py",
+]
+inputs = [
+  "No cellular baseband / modem driver is enabled in the iOS 27.2.1 configuration; modem_a is read offline solely for ADSP and QCA6490 Wi-Fi firmware extraction.",
+]
+configuration = [
+  "board.toml [components] omits QcomBaseband; no QRTR/IPA/QMAP modem driver is built or linked.",
+]
+procedure = [
+  "Keep cellular baseband disabled while completing Wi-Fi, audio and power bring-up on iOS 27.2.1.",
+]
+findings = [
+  "iPhone18,2 (V54AP) iOS 27.2.1 userspace boots and runs stably without an active baseband driver.",
+]
+completion = [
+  "Explicitly excluded from current board scope; re-evaluate only if SM8475 modem/QRTR/IPA bring-up is initiated.",
+]
+limits = [
+  "Cellular voice, SMS, SIM and mobile data are out of scope for this Wi-Fi-only bring-up milestone.",
+]
+next_action = [
+  "None until cellular baseband bring-up is explicitly scoped.",
+]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "implemented"
+components = ["ArmDTPlatform"]
+paths = [
+  "drivers/DitingPower/DitingAdsp*",
+  "drivers/DitingPower/DitingAudio*",
+  "drivers/DitingPower/DitingIOAudio2.h",
+  "drivers/DitingPower/DitingFirmware.c",
+  "drivers/DitingPower/DitingGpr.*",
+  "drivers/DitingPower/QcomMdt.*",
+  "drivers/DitingPower/QcomScm.h",
+  "scripts/diting_adsp_firmware.py",
+  "scripts/build-diting-audio-codecs.py",
+  "scripts/build-diting-native-audio-runtime.py",
+  "scripts/prepare-diting-audio.py",
+  "userland/DitingAudio*",
+  "userland/audio*",
+  "userland/ringtones18.py",
+  "tests/test_diting_adsp_firmware.py",
+  "tests/diting_adsp_*.c",
+]
+inputs = [
+  "SM8475 ADSP PAS1 subsystem (signed adsp.mbn loaded from the UFS PWF2 package).",
+  "Dual TFA9873 speaker amplifiers (requires device tfa98xx.cnt container) and WCD938x audio codec over MI2S/SoundWire.",
+  "24B156 IOAudio2Family prelinked in kernel.macho.",
+]
+configuration = [
+  "board.toml [payload] kernel_args sets diting_adsp=2; [kernel.prelink] roots include com.apple.iokit.IOAudio2Family.",
+  "DitingFirmware.c reads adsp.mbn on demand from the 64 GiB UFS PWF2 firmware package under DITING_GUEST_24B156.",
+]
+procedure = [
+  "Boot ADSP PAS1 via DitingAdsp.cpp and verify ADSP stage=13 and GLINK readiness over USB console.",
+  "Run ADSP ELF/PAS parser tests with python3 -m unittest tests/test_diting_adsp_firmware.py -v.",
+]
+findings = [
+  "DitingAdsp boots signed adsp.mbn cleanly on iOS 27.2.1 cold boots (ADSP stage=13), hosting PMIC_RTR_ADSP_APPS GLINK for battery and UCSI.",
+  "Legacy iPadOS 18 audio playback/volume history is recorded under migration/ipados18/, but native iOS 27.2.1 AudioReach/IOAudio2 PCM playback and capture have not yet been adapted or verified.",
+]
+completion = [
+  "ADSP AudioReach routes, TFA9873/WCD938x codecs and IOAudio2Family deliver audible PCM playback, volume control and capture on iOS 27.2.1.",
+]
+limits = [
+  "ADSP subsystem bring-up is verified on device, while iOS 27.2.1 PCM audio output and microphone capture remain unadapted.",
+]
+next_action = [
+  "Port and qualify the SM8475 AudioReach / TFA9873 / IOAudio2Family audio path on iOS 27.2.1 once Wi-Fi and charging governance stabilize.",
+]
+evidence = [
+  { kind = "host", reference = "tests/test_diting_adsp_firmware.py", command = "python3 -m unittest tests/test_diting_adsp_firmware.py -v", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "8/8 ADSP PAS ELF32/ELF64 and compressed firmware parser tests PASS." },
+  { kind = "source", reference = "migration/ios27/README.zh.md", result = "Confirms ADSP stage=13 online on iOS 27.2.1 cold boots via UFS PWF2 adsp.mbn." },
+]
+
+[[area]]
+id = "power"
+status = "host-verified"
+components = ["ArmDTPlatform"]
+paths = [
+  "configs/diting-power-sm8475.json",
+  "drivers/DitingPower/DitingBattery*",
+  "drivers/DitingPower/DitingPmicGlink*",
+  "drivers/DitingPower/DitingUcsi*",
+  "drivers/DitingPower/DitingRpmhAggregator.h",
+  "drivers/DitingPower/DitingPlatformResources*",
+  "drivers/DitingPower/DitingPower.cpp",
+  "drivers/DitingPower/DitingGccVotes.h",
+  "drivers/DitingPower/DitingQmpTransaction.h",
+  "drivers/DitingPower/DitingRpmhTransaction.h",
+  "drivers/DitingPower/GeniI2c.*",
+  "drivers/DitingPower/QcomGlink.*",
+  "drivers/DitingPower/QcomQmp.*",
+  "drivers/DitingPower/QcomSmem.*",
+  "drivers/DitingPower/QcomSmp2p.*",
+  "drivers/DitingPower/Test/**",
+  "drivers/DitingPower/LICENSE",
+  "drivers/DitingPower/DitingBattmgr*",
+  "scripts/build-diting-power-native.py",
+  "scripts/diting_rpmh_contract.py",
+  "userland/sleepserver.m",
+  "tests/test_diting_battery.py",
+  "tests/diting_battery_protocol.c",
+  "tests/test_diting_rpmh_aggregator.py",
+]
+inputs = [
+  "PM8350B main charger and dual SMB1394 charge pumps managed by ADSP msm/adsp/charger_pd over GLINK channel PMIC_RTR_ADSP_APPS (owner 32778 battery-charger, owner 32779 ucsi-glink).",
+  "SM8475 RPMh RSC (0x17a00000) and shared voltage/clock rails managed via DitingRpmhAggregator.h and DitingPlatformResources.",
+]
+configuration = [
+  "board.toml [payload] kernel_args sets diting_adsp=2; DitingPmicGlink multiplexes PMIC_RTR_ADSP_APPS across owner 32778 (DitingBattery / DitingBattmgr) and owner 32779 (DitingUcsi).",
+  "DitingBattery implements whitelisted Battmgr writes with thermal hysteresis and exposes diting_battery_usb_data_online() and diting_battery_snapshot_text() for USB role gating and diagnostics.",
+]
+procedure = [
+  "Run battery protocol, safe-write thermal hysteresis and RPMh consumer max-aggregation tests with python3 -m unittest tests/test_diting_battery.py tests/test_diting_rpmh_aggregator.py -v.",
+  "Inspect live battery/charger state on device via USB console battery command and ramoops transition logs.",
+]
+findings = [
+  "After fixing arm64e IOWorkLoop active event sources, DitingBattery reaches stage=4 on iOS 27.2.1 cold boots and reports live SOC, cell voltage, VBUS, external supply and charging status.",
+  "Baseline testing (boot-ios27-gpu-freshdata5-112) showed PC USB SDP (500 mA / 2.25 W) net drain under unlocked clocks and DitingUsb D+ pull-up interfering with wall-charger BC1.2/PD detection.",
+  "Commit 44d25d4 implemented PMIC GLINK multi-owner routing, UCSI client, safe whitelisted Battmgr writes with thermal hysteresis, RPMh consumer aggregation, USB data-role gating, dynamic DDR/LLCC bandwidth profiles, GPU DCVS and CPU idle/EPSS policy.",
+]
+completion = [
+  "Wall chargers (5V/2A+ DCP / USB-PD) achieve sustained net-positive charging in iOS 27.2.1, PC USB drain is minimized, and battery percentage/charging UI updates accurately.",
+]
+limits = [
+  "Battery telemetry is verified on device, while the new charging/power governance stack (PMIC GLINK mux, UCSI, whitelisted Battmgr writes, USB role gating, RPMh/DDR/GPU/CPU scaling) is host-verified and pending full wall-charger and USB-PD device qualification.",
+  "Full system suspend/resume and clean low-battery shutdown are not yet qualified.",
+]
+next_action = [
+  "Measure net battery current on device 1d4eb066 across PC SDP, 5V/2A DCP wall charger and USB-PD adapters using the battery diagnostic snapshot and ramoops logs.",
+]
+evidence = [
+  { kind = "host", reference = "tests/test_diting_battery.py", command = "python3 -m unittest tests/test_diting_battery.py tests/test_diting_rpmh_aggregator.py -v", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "Battery protocol, safe whitelisted Battmgr writes, thermal hysteresis and RPMh consumer max-aggregation/rollback host tests PASS." },
+  { kind = "source", reference = "migration/ios27/diting-charging-plan.md", result = "Documents measured charging baseline, PM8350B/SMB1394/UCSI hardware topology and phased power governance implementation." },
+]
+
+[[area]]
+id = "crypto"
+status = "device-verified"
+components = ["XnuPrelink"]
+paths = [
+  "drivers/DitingCrypto/**",
+  "configs/software-aes-24B156.json",
+]
+inputs = [
+  "24B156 com.apple.iokit.IOCryptoAcceleratorFamily ABI (configs/software-aes-24B156.json).",
+]
+configuration = [
+  "board.toml [kernel.prelink] roots include com.apple.iokit.IOCryptoAcceleratorFamily.",
+  "DitingSoftwareAes27.cpp and NativeAES27.cpp are compiled into libDitingUfs27.a and register IOAESAccelerator on boot.",
+]
+procedure = [
+  "Prelink com.apple.iokit.IOCryptoAcceleratorFamily in strict mode (0 unresolved, 0 stubbed) and verify IOAESAccelerator registration and KAT pass on device.",
+]
+findings = [
+  "Adding software IOAESAccelerator resolved IOKit matching stalls waiting for a crypto accelerator on iOS 27.2.1.",
+  "On device 1d4eb066 (wifi27-5), DitingSoftwareAES registers at ~12.9 s with WIFI_AES state=1 kat=1 reg=1 done=3 and WIFI_IOKIT busy=0 leaves=none.",
+]
+completion = [
+  "IOAESAccelerator passes self-test (KAT), registers cleanly under 24B156 IOCryptoAcceleratorFamily, and leaves IOKit matching quiescent (busy=0).",
+]
+limits = [
+  "Software AES implementation only; Qualcomm hardware crypto engine (ICE/CE) acceleration is not implemented.",
+]
+next_action = [
+  "Keep IOCryptoAcceleratorFamily in strict prelink roots and retain KAT verification in bring-up diagnostics.",
+]
+evidence = [
+  { kind = "device", reference = "migration/ios27/交接-2026-11-24-ios27-24B156-WiFi诊断与自动测试进度.md", command = "python3 scripts/test-diting-ios27-wifi.py", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "Device 1d4eb066 (wifi27-5) verified DitingSoftwareAES registration (~12.9 s), WIFI_AES state=1 kat=1 reg=1 done=3, and WIFI_IOKIT busy=0 leaves=none." },
+]
+
+[[area]]
+id = "usb"
+status = "device-verified"
+components = ["ArmDTPlatform"]
+paths = [
+  "drivers/DitingUsb/**",
+  "configs/diting-usb-sm8475.json",
+  "scripts/build-diting-usb-mux.py",
+  "scripts/capture-diting-usb-console.py",
+  "scripts/diting-usb-command.py",
+  "scripts/diting-usb-libusb.py",
+  "scripts/diting-usb-native-info.py",
+  "scripts/diting_usb_ports.py",
+  "scripts/diting_usb_session.py",
+  "userland/usb*",
+  "tests/test_diting_usb.py",
+  "tests/diting_usb_protocol.cpp",
+]
+inputs = [
+  "SM8475 Synopsys DWC3 controller (0x0a600000), eUSB2 PHY (0x088e3000), QUP5 I2C NXP eUSB2 repeater (0x4f) and PM8350c GPIO7.",
+  "USB device-mode CDC console identity 05ac:1881 and bMaxPower = 500 mA.",
+]
+configuration = [
+  "board.toml [payload] kernel_args sets diting_usb=1; optional diting_usb_force=1 overrides ADSP data-role gating for bring-up.",
+  "DitingUsbDevice.h sets GCTL.DSBLCLKGTNG, clears USB2/USB3 SUSPHY/ENBLSLPM and switches QSCRATCH+0x08 to PIPE_UTMI_CLK_SEL | PIPE3_PHYSTATUS_SW before DWC3_DCTL_CSFTRST.",
+]
+procedure = [
+  "Run USB protocol/DMA retirement unit tests with python3 -m unittest tests/test_diting_usb.py -v.",
+  "Cold-boot device 1d4eb066 connected to a host PC, verify 05ac:1881 enumeration, run scripts/diting-usb-libusb.py commands and verify clean return to fastboot.",
+]
+findings = [
+  "Cold-boot DWC3_DCTL_CSFTRST timeouts were caused by QSCRATCH remaining out of UTMI-as-PIPE mode with PHY SUSPHY/ENBLSLPM set; forcing QGEN 0x4 -> 0xd before soft reset fixed pure cold-boot USB enumeration (10-19 s after power-on).",
+  "Commit 44d25d4 updated bMaxPower from 100 mA to 500 mA, gated DWC3 RUN_STOP on SDP/CDP data-host detection (preventing wall-charger BC1.2/PD interference), and added hot-replug recovery.",
+  "scripts/diting-usb-libusb.py fastboot cleanly syncs filesystems and reboots device 1d4eb066 into fastboot in ~23-24 s.",
+]
+completion = [
+  "Cold-boot USB console enumerates reliably as 05ac:1881, supports live commands and fastboot recovery, and does not interfere with wall-charger protocol detection.",
+]
+limits = [
+  "USB hot-replug recovery and DCP/PD wall-charger non-interference gating from commit 44d25d4 still need repeated hardware confirmation.",
+  "Native Apple usbmuxd / lockdownd / Finder pairing is not yet ported to iOS 27.2.1.",
+]
+next_action = [
+  "Verify hot-replug and wall-charger role gating on device 1d4eb066.",
+]
+evidence = [
+  { kind = "host", reference = "tests/test_diting_usb.py", command = "python3 -m unittest tests/test_diting_usb.py -v", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "5/5 USB protocol, DMA retirement and overflow-bounds host tests PASS." },
+  { kind = "device", reference = "migration/ios27/README.zh.md", command = "python3 scripts/diting-usb-libusb.py fastboot", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "Device 1d4eb066 enumerated 05ac:1881 in 10-19 s across consecutive pure cold boots from boot_b and returned cleanly to fastboot in 23-24 s." },
+]
+
+[[area]]
+id = "packaging"
+status = "host-verified"
+components = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot"]
+paths = [
+  "scripts/build-diting-ios27.py",
+  "scripts/build-diting-ios27-drivers.py",
+  "scripts/build-diting-ios27-bootimg.py",
+  "scripts/build-diting-ios27-toolchain.py",
+  "scripts/build-diting-ios27-linker.py",
+  "scripts/check-diting-ios27-linker.py",
+  "scripts/check-diting-ptrauth-compiler.py",
+  "scripts/fetch-diting-ios27-inputs.py",
+  "scripts/diting_ios27.py",
+  "scripts/package.sh",
+  "scripts/install-unixnu-inputs.py",
+  "scripts/build-bootimg.py",
+  "scripts/build-diting-format2.py",
+  "scripts/build-diting-profile-kernel.py",
+  "scripts/build-ipados18-*",
+  "scripts/build-xnu-ipados18.sh",
+  "scripts/build-firehose.sh",
+  "scripts/build-payload-probe.py",
+  "scripts/build-probe-stage.sh",
+  "scripts/build-diting-ui-stage.py",
+  "scripts/finalize-diting-adt.py",
+  "scripts/make-diting-adt-ipados18.py",
+  "scripts/migrate-diting-format2.py",
+  "scripts/package-thor-diting.sh",
+  "scripts/patch-boot-payload-args.py",
+  "scripts/patch-xnu-entry-probe.py",
+  "scripts/precheck-workflow.py",
+  "scripts/preflight-diting-boot.py",
+  "scripts/prepare-*",
+  "scripts/fetch-*",
+  "scripts/decompress-ipados18-kernelcache.py",
+  "scripts/decrypt-ipados18-aea.py",
+  "scripts/recount-patch.py",
+  "scripts/save-ipados18-patch.py",
+  "scripts/diting_build_host.py",
+  "scripts/diting_native_inputs.py",
+  "scripts/diting_paths.py",
+  "scripts/diting_boot_command_line.py",
+  "scripts/diting_adt_contract.py",
+  "scripts/diting_platform_identity.py",
+  "scripts/diting_wifi_power_contract.py",
+  "scripts/check-storage-bindings.py",
+  "scripts/check-ci-volume-layout.py",
+  "scripts/diting_rootful_policy.py",
+  "scripts/download-ipados18-restore.py",
+  "scripts/gen-var-skeleton.py",
+  "scripts/inspect-diting-userland.py",
+  "scripts/pack-diting-userland.py",
+  "patches/xnu-ios27/series",
+  "patches/xnu-ios27/iig-ptrauth-member-cast.patch",
+  "patches/components-ios27/xnuprelink-conservative-reference.patch",
+  "patches/toolchain/**",
+  "patches/tooling/**",
+  "patches/xnu-ipados18/**",
+  "kits/**",
+  "userland/build-*",
+  "userland/board_services18.py",
+  "userland/boot_snapshot18.c",
+  "userland/init*",
+  "userland/libmini/**",
+  "userland/rootful*",
+  "userland/settings_*",
+  "userland/sileo*",
+  "userland/tweak-refresh.c",
+  "userland/ui_compat18.c",
+  "userland/DitingGestaltKeys.h",
+  "userland/DitingTweakConfig.h",
+  "userland/var/**",
+  "tests/diting_ui_runtime.c",
+]
+inputs = [
+  "Pinned UniXNU 519d80242a5028ee123447b01bc3b809baed565f with patches/tooling/*.patch for Linux arm64e cross-compilation and RELEASE-LTO linking.",
+  "Patched LLVM compiler (patches/toolchain/clang-ptrauth-auth-null.patch) and LTO-capable cctools kernel linker (patches/toolchain/ld64-null-weak-auth-pointer.patch).",
+  "Decompressed 24B156 kernelcache.release.v54 (78,512,128 bytes, 301 fileset entries), merged 24B156 Static+System+GPU TrustCache bundle, and XnuPrelink (440589b0c31625f17edf363e24b3c82c51c70bb9 + xnuprelink-conservative-reference.patch).",
+]
+configuration = [
+  "board.toml [kernel.prelink] enforces strict fileset prelinking (--fileset-reference, --fileset-no-reference-order, no --allow-missing) with early_security_init = \"com.apple.driver.AppleMobileFileIntegrity=0xfffffe000927b430\" and 15 prelink roots.",
+  "board.toml [package.defconfig] maps ios-27.2.1-24B156 -> diting_ios27_defconfig and ipados-18.7.10-22H374 -> diting_ipados18_defconfig.",
+]
+procedure = [
+  "Build the Linux arm64e toolchain and LTO linker with scripts/build-diting-ios27-toolchain.py and scripts/build-diting-ios27-linker.py.",
+  "Run scripts/build-diting-ios27.py --unixnu <UniXNU> --out <build-dir> --stage prelink --kernelcache <24B156-kc> --jobs 8 with UNIXNU_TOOLCHAIN and UNIXNU_KERNEL_LD set.",
+  "Pack the 112 MiB PONGFAT1 Android boot v4 image with scripts/build-diting-ios27-bootimg.py --fat-mib 112 --skip-image-verification.",
+]
+findings = [
+  "Strict 24B156 MH_FILESET prelinking (MATCHER_VERSION=14, 420 audited function anchors and 18 data anchors) produces ~94 MB kernel.macho with 0 unresolved references, 0 stubbed functions and allow_missing=false.",
+  "Binding AMFI GOT slot 0xfffffe0008143ee0 to _unixnu_kernel_stack_shift eliminated the OSEntitlements.cpp:863 panic.",
+  "Legacy GitHub Actions workflows (.github/workflows/package.yml, diting-userdata.yml, runtime-helper.yml) remain retained for the ipados-18.7.10-22H374 override while iOS 27.2.1 builds run on the Linux cross-toolchain.",
+]
+completion = [
+  "End-to-end Linux build compiles arm64e XNU, board drivers, RELEASE-LTO reference, strict 0-stub 24B156 kernel.macho and a bootable 112 MiB Android boot v4 image.",
+]
+limits = [
+  "Hosted GitHub Actions workflow for the new iOS 27.2.1 Linux build pipeline has not yet been added; builds are currently executed locally.",
+]
+next_action = [
+  "Maintain zero-stub strict prelink invariants across kernel/driver updates and consider adding a Linux CI build workflow for ios-27.2.1-24B156.",
+]
+evidence = [
+  { kind = "host", reference = "migration/ios27/README.zh.md", command = "python3 -m unittest discover -s tests -p test_diting_ios27.py -v", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "12/12 iOS 27 build/prelink gate tests PASS; strict prelink produces ~94 MB 24B156 kernel.macho with 0 unresolved references, 0 stubbed functions and 91/91 XnuPrelink unit tests PASS." },
+]
+
+[[area]]
+id = "diagnostics"
+status = "device-verified"
+components = ["ArmDTPlatform"]
+paths = [
+  "drivers/DitingBootCapture/**",
+  "drivers/DitingProbe.*",
+  "patches/xnu-ios27/diting-ramoops-console.patch",
+  "patches/xnu-ios27/diting-early-fb-trace.patch",
+  "patches/xnu-ios27/ios27-diting-diagnostic-sysctl.patch",
+  "scripts/capture-diting-boot.py",
+  "scripts/capture-diting-recovery.py",
+  "scripts/check-diting-exec-diagnostic.py",
+  "scripts/decode-diting-minidump.py",
+  "scripts/dump-diting-adt.py",
+  "scripts/inspect-install-readiness.py",
+  "tests/diting_probe.cpp",
+  "docs/**",
+  "docs-eacces-brief.md",
+]
+inputs = [
+  "Measured Diting ramoops reservation at 0xa7000000 (4 MiB total: 2 MiB console + 2 MiB pmsg, ECC=0).",
+  "PMK8350 SID0 SDAM7100 reset capture and USB 05ac:1881 live diagnostic console.",
+]
+configuration = [
+  "board.toml [payload] kernel_args sets -v, keepsyms=1, debug=0x14e, serial=0, diting_usb=1, diting_panic_fastboot=1, -no_slto_panic.",
+  "configs/diting_ios27_defconfig enables CONFIG_XNU_DT_PANIC_REGION=y.",
+]
+procedure = [
+  "Use scripts/diting-usb-libusb.py for live status, battery, display, buttons, wifi, hid and fastboot commands over 05ac:1881.",
+  "Capture live 305x678 PNG screenshots in ~2 s with scripts/diting-screen-capture.py.",
+  "Collect early boot logs from the 12-phase D27L ramoops buffer or automatic panic-to-fastboot capture.",
+]
+findings = [
+  "diting-ramoops-console.patch records 12 phase-indexed D27L early-boot logs without depending on USB enumeration.",
+  "diting_panic_fastboot=1 returns the device directly to fastboot after a kernel panic for unattended iteration.",
+  "scripts/diting-screen-capture.py and USB hid tap / hid swipe allow automated UI inspection and Wi-Fi testing without manual screen interaction.",
+]
+completion = [
+  "Early boot, runtime subsystem state, framebuffer screenshots and panic recovery are observable over ramoops and 05ac:1881 USB console.",
+]
+limits = [
+  "Full host-side kernel symbolication still relies on the local unstripped mach.development.bcm2837.unstripped.noctf artifact.",
+]
+next_action = [
+  "Use USB console stack dumping and ramoops logs to isolate the remaining wifid VNOP_WRITE and libsystem_trace stalls.",
+]
+evidence = [
+  { kind = "device", reference = "migration/ios27/交接-2026-11-24-ios27-24B156-WiFi诊断与自动测试进度.md", command = "python3 scripts/diting-screen-capture.py --out /tmp/screen.png && python3 scripts/diting-usb-libusb.py cmd status", revision = "44d25d4cbb2bafd093f2a71eb9d1d05f8c40bd65", result = "Device 1d4eb066 verified 05ac:1881 live console status/wifi/display/battery commands, ~2 s PNG screen capture and automatic panic-to-fastboot recovery." },
+]

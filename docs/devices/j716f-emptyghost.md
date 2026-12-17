@@ -32,20 +32,20 @@ This page is generated from the device record.
 
 Components: `XnuPrelink`, `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - SM8250/Kona identity, iPadOS 17.7.11 profile candidate, source defconfig, and the local SoC evidence snapshot.
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - board.toml uses schema\_version 2, soc\_source sm8250, os\_profile ipados-17.7.11-21H461, and device:dts/j716f.dts.
 - The source qualification defconfig remains the reproducible kernel configuration; it does not claim a bootable XNU.
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - Run the latest UniXNU defconfig, status, tree, and porting-record checks from the UniXNU checkout.
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - CI review: native source build step succeeded at e104fe3b; encrypted transfer rejects six outputs against old four-output allowlist. Profile-specific seal/open validation and synthetic regression checks added; remote repair run pending, no device operation.
 - The local SM8250 source remains a transition snapshot; a public common scaffold is not yet qualified for this port.
@@ -54,19 +54,19 @@ Components: `XnuPrelink`, `DarwinBoot`.
 - The source-output sealing step discovers the migration-qualified report and tree instead of assuming the legacy out/j716f root.
 - A public SM8250 common scaffold exists at 6bb9b025704764a662728dce1a30557a35e082d8, but it is not yet qualified or selected for this port; the local transition snapshot remains.
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - The format 2 identity, source paths, defconfig, and patch order resolve without ambiguous board fields.
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - The SoC source is local and not yet a reusable fixed public commit; component ABI inputs remain incomplete.
 
-### Next action
+### Next action {#configuration-next_action}
 
 - P17 original chosen/stall/topology and boot CPU number returns reached, SCTLR M1 and all nine CRCs survived one video-observed reboot. Preserve result; audit grouped boot CPU publication/max-CPU checks, current-thread/CPU bootstrap and rtclock\_early\_init, with logger mapping/stack lifetime. Native provider build and IRQ qualification remain separate.
 
-### Evidence
+### Evidence {#configuration-evidence}
 
 - `host`: [Format 2 board identity and migration fields are present.](https://github.com/EmptyGhost/UniXNU-j716f/blob/93cd24d23f5aa3fd8457342471689693366fc9aa/board.toml)
   Command: <code>python3 scripts/porting-record.py check --device ../UniXNU-j716f</code>. Revision: `f82228a9e166603d6a8b522bf0214db3379fad0d`.
@@ -86,19 +86,19 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 `device-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - Mu-Silicium J716F platform, inherited GOP, fixed ZUI memory map, and the board UEFI DSC/FDF.
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - The device board points to the j716f DSC/FD and keeps vendor inputs outside the public repository.
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - Build the diagnostic FD with the local UEFI checkout, audit its inputs, then boot only through boot\_b for hardware checks.
 
-### Development findings
+### Development findings {#firmware-findings}
 
 - V14 reached the UniXNU menu and exercised the documented button and DarwinBoot protocol paths.
 - V16 on boot\_b displayed the green ExitBootServices bar, the blue MMU-off XNU entry probe and the magenta pre-MMU-enable probe; the screen also showed the normal CapsuleRuntimeDxe LockCapsuleInterface callback.
@@ -141,19 +141,19 @@ Components: `XnuPrelink`, `DarwinBoot`.
 - P12 r2A Query/ARM photo shows NOW VALID next=size0x38ca9 logical5/raw5, THIS RUN ID1/query1/armed1 CRC063FE873 at EL1, PSCI1.1/FEATURES0 and ARM + six invalid templates OK. Frozen initial ENTRY remains0x38b69/CRC98919B86 with zero rows. Header growth320 bytes matches four Query records plus ARM; ARM phase9 CRC reconstructs exactly with cookie5031324b45524e4c and prior0x38c69. No session rollover or kernel launch observed. Fresh ARM binding saved for one A launch; expected terminal header0x38e69 is derived, not observed.
 - P12 r2A postreboot photo confirms ENTRY/NOW VALID next=size0x38e69 consoleCRCC067D0A6, logical12/raw12 latest ID1/phase21/04FFEC87. Fresh ARM063FE873 matches prelaunch; ENTRY1210179B value063FE87300C00808\(M0\). All six stages16..21 are L1/R1 with CRCsE66CD221,AA22646F,B1021655,9AB5746F,8742F221,04FFEC87 and ARM-bound value50313253063FE873; all eight CRCs reconstruct exactly. New reader ID2/query0/armed0, read-only. User explicitly reports automatic reboot/menu return; no continuous video reviewed. A skipped BCM and reached all six commits/publication, with matching records present after reported reboot. Kernel SMC/reset source, original BCM completion, MMU-on and manual session rollover remain unqualified. r2B original-STR control is next.
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - The FD enters UniXNU, preserves the documented memory reservations, and exposes the framebuffer for the menu.
 
-### Current limits
+### Current limits {#firmware-limits}
 
 - Bounded MMU-on and original early-init returns are verified by P13-P16. Sustained operation, ArmCpu/ArmDTPlatform driver matching, timer IRQ, UFS/root and userspace remain unverified; TzDxe is out of scope.
 
-### Next action
+### Next action {#firmware-next_action}
 
 - P17 original chosen/stall/topology and boot CPU number returns reached, SCTLR M1 and all nine CRCs survived one video-observed reboot. Preserve result; audit grouped boot CPU publication/max-CPU checks, current-thread/CPU bootstrap and rtclock\_early\_init, with logger mapping/stack lifetime. Native provider build and IRQ qualification remain separate.
 
-### Evidence
+### Evidence {#firmware-evidence}
 
 - `device`: [V16 device boot reached ExitBootServices and the XNU early-entry probes on boot\_b; no other partition was written.](https://github.com/EmptyGhost/UniXNU-j716f/blob/93cd24d23f5aa3fd8457342471689693366fc9aa/docs/V16_SOURCE_ENTRY_RESULT.md)
   Command: <code>fastboot boot boot_b</code>. Revision: `b421b9bf8036fe89883f5e4987fb483eda45568b`.
@@ -255,19 +255,19 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - CPU0 MPIDR affinity 0, PSCI SMC, and a 19.2 MHz timer from the firmware device-tree evidence.
 
-### Configuration
+### Configuration {#cpu-configuration}
 
 - The DTS describes one enabled CPU and the measured timer frequency; the source qualification defconfig keeps ArmCpu disabled.
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - Compile the DTS, enable the reviewed ArmCpu implementation, and verify CPU entry, timer and IPI checkpoints.
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - Only the single boot CPU and shared resource addresses are currently audited; no multi-core XNU entry has been established.
 - The source qualification keeps ArmCpu disabled, so the profile's MOCKFS executable-root fixture is disabled rather than claiming CPU component support.
@@ -279,19 +279,19 @@ Components: `XnuPrelink`, `DarwinBoot`.
 - V23P5A video confirms the compact A menu, title mode 5, prefix squares 1/2 and both early MMIO markers, reproducing P4 r1 visible progress. No square 3, EL/SCTLR or PSCI evidence. Display disappears about 17.47s after entry, followed by Lenovo/Android splash and return to A menu; PMIC 0x02000001 -&gt; 0x02000041. Reset cause and external MMIO completion remain unknown. P5B is the next boot\_b control and remains unflashed.
 - V23P5B video confirms the compact B menu, both lower envelope markers and partial title in frame 56; the diagnostic is captured in only one camera frame. Top prefix 1 completion, prefix 2/3, EL/SCTLR and A0/pre-SMC are not established. Entry band to display loss is about 0.067s \(camera observation\), followed by Lenovo/Android splash and return to B menu; PMIC 0x02000001 -&gt; 0x02000041. Rapid intentional PSCI reset is a hypothesis, not a verified result. Next proposed control retains P5B and replaces only its SMC with an in-place branch, preserving the preceding DSB; not yet built. This checkpoint supersedes earlier pending/unflashed notes; no new device operations or push occurred during video review.
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on the selected cores.
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - CPU0 early XNU entry, bounded MMU-on and early-init returns are observed. ArmCpu/GIC driver integration, actual timer IRQs, scheduler and secondary CPUs remain unverified.
 
-### Next action
+### Next action {#cpu-next_action}
 
 - P17 original chosen/stall/topology and boot CPU number returns reached, SCTLR M1 and all nine CRCs survived one video-observed reboot. Preserve result; audit grouped boot CPU publication/max-CPU checks, current-thread/CPU bootstrap and rtclock\_early\_init, with logger mapping/stack lifetime. Native provider build and IRQ qualification remain separate.
 
-### Evidence
+### Evidence {#cpu-evidence}
 
 - `source`: [V23 isolates pre-MMU PSCI, CNTPCT and CNTVCT with fixed-iteration sampling. P hardware reached only the first diagnostic line; common-prefix completion, counter access and PSCI execution remain unverified. No ArmCpu qualification is claimed.](https://github.com/EmptyGhost/UniXNU-j716f/blob/93cd24d23f5aa3fd8457342471689693366fc9aa/research/v23-independent-probes.json)
 - `source`: [V23P2 video shows only inline checkpoints 1/2 before the title DSB boundary; no CurrentEL/SCTLR, counter or SMC progress is established.](https://github.com/EmptyGhost/UniXNU-j716f/blob/93cd24d23f5aa3fd8457342471689693366fc9aa/research/v23p2-prefix-checkpoints.json)
@@ -335,19 +335,19 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 `device-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - Two firmware RAM banks, a 5 GiB primary contiguous bank, reserved ranges, and the qualified 256 MiB DarwinBoot window.
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - The board DTS records the primary 0xc0000000/0x140000000 bank; the diagnostic payload separately requests 0x10000000 owned bytes.
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - Audit the memory map on the host, then allocate, cache-maintain, read back and release the V14 window on boot\_b.
 
-### Development findings
+### Development findings {#memory-findings}
 
 - The V14 256 MiB physical window passed seven checks, including two complete write/read rounds with cache maintenance and release; this does not validate full DRAM ownership.
 - V21 host audit confirms the same embedded FAT payload and module GUID set as V20; this does not add a new RAM qualification result.
@@ -373,19 +373,19 @@ Components: `XnuPrelink`, `DarwinBoot`.
 - P12 r2 A/B built and host verified, unflashed. New reader requires explicit double confirmation before discarding a VALID saturated/exhausted console logical history; frozen entry remains, payload not bulk-cleared, INIT records old next/size, failure locks Query/ARM. 45 actual-linked reader cases passed including full-session-to-both-unchanged-kernels-to-frozen-reader flow, changed-console cancellation, failure and stale-ID gates. A/B kernel/ADT/probes equal r1 byte for byte; 58 prior assembled cases reused after identity check. Power app equals P11, 22 cases reused. Final FD/FAT/EFI/source/HMAC/nonpayload/boot-image checks passed. No r2 hardware, retention or MMU-on result; A first on boot\_b only.
 - P12 r2A postreboot photo confirms ENTRY/NOW VALID next=size0x38e69 consoleCRCC067D0A6, logical12/raw12 latest ID1/phase21/04FFEC87. Fresh ARM063FE873 matches prelaunch; ENTRY1210179B value063FE87300C00808\(M0\). All six stages16..21 are L1/R1 with CRCsE66CD221,AA22646F,B1021655,9AB5746F,8742F221,04FFEC87 and ARM-bound value50313253063FE873; all eight CRCs reconstruct exactly. New reader ID2/query0/armed0, read-only. User explicitly reports automatic reboot/menu return; no continuous video reviewed. A skipped BCM and reached all six commits/publication, with matching records present after reported reboot. Kernel SMC/reset source, original BCM completion, MMU-on and manual session rollover remain unqualified. r2B original-STR control is next.
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - Handoff regions do not overlap and the requested DarwinBoot window is allocated, coherently accessed and released.
 
-### Current limits
+### Current limits {#memory-limits}
 
 - The tested 256 MiB window and bounded MMU-on trace do not qualify all RAM, sustained mappings or normal OS allocations.
 
-### Next action
+### Next action {#memory-next_action}
 
 - P17 original chosen/stall/topology and boot CPU number returns reached, SCTLR M1 and all nine CRCs survived one video-observed reboot. Preserve result; audit grouped boot CPU publication/max-CPU checks, current-thread/CPU bootstrap and rtclock\_early\_init, with logger mapping/stack lifetime. Native provider build and IRQ qualification remain separate.
 
-### Evidence
+### Evidence {#memory-evidence}
 
 - `device`: [Seven V14 checks passed, including two full write/read rounds over one 256 MiB window, cache maintenance and release.](https://github.com/EmptyGhost/UniXNU-j716f/blob/93cd24d23f5aa3fd8457342471689693366fc9aa/docs/V14_MEMORY_WINDOW.md)
   Command: <code>fastboot boot boot_b</code>. Revision: `3159b53f6fe197d661f1cf31fb2bc1b9e1128f42`.
@@ -456,35 +456,35 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - UFS controller, PHY, LUN and userdata geometry are not yet represented by a reviewed J716F component source.
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - No UFS node, root volume UUID, GPT window or Data seed is declared in the public board configuration.
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - Capture the UFS controller and GPT facts from recovery/TWRP, then select a compatible storage component and root policy.
 
-### Development findings
+### Development findings {#storage-findings}
 
 - The current V15 payload is a diagnostic FAT volume and does not prove physical UFS access or root mounting.
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - Controller reads, GPT windows, OS/SystemOS ranges and root persistence pass on the device.
 
-### Current limits
+### Current limits {#storage-limits}
 
 - No storage ABI, trust cache or userdata seed is public or verified.
 
-### Next action
+### Next action {#storage-next_action}
 
 - Record UFS register, LUN and userdata geometry before adding a storage component.
 
-### Evidence
+### Evidence {#storage-evidence}
 
 Collect evidence using the next action.
 
@@ -492,19 +492,19 @@ Collect evidence using the next action.
 
 `device-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - Inherited GOP at 2560x1600 with 10240 bytes per row and 32-bit pixels.
 
-### Configuration
+### Configuration {#display-configuration}
 
 - The UEFI platform keeps the inherited framebuffer and the board DTS does not invent a panel controller.
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Enter the menu through boot\_b, observe the framebuffer geometry, and preserve the last screen on a returned diagnostic path.
 
-### Development findings
+### Development findings {#display-findings}
 
 - The menu and diagnostic screens rendered on the device; panel, backlight and native display driver adaptation are not complete.
 - V21 video shows the entry bands over retained menu pixels. V22 preserves enlarged menus and uses distinct V22A/1s and V22B/3s payload titles; both are still awaiting device observation.
@@ -517,19 +517,19 @@ Collect evidence using the next action.
 - V23P5A video confirms the compact A menu, title mode 5, prefix squares 1/2 and both early MMIO markers, reproducing P4 r1 visible progress. No square 3, EL/SCTLR or PSCI evidence. Display disappears about 17.47s after entry, followed by Lenovo/Android splash and return to A menu; PMIC 0x02000001 -&gt; 0x02000041. Reset cause and external MMIO completion remain unknown. P5B is the next boot\_b control and remains unflashed.
 - V23P5B video confirms the compact B menu, both lower envelope markers and partial title in frame 56; the diagnostic is captured in only one camera frame. Top prefix 1 completion, prefix 2/3, EL/SCTLR and A0/pre-SMC are not established. Entry band to display loss is about 0.067s \(camera observation\), followed by Lenovo/Android splash and return to B menu; PMIC 0x02000001 -&gt; 0x02000041. Rapid intentional PSCI reset is a hypothesis, not a verified result. Next proposed control retains P5B and replaces only its SMC with an in-place branch, preserving the preceding DSB; not yet built. This checkpoint supersedes earlier pending/unflashed notes; no new device operations or push occurred during video review.
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - A known frame has the measured geometry and format, followed by a native display provider and backlight result.
 
-### Current limits
+### Current limits {#display-limits}
 
 - Only GOP/menu output is verified; native display and backlight remain pending.
 
-### Next action
+### Next action {#display-next_action}
 
 - Prepare a P5B-derived single-instruction control replacing SMC at 0xfffffff0073fc798 with B . \(bytes 00000014\), retaining the preceding DSB, markers, menu and all other instructions; reseal HMAC and audit before any boot\_b test. Do not branch to the existing halt routine, which adds a DSB. This control is not yet built.
 
-### Evidence
+### Evidence {#display-evidence}
 
 - `device`: [The existing diagnostic series records a measured 2560x1600 GOP and menu rendering; V15 itself remains pending.](https://github.com/EmptyGhost/UniXNU-j716f/blob/93cd24d23f5aa3fd8457342471689693366fc9aa/docs/V15_ENTRY_DIAGNOSTIC.md)
   Command: <code>fastboot boot boot_b</code>. Revision: `f82228a9e166603d6a8b522bf0214db3379fad0d`.
@@ -551,35 +551,35 @@ Collect evidence using the next action.
 
 `device-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - Volume and power key paths provided by the Mu-Silicium platform and J716F key DXE.
 
-### Configuration
+### Configuration {#input-configuration}
 
 - The menu remains interactive only where the platform reports an input device; no touch component is selected yet.
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Use volume keys to select and the power key to confirm, then record whether the selected entry returns or advances.
 
-### Development findings
+### Development findings {#input-findings}
 
 - Volume and power keys were observed in the diagnostic menu; touch coordinates and HID reports are not yet adapted.
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Touches map to the display and buttons produce stable reports through the selected input component.
 
-### Current limits
+### Current limits {#input-limits}
 
 - Only the hardware keys are verified; touch controller and HID ABI are pending.
 
-### Next action
+### Next action {#input-next_action}
 
 - Collect touch controller bus, interrupt and coordinate mapping from the vendor DT and recovery logs.
 
-### Evidence
+### Evidence {#input-evidence}
 
 - `device`: [The existing bring-up record confirms volume and power key interaction in the UniXNU menu.](https://github.com/EmptyGhost/UniXNU-j716f/blob/93cd24d23f5aa3fd8457342471689693366fc9aa/README.md)
   Command: <code>fastboot boot boot_b</code>. Revision: `f82228a9e166603d6a8b522bf0214db3379fad0d`.
@@ -588,35 +588,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - Adreno/GMU registers, firmware, SMMU streams and Metal ABI inputs are not public for this board.
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - No GPU component is selected; the source defconfig keeps native Adreno disabled.
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - Audit the SM8250 GPU resources, obtain matching firmware and ABI records, then add a component and package service.
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - The current screen result comes from inherited GOP and does not establish GPU submission or Metal presentation.
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - GPU submissions, mapping, fences, known rendering and the selected Metal client all pass.
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - No GPU firmware or device-side submission evidence is available.
 
-### Next action
+### Next action {#gpu-next_action}
 
 - Inventory Adreno 650/SM8250 resources and firmware ownership before selecting a component.
 
-### Evidence
+### Evidence {#gpu-evidence}
 
 Collect evidence using the next action.
 
@@ -624,35 +624,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - Wireless chipset, bus, firmware and DMA ownership are not identified in the public port.
 
-### Configuration
+### Configuration {#network-configuration}
 
 - No Wi-Fi component or network package is selected.
 
-### Procedure
+### Procedure {#network-procedure}
 
 - Identify the wireless controller and firmware, then follow the network adaptation guide and record association/traffic tests.
 
-### Development findings
+### Development findings {#network-findings}
 
 - No network path has been exercised by the diagnostic images.
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - Scanning, association, address configuration and sustained traffic pass with the selected firmware.
 
-### Current limits
+### Current limits {#network-limits}
 
 - Wireless hardware and OS ABI inputs are missing.
 
-### Next action
+### Next action {#network-next_action}
 
 - Extract the wireless controller identity and firmware source from the stock system.
 
-### Evidence
+### Evidence {#network-evidence}
 
 Collect evidence using the next action.
 
@@ -660,35 +660,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - DSP, codec, clocks and firmware service ownership are not yet described.
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - No audio component or board package service is selected.
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - Inventory the audio graph and DSP firmware, then validate playback and capture routes.
 
-### Development findings
+### Development findings {#audio-findings}
 
 - The current bring-up stops before userspace audio and has no audio evidence.
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - Declared routes carry the selected format through playback and capture with correct start/stop behavior.
 
-### Current limits
+### Current limits {#audio-limits}
 
 - Audio inputs and firmware are unavailable.
 
-### Next action
+### Next action {#audio-next_action}
 
 - Capture the codec/DSP graph and firmware interfaces from the stock device.
 
-### Evidence
+### Evidence {#audio-evidence}
 
 Collect evidence using the next action.
 
@@ -696,19 +696,19 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - Regulators, clocks, battery units and firmware ownership are not yet modeled.
 
-### Configuration
+### Configuration {#power-configuration}
 
 - The port keeps vendor power initialization in UEFI and declares no XNU power component.
 
-### Procedure
+### Procedure {#power-procedure}
 
 - Document regulators and power domains, then validate battery readings and a controlled sleep/resume cycle.
 
-### Development findings
+### Development findings {#power-findings}
 
 - No sleep/resume or battery result has been obtained from the diagnostic image.
 - The V20/V21 UEFI diagnostic provider reads PMIC history without clearing it. V21 displays 0x02000001; bit semantics and reset cause remain unclassified, and this does not validate an XNU power driver.
@@ -728,19 +728,19 @@ Collect evidence using the next action.
 - User clarified the second no-reboot selection displayed blocked; rerunning Query then Direct SYSTEM\_RESET rebooted again. Two successful SYSTEM\_RESET invocations are user-reported; no SYSTEM\_RESET error return was reported. User then forced power off and entered ZUI13 before post-reset inventory capture. Earlier reset retention remains unknown; later marker state cannot isolate that path. Repeat a controlled P7 boot\_b cycle from a photographed baseline, without forced shutdown or ZUI detour. No new flash/source/device commands performed.
 - V23P11A/B/D built and host verified, unflashed. Terminal phase11 value is P11S stage1..5, not SCTLR or MMU-on. Entry CRC writer and linked reader match P9. 40 kernel, 18 reader and 22 power-app mocked cases passed; actual images/HMAC/sources audited, nonpayload FV and compact SEC match P9/P8. Reboot and Power off are included through direct PSCI queries/actions, without RESET2; device power actions remain untested.
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - Power readings and supported sleep/resume transitions restore dependent peripherals.
 
-### Current limits
+### Current limits {#power-limits}
 
 - Power resources and low-power ownership remain unknown.
 
-### Next action
+### Next action {#power-next_action}
 
 - Run a fresh controlled retention cycle with installed P7 on boot\_b once fastboot/recording ready: photo baseline, Query, SYSTEM\_RESET once, photo first read-only reentry. Avoid intervening forced poweroff/ZUI; report any ZUI outcome before changing state.
 
-### Evidence
+### Evidence {#power-evidence}
 
 - `device`: [V21 boot\_b menu photograph confirms readable enlarged text and PMIC 0x02000001; XNU attempt and reset attribution remain pending.](https://github.com/EmptyGhost/UniXNU-j716f/blob/93cd24d23f5aa3fd8457342471689693366fc9aa/research/v21-reset-diagnostics.json)
   Command: <code>fastboot flash boot_b &lt;V21_BOOT_IMAGE&gt;; fastboot reboot; observe the V21 menu.</code>. Revision: `2c13d875f8b3d38414f61443dc44b9b9559dfcb7`.
@@ -772,20 +772,20 @@ Collect evidence using the next action.
 
 Components: `XnuPrelink`, `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - V15 FAT payload layout, Android boot image v2 parameters, UEFI FD and the real kernel/ADT private inputs.
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - The board declares a 64 MiB diagnostic volume, firmware DarwinBoot loader, measured DRAM and boot image v2 offsets.
 - The UEFI repository now declares the shared RAM-disk DXE alongside DiskIoDxe and FAT while retaining the existing V15 embedded-FAT diagnostic path.
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - Run host image audits, verify kernel/ADT hashes and inspect the boot image before any boot\_b test.
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - CI review: native source build step succeeded at e104fe3b; encrypted transfer rejects six outputs against old four-output allowlist. Profile-specific seal/open validation and synthetic regression checks added; remote repair run pending, no device operation.
 - V15 host packaging and static audits passed.
@@ -817,19 +817,19 @@ Components: `XnuPrelink`, `DarwinBoot`.
 - V23P12A/B built and host verified, unflashed. Six independent pre-staged CRC-bound records use one-byte commits; ENTRY high32 binds ARM CRC and low32 is SCTLR. A skips BCM and B preserves captured original address/value, with exactly one STR/NOP probe delta and identical reader/ADT/nonpayload firmware. 58 actual-assembly and22 linked-reader mocked cases passed; final image/HMAC/source audits passed. Byte-identical P11 power app reuses22 host cases. No P12 hardware/retention/MMU-on result; A first on boot\_b only.
 - P12 r2 A/B built and host verified, unflashed. New reader requires explicit double confirmation before discarding a VALID saturated/exhausted console logical history; frozen entry remains, payload not bulk-cleared, INIT records old next/size, failure locks Query/ARM. 45 actual-linked reader cases passed including full-session-to-both-unchanged-kernels-to-frozen-reader flow, changed-console cancellation, failure and stale-ID gates. A/B kernel/ADT/probes equal r1 byte for byte; 58 prior assembled cases reused after identity check. Power app equals P11, 22 cases reused. Final FD/FAT/EFI/source/HMAC/nonpayload/boot-image checks passed. No r2 hardware, retention or MMU-on result; A first on boot\_b only.
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - Kernel and ADT inputs are reproducible, the payload contains declared files, and the boot image matches the platform header and size constraints.
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - Private payload binaries and vendor inputs are excluded. Bounded MMU-on continuation is observed; integrated timer/platform drivers, storage/root and userspace remain unverified.
 
-### Next action
+### Next action {#packaging-next_action}
 
 - P17 original chosen/stall/topology and boot CPU number returns reached, SCTLR M1 and all nine CRCs survived one video-observed reboot. Preserve result; audit grouped boot CPU publication/max-CPU checks, current-thread/CPU bootstrap and rtclock\_early\_init, with logger mapping/stack lifetime. Native provider build and IRQ qualification remain separate.
 
-### Evidence
+### Evidence {#packaging-evidence}
 
 - `host`: [V16 kernel/ADT/payload packaging and host audits passed for the local diagnostic artifact used on boot\_b.](https://github.com/EmptyGhost/UniXNU-j716f/blob/93cd24d23f5aa3fd8457342471689693366fc9aa/docs/V16_SOURCE_ENTRY_RESULT.md)
   Command: <code>python3 scripts/check-j716f.py</code>. Revision: `f82228a9e166603d6a8b522bf0214db3379fad0d`.
@@ -874,19 +874,19 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 `device-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - Host audit scripts, V14 memory evidence, V15 entry preparation, V16 boot\_b observation, and source-build reports.
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - Diagnostic outputs are separated from private binaries and the record distinguishes host, device and planned evidence.
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - Run the preflight and record checks, preserve only text metadata in CI, and use the boot\_b-only recovery procedure on hardware.
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - CI review: native source build step succeeded at e104fe3b; encrypted transfer rejects six outputs against old four-output allowlist. Profile-specific seal/open validation and synthetic regression checks added; remote repair run pending, no device operation.
 - V16 device evidence confirms ExitBootServices and XNU early-entry probes on boot\_b; the result is preserved in docs/V16\_SOURCE\_ENTRY\_RESULT.md.
@@ -969,19 +969,19 @@ Components: `XnuPrelink`, `DarwinBoot`.
 - P12 r2A Query/ARM photo shows NOW VALID next=size0x38ca9 logical5/raw5, THIS RUN ID1/query1/armed1 CRC063FE873 at EL1, PSCI1.1/FEATURES0 and ARM + six invalid templates OK. Frozen initial ENTRY remains0x38b69/CRC98919B86 with zero rows. Header growth320 bytes matches four Query records plus ARM; ARM phase9 CRC reconstructs exactly with cookie5031324b45524e4c and prior0x38c69. No session rollover or kernel launch observed. Fresh ARM binding saved for one A launch; expected terminal header0x38e69 is derived, not observed.
 - P12 r2A postreboot photo confirms ENTRY/NOW VALID next=size0x38e69 consoleCRCC067D0A6, logical12/raw12 latest ID1/phase21/04FFEC87. Fresh ARM063FE873 matches prelaunch; ENTRY1210179B value063FE87300C00808\(M0\). All six stages16..21 are L1/R1 with CRCsE66CD221,AA22646F,B1021655,9AB5746F,8742F221,04FFEC87 and ARM-bound value50313253063FE873; all eight CRCs reconstruct exactly. New reader ID2/query0/armed0, read-only. User explicitly reports automatic reboot/menu return; no continuous video reviewed. A skipped BCM and reached all six commits/publication, with matching records present after reported reboot. Kernel SMC/reset source, original BCM completion, MMU-on and manual session rollover remain unqualified. r2B original-STR control is next.
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, matching source/image revision and an accessible result.
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
 - No UART capture is available. Bounded MMU-on and P16 early-init records survive an observed reboot; sustained execution, platform drivers, UFS/root and userspace remain unverified.
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - P17 original chosen/stall/topology and boot CPU number returns reached, SCTLR M1 and all nine CRCs survived one video-observed reboot. Preserve result; audit grouped boot CPU publication/max-CPU checks, current-thread/CPU bootstrap and rtclock\_early\_init, with logger mapping/stack lifetime. Native provider build and IRQ qualification remain separate.
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
 - `device`: [V16 records the audited private-input hashes and the boot\_b screen evidence for ExitBootServices and XNU early entry.](https://github.com/EmptyGhost/UniXNU-j716f/blob/93cd24d23f5aa3fd8457342471689693366fc9aa/docs/V16_SOURCE_ENTRY_RESULT.md)
   Command: <code>python3 scripts/porting-record.py check --device ../UniXNU-j716f</code>. Revision: `b421b9bf8036fe89883f5e4987fb483eda45568b`.

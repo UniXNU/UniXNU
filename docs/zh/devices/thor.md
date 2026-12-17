@@ -51,36 +51,36 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - Pong live Android DT、NothingOSS SM8475源码与匹配22H374 restore
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - board.toml、pong\_ipados18\_defconfig 与对应板级配置
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - 选择 ARM64、SM8475、22H374 和 Pong 四层配置，数组完整列出。
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - 格式2原生构建依赖已补齐公开固定来源、local.toml路径和配置前置条件；本轮为未发布的本地源码审计。
 - drivers/ 下 12 个板级驱动已拆到 Chengdong-Yu/pong-\* 独立仓库并以 submodule 引用，路径名不变；AdrenoMetal 仍 pin 上游 c6d29ca。
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - 在设备上观察该接口的实际工作结果并保存对应日志
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - SM8475公共层与Pong聚合源码分目录固定；平台组件进一步拆分待完成。
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - 读取本轮启动日志并继续完成板级接口
 
-### 证据
+### 证据 {#configuration-evidence}
 
 - `source`: [drivers/ converted to 12 Chengdong-Yu/pong-\* submodules with original path names; README driver table lists hardware per repository; package.yml already uses submodules: recursive.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/README.md)
 - `source`: [Explicit CDC REC/Fastboot commands and a physical DWC3 Mux bridge to native lockdownd implemented; root-only queues and real iOS pairing retained. Pong MI2S playback hardware endpoint direction/container adapted. Automatic restart remains off; device results pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services136-usb-mux-manual-reset-audio.md)
@@ -94,36 +94,36 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - Pong live Android DT、NothingOSS SM8475源码与匹配22H374 restore
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - board.toml、pong\_ipados18\_defconfig 与对应板级配置
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - 复用 Pong UEFI，DarwinBoot24 接管真实可分配区间并使用 PSCI。
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - 现有设备可进入桌面，物理内存与可分配内存分别记录。
 - drivers/DarwinBoot24 改为 Chengdong-Yu/pong-darwin-boot24 submodule，路径与构建脚本不变。
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - 在设备上观察该接口的实际工作结果并保存对应日志
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - 固件输入与UEFI源码在独立仓库。
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - 读取本轮启动日志并继续完成板级接口
 
-### 证据
+### 证据 {#firmware-evidence}
 
 - `source`: [现有设备可进入桌面，物理内存与可分配内存分别记录。](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/format2/README.zh.md)
 
@@ -133,37 +133,37 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - Pong live Android DT、NothingOSS SM8475源码与匹配22H374 restore
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - board.toml、pong\_ipados18\_defconfig 与对应板级配置
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - 使用 0x000..0x700 affinity、GICv3 和 19.2 MHz timer。
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - services90基于services89八核first boot完成记录，新增非RT/非绑定线程的空闲核心排序X2→A710→A510；保留全部native推荐核心、RT和绑定规则，编译通过，实机性能待确认。
 - services81实际启动8核，EPSS最高非boost请求为CPU0-3 1804800kHz、CPU4-6 2496000kHz、CPU7 2995200kHz；性能问题不能简单归因于没有开启多核。
 - drivers/ArmCpu、drivers/ArmDTPlatform 改为 Chengdong-Yu/pong-arm-cpu、pong-arm-dt-platform submodule。
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - 在设备上观察该接口的实际工作结果并保存对应日志
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - 请求频率并非持续有效频率测量；未运行性能基准。
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - 读取本轮启动日志并继续完成板级接口
 
-### 证据
+### 证据 {#cpu-evidence}
 
 - `source`: [依据services98阻塞栈拆开网络开启与SC配置；原生VAD实际端口路由、GLINK48项、SCM共享锁、GPU512MiB池及锁外fence等待已编译。用户授权重建Data；设备结果待观察。](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services99-speaker-network-data.md)
 - `source`: [CPU 4/3/1 拓扑保持 SM8475；受管内存沿用已启动实现。](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/format2/README.zh.md)
@@ -176,36 +176,36 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - Pong live Android DT、NothingOSS SM8475源码与匹配22H374 restore
 
-### 配置
+### 配置 {#memory-configuration}
 
 - board.toml、pong\_ipados18\_defconfig 与对应板级配置
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - 从实际不连续 DRAM 和保留区接管已取得所有权的 RAM。
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - 物理容量12GiB；此前受管容量9728MiB，不能将物理空洞分配给VM。
 - drivers/PongAdreno/ArmSmmu4K 随 PongAdreno 迁到 Chengdong-Yu/pong-adreno submodule。
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - 在设备上观察该接口的实际工作结果并保存对应日志
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - 尚未接通全部物理内存。
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - 读取本轮启动日志并继续完成板级接口
 
-### 证据
+### 证据 {#memory-evidence}
 
 - `source`: [依据services98阻塞栈拆开网络开启与SC配置；原生VAD实际端口路由、GLINK48项、SCM共享锁、GPU512MiB池及锁外fence等待已编译。用户授权重建Data；设备结果待观察。](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services99-speaker-network-data.md)
 - `source`: [物理容量12GiB；此前受管容量9728MiB，不能将物理空洞分配给VM。](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/format2/README.zh.md)
@@ -216,36 +216,36 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - Pong live Android DT、NothingOSS SM8475源码与匹配22H374 restore
 
-### 配置
+### 配置 {#storage-configuration}
 
 - board.toml、pong\_ipados18\_defconfig 与对应板级配置
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - 原生 UFS + 22H374 IOStorageFamily，独立 OS/SystemOS/Data 窗口。
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - 8GiB可写UFS Data已有启动记录；本轮只准备本机OS更新，未写入手机。
 - drivers/NativeUfs 改为 Chengdong-Yu/pong-ufs submodule；RootLayout 与 SmmuTakeover 路径不变。
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - 在设备上观察该接口的实际工作结果并保存对应日志
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - 分区与镜像输入本地保存。
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - 读取本轮启动日志并继续完成板级接口
 
-### 证据
+### 证据 {#storage-evidence}
 
 - `source`: [services129 REC stops during root SID e0 -&gt; bank74 migration before APFS/APM. services130 serializes UFS Apps-SMMU plan/configuration with the shared lease and delays optional USB until actual root readiness. Kernel compiled; restored boot pending device observation.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services130-root-smmu-order.md)
 - `source`: [services115/116：OS-only rootful 授权及真实根卷写探针通过；SystemOS 保持只读，UFS Data 保留。可写 OS 的后续主机更新采用完整一致代际，不叠加旧主机元数据到 guest 改写后的 APFS。](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services116-runtime-adapters.md)
@@ -258,19 +258,19 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - Pong live Android DT、NothingOSS SM8475源码与匹配22H374 restore
 
-### 配置
+### 配置 {#display-configuration}
 
 - board.toml、pong\_ipados18\_defconfig 与对应板级配置
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Pong 1080x2412、stride4320；DCS背光和原有显示服务。
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - services83驱动耗时约40–52ms/帧；services84复用线性纹理并将scanout导入限定为三帧，保留缓存维护和真实fence。
 - services85 DBV写入后回读32并永久停用；services86加入LP优先、锁存等待和有界重试，保留真实错误及后续请求。
@@ -278,19 +278,19 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 - services87 写00b4后读22/00/b4，services88修正GET字节序，保留原始DBV和真实错误，允许后续请求。
 - drivers/PongPower/PongBacklight\* 随 PongPower 迁到 Chengdong-Yu/pong-power submodule。
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - 在设备上观察该接口的实际工作结果并保存对应日志
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - 120Hz为显示模式；新一轮实际帧率与滑块调光未确认。
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - 读取本轮启动日志并继续完成板级接口
 
-### 证据
+### 证据 {#display-evidence}
 
 - `source`: [services141 REC: wake stalls display after scanout kNoResource while keys/WLAN/services continue. services142 retains bounded valid idle imports and releases real surface completion before asynchronous optional cache eviction; device result pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services142-wake-usb-audio.md)
 - `source`: [services131 REC: power HID events delivered, swap3783/3786 surface183 incomplete and no-submit scanout resource refusal; other services continued. services132 implements paired user/kernel source retirement on idle or not-submitted copies, after draining temporary objects. Kernel, matching bundle and loader compiled; sleep/wake result pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services132-wake-usb-ownership.md)
@@ -313,38 +313,38 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - Pong live Android DT、NothingOSS SM8475源码与匹配22H374 restore
 
-### 配置
+### 配置 {#input-configuration}
 
 - board.toml、pong\_ipados18\_defconfig 与对应板级配置
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Goodix Berlin-D，PM8350实体按键转HID/原生音量控制。
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - services83已有真实音量按下/释放与共享增益更新；services84将待确认边沿的去抖读取缩短为8ms，回退轮询16ms。
 - services86实体gain显示独立短暂HUD，达到上下限停止重复，保留PMIC transition来源。
 - services88删除notify直改增益/HUD，实体音量键经标准键盘/Consumer报告进入原生HID parser；电源与触控路径保留。
 - 用户确认services112系统输入法正常；该结论不等于音量键已验证。services113保留原输入法和按键实现。
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - 在设备上观察该接口的实际工作结果并保存对应日志
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - 短按和音频联动需设备确认。
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - 读取本轮启动日志并继续完成板级接口
 
-### 证据
+### 证据 {#input-evidence}
 
 - `source`: [services132 keeps native HID and the PCM/control lock split, no panic in this capture. services133 preserves those changes; no new user confirmation of wake/volume behavior.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services133-parity-audio-usb.md)
 - `source`: [services109 REC: ADSP stage9 ENOMEM removed physical audio/battery sources, SBRenderer Neutrino abort follows refused Metal connection, keyboard list persisted but not shown. services110 early PAS/bounce allocation, 10 isolated GPU client scopes and native TextInput refresh compiled; device effects unverified. Timed restart stays off.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services110-adsp-poster-textinput.md)
@@ -364,19 +364,19 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - Pong live Android DT、NothingOSS SM8475源码与匹配22H374 restore
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - board.toml、pong\_ipados18\_defconfig 与对应板级配置
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - SM8475 A730、实际固件、SMMU、Turnip与22H374 Metal ABI。
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - services89桌面后出现BV opcode fault（0x2000/0x70970001）；services90按Nothing gen7与Linux a7xx补齐IB1LIST起止标记，保留fence、同步和故障BO所有权，编译通过，是否消除故障待确认。
 - services81已有实际GPU scanout完成记录；一段日志为49帧/7873ms，驱动约55ms/帧。
@@ -386,19 +386,19 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 - services113: actual compiled NativeAdrenoUserClient now allocates stable 128-entry chunks on demand; preserves BO/queue/fence ownership. Device refusal reason and original status retained. Wallpaper outcome pending.
 - drivers/PongAdreno、drivers/PongMetal、drivers/AdrenoMetal 改为独立 submodule（pong-adreno、pong-metal、pong-adreno-metal）。
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - 在设备上观察该接口的实际工作结果并保存对应日志
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - 未进行性能基准；尚未取得services82设备帧率或稳定性结果。
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - 读取本轮启动日志并继续完成板级接口
 
-### 证据
+### 证据 {#gpu-evidence}
 
 - `source`: [services134 has global \* discovery and real Vulkan device, GPU scanout and1030 actual completed command buffers at60s, mean18.9ms. services135 retains global ABI1/A730/22H374 and fills two missing SPI limits from actual runtime capabilities. New build completed; no fabricated family/core capabilities.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services135-codecs-usb-global-metal.md)
 - `source`: [services133 compiled: adapted 88604d0/278333f BGRA opaque GPU scanout, bounded contiguous BO fallback, frame/format accounting and resumable idle priming to A730/22H374 ABI1; preserved source retirement and real fences. Device effects pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services133-parity-audio-usb.md)
@@ -426,19 +426,19 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - Pong live Android DT、NothingOSS SM8475源码与匹配22H374 restore
 
-### 配置
+### 配置 {#network-configuration}
 
 - board.toml、pong\_ipados18\_defconfig 与对应板级配置
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Pong PCIe0/QCA6490，82项PHY序列、GPIO80/94/95/96/204、RPMh。
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - services89在物理电源采样中提前退出、未加载固件；services90在既有稳定期限内重试失败的完整SPMI样本，仍需真实物理供电就绪，继续使用Pong活动槽QCA6490固件，编译通过。
 - services83完成真实station和13个热点扫描，未再见RDDM；services84修补19字节能力枚举、媒体列表和物理接口查询。
@@ -448,19 +448,19 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 - 用户确认services112 Wi-Fi连接正常，services113不改动QCA6490固件、关联路径或现有Data配置。
 - drivers/PongWifi 改为 Chengdong-Yu/pong-wifi submodule。
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - 在设备上观察该接口的实际工作结果并保存对应日志
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - 扫描已确认；设置列表、关联与IP联网仍需新一轮实机结果。
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - 读取本轮启动日志并继续完成板级接口
 
-### 证据
+### 证据 {#network-evidence}
 
 - `source`: [services111 REC identifies null ath11k split-BSS callback panic, mobile HAL default setters rejected, native input modes persisted but phone keyboard layout absent. services112 real BSS adapters, UID-selected VAD ports, native kbd startup and same-build phone resources compiled/staged; stock arm64e Phone deferred, baseband still absent. Device effects pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services112-wifi-audio-phone-input.md)
 - `source`: [services110 REC: actual scan but no association, native audio ports present without PCM/volume, GPU waits dominate display copies. services111 corrects 22H374 association offsets, native VAD defaults and upstream Metal tile-store/query/TLB overhead; actual device results pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services111-association-metal-route.md)
@@ -487,19 +487,19 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - Pong live Android DT、NothingOSS SM8475源码与匹配22H374 restore
 
-### 配置
+### 配置 {#audio-configuration}
 
 - board.toml、pong\_ipados18\_defconfig 与对应板级配置
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - ADSP/GPR/APM、TFA9873双扬声器、MI2S LPAIF0 tertiary/SD0。
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - services83实体HAL已连接但未见StartIO；services84删除插件内非法重入客户端HAL的路由线程，补齐身份和class qualifier过滤。
 - services86实体gain/mute变化通知HAL属性缓存，记录真实设备发现结果；尚无StartIO或出声确认。
@@ -507,19 +507,19 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 - services113 preserves the repaired real HAL port selection; fixes the ADSP mapping failure that prevented physical output readiness. Audible PCM remains unconfirmed.
 - drivers/PongPower 音频源改为 Chengdong-Yu/pong-power submodule。
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - 在设备上观察该接口的实际工作结果并保存对应日志
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - 实体PCM播放尚未确认；不发布不存在的输入端口。
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - 读取本轮启动日志并继续完成板级接口
 
-### 证据
+### 证据 {#audio-evidence}
 
 - `source`: [services142 native0..16 volume applies linear amplitude and matching piecewise dB metadata; avoids exponential attenuation of already scaled CoreAudio PCM. Physical speaker gain/protections retained; audible output unconfirmed.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services142-wake-usb-audio.md)
 - `source`: [services141 temporary boot succeeded; native CoreAudio S16-&gt;Q31 produced nonzero peak66496 at volume4/gain1039/mute0; both real TFA9873 AMPS/SWS and hard\_mute0 observed. Audible output remains unconfirmed.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services141-native-usb-pcm.md)
@@ -560,19 +560,19 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - Pong live Android DT、NothingOSS SM8475源码与匹配22H374 restore
 
-### 配置
+### 配置 {#power-configuration}
 
 - board.toml、pong\_ipados18\_defconfig 与对应板级配置
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - SM8475 ADSP/RPMh、PMIC battery管理和Pong电源策略。
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - services90对照Nothing qti\_battery\_charger修正0x04通知订阅为TYPE\_NOTIFY，兼容精确匹配的订阅响应，继续向IOPMPowerSource发布真实状态；充电显示待实机确认。
 - services84按Nothing协议使用USB\_ADAP\_TYPE=7识别源，并按最大电流/输入限值描述适配器；不改固件充电控制。
@@ -580,19 +580,19 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 - services112 REC: ADSP stage9 failed at whole-carveout CPU mapping, leaving battery/audio unavailable. services113 loads bounded physical slices with original Pong PAS/MDT inputs; device result pending.
 - drivers/PongPower 改为 Chengdong-Yu/pong-power submodule。
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - 在设备上观察该接口的实际工作结果并保存对应日志
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - 动态充电图标、充放电和插拔更新仍需设备观察。
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - 读取本轮启动日志并继续完成板级接口
 
-### 证据
+### 证据 {#power-evidence}
 
 - `source`: [services126 logs external VBUS through charging/FULL; services127 separates completed-cycle charger validity and retains real state across timeout/debounce; actual UI state after temporary boot pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services127-native-audio-rootful.md)
 - `source`: [services109 REC: ADSP stage9 ENOMEM removed physical audio/battery sources, SBRenderer Neutrino abort follows refused Metal connection, keyboard list persisted but not shown. services110 early PAS/bounce allocation, 10 isolated GPU client scopes and native TextInput refresh compiled; device effects unverified. Timed restart stays off.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services110-adsp-poster-textinput.md)
@@ -609,36 +609,36 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - UniXNU c96b299（release 与 templates/package.sh）、uefi-pong 固件树、匹配 22H374 restore、UNIXNU\_UNIQUE\_CHIP\_ID 平台种子
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - board.toml 的 \[package\]/\[package.defconfig\]/\[bootimg\]/\[userdata\]，os-profiles/ipados-18.7.10-22H374，configs/pong\_ipados18\_ci\_defconfig
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - scripts/package.sh --check 走 deps/preflight/patches；CI 的 package job 跑 scripts/package.sh --os … --skip-prelink，再跑 scripts/finalize-pong-adt.py：用本地同一份 make-pong-adt-ipados18.py 与同一组参数（12 GiB DRAM、4 GiB 窗口、单 CPU）重写 payload 里的 ADT，并重打 boot.img 与 PONGFAT1 包装的 boot.img.pong。
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - scripts/package.sh --check --no-deps 在 Linux 上通过：1 个补丁、pong\_ipados18\_defconfig、OS ipados-18.7.10-22H374。release 只跑 kernel/package/firmware/payload，不含 userdata；本板内核需要 MACHINE\_CONFIGS=PONG，共享 kernel 步骤写死 BCM2837，因此由 kits/PongPlatform24 作为组件 recipe 编译；共享 kernel 步骤的 tree 已有真实 drivers/ 目录，设备 builder 另用一棵树并在编完后回填 mach.development.pong。bootimg 的 validate 只认 v0-v2 头，board 覆写 header\_version = 0。本板固件只认 PONGFAT1 包装的 ramdisk，故规范产物 boot/boot.img 之外另出 boot.img.pong。userdata 不走 unixnu userdata：它写 SHNGROOT v2 且缺 Data 窗口，本板 RootLayout.h 只接受 v1 且强制 OS/SystemOS/Data 三窗口。
 - package.yml 去掉未使用的 blacktop/tap/ipsw；porting-record.yml 改为 submodules: recursive，与 drivers/ submodule 拆分对齐。
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - 在 macOS runner 上跑通 package.yml 两个 job，并取得 boot.img、boot.img.pong、payload.img、kernel.macho、package.manifest.json 与 userdata 分片
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - CI 尚未在 macOS runner 上运行；真机未刷入。prelink slide 尚未在本板表达，流水线用 --skip-prelink。devicetree.generate\(\) 要求单段 /memory，自定义 DT 属性不透传。
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - 在 fork 上手动触发 package.yml，带 ipsw\_url，核对两处产物再上真机
 
-### 证据
+### 证据 {#packaging-evidence}
 
 - `source`: [board.toml、os-profiles 与 PongPlatform24 kit 已按 docs/porting/packaging.md 组织；package.sh --check 通过，CI 未跑。](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/format2/README.zh.md)
 
@@ -648,19 +648,19 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - Pong live Android DT、NothingOSS SM8475源码与匹配22H374 restore
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - board.toml、pong\_ipados18\_defconfig 与对应板级配置
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - 保留屏幕启动日志和ramoops，REC抓取完整console。
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - 已读取services81 REC console及Data中的Sileo/音频诊断，按具体错误修补。
 - services82保留内核启动日志，减少launchd额外活动日志，并限制没有实际蓝牙传输层的反复拉起。
@@ -668,19 +668,19 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 - porting-record.yml 改为 submodules: recursive，与 drivers/ submodule 拆分对齐。
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - 在设备上观察该接口的实际工作结果并保存对应日志
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - 没有运行测试、性能基准、镜像哈希或镜像回读比较。
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - 读取本轮启动日志并继续完成板级接口
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
 - `source`: [Device checkout now uses submodules: recursive so the porting record can see the drivers/ trees.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/.github/workflows/porting-record.yml)
 - `source`: [services142 native lockdownd matches actual Pong Mux service with real IsActive/configuration interest events; same actual board-derived software identity used by descriptor and native service. Native trust/TLS retained; Finder pairing unconfirmed.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services142-wake-usb-audio.md)
@@ -713,36 +713,36 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#mobilegestalt-device-information-inputs}
 
 - 22H374 native lockdownd call sites
 - actual Pong IOPMPowerSource and Speaker IOAudio2Device
 
-### 配置
+### 配置 {#mobilegestalt-device-information-configuration}
 
 - root-owned Pong board identity seed; existing native USB pairing retained
 
-### 操作步骤
+### 操作步骤 {#mobilegestalt-device-information-procedure}
 
 - Scoped USB model presentation; fresh measured power/audio capability answers; native DiskUsage Data uses actual statfs SInt64
 
-### 开发经验
+### 开发经验 {#mobilegestalt-device-information-findings}
 
 - services142 Finder recognition and native pairing/session succeeded. Old disk\_usage contained negative free capacity and wrapped Data capacity.
 
-### 完成条件
+### 完成条件 {#mobilegestalt-device-information-completion}
 
 - Read real paired USB information and actual driver state after boot
 
-### 当前范围
+### 当前范围 {#mobilegestalt-device-information-limits}
 
 - No synthetic IMEI, activation, Apple fuse identity or audio calibration. Actual audible output and wake require device observation.
 
-### 下一步
+### 下一步 {#mobilegestalt-device-information-next_action}
 
 - Preserve native pairing and expanded Data; continue native audio volume repair
 
-### 证据
+### 证据 {#mobilegestalt-device-information-evidence}
 
 - `source`: [services144 native paired queries confirm disk128000000000, Data127790243840 and available125038678016 bytes; user hears a quiet lock sound. Media sound remains unresolved.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services144-data128-components-audio.md)
 - `source`: [Live 8GiB Data preserved with UUID; APFS expanded to 127790243840 bytes and installed in an independent 128000000000-byte SHNGROOT window at40GiB. Original Data/OS/SystemOS retained. New native boot/capacity query pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services144-data128-components-audio.md)
@@ -755,37 +755,37 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#native-category-volume-inputs}
 
 - 22H374 AVSystemController and CoreAudio native control ABI
 - services144 user audible lock sound and actual integer volume1
 
-### 配置
+### 配置 {#native-category-volume-configuration}
 
 - One-time native media/ringer low-volume migration; retain full mute and subsequent user volume choices
 
-### 操作步骤
+### 操作步骤 {#native-category-volume-procedure}
 
 - Run outside SpringBoard main/dyld callbacks, validate method ABI, require real native readback
 
-### 开发经验
+### 开发经验 {#native-category-volume-findings}
 
 - Native selector2 scalar order matches driver. The actual endpoint is not muted but runs at1/16 gain.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#native-category-volume-completion}
 
 - Native category readback plus audible media and system playback
 
-### 当前范围
+### 当前范围 {#native-category-volume-limits}
 
 - No analog gain/protection/calibration changes, no external competing HAL
 
-### 下一步
+### 下一步 {#native-category-volume-next_action}
 
 - Temporarily boot services146 with modest digital gain and higher native volume defaults
 
-### 证据
+### 证据 {#native-category-volume-evidence}
 
 - `source`: [Matched curve/runtime compiled; 78 native ringtones present, persistent synthetic component metadata22/17/17/21 saved. Fresh guest OS baseline captured and40MiB changed-band update prepared; no image hashes/comparison.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services146-volume-ringtones-incremental.md)
 - `source`: [Native media0.6473/ringer0.2974, physical control1/mute0; user confirms normal but quiet sound. Native pairing/session retained.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services145-native-category-volume.md)
@@ -797,38 +797,38 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#native-ringtone-display-wake-inputs}
 
 - services146 native volume preferences and real PCM/DSP completions
 - services146 wake scanout not-submitted and surface timeout logs
 
-### 配置
+### 配置 {#native-ringtone-display-wake-configuration}
 
 - Serialized bounded IOAudio2 restart; native ringtone config; CPU/GPU opaque scanout; existing128GB Data/pairing retained
 
-### 操作步骤
+### 操作步骤 {#native-ringtone-display-wake-procedure}
 
 - Compile complete matching kernel/runtime and install only changed OS bands
 
-### 开发经验
+### 开发经验 {#native-ringtone-display-wake-findings}
 
 - Ringer native volume0.6763 is nonzero; missing sound not resolved by another global gain boost. Existing78 ringtone resources retained.
 - CPU scanout copied source alpha while GPU supplied opaque alpha; idle optional import retention and start/stop Busy window corrected.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#native-ringtone-display-wake-completion}
 
 - Native ringtone selection/decoder and repeated sleep/wake actual audio/display observations
 
-### 当前范围
+### 当前范围 {#native-ringtone-display-wake-limits}
 
 - No synthetic DSP/GPU completions, analog gain or factory protection changes
 
-### 下一步
+### 下一步 {#native-ringtone-display-wake-next_action}
 
 - Temporarily boot services147 and read native ringtone/USB/display state
 
-### 证据
+### 证据 {#native-ringtone-display-wake-evidence}
 
 - `source`: [Darwin24 kernel and native UI/codec/Metal frontend compiled. Expanded bounded injection configuration matches init and tweak-refresh. Device effect pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services147-ringtone-wake.md)
 
@@ -838,37 +838,37 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#main-gpu-metal-ringer149-inputs}
 
 - core6790e7c, AdrenoMetal a0f0287, Adreno740 a9a2cbb
 - actual22H374 SBRingerControl method ABI and148 logs
 
-### 配置
+### 配置 {#main-gpu-metal-ringer149-configuration}
 
 - A730/SM8475 ABI1 and22H374 kept; diagnostics opt-in
 
-### 操作步骤
+### 操作步骤 {#main-gpu-metal-ringer149-procedure}
 
 - Native ringer full selector; &lt;=128KiB optional contig/backoff, advisory unlocked fence polls, async runtime room keeper and pressure release
 
-### 开发经验
+### 开发经验 {#main-gpu-metal-ringer149-findings}
 
 - 148 default ringtone file resolves; objc\_direct short setter/getter prevented native ringer adaptation.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#main-gpu-metal-ringer149-completion}
 
 - Native ringer request and audible ringtone; post-update UI GPU/Metal operation
 
-### 当前范围
+### 当前范围 {#main-gpu-metal-ringer149-limits}
 
 - A740-specific CP two-ring preemption, ABI2 address-space switching and Darwin26 offsets not applied to SM8475/22H374
 
-### 下一步
+### 下一步 {#main-gpu-metal-ringer149-next_action}
 
 - Inspect services149 native ringtone request and real post-update GPU/Metal boot logs
 
-### 证据
+### 证据 {#main-gpu-metal-ringer149-evidence}
 
 - `source`: [Core fast-forward completed with local Pong overrides preserved. Matching Darwin24 kernel, native ringer runtime, Rust Metal bridge and plugin compiled. Installed64MiB changed OS bands; temporary boot Sending2.335s/Booting10.179s OKAY. Device sound/GPU effect pending runtime logs.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services149-ringer-main-gpu.md)
 
@@ -878,38 +878,38 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#adreno-ringer-freeze150-inputs}
 
 - services149 REC CP opcode cause1/device-lost/backboardd crash
 - native ringer accepted cached mute false, ringtone scalar0.6763
 - Adreno740 main a9a2cbb/36c4e44 and Qualcomm KGSL ring allocation
 
-### 配置
+### 配置 {#adreno-ringer-freeze150-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#adreno-ringer-freeze150-procedure}
 
 - Object-indexed ABI1 VM, CP\_NOP ring wrap padding, bounded background pipeline creation, per-process native mute reconciliation, qualified native software decoder selection
 
-### 开发经验
+### 开发经验 {#adreno-ringer-freeze150-findings}
 
 - Matching kernel, UI, init, independent codec and Metal bridge compiled; deployment in progress.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#adreno-ringer-freeze150-completion}
 
 - Ringtone audible and actual frame completion without CP faults after interaction
 
-### 当前范围
+### 当前范围 {#adreno-ringer-freeze150-limits}
 
 - No fake GPU completions or borrowed A740 firmware/ABI2; hardware result needs device runtime
 
-### 下一步
+### 下一步 {#adreno-ringer-freeze150-next_action}
 
 - Install only changed OS bands and temporarily boot matching150 kernel/runtime
 
-### 证据
+### 证据 {#adreno-ringer-freeze150-evidence}
 
 - `source`: [Matching kernel, UI, init, independent codec and Metal bridge compiled; deployment in progress.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services150-adreno-freeze-ringer.md)
 
@@ -919,38 +919,38 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#control-center-native-ringtone151-inputs}
 
 - 150 live USB log: compressed MTLReplayer shader page-in failure and backboardd SIGBUS
 - 150 live USB log: scalar DisplayBrightness consumed by CBSliderCommitTelemetry as dictionary; cache slide resolved from actual objc export
 - Native ringer request accepted, actual DSP PCM and TFA state
 
-### 配置
+### 配置 {#control-center-native-ringtone151-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#control-center-native-ringtone151-procedure}
 
 - Qualified telemetry-only omission; bounded small UI warmup; bounded idle memory reuse; native M4R catalog audio transcoding to software ALAC
 
-### 开发经验
+### 开发经验 {#control-center-native-ringtone151-findings}
 
 - 78 native M4R ringtone tracks transcoded to ALAC; UI telemetry adaptation, Metal plugin and matching bounded-memory Rust bridge compiled. Device deployment pending.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#control-center-native-ringtone151-completion}
 
 - Audible native ringtone and stable control-center interactions
 
-### 当前范围
+### 当前范围 {#control-center-native-ringtone151-limits}
 
 - Hardware results cannot be inferred from compilation or nonzero PCM; real native GPU and audio errors preserved
 
-### 下一步
+### 下一步 {#control-center-native-ringtone151-next_action}
 
 - Install changed151 system bands and temporarily boot; inspect real USB/display/audio evidence
 
-### 证据
+### 证据 {#control-center-native-ringtone151-evidence}
 
 - `source`: [78 native M4R ringtone tracks transcoded to ALAC; UI telemetry adaptation, Metal plugin and matching bounded-memory Rust bridge compiled. Device deployment pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services151-ringtone-control-center.md)
 
@@ -960,38 +960,38 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#upstream-metal-keyboard152-inputs}
 
 - UniXNU6790e7c/Adreno740a9a2cbb/AdrenoMetal831a9dc/Sheng28b3028
 - 151 real backboardd SIGSEGV: null device after unchecked constant-stream reservation
 - Native keyboard resources and user-reported phone keyplane offset/123 failure
 
-### 配置
+### 配置 {#upstream-metal-keyboard152-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#upstream-metal-keyboard152-procedure}
 
 - Conservative owned-page index, disjoint larger UI VA windows, bounded retired BO cache, checked Vulkan draw errors, A730 MPS count, independent InputUI phone idiom
 
-### 开发经验
+### 开发经验 {#upstream-metal-keyboard152-findings}
 
 - Darwin24 kernel, boot, Turnip, Metal frontend/plugin, UI and init compiled; boot command967bytes. No tests, benchmarks or image verification. Device outcome pending.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#upstream-metal-keyboard152-completion}
 
 - Stable real GPU composition and native keyboard123 transitions after interaction
 
-### 当前范围
+### 当前范围 {#upstream-metal-keyboard152-limits}
 
 - A740 preemption/ABI2/coherence/Darwin26 offsets not claimed; no synthetic GPU success
 
-### 下一步
+### 下一步 {#upstream-metal-keyboard152-next_action}
 
 - Install changed OS bands and temporarily boot matching152 kernel/runtime
 
-### 证据
+### 证据 {#upstream-metal-keyboard152-evidence}
 
 - `source`: [Darwin24 kernel, boot, Turnip, Metal frontend/plugin, UI and init compiled; boot command967bytes. No tests, benchmarks or image verification. Device outcome pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services152-upstream-metal-keyboard.md)
 
@@ -1001,40 +1001,40 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-guide-memory-bgra153-inputs}
 
 - Official GPU adaptation guide
 - 152 moving color-region report
 - 152 actual GPU scanout and presentation timings
 
-### 配置
+### 配置 {#gpu-guide-memory-bgra153-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#gpu-guide-memory-bgra153-procedure}
 
 - System pageable WC BOs and same-descriptor CPU maps; prepare outside shared gate; no global drain on new maps; scoped actual-job free drain
 - GPU sysmem BGRA default and official GMEM resolve/load/store/input-attachment swap corrections
 - Retain main firmware/ABI/fence/TLBI ownership and152 native keyboard path
 
-### 开发经验
+### 开发经验 {#gpu-guide-memory-bgra153-findings}
 
 - Matching Darwin24 kernel, Turnip GMEM paths and153 Metal frontend/plugin compiled; native4K signatures; boot command965bytes. No tests, benchmarks or image verification.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#gpu-guide-memory-bgra153-completion}
 
 - Real device colors, sustained frame progress and native keyboard interaction
 
-### 当前范围
+### 当前范围 {#gpu-guide-memory-bgra153-limits}
 
 - No A740 firmware/ASID/preemption substitution or fake fences; no claim of measured120fps
 
-### 下一步
+### 下一步 {#gpu-guide-memory-bgra153-next_action}
 
 - Install changed OS bands and temporarily boot matched153 kernel/runtime
 
-### 证据
+### 证据 {#gpu-guide-memory-bgra153-evidence}
 
 - `source`: [Matching Darwin24 kernel, Turnip GMEM paths and153 Metal frontend/plugin compiled; native4K signatures; boot command965bytes. No tests, benchmarks or image verification.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services153-gpu-guide-memory-bgra.md)
 
@@ -1044,39 +1044,39 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-real-execution-hotpath155-inputs}
 
 - 153 actual first-IB opcode fault
 - 154 real908/908 GPU completion with continued user-reported slow UI
 - official GPU guide and actual compiled Turnip backend
 
-### 配置
+### 配置 {#gpu-real-execution-hotpath155-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#gpu-real-execution-hotpath155-procedure}
 
 - Initial Darwin24 aperture cache handoff, same WC VM descriptor, outside-gate free, indexed client publication and actual uncached imports
 - Restore missing negotiated128IB batch transport in actual Mesa
 
-### 开发经验
+### 开发经验 {#gpu-real-execution-hotpath155-findings}
 
 - 155 actual GPU scanout and827/827 completions; no CP fault in captured boot. User still reports slow UI; not a performance success claim.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#gpu-real-execution-hotpath155-completion}
 
 - Sustained real GPU execution and improved interactive frame delivery
 
-### 当前范围
+### 当前范围 {#gpu-real-execution-hotpath155-limits}
 
 - A730/ABI1 kept; no fake fences, A740 preemption or all-feature claims
 
-### 下一步
+### 下一步 {#gpu-real-execution-hotpath155-next_action}
 
 - Retain functional155 kernel while deploying156 runtime/UI-stall fixes
 
-### 证据
+### 证据 {#gpu-real-execution-hotpath155-evidence}
 
 - `source`: [155 actual GPU scanout and827/827 completions; no CP fault in captured boot. User still reports slow UI; not a performance success claim.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services155-gpu-hot-path-and-priming.md)
 
@@ -1086,40 +1086,40 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#metal-interface-ui-stalls156-inputs}
 
 - 155 slow UI with working GPU
 - Native prime journal:184 paths, only1 eligible library
 - Native cameracaptured jetsam at27MiB/5s respawn
 
-### 配置
+### 配置 {#metal-interface-ui-stalls156-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#metal-interface-ui-stalls156-procedure}
 
 - Actual asynchronous pipeline/function creation and user-interactive frontend completion
 - Runtime heap size/alignment, compute descriptor entries, family-backed legacy queries and declared constant warmup
 - Host expansion of141 real framework shader assets; bounded192MiB camera service policy
 
-### 开发经验
+### 开发经验 {#metal-interface-ui-stalls156-findings}
 
 - Optimized Rust/front-end/plugin built; only624MiB changed OS bands installed. Fastboot Sending2.328s/Booting10.175s OKAY; device observation pending.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#metal-interface-ui-stalls156-completion}
 
 - Real GPU remains connected; native services stable; warm shader cache and interactive frame progress
 
-### 当前范围
+### 当前范围 {#metal-interface-ui-stalls156-limits}
 
 - Unknown private capabilities remain unadvertised; no blanket Apple family spoofing; not all Metal features are implemented
 
-### 下一步
+### 下一步 {#metal-interface-ui-stalls156-next_action}
 
 - Observe156 GPU completions, warmup and native service exits after temporary boot
 
-### 证据
+### 证据 {#metal-interface-ui-stalls156-evidence}
 
 - `source`: [Optimized Rust/front-end/plugin built; only624MiB changed OS bands installed. Fastboot Sending2.328s/Booting10.175s OKAY; device observation pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services156-metal-entrypoints-and-ui-stalls.md)
 
@@ -1129,42 +1129,42 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-priority-timing160-inputs}
 
 - official GPU guide
 - 159 real GPU completion with24-30ms frontend/8-12ms wait and user low-FPS report
 
-### 配置
+### 配置 {#gpu-priority-timing160-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#gpu-priority-timing160-procedure}
 
 - Pong DT max900MHz/DDR11 request with existing GMU ACK
 - Real ABI1 method18 priority using Darwin24 task policy
 - Single-ring1/2/8 process admission, preserve FIFO/fences
 - Actual CP timestamp and bounded cache/queue/execution/retirement logs
 
-### 开发经验
+### 开发经验 {#gpu-priority-timing160-findings}
 
 - Darwin24 kernel, Metal frontend and Turnip linked;80MiB changed OS bands installed; temporary Fastboot boot succeeded. Device timing pending.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#gpu-priority-timing160-completion}
 
 - Real native GPU frames and slower-stage identification followed by concrete fixes
 
-### 当前范围
+### 当前范围 {#gpu-priority-timing160-limits}
 
 - No A740 dual-ring/preemption claim
 - HFI vote is not physical clock measurement
 - No blanket cache-maintenance skip
 
-### 下一步
+### 下一步 {#gpu-priority-timing160-next_action}
 
 - Capture160 slow-frame evidence and fix dominant latency
 
-### 证据
+### 证据 {#gpu-priority-timing160-evidence}
 
 - `source`: [Darwin24 kernel, Metal frontend and Turnip linked;80MiB changed OS bands installed; temporary Fastboot boot succeeded. Device timing pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services160-gpu-clock-priority-timeline.md)
 
@@ -1174,44 +1174,44 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-wake-active-acquire162-inputs}
 
 - User161 sleep/unlock still silent
 - 161 actual GPU complete with remaining10-23ms imported completion cache work
 - Nothing native TFA9873 B0 state definitions and shutdown order
 - Official GPU timing and ownership guide
 
-### 配置
+### 配置 {#audio-wake-active-acquire162-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#audio-wake-active-acquire162-procedure}
 
 - Resume actual output stream for retained or new HAL clients on running engine
 - Power down amps with live source clock before APM/MI2S shutdown; restore volatile TDM route on real start
 - Separate negotiated active-import acquire after genuine Metal completion and before CPU/display release
 
-### 开发经验
+### 开发经验 {#audio-wake-active-acquire162-findings}
 
 - Substantive HAL stream-resume, TFA clock/stop order and real-completion ownership changes; device result pending.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#audio-wake-active-acquire162-completion}
 
 - Audible playback after sleep/unlock
 - Real GPU frames without cache faults and reduced completion overhead
 
-### 当前范围
+### 当前范围 {#audio-wake-active-acquire162-limits}
 
 - No fabricated hardware success
 - Unparticipating imports keep conservative kernel acquire
 - No global IOSurface cache changes or factory amplifier gain modifications
 
-### 下一步
+### 下一步 {#audio-wake-active-acquire162-next_action}
 
 - Temporary boot162 and capture ordinary GPU/audio startup and wake status
 
-### 证据
+### 证据 {#audio-wake-active-acquire162-evidence}
 
 - `source`: [Substantive HAL stream-resume, TFA clock/stop order and real-completion ownership changes; device result pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services162-sleep-audio-active-acquire.md)
 
@@ -1221,18 +1221,18 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-prepare-command-stages163-inputs}
 
 - services162 user-confirmed unlock silence
 - real PCM/WRITE\_DONE/amp engagement
 - poster scheduled waits406ms
 - official GPU stage guide
 
-### 配置
+### 配置 {#audio-prepare-command-stages163-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#audio-prepare-command-stages163-procedure}
 
 - Restore AudioReach endpoint/converter/shmem media before prepare
 - 5s real silent-DMA warm hold and full native first-period consumption
@@ -1240,27 +1240,27 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 - Only omit duplicate VA flush after complete-import physical sync
 - Capture actual runtime phases with bounded ring
 
-### 开发经验
+### 开发经验 {#audio-prepare-command-stages163-findings}
 
 - Matched kernel/Rust/ObjC compiled;56MiB OS changed bands installed; Fastboot Sending2.331s/Booting10.174s OKAY; native USB auto-configured. Audible wake recovery still requires device observation.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#audio-prepare-command-stages163-completion}
 
 - Audible playback after screen sleep and unlock
 - Identify and reduce dominant real frame stage
 
-### 当前范围
+### 当前范围 {#audio-prepare-command-stages163-limits}
 
 - No calibration/protection gain changes
 - No dropped commands or fake GPU completion
 - Noncovered imports keep conservative maintenance
 
-### 下一步
+### 下一步 {#audio-prepare-command-stages163-next_action}
 
 - Read163 device timing and audio recovery evidence
 
-### 证据
+### 证据 {#audio-prepare-command-stages163-evidence}
 
 - `source`: [Matched kernel/Rust/ObjC compiled;56MiB OS changed bands installed; Fastboot Sending2.331s/Booting10.174s OKAY; native USB auto-configured. Audible wake recovery still requires device observation.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services163-audio-prepare-command-stages.md)
 
@@ -1270,44 +1270,44 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#lock-sound-admission164-inputs}
 
 - 163 runtime scheduled backlog434ms
 - 163 real restart/PCM/WRITE\_DONE but audible unlock recovery not confirmed
 - native short-sound StopIO ownership audit
 
-### 配置
+### 配置 {#lock-sound-admission164-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#lock-sound-admission164-procedure}
 
 - Serialize retained StartIO with last StopIO
 - Per-client start/stop ownership lock with real client/user logs
 - Drain frozen committed HAL tail up to400ms before physical stop
 - Remove only genuinely observed completed admission fences
 
-### 开发经验
+### 开发经验 {#lock-sound-admission164-findings}
 
 - Darwin24 kernel and matched Turnip compiled;48MiB OS changed bands installed; Fastboot Sending2.332s/Booting10.177s OKAY. Native audio client/tail and GPU stage capture pending.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#lock-sound-admission164-completion}
 
 - Actual audible wake and short sounds
 - Reduced Busy retries and submission backlog without lost GPU work
 
-### 当前范围
+### 当前范围 {#lock-sound-admission164-limits}
 
 - No lock-sound removal
 - No fabricated PCM/fences
 - Bounded drain keeps actual mappings until stop returns
 
-### 下一步
+### 下一步 {#lock-sound-admission164-next_action}
 
 - Build and temporarily boot164; capture native client/PCM and GPU phase logs
 
-### 证据
+### 证据 {#lock-sound-admission164-evidence}
 
 - `source`: [Darwin24 kernel and matched Turnip compiled;48MiB OS changed bands installed; Fastboot Sending2.332s/Booting10.177s OKAY. Native audio client/tail and GPU stage capture pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services164-lock-sound-admission.md)
 
@@ -1317,17 +1317,17 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#scheduling-metal-audio-clock165-inputs}
 
 - upstream fix/gpu-scheduling-and-metal d6bd3dd complete core merge
 - 164 poster scheduler2.3s vs CP8.7-14.5ms
 - native audio PCM/DSP/TFA normal-looking but unlock silence confirmed
 
-### 配置
+### 配置 {#scheduling-metal-audio-clock165-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#scheduling-metal-audio-clock165-procedure}
 
 - Adapt full generic Metal/compiler/cache delta to22H374
 - Enable actual Mesa shader-cache and live priority lowering
@@ -1335,28 +1335,28 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 - Restore independent native audio clock adaptation
 - Only changed96MiB/12OSbands installed; temporary boot
 
-### 开发经验
+### 开发经验 {#scheduling-metal-audio-clock165-findings}
 
 - Darwin24/Rust/Metal/Turnip/codec builds complete;96MiB changed-band installation; Fastboot Sending2.333s/Booting10.172s OKAY; actual device results pending.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#scheduling-metal-audio-clock165-completion}
 
 - Real GPU frames and lower scheduler/cache time
 - Audible lock/unlock recovery; actual clock observation
 
-### 当前范围
+### 当前范围 {#scheduling-metal-audio-clock165-limits}
 
 - A730 remains single-ring admission; A740 two-ring source present in core but not falsely enabled
 - No fake fences or cache-coherence shortcuts
 - Existing user build scripts preserved
 - Data128GB and pairing preserved
 
-### 下一步
+### 下一步 {#scheduling-metal-audio-clock165-next_action}
 
 - Capture native CoreAudio actual frequency and genuine GPU submissions/slow phases
 
-### 证据
+### 证据 {#scheduling-metal-audio-clock165-evidence}
 
 - `source`: [Darwin24/Rust/Metal/Turnip/codec builds complete;96MiB changed-band installation; Fastboot Sending2.333s/Booting10.172s OKAY; actual device results pending.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services165-scheduling-metal-audio-clock.md)
 
@@ -1366,43 +1366,43 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#submit-retirement-publication166-inputs}
 
 - 165-final real nested-IB FSR80000402/FAR0xe0d4100
 - kernel-accepted submit precedes user last\_fence publication
 - BO retirement/cache reuse samples last\_fence concurrently
 
-### 配置
+### 配置 {#submit-retirement-publication166-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#submit-retirement-publication166-procedure}
 
 - Serialize actual submission/fence publication with retirement snapshots
 - Keep Busy waits outside mutex
 - Retain shader cache, single-sample resolve and page batching
 - Keep165-final actual native audio clock/conversions
 
-### 开发经验
+### 开发经验 {#submit-retirement-publication166-findings}
 
 - Final166 rebuilt matchedDarwin24/Rust/Metal/Turnip after latest135b0da merge;112MiB changedOS bands installed; actual9216submits without capturedCP/SMMU fault; frame traces reveal CPU handoff overhead.
 
-### 完成条件
+### 完成条件 {#submit-retirement-publication166-completion}
 
 - Sustained real GPU submissions without SMMU fault
 - Audible lock/unlock recovery remains separate observation
 
-### 当前范围
+### 当前范围 {#submit-retirement-publication166-limits}
 
 - No false fault recovery or fake fences
 - A730 ABI1/actual firmware unchanged
 - Data128GB and native USB pairing preserved
 
-### 下一步
+### 下一步 {#submit-retirement-publication166-next_action}
 
 - Install matching changed Turnip bands and temporary boot166
 
-### 证据
+### 证据 {#submit-retirement-publication166-evidence}
 
 - `source`: [Final166 rebuilt matchedDarwin24/Rust/Metal/Turnip after latest135b0da merge;112MiB changedOS bands installed; actual9216submits without capturedCP/SMMU fault; frame traces reveal CPU handoff overhead.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services166-submit-retirement-publication.md)
 
@@ -1412,18 +1412,18 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#frame-ownership-pac167-inputs}
 
 - official GPU,diagnostics and arm64e documents
 - core135b0da includes latest main04573c5
 - 166 native60/180/300s frame links
 - backboardd35.890ms command with actual4.617ms CP execution
 
-### 配置
+### 配置 {#frame-ownership-pac167-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#frame-ownership-pac167-procedure}
 
 - Batch up to64 real retained host-import ownership ranges in one gate/table pass
 - Preserve full cache operations and exact coverage before omitting duplicate VA flush
@@ -1431,32 +1431,32 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 - Port upstream nativePAC key source to conditional Darwin24 path
 - Read PAC feature registers on every enabledCPU without enabling an unqualified architecture
 
-### 开发经验
+### 开发经验 {#frame-ownership-pac167-findings}
 
 - Darwin24 kernel,Turnip,O3 Metal frontend and matched plugin compiled;96MiB changed OS bands installed.
 - Real scanout; no captured CP/SMMU error through5120submits.30216ranges became1793requests/473105us; typical handoff0.3-0.4ms, poster41-267ms backlog remains.8CPUs report address/genericPAC, key-access unprobed. Native audio clock corrected24MHz to19.2MHz; audible wake recovery unresolved.
 - drivers/ 板级驱动拆为 Chengdong-Yu/pong-\* submodule；本 area 路径下的文件随对应仓库迁出，路径名不变。
 
-### 完成条件
+### 完成条件 {#frame-ownership-pac167-completion}
 
 - Actual reduced CPU handoff latency without GPU faults
 - PerCPU PAC requirements recorded before anyarm64e enablement
 - Audible wake recovery remains separate
 
-### 当前范围
+### 当前范围 {#frame-ownership-pac167-limits}
 
 - 22H374 remainsarm64; no claim of arm64e execution
 - PAC key access and EL0/EL1 instruction roundtrip not qualified
 - No cache skips,fake fences,benchmarks or image hashes
 - 128GB Data and working board services preserved
 
-### 下一步
+### 下一步 {#frame-ownership-pac167-next_action}
 
 - Continue reducing measured poster inbox/admission/cache latency
 - Qualify PAC key access and EL0/EL1 roundtrips before arm64e
 - Confirm audible audio recovery after lock
 
-### 证据
+### 证据 {#frame-ownership-pac167-evidence}
 
 - `source`: [Darwin24 kernel,Turnip,O3 Metal frontend and matched plugin compiled;96MiB changed OS bands installed.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services167-frame-ownership-and-pac.md)
 - `source`: [Real scanout; no captured CP/SMMU error through5120submits.30216ranges became1793requests/473105us; typical handoff0.3-0.4ms, poster41-267ms backlog remains.8CPUs report address/genericPAC, key-access unprobed. Native audio clock corrected24MHz to19.2MHz; audible wake recovery unresolved.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services167-frame-ownership-and-pac.md)
@@ -1467,36 +1467,36 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#local-runtime-integration-inputs}
 
 - Pong live Android DT、NothingOSS SM8475源码与匹配22H374 restore
 
-### 配置
+### 配置 {#local-runtime-integration-configuration}
 
 - board.toml、pong\_ipados18\_defconfig 与对应板级配置
 
-### 操作步骤
+### 操作步骤 {#local-runtime-integration-procedure}
 
 - Darwin24/XNU11417与22H374原始组件，格式2硬件输入与固定ABI。
 
-### 开发经验
+### 开发经验 {#local-runtime-integration-findings}
 
 - services85完整内核与匹配运行时已编译，96MiB OS更新已安装；Fastboot Sending/Booting均OKAY，Data/SystemOS保留。
 - services113: official rootful Procursus/Sileo, genuine iphoneos-arm repository indices and mobile sileolists permissions staged; expanded writable OS and real package configuration required before qualifying installation.
 
-### 完成条件
+### 完成条件 {#local-runtime-integration-completion}
 
 - 在设备上观察该接口的实际工作结果并保存对应日志
 
-### 当前范围
+### 当前范围 {#local-runtime-integration-limits}
 
 - 新一轮外设及性能效果仍待设备反馈；构建脚本未修改。
 
-### 下一步
+### 下一步 {#local-runtime-integration-next_action}
 
 - 读取本轮启动日志并继续完成板级接口
 
-### 证据
+### 证据 {#local-runtime-integration-evidence}
 
 - `source`: [services127 stages real arm64 rootful ElleKit libraries, native exec composition, maintainer integration and recovery switch; preserves device-generated actual package records, existing Sileo/root helper and DNS. Real tweak execution remains to be observed.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services127-native-audio-rootful.md)
 - `source`: [services126 kernel/runtime compiled and full OS installed; Data/SystemOS retained. Temporary Fastboot Sending 2.319s / Booting 10.176s OKAY. Automatic reboot off; actual audio/package installation/performance unconfirmed; native USB backend remains unimplemented.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/services126-audio-package-latency.md)
@@ -1522,44 +1522,44 @@ Nothing Phone \(2\), iPadOS18 Darwin24 local format2 migration and board adaptat
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cumulative-runtime-pr167-inputs}
 
 - Remote main aaa2d739 packaging and AppCryptex changes
 - All accumulated local board/runtime repairs through167
 - Pinned public Mesa and metal2vulkan sources
 
-### 配置
+### 配置 {#cumulative-runtime-pr167-configuration}
 
 - Pong SM8475/A730, 22H374 arm64/native4KiB; board.toml and pong\_ipados18\_defconfig; matching per-round kernel/runtime recipes documented in the evidence reference.
 
-### 操作步骤
+### 操作步骤 {#cumulative-runtime-pr167-procedure}
 
 - Preserve existing remote scripts and workflows
 - Select required merged recipes in an output-only source overlay
 - Prepare the complete compiled Mesa and translator source deltas
 - Compile merged frontend, CPU/GPU objects and native userland helpers
 
-### 开发经验
+### 开发经验 {#cumulative-runtime-pr167-findings}
 
 - Merged native helper/UI/audio/sleep/Sileo/phone/route binaries, frontend,ArmCpu and changed GPU units compiled. Prepared Mesa source reproduces all25 changed source files; current device results remain separately recorded.
 - drivers/ 下 12 个板级驱动拆为 Chengdong-Yu/pong-\* submodule；路径名与相对 include 保持不变，package.yml 已有 submodules: recursive。
 
-### 完成条件
+### 完成条件 {#cumulative-runtime-pr167-completion}
 
 - Reviewable source-only pull request with cumulative WiFi,brightness,input,audio,battery,USB,storage,userland,GPU/Metal and conditional PAC changes
 
-### 当前范围
+### 当前范围 {#cumulative-runtime-pr167-limits}
 
 - No private binaries,firmware,restore images,Data or credentials
 - Full hosted build and packaging pipeline not run
 - Poster frame backlog and audible wake recovery still unresolved
 - Running22H374 remainsarm64
 
-### 下一步
+### 下一步 {#cumulative-runtime-pr167-next_action}
 
 - Review and run the preserved hosted packaging workflow with required local inputs
 
-### 证据
+### 证据 {#cumulative-runtime-pr167-evidence}
 
 - `source`: [Twelve Chengdong-Yu/pong-\* driver repositories referenced as submodules under drivers/ with original path names.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/.gitmodules)
 - `source`: [Merged native helper/UI/audio/sleep/Sileo/phone/route binaries, frontend,ArmCpu and changed GPU units compiled. Prepared Mesa source reproduces all25 changed source files; current device results remain separately recorded.](https://github.com/SFZ97/UniXNU-thor/blob/e9c7f81a38dbca2a1ceba89ad38895d74d8ba5a9/migration/ipados18/runtime-fixes-and-build-overlay.md)

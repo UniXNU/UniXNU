@@ -4,9 +4,9 @@
 
 <div v-pre>
 
-OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The old-fw CI kernel builds through a temporary mirror. The active interrupt path is GFander's source-level GICv3 design \(patches/xnu/10063-kebab-gic-vtimer.patch\); CI builds succeed, but source-GIC hardware images still show only colour bars. The binary-GIC no-early control kernel reaches bsd\_init \(band 14\); probe stubs inside bsd\_init stop the new kernel early and the framebuffer text logger stays silent, so source-level band markers \(bands 10-13\) are being built in CI. The BSD kebab\_ufs driver is linked with rd=ufsroot0 ufsroot=userdata rootrw=0; UFS root is not confirmed yet.
+OnePlus 8T \(KB2000\). Firmware, boot menu, payload and DarwinBoot are verified on hardware. The kernel builds from source and boots through bsd\_init to mountroot. The hardware tree follows format 2: dts/kebab.dts includes the shared SM8250 DTSI and the common ADT generator builds the ADT; the payload travels as the boot image Android ramdisk \(UniXNURamDiskDxe with the SEC entry-argument HOB\). UFS: the PHY locks and the link is up \(KebabUfsClockDxe reports \`pcs raw 1 ready 1 at 0 ms\`\), the host is ready \(HCS 0x1cf, err 0\), UIC link startup is clean and both request lists are installed; the first doorbell descriptor fetch still wedges the interconnect \(0x05C6/0x900E\). The remaining layer is the \`ufs-ddr\` interconnect vote \(icc\_set\_bw\) that upstream casts through RPMh. Display, touch, GPU and Wi-Fi are not started.
 
-源记录: [porting.toml](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/porting.toml), `0c128c215f0a724d62f84c776d13e75bcb8bd784`.
+源记录: [porting.toml](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/porting.toml), `6b9ef82a7db8d971987e13b796d1d4197ba2127b`.
 
 本页按设备记录自动生成。
 
@@ -25,6 +25,7 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 | [电源](#power) | `planned` |
 | [镜像组装](#packaging) | `device-verified` |
 | [诊断](#diagnostics) | `device-verified` |
+| [cellular](#cellular) | `planned` |
 
 ## 配置 {#configuration}
 
@@ -32,27 +33,34 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 
 组件: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
-- UniXNU format 1 device repository \(old-fw branch\)
+- UniXNU format 2 device repository \(main\)
 - UniXNU-sm8250-common SoC feed pinned in feeds.toml
 - iPad7,1 17.7.11 21H461 donor IPSW
 
-### 配置
+### 配置 {#configuration-configuration}
 
-- board.toml schema\_version = 1 \(old-fw branch\)
+- board.toml schema\_version = 2
 - components include ArmDTPlatform, ArmCpu, SoftwareAES, XnuPrelink and DarwinBoot
 - kernel.prelink slide -0x1000000 against kernelcache f18b4df865405f2a287b84977d7aca745e056d656d9fc9df1662970ce2969de7
 - kernel archives add build-arm-driver.py ArmDTPlatform and ArmCpu
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - Clone UniXNU, UniXNU-kebab and UniXNU-sm8250-common as siblings
 - Run ./unixnu fetch and ./unixnu defconfig kebab\_defconfig
 - ./unixnu status --json reports the resolved pins
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
+- The packaging workflow pins the current \`uefi-kebab\` commit \(\`a20e72b327e41de16dcb45588f0de162c9c1739e\`\): the fork carries the standard initrd payload handoff and the SEC entry-argument HOB; the payload artifact that a previous commit of the fork picked up by accident is removed from the history.
+- 2026-12-14 hardware test: the format 2 boot image \(compressed uefi-chunks ramdisk at 0x01000000, DTB at 0x01f00000 with qcom,msm-id &lt;0x164 0x20001&gt;, qcom,board-id &lt;0x10008 0&gt;, oplus,dtsi\_no &lt;0x4d5d&gt;, oplus,pcb\_range &lt;0 0x38&gt; and vendor compatible strings\) is rejected by ABL with "The current image\(boot/recovery\) have been destroyed and can not boot". An identical variant with the full vendor DTB fails the same way, so the DTB content is not the trigger; a raw 64 MiB ramdisk at 0x01000000 or 0x02000000 also fails. The last booting images had no Android ramdisk, so the next isolation step is the new kernel with --ramdisk none.
+- The hardware tree follows format 2: \`dts/kebab.dts\` \(1.3 KiB\) includes \`UniXNU-sm8250-common/dts/sm8250.dtsi\` \(eight CPUs, PSCI, GICv3 at 0x17A00000/0x17A60000, UFS host at 0x01D84000\) and keeps the board model/compatible, the memory window \(0x80000000 + 0xC0000000\) and \`cont\_splash\_region@9c000000\`. \`\[payload.adt\]\` holds only the seed inputs and the DarwinBoot window; the common ADT generator builds the ADT from the compiled tree, the OS profile identity \(iPad7,1/J120/J120AP and the chosen certificate keys\) and the board \`\[adt.product\]\`/\`\[adt.buttons\]\`/\`\[adt.chosen\]\`/\`\[adt.defaults\]\` tables. The device ADT tool is removed.
+- The repository carries the official packaging workflow \`.github/workflows/package.yml\` \(manual dispatch on \`macos-26\`, the seed in the \`UNIXNU\_UNIQUE\_CHIP\_ID\` secret, the UniXNU and uefi-kebab checkouts beside the device repository, the \`unixnu-bootimg-dtb.patch\` applied to the UniXNU checkout, artifacts \`boot.img\`, \`payload.img\`, \`kernel.macho\` and \`package.manifest.json\`\). \`\[package.defconfig\]\` maps the OS profile to \`kebab\_defconfig\`; \`\[firmware\] submodules\` lists the Mu-Silicium submodules the board needs; \`local.toml.example\` follows the template form; \`proprietary-files.txt\` carries the SHA-256 of every listed input. The SoC feed is pinned to the reviewed \`UniXNU-sm8250-common\` commit \`872f08ae\` \(the kits directory and README build/verification sections\), and \`unixnu.lock\` records the same commit; \`unixnu.lock\` is owned by this area together with \`feeds.toml\`.
+- The build environment moved from the retired \`old-fw\` framework \(tag \`archive/old-fw-2026-12-kebab\`\) to upstream UniXNU \`main\` \(\`46e73313\`\) with the components it pins: ArmCpu \`7620b65\`, ArmDTPlatform \`e8bd8d5\`, DarwinBoot \`59fcf5d\`, XnuPrelink \`34c8064\`. \`scripts/kebab-firmware-preflight.py\` reapplies \`docs/patches/darwinboot-kebab.patch\` to the DarwinBoot checkout before the firmware build \(prefer the DRAM base, skip memory below 0x40000000, 16 ExitBootServices retries\), and \`docs/patches/unixnu-bootimg-dtb.patch\` is applied by hand to the UniXNU checkout because upstream main only appends the device tree to the kernel while the 8T ABL requires the header dtb field.
+- The firmware step resolves its board patches from the firmware checkout: \`board.toml\` \`\[firmware\] patches\` applies \`Resources/MuPatches/mu-basecore-kebab.patch\` from \`uefi-kebab\` to the \`&\#123;edk2&\#125;\` \(Mu\_Basecore\) feed checkout before the build and reverts it afterwards. The \`Binaries/kebab\` files are published by upstream \`Project-Silicium/Device-Binaries\` \(the \`Binaries\` submodule\), not by this repository. \`.gitattributes\` marks \`\*.patch\` as binary \(\`-text\`\) so the CRLF context lines survive the commit and \`git apply\` still matches the CRLF edk2 files. \`\[bootimg\] dtb = "../device-tree/hardware.dtb"\` names the tree the kernel preflight compiles from \`dts/kebab.dts\`, relative to the build tree; without it the release boot image step stops with \`device tree \(--dtb\) not found\`.
+- Until 2026-12-14 the firmware step needed the payload region to exist before EDK II resolved it: \`scripts/kebab-firmware-preflight.py\` wrote \`kebab-payload-mbr.img\` into the firmware workspace and the FDF mapped it at \`0x00300000\`. That path is retired: the payload is the boot image Android ramdisk published by \`UniXNURamDiskDxe\`, the FD is the 3 MiB FVMAIN only, and the preflight only applies the DarwinBoot patch. The old obstacles \(no FFS file for 64 MiB, RamDiskDxe refusing the buffer, an MBR wrapper for PartitionDxe\) no longer apply.
 - The format 2 builder exports an arm-io child only for device tree nodes that carry a unixnu,adt-name property, so an untagged tree yields an empty arm-io and the kernel has no interrupt controller.
 - The boot image has to use the phone own device tree; the tree shipped with Mu-Silicium lacks cont\_splash\_region@9c000000 and ABL then keeps the panel dark.
 - Two inputs are not in any repository and must be captured per handset: the live device tree from /sys/firmware/fdt and the kernel built on a macOS runner. proprietary-files.txt names both with their hashes and consumers.
@@ -62,22 +70,22 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 - The shared ADT generator gained platform\_node\(\) for nested \[adt.\*\] nodes and reads unixnu,cluster-type \(E or P\) from a cpu node, so kebab's 1+3+4 clusters can be described without a device-side patch.
 - The ADT generator emits a plain phandle property, while IOKit registers and looks up AAPL,phandle. Until the generator maps one to the other, no device tree node is reachable by phandle inside XNU.
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - Every source pin resolves and the selected components have records; unixnu status reports the intended overrides.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - No device-side repository record was published before this file; the entries below are the first complete record.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Use the full QEMU device build once the Linux toolchain is ready, or fix the raw QEMU fixture boot\_args window; the kernel entry and arm\_init stack are valid, and the remaining fault is in the \_\_BOOTDATA/early-bootstrap path. UFS and IOFindBSDRoot are downstream.
 
-### 证据
+### 证据 {#configuration-evidence}
 
-- `source`: [Format 2 board description with the SM8250 SoC feed and the five components above.](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/board.toml)
-- `source`: [Thirteen areas with measured facts; python3 scripts/porting-record.py check --device ../UniXNU-kebab passes.](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/porting.toml)
+- `source`: [Format 2 board description with the SM8250 SoC feed and the five components above.](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/board.toml)
+- `source`: [Thirteen areas with measured facts; python3 scripts/porting-record.py check --device ../UniXNU-kebab passes.](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/porting.toml)
 
 ## 固件与启动 {#firmware}
 
@@ -85,13 +93,13 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 
 组件: `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - Mu-Silicium Platforms/OnePlus/kebabPkg
 - Phone's own live device tree as the boot image DTB
 - boot\_a, 96 MiB, header v2 with 4096-byte pages
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - FD\_BASE 0x9FC00000, FD\_SIZE 0x4600000 \(3 MiB firmware volume plus a raw payload region at 0x00300000\)
 - UFSDxe removed from DXE.inc; SEC disables the APSS watchdog at 0x17C10008
@@ -99,14 +107,17 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 - Framebuffer PCDs 1080x2400x32
 - unixnu bootimg passes the live DTB; ABL refuses images without the splash region node
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - Build firmware with ./unixnu build firmware -D ../UniXNU-kebab --uefi &lt;Mu-Silicium&gt;
 - ./unixnu bootimg -D ../UniXNU-kebab --uefi &lt;Mu-Silicium&gt; --fd &lt;SILICIUM\_UEFI.fd&gt; --dtb &lt;live.dtb&gt; --ramdisk none
 - fastboot flash boot\_a &lt;image&gt;; fastboot reboot
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
+- The payload moved to the standard initrd handoff: the FD is the 3 MiB FVMAIN only \(\`Resources/Configs/kebab.toml\` \`\[uefi\_fd\] size = 0x300000\`, matching the \`UEFI FD\` entry of \`MemoryMapLib\`\), and the payload FAT image is the boot image's Android ramdisk. \`UniXNURamDiskDxe\` publishes it from \`/chosen/linux,initrd-start\`; the SEC publishes the entry-argument HOB \(\`DAEE82E6-8090-4E72-BFB9-78C13CD4E359\`\) with the firmware FDT address, and its FD/stack cache maintenance is write-back-invalidate so the stored pointer survives. \`KebabRamDisk\` and the FDF payload region are removed.
+- The build environment moved from the retired \`old-fw\` framework \(tag \`archive/old-fw-2026-12-kebab\`\) to upstream UniXNU \`main\` \(\`46e73313\`\) with the components it pins: ArmCpu \`7620b65\`, ArmDTPlatform \`e8bd8d5\`, DarwinBoot \`59fcf5d\`, XnuPrelink \`34c8064\`. \`scripts/kebab-firmware-preflight.py\` reapplies \`docs/patches/darwinboot-kebab.patch\` to the DarwinBoot checkout before the firmware build \(prefer the DRAM base, skip memory below 0x40000000, 16 ExitBootServices retries\), and \`docs/patches/unixnu-bootimg-dtb.patch\` is applied by hand to the UniXNU checkout because upstream main only appends the device tree to the kernel while the 8T ABL requires the header dtb field.
+- The Mu\_Basecore fixes the kebab boot needs are published as \`Resources/MuPatches/mu-basecore-kebab.patch\` in \`uefi-kebab\`: the ExitBootServices notification guard, the EBS checkpoint marks, the \`LockCapsuleInterface\` early return and the RamDisk.asl removal. A clean checkout plus that patch reproduces the firmware the phone runs. \`.gitattributes\` marks \`\*.patch\` as binary \(\`-text\`\) so the CRLF context lines survive the commit and \`git apply\` still matches the CRLF edk2 files.
 - ABL hands the framebuffer over only when the boot image carries the phone's own device tree; the tree shipped with Mu-Silicium has no cont\_splash\_region@9c000000 and the panel stays black.
 - A payload file inside the firmware volume is impossible: the FFS size field is 24 bits, so the 64 MiB payload is a raw FDF region instead.
 - FrameBufferSerialPortLib handled newline and carriage return but ignored form feed, so DarwinBoot's clear screen did nothing and the left half of every log line was cut off.
@@ -114,21 +125,21 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 - KebabBootLog reads the 32 checkpoint bytes at 0xB9000010, prints the set list and clears the flags; CacheMaintenanceLib flushes the clear.
 - The current firmware has SCM and SDCC but no UFS block device: UFSDxe is removed for the vendor assert, TzDxeLA is disabled and SdccDxe does not replace UFS.
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - Firmware boots from boot\_a, the menu is rendered on the panel, the keys navigate it and the log is readable.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - USB is not brought up in the firmware; the only log transport is the panel.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Publish a firmware image revision alongside each kernel change.
 
-### 证据
+### 证据 {#firmware-evidence}
 
-- `device`: [UniXNU menu on the KB2000 panel listing the payload entry, keys working, full firmware and DarwinBoot log readable.](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/docs/bring-up.md)
+- `device`: [UniXNU menu on the KB2000 panel listing the payload entry, keys working, full firmware and DarwinBoot log readable.](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/docs/bring-up.md)
   Command: <code>fastboot flash boot_a out/darwin-boot.img; fastboot reboot</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
 
 ## CPU 与中断 {#cpu}
@@ -137,26 +148,26 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 
 组件: `ArmCpu`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - Eight cores at MPIDR affinities 0x000 through 0x700
 - PSCI method smc
 - 19.2 MHz timebase
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - cpus node with one cpu per affinity and state running/waiting
 - timebase-frequency 0x124f800
 - arm-io/gic interrupt-controller master, virtual-timer-intid 27
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Install the kernel entry probe with entry\_probe\_reset\_delay and a symbol to bisect
 - Read the stage bars: blue is kernel entry with the MMU off, magenta is just before the MMU is on
 - A reboot six seconds after the bars proves the probe point was reached
 - Run scripts/patch-xnu-log-probe.py on a private kernel copy, build the payload and read the 32 flags in KebabBootLog
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - The kernel is entered and enables the MMU once ExitBootServices is allowed to finish; the timed reset after the MMU enable proves it.
 - With PE\_create\_console replaced by a ret, the kernel completes PE\_init\_printf, PE\_init\_cpu, machine\_conf, vm\_mem\_bootstrap, console\_init, sched\_init and kernel\_thread\_create, and reaches the bootstrap thread with its first context switch.
@@ -170,23 +181,23 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 - The 2026-10-29 checkpoints reach IOLibInit, OSlibkernInit, IOMachPortInitialize, the OSSymbol interners, OSSet::withObjects, interruptAccountingInit and the IOPlatformExpertDevice allocation on the boot CPU.
 - cpus=1, and ret patches on ml\_wait\_max\_cpus, kperf\_init\_early and platform\_stall\_panic\_or\_spin, do not move the PE\_init\_iokit stall.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer and IPI handling works on each enabled CPU.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - Only the boot CPU runs; secondary cores are not started and \_machine\_conf does not complete.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Confirm the pram one-stub at 0x17F00FE0 \(out/prammap-boot.img\), then move the 32 checkpoint bytes from the ring to pram and read last/next in KebabBootLog.
 
-### 证据
+### 证据 {#cpu-evidence}
 
-- `device`: [Reboot six seconds after the stage bars with the probe after the MMU enable; no reboot with the probe after \_machine\_conf, so the kernel reached \_machine\_startup and stopped inside it.](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/docs/bring-up.md)
+- `device`: [Reboot six seconds after the stage bars with the probe after the MMU enable; no reboot with the probe after \_machine\_conf, so the kernel reached \_machine\_startup and stopped inside it.](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/docs/bring-up.md)
   Command: <code>flash the reset-probe image and observe the panel</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
-- `source`: [Resolves 32 call sites, verifies every original bl, places 80-byte stubs in \_\_TEXT\_EXEC padding and checks each branch.](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/scripts/patch-xnu-log-probe.py)
+- `source`: [Resolves 32 call sites, verifies every original bl, places 80-byte stubs in \_\_TEXT\_EXEC padding and checks each branch.](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/scripts/patch-xnu-log-probe.py)
 
 ## 内存与 DMA {#memory}
 
@@ -194,22 +205,22 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 
 组件: `ArmDTPlatform`.
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - DRAM banks 0x80000000+0x39900000, 0xC0000000+0xC0000000 and 0x200000000+0x200000000
 - DarwinBoot window request of 3 GiB
 
-### 配置
+### 配置 {#memory-configuration}
 
 - dram-base, dram-size and darwinboot-memory-size all 0xC0000000
 - /memory node in dts/kebab.dts restricted to the 0xC0000000 window
 - DarwinBoot skips conventional-memory runs below 0x40000000
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Build the payload so the generated ADT carries the window, then boot and read the DarwinBoot log line with the kernel virtual and physical base
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - The kernel first-fit allocated at 0x7D000 and faulted during relocation; loading above 0x40000000 moved it to DRAM.
 - A 256 MiB window leaves too little room in arm\_vm\_init's early I/O page-table reservation for the 0x2300000-byte framebuffer region; only after the window became 3 GiB did the kernel reach the MMU enable and \_machine\_startup.
@@ -219,72 +230,78 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 - The ADT handed to the kernel is 13980 bytes with 21 nodes, 122 properties and maximum depth two, so a tree that small cannot make a walk loop; a stall inside IODeviceTreeAlloc would be a lock or a fault.
 - SecureDTIsLockedDown\(\) is false because the ADT sits physically after the kernel, so arm\_vm\_prot\_init does not treat it as EXTRADATA; the tree stays mapped through the boot\_args window up to topOfKernelData.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine uses the documented cache policy.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - Only 3 GiB of the 12 GiB is handed to the kernel; no DMA or SMMU work is done yet.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Widen the window or describe all three banks once the platform expert completes.
 
-### 证据
+### 证据 {#memory-evidence}
 
-- `device`: [DarwinBoot reports the kernel at physical 0xC007C000 inside the 3 GiB window, and the kernel reaches the MMU enable.](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/docs/bring-up.md)
+- `device`: [DarwinBoot reports the kernel at physical 0xC007C000 inside the 3 GiB window, and the kernel reaches the MMU enable.](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/docs/bring-up.md)
   Command: <code>flash the entry-probe image and read the DarwinBoot physical base line</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
 
 ## 存储与根卷 {#storage}
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - UFS host controller 0x1D84000
 - root /kebab-ufs ADT node reg &lt;0x01d84000 0x30000&gt;
 - userdata GPT partition on LUN 0
 
-### 配置
+### 配置 {#storage-configuration}
 
 - BSD bdevsw driver bsd/dev/kebab\_ufs.c added through bsd/conf/files; no IOKit IOBlockStorageDevice or VerifiedRoot
 - boot args rd=ufsroot0 ufsroot=userdata rootrw=0
 - read-only unless ufsrw=1
 - polled UFSHCI legacy transfer list, one physically contiguous DMA allocation, 512-byte BSD sectors over 4 KiB device blocks
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Apply patches/xnu/kebab-ufs-10063.patch and add /kebab-ufs with reg &lt;0x01d84000 0x30000&gt; to the ADT
 - Build payload/firmware and flash boot\_a
 - Read the KEBAB UFS and BSD root colour markers in the framebuffer logger
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
-- The BSD UFS driver compiles and links; kebab\_ufs\_rootdev is present in the kernel image and the ADT carries the absolute controller window.
-- GFander's source-level GICv3 path \(HAS\_GIC\_V3, pe\_fiq Group-1 setup, sleh\_irq Group-1 dispatch\) is ported as patches/xnu/10063-kebab-gic-vtimer.patch and builds in CI.
-- The source-GIC hardware images srcgic5/srcgic6 show only cyan/blue/magenta bars and no text; the standalone framebuffer logger maps PE\_state.video and hooks \_kprintf, so this is a console/panic transport gap, not the old binary-stub scratch dependency.
-- On the binary-GIC path, retting platform\_stall\_panic\_or\_spin, mac\_policy\_initmach and PE\_lockdown\_iokit reaches bsd\_init and the late kernel\_bootstrap chain \(band 14\); the no-early control kernel confirms it.
-- Probe stubs placed at call sites inside bsd\_init \(kminit, IOKitBSDInit, loopattach, net\_init\_run, inittodr, IOFindBSDRoot, kebab\_ufs\_rootdev\) stop the new kernel around the GIC bands, while a single probe on the bsd\_init call itself works; the framebuffer text logger is also silent on the new kernel.
-- Source-level band markers \(10063-kebab-bsd-markers.patch, hardcoded GOP base, bands 10-13 at bsd\_init start, kauth\_init, proc\_ro\_alloc and setconf\) are built in CI run 41861722320 to locate the bsd\_init stop without probe stubs.
-- ufsprobe2 was flashed; the IOFindBSDRoot -&gt; kebab\_ufs\_rootdev probe never appeared, so IOFindBSDRoot is not reached yet.
+- 2026-12-14 hardware test: the format 2 boot image \(compressed uefi-chunks ramdisk at 0x01000000, DTB at 0x01f00000 with qcom,msm-id &lt;0x164 0x20001&gt;, qcom,board-id &lt;0x10008 0&gt;, oplus,dtsi\_no &lt;0x4d5d&gt;, oplus,pcb\_range &lt;0 0x38&gt; and vendor compatible strings\) is rejected by ABL with "The current image\(boot/recovery\) have been destroyed and can not boot". An identical variant with the full vendor DTB fails the same way, so the DTB content is not the trigger; a raw 64 MiB ramdisk at 0x01000000 or 0x02000000 also fails. The last booting images had no Android ramdisk, so the next isolation step is the new kernel with --ramdisk none.
+- 2026-12-14 hardware test: the format 2 boot image \(compressed uefi-chunks ramdisk at 0x01000000, DTB at 0x01f00000 with qcom,msm-id &lt;0x164 0x20001&gt;, qcom,board-id &lt;0x10008 0&gt;, oplus,dtsi\_no &lt;0x4d5d&gt;, oplus,pcb\_range &lt;0 0x38&gt; and vendor compatible strings\) is rejected by ABL with "The current image\(boot/recovery\) have been destroyed and can not boot". An identical variant with the full vendor DTB fails the same way, so the DTB content is not the trigger; a raw 64 MiB ramdisk at 0x01000000 or 0x02000000 also fails. The last booting images had no Android ramdisk, so the next isolation step is the new kernel with --ramdisk none.
+- 2026-12-14 hardware test: the format 2 boot image \(compressed uefi-chunks ramdisk at 0x01000000, DTB at 0x01f00000 with qcom,msm-id &lt;0x164 0x20001&gt;, qcom,board-id &lt;0x10008 0&gt;, oplus,dtsi\_no &lt;0x4d5d&gt;, oplus,pcb\_range &lt;0 0x38&gt; and vendor compatible strings\) is rejected by ABL with "The current image\(boot/recovery\) have been destroyed and can not boot". An identical variant with the full vendor DTB fails the same way, so the DTB content is not the trigger; a raw 64 MiB ramdisk at 0x01000000 or 0x02000000 also fails. The last booting images had no Android ramdisk, so the next isolation step is the new kernel with --ramdisk none.
+- The BSD UFS driver finds its host through the format 2 ADT: \`10063-kebab-adt-ufshc.patch\` reads the \`/arm-io\` ranges base and \`/arm-io/ufshc\` reg \(offset 0x00D84000 + base 0x01000000 = 0x01D84000, size 0x30000\); the earlier root \`/kebab-ufs\` node is gone with the device ADT tool.
+- The DTS declares one memory window, 0x80000000 + 0xC0000000, which the common generator turns into chosen \`dram-base\` 0x80000000 and \`dram-size\` 0xC0000000; DarwinBoot still places the kernel window at 0xC0000000.
+- CPUs come from the SoC DTSI \`/cpus\`: four Cortex-A55 \(0x000-0x300\) and four Cortex-A77 \(0x400-0x700\), timebase 19200000, PSCI \`smc\`; the common ADT generator emits cpu0..cpu7 with the same reg/compatible values the earlier device ADT emitted. The board DTS no longer carries the 36k-line vendor tree.
+- The UFS PHY, link and host were brought up on 2026-12-13. KebabUfsClockDxe runs the vendor QMP v4 sequence in firmware \(CFG1 PHY soft reset pulse, 76 + 45 calibration writes, SerDes start\) and the firmware log reports \`pcs raw 1 ready 1 at 0 ms\`, so the PCS locks on the first read; both calibration tables match the vendor \`phy-qcom-ufs-qmp-v4.h\` entry for entry.
+- With the link up the host reports HCS 0x1cf with utrlrdy, utmrrdy and uicrdy set and err 0, UIC DME\_LINKSTARTUP returns IS 0x0, and the adopt path installs both request lists; the first doorbell then wedges the interconnect \(0x05C6/0x900E\), so the remaining blocker is the data path, not the PHY.
+- The UFS stream ids 0x0e0 and 0x4e0 are detached by the firmware \(Kona PlatformSec calls ArmSmmuDetach with only the display streams\). KebabUfsClockDxe re-opens both as bypass \(SMR valid, S2CR type bypass\); the doorbell still wedges, so the detach is not the stall, but bypass is what an IOMMU-unaware kernel needs.
+- XNU cannot write REG\_UFS\_CFG1 once the QSERDES PLL is reset \(the store never retires\) and cannot read phy+0x0d80 at all, so the kernel-side cold start is limited to the vendor sequence without the controller-side reset.
+- UIC DME\_GET and DME\_SET cannot be used: from the firmware DXE they leave the engine unusable for the kernel, and from the kernel they panic. Only DME\_LINKSTARTUP \(0x16\) completes.
+- The gap against upstream is the interconnect vote: mainline \`ufs\_qcom\_icc\_init\(\)\` votes the maximum bandwidth on the \`ufs-ddr\` path before initialising the controller and device, and this port has no RPMh/ICC capability.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - IOFindBSDRoot selects ufsroot0 and the root APFS volume mounts read-only from the userdata partition.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
-- No UFS hardware result yet; the UFS host, PHY, clocks and IOMMU state are owned by the firmware and no UART is attached.
+- The host, PHY and link are up, but no UFS command has completed: the first doorbell descriptor fetch wedges the interconnect. The remaining layer is the interconnect \(NoC/BCM\) bandwidth vote that upstream casts through RPMh; this port has no RPMh/ICC path yet.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
-- Read the band 10-13 markers from CI run 41861722320 to locate the bsd\_init stop; then route the root path around it and retest rd=ufsroot0.
+- Implement the ufs-ddr interconnect vote \(RPMh BCM\) so the UFS master DDR path is enabled, then ring one TUR and read READ CAPACITY.
+- Until then noBootLog247-S is the safe image: firmware PHY bring-up, adopt path, link startup, no doorbell.
 
-### 证据
+### 证据 {#storage-evidence}
 
-- `source`: [Adds bsd/dev/kebab\_ufs.c, the bsd/conf/files entry and the rd=ufsroot0 hook in IOFindBSDRoot.](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/patches/xnu/kebab-ufs-10063.patch)
-- `device`: [Early kernel log appears, but the last line is the btlog vm-tag warning and no bsd\_init/IOFindBSDRoot/KEBAB UFS marker appears.](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/docs/bring-up.md)
+- `source`: [Adds bsd/dev/kebab\_ufs.c, the bsd/conf/files entry and the rd=ufsroot0 hook in IOFindBSDRoot.](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/docs/patches/xnu-history/kebab-ufs-10063.patch)
+- `device`: [Early kernel log appears, but the last line is the btlog vm-tag warning and no bsd\_init/IOFindBSDRoot/KEBAB UFS marker appears.](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/docs/bring-up.md)
   Command: <code>flash the old-fw kernel with GIC/FB/bring-up and rd=ufsroot0</code>. Revision: `fab2f0f31aa13fa3a86579611c5df8b5e93c174a`.
 
 ## 显示 {#display}
@@ -293,115 +310,115 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 
 组件: `ArmDTPlatform`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - Samsung AMB655X panel oplus20828samsung\_amb655x\_1080\_2400\_cmd
 - Framebuffer base 0x9C000000, 1080x2400, row 4320 bytes, 32 bpp
 
-### 配置
+### 配置 {#display-configuration}
 
 - PcdFrameBufferWidth 1080, PcdFrameBufferHeight 2400, PcdFrameBufferColorDepth 32
 - DarwinEnter paints the hand-off band from the GOP base and flushes it from the data cache
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Read the DarwinBoot video line, then confirm the panel shows text at the expected coordinates
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - The stride used while drawing a glyph row must remain \(FB\_WIDTH - FONT\_WIDTH \* FontScale\) \* FB\_BPP; using a full scanline there shears every glyph.
 - The framebuffer is a DSC command-mode panel; the firmware console renders correctly with the inherited GOP.
 - PE\_create\_console blocks in ml\_io\_map\_wcomb while it maps the framebuffer, so the bring-up kernel replaces it with a ret; vcattach and vc\_progress\_initialize block on the same mapping and are patched the same way.
 - initialize\_screen is the next call after PE\_init\_iokit in kernel\_bootstrap\_thread; it reaches the same framebuffer mapping that blocks PE\_create\_console, so it is the next checkpoint.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - The kernel presents the boot logo and later the SpringBoard frame through the controller or GOP.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - Only the firmware text console is verified; the kernel has no display driver, so kernel output is limited to the entry probe bands.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Add a kernel-side framebuffer console or the native display driver once \_machine\_conf completes.
 
-### 证据
+### 证据 {#display-evidence}
 
-- `device`: [Menu, firmware log and DarwinBoot log render at 1080x2400 with correct geometry.](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/docs/bring-up.md)
+- `device`: [Menu, firmware log and DarwinBoot log render at 1080x2400 with correct geometry.](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/docs/bring-up.md)
   Command: <code>boot the firmware and read the panel</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
 
 ## 输入 {#input}
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - Synaptics S3908 touch controller on i2c 0xa94000, address 0x4B, reset GPIO 38, IRQ GPIO 39
 - Power and volume keys
 
-### 配置
+### 配置 {#input-configuration}
 
 - Volume and power keys drive the UniXNU menu
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Move the selection with the volume keys and confirm with the power key
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - The keys navigate the menu and start the payload, which is enough to drive the bring-up without touch.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Touch reports contacts under the kernel and the menu is usable without the physical keys.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - Only the UEFI key path is verified; touch has no driver in firmware or kernel.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Port the S3908 driver once the kernel reaches the driver-matching stage.
 
-### 证据
+### 证据 {#input-evidence}
 
-- `device`: [Menu selection and confirmation work with the physical keys.](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/docs/bring-up.md)
+- `device`: [Menu selection and confirmation work with the physical keys.](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/docs/bring-up.md)
   Command: <code>boot the firmware and press volume and power</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
 
 ## GPU {#gpu}
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - Adreno 650 with GMU firmware from the phone's own Android partitions
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - No GPU driver is built or loaded
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Not started
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - No GPU work has been attempted; the bring-up stops before IOKit matching.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - A Metal or OpenGL ES surface is presented through the available scanout path.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - No GPU firmware is collected and no driver component exists.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - Collect the Adreno firmware after the platform expert completes.
 
-### 证据
+### 证据 {#gpu-evidence}
 
 按下一步操作收集证据。
 
@@ -409,35 +426,35 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - WCN6855 Wi-Fi and Bluetooth combo
 
-### 配置
+### 配置 {#network-configuration}
 
 - No network driver is built or loaded
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Not started
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - No network work has been attempted.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - Association, DHCP and packet transfer work under the kernel.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - Firmware, calibration data and driver are all missing.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Defer until userspace starts.
 
-### 证据
+### 证据 {#network-evidence}
 
 按下一步操作收集证据。
 
@@ -445,35 +462,35 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - WCD9385 codec and the ADSP firmware
 
-### 配置
+### 配置 {#audio-configuration}
 
 - No audio driver is built or loaded
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Not started
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - No audio work has been attempted.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Playback and capture work through the DSP.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - DSP firmware and driver are missing.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Defer until userspace starts.
 
-### 证据
+### 证据 {#audio-evidence}
 
 按下一步操作收集证据。
 
@@ -481,36 +498,36 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - PM8150 and PM8150B PMICs
 - APSS watchdog at 0x17C10008
 
-### 配置
+### 配置 {#power-configuration}
 
 - SEC disables the APSS watchdog so a fault leaves the panel readable
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Not started beyond the watchdog disable
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - Without the watchdog disable a fault reboots the phone before the log can be read.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - Regulators, clocks and battery reporting match the board.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - No PMIC driver; only the watchdog is handled.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Defer until the kernel reaches the platform driver stage.
 
-### 证据
+### 证据 {#power-evidence}
 
 按下一步操作收集证据。
 
@@ -520,54 +537,62 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 
 组件: `XnuPrelink`, `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - XNU built from source on a macOS runner against kernelcache f18b4df865405f2a287b84977d7aca745e056d656d9fc9df1662970ce2969de7
 - iPadOS 17.7.11 21H461 userland image
 - 64 MiB payload FAT image
 
-### 配置
+### 配置 {#packaging-configuration}
 
-- header\_version 2, pagesize 4096, kernel\_offset 0x8000, tags\_offset 0x100, dtb section from the live device tree
-- payload as a raw FDF region at 0x00300000, published by KebabRamDisk over BlockIo
+- header\_version 2, pagesize 4096, kernel\_offset 0x8000, tags\_offset 0x100, dtb = ../device-tree/hardware.dtb \(compiled from dts/kebab.dts\)
+- payload as the boot image Android ramdisk, published by UniXNURamDiskDxe from /chosen/linux,initrd-start
+- firmware FD = 3 MiB FVMAIN only; \[package\] boot\_partition\_bytes = 0x6000000
 - kernel args -v keepsyms=1 kt\_fixed\_zones=120
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
-- ./unixnu build payload, then run scripts/pack-payload-mbr.py on the FAT image, point the FDF FILE region at the wrapped image, rebuild the firmware and run ./unixnu bootimg
-- ./unixnu bootimg --uefi &lt;Mu-Silicium&gt; --dtb desktop-kebab.dtb --ramdisk none verifies the gzip payload, firmware volume and appended DTB before flashing
+- scripts/package.sh --os 17 --uefi ../uefi-kebab runs deps, preflight, patches, kernel, package, payload, firmware, pack and verify
+- the pack step runs ./unixnu bootimg and verifies the gzip payload, firmware volume and appended DTB before flashing
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
+- 2026-12-14 hardware test: the format 2 boot image \(compressed uefi-chunks ramdisk at 0x01000000, DTB at 0x01f00000 with qcom,msm-id &lt;0x164 0x20001&gt;, qcom,board-id &lt;0x10008 0&gt;, oplus,dtsi\_no &lt;0x4d5d&gt;, oplus,pcb\_range &lt;0 0x38&gt; and vendor compatible strings\) is rejected by ABL with "The current image\(boot/recovery\) have been destroyed and can not boot". An identical variant with the full vendor DTB fails the same way, so the DTB content is not the trigger; a raw 64 MiB ramdisk at 0x01000000 or 0x02000000 also fails. The last booting images had no Android ramdisk, so the next isolation step is the new kernel with --ramdisk none.
+- 2026-12-14 hardware test: the format 2 boot image \(compressed uefi-chunks ramdisk at 0x01000000, DTB at 0x01f00000 with qcom,msm-id &lt;0x164 0x20001&gt;, qcom,board-id &lt;0x10008 0&gt;, oplus,dtsi\_no &lt;0x4d5d&gt;, oplus,pcb\_range &lt;0 0x38&gt; and vendor compatible strings\) is rejected by ABL with "The current image\(boot/recovery\) have been destroyed and can not boot". An identical variant with the full vendor DTB fails the same way, so the DTB content is not the trigger; a raw 64 MiB ramdisk at 0x01000000 or 0x02000000 also fails. The last booting images had no Android ramdisk, so the next isolation step is the new kernel with --ramdisk none.
+- \`cont\_splash\_region@9c000000\` \(0x2300000 bytes, \`label = "cont\_splash\_region"\`\) stays in the board DTS so ABL hands the framebuffer over \(the framebuffer itself is at 0x9C000000, 1080x2400, 32 bpp\); the rest of the vendor tree was dropped.
+- \`scripts/package.sh\` runs the upstream main pipeline: the ADT comes from the common generator, the payload is packed as the boot image ramdisk, \`\[package\] boot\_partition\_bytes = 0x6000000\` bounds \`boot.img\` to \`boot\_a\`, and the preflight only applies the DarwinBoot patch. \`patches/xnu/series\` lists the bring-up and \`/arm-io/ufshc\` patches; the 18 earlier patches are in \`docs/patches/xnu-history/\`.
+- The repository carries the official packaging workflow \`.github/workflows/package.yml\` \(manual dispatch on \`macos-26\`, the seed in the \`UNIXNU\_UNIQUE\_CHIP\_ID\` secret, the UniXNU and uefi-kebab checkouts beside the device repository, the \`unixnu-bootimg-dtb.patch\` applied to the UniXNU checkout, artifacts \`boot.img\`, \`payload.img\`, \`kernel.macho\` and \`package.manifest.json\`\). \`\[package.defconfig\]\` maps the OS profile to \`kebab\_defconfig\`; \`\[firmware\] submodules\` lists the Mu-Silicium submodules the board needs; \`local.toml.example\` follows the template form; \`proprietary-files.txt\` carries the SHA-256 of every listed input.
+- The build environment moved from the retired \`old-fw\` framework \(tag \`archive/old-fw-2026-12-kebab\`\) to upstream UniXNU \`main\` \(\`46e73313\`\) with the components it pins: ArmCpu \`7620b65\`, ArmDTPlatform \`e8bd8d5\`, DarwinBoot \`59fcf5d\`, XnuPrelink \`34c8064\`. \`scripts/kebab-firmware-preflight.py\` reapplies \`docs/patches/darwinboot-kebab.patch\` to the DarwinBoot checkout before the firmware build \(prefer the DRAM base, skip memory below 0x40000000, 16 ExitBootServices retries\), and \`docs/patches/unixnu-bootimg-dtb.patch\` is applied by hand to the UniXNU checkout because upstream main only appends the device tree to the kernel while the 8T ABL requires the header dtb field.
+- \`scripts/package.sh\` builds the images on the machine that owns the phone \(no CI packaging\): deps, preflight, patches, build, package, firmware, payload, bootimg. The firmware step applies \`board.toml\` \`\[firmware\] patches\` and runs the payload-region preflight; \`--check\` stops after patches. \`.gitattributes\` marks \`\*.patch\` as binary \(\`-text\`\) so the CRLF context lines survive the commit and \`git apply\` still matches the CRLF edk2 files. \`\[bootimg\] dtb = "../device-tree/hardware.dtb"\` names the tree the kernel preflight compiles from \`dts/kebab.dts\`, relative to the build tree; without it the release boot image step stops with \`device tree \(--dtb\) not found\`.
 - The payload cannot be an FFS file, and RamDiskDxe refused the buffer with EFI\_INVALID\_PARAMETER, so KebabRamDisk publishes the region as a BlockIo device with a device path for PartitionDxe.
 - unixnu bootimg needs the patched mkbootimg call that passes the DTB for header version 2.
 - The payload builder now injects the device tree nodes XNU looks up by property, and scripts/patch-func-ret.py replaces a single kernel function with a ret when one call has to be skipped without a kernel rebuild.
 - The exported firmware patch keeps every edited firmware file, including the two kebab drivers and the BootShim, so the tree can be rebuilt from the patch alone.
 - The bring-up kernel is reproducible: the CI Mach-O with a ret in \_PE\_create\_console, \_vcattach, \_vc\_progress\_initialize and \_PE\_get\_default is sha256 db666dcf2b930fac1ed5da95accf2a4ed5f9e6c780ab7445284bbcbeedcc7d96, and the entry probe refuses to apply unless that base is un-probed.
-- The payload FAT volume has to be wrapped in an MBR disk before it becomes the FDF FILE region: a type 0x0c partition at LBA 2048 plus a 1 MiB pad, written by scripts/pack-payload-mbr.py.
-- The working boot image DTB is desktop-kebab.dtb \(sha256 8ba6ed34b8396102eac4d95769c56317aece50cf95b69cd3d98aa8353b27f293\); the 11 MiB raw live dump carries trailing data past the FDT totalsize and fails the bootimg check.
+- Historical: the payload FAT volume was wrapped in an MBR disk for the FDF region \(type 0x0c partition at LBA 2048, 1 MiB pad, scripts/pack-payload-mbr.py\); removed with the initrd payload path.
+- Historical: the bring-up boot image used the trimmed live dump desktop-kebab.dtb \(sha256 8ba6ed34b8396102eac4d95769c56317aece50cf95b69cd3d98aa8353b27f293\); from 2026-12-14 the boot image DTB is compiled from dts/kebab.dts \(SoC DTSI + board\).
 - The bring-up kernel grew to six ret patches on 2026-10-30: PE\_create\_console, vcattach, vc\_progress\_initialize, PE\_get\_default, initialize\_screen and kperf\_init\_early \(sha256 9531eef048f30eba31d159194260e19044fec25b9cd605cbbb2c82ca997d1461\).
 - The 2026-10-30 evening bring-up kernel grew to eight ret patches: the six above plus vm\_commpage\_init and vm\_commpage\_text\_init \(sha256 63ac20f91988a04f96396408f1d0b1248784d805a5c2e0eee3632082cbef49f4\), used to bisect past the commpage stall.
 - The 2026-10-31 bring-up kernel is kernel-bsd9: sixteen patches on top of the source build - ret for PE\_create\_console, vcattach, vc\_progress\_initialize, PE\_get\_default, initialize\_screen, kperf\_init\_early, vm\_commpage\_init, vm\_commpage\_text\_init, OSKextLog, OSKextRemoveKextBootstrap, machine\_lockdown, kernel\_list\_tests, kernel\_do\_post and PE\_lockdown\_iokit, mov x0,\#0 over the OSKext::copyKexts call in loadSecurityExtensions, and a nop over the ml\_set\_interrupts\_enabled\(1\) call in kernel\_bootstrap\_thread.
 - The 2026-10-31 evening bring-up kernel is kernel-bsd11: kernel-bsd9 plus a ret for vm\_set\_restrictions and a mov x0,\#0; ret for kernel\_do\_post, whose return value kernel\_bootstrap\_thread checks with cbnz before the Assert path at 0xfffffff007984414.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - The boot image loads, the menu appears and the kernel is entered.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
-- The payload image must be rebuilt whenever the ADT node injection changes.
+- The format 2 boot image is rejected by the OnePlus 8T ABL before the kernel runs: every tested variant shows 'The current image\(boot/recovery\) have been destroyed and can not boot.' \(raw 64 MiB ramdisk at 0x01000000 or 0x02000000, packed uefi-chunks ramdisk 7.65 MiB, DTB with the vendor qcom,msm-id/board-id and oplus ids, and even the full vendor DTB with the packed ramdisk\). The last images that booted used the FD-embedded payload and no Android ramdisk. The UFS data path is still blocked by the missing ufs-ddr interconnect vote.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
-- Fold the ADT node injection into the payload step so the wrapper step disappears.
+- Isolate the ABL rejection: build the new kernel with the vendor DTB and --ramdisk none \(if ABL accepts, the ramdisk/offset is the trigger; also try the FD-embedded payload fallback\) before re-testing the initrd handoff.
 
-### 证据
+### 证据 {#packaging-evidence}
 
-- `device`: [The image boots to the menu, the payload volume mounts and the kernel entry bar appears after the DarwinBoot hand-off.](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/docs/bring-up.md)
+- `device`: [The image boots to the menu, the payload volume mounts and the kernel entry bar appears after the DarwinBoot hand-off.](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/docs/bring-up.md)
   Command: <code>fastboot flash boot_a out/probe-final-boot.img; fastboot reboot</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
-- `source`: [MBR wrapper for the payload FAT volume: status 0, type 0x0c partition at LBA 2048, 1 MiB pad.](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/scripts/pack-payload-mbr.py)
+- `source`: [Firmware preflight: applies docs/patches/darwinboot-kebab.patch to the DarwinBoot component \(idempotent\); the payload no longer needs a preflight, it is the boot image Android ramdisk.](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/scripts/kebab-firmware-preflight.py)
 
 ## 诊断 {#diagnostics}
 
@@ -575,23 +600,26 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 
 组件: `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - Panel as the only output
 - kernel entry probe and timed reset from patch-xnu-entry-probe.py
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - DEBUG output routed to the framebuffer console
 - entry\_probe\_reset\_delay with entry\_probe\_reset\_after and entry\_probe\_reset\_in selects the bisect point
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - Build the payload with the probe, flash, boot and read the panel
 - A reboot after the delay means the probe point was reached
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
+- The earlier XNU bring-up patches \(staging markers, timed resets, probe variants\) moved to \`docs/patches/xnu-history/\` and are out of the series; the active series is the bring-up patch plus the \`/arm-io/ufshc\` patch.
+- The build environment moved from the retired \`old-fw\` framework \(tag \`archive/old-fw-2026-12-kebab\`\) to upstream UniXNU \`main\` \(\`46e73313\`\) with the components it pins: ArmCpu \`7620b65\`, ArmDTPlatform \`e8bd8d5\`, DarwinBoot \`59fcf5d\`, XnuPrelink \`34c8064\`. \`scripts/kebab-firmware-preflight.py\` reapplies \`docs/patches/darwinboot-kebab.patch\` to the DarwinBoot checkout before the firmware build \(prefer the DRAM base, skip memory below 0x40000000, 16 ExitBootServices retries\), and \`docs/patches/unixnu-bootimg-dtb.patch\` is applied by hand to the UniXNU checkout because upstream main only appends the device tree to the kernel while the 8T ABL requires the header dtb field.
+- The firmware-side diagnostics are the panel text log, the firmware log ring \(\`kebab\_fwlog=1\`\), the USB recorder \(\`usb225.py\`\) and the boot checkpoint ring. \`KebabRpmhDumpDxe\` was removed from the firmware working tree because it halts the board on purpose. \`.gitattributes\` marks \`\*.patch\` as binary \(\`-text\`\) so the CRLF context lines survive the commit and \`git apply\` still matches the CRLF edk2 files.
 - Stage bars mark kernel entry and the point just before the MMU is on; a timed reset is the only signal available once the kernel runs without a console.
 - A probe registered after the exit-boot-services notifications proved those notifications never returned; skipping them made the hand-off complete.
 - Probes can mislead: an inline-assembly probe hardcoded to an identity mapping crashes after arm\_vm\_init closes that mapping and looks like a kernel hang.
@@ -632,21 +660,60 @@ OnePlus 8T \(KB2000\). Firmware, menu, payload volume and DarwinBoot work. The o
 - PE\_lockdown\_iokit is zalloc\_iokit\_lockdown\(\) followed by a tail branch to StartIOKitMatching; StartIOKitMatching calls IOPlatformExpertDevice::startIOServiceMatching, which stops in IOWorkLoop::workLoop, whose first step is OSObject\_typed\_operator\_new - so the stop could never be about drivers: it is kalloc\_type\_impl\_internal.
 - kalloc\_type\_impl\_internal ends in zalloc\_ext with the Z\_NOFAIL flag set, and Z\_NOFAIL retries forever; with one CPU, no interrupt controller and IRQs masked, a zone that cannot reach a page never returns. ArmCpu::start \(drivers/ArmCpu/ArmCpu.cpp\) is what would call prepareGic/mapGic/enableGic, so the GIC, the kext matching and the allocator are one dependency cycle.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - A failed boot leaves enough on the panel or over a transport to identify the failed stage.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - No USB or storage log transport yet; the RAM ring did not survive the reset in the 2026-10-28 test; the pram reader mapping is the current work.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Break the cycle at the GIC: either build the kernel with the generic gic\_v3\_irq.c driver \(add it to osfmk/arm64/Makefile, it is not in the object list today, and it reads /arm-io/gic whose reg the ADT now encodes correctly\), or get ArmCpu::prepareGic to run before matching. Also confirm why zalloc\_ext cannot reach a page at that point.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
-- `device`: [Seventeen exit-boot-services notifications, a hung notification phase and a passing hand-off after skipping them; kernel entry, MMU enable and \_machine\_startup all confirmed by bars and timed resets.](https://github.com/chizuki67889/UniXNU-kebab/blob/0c128c215f0a724d62f84c776d13e75bcb8bd784/docs/bring-up.md)
+- `device`: [Seventeen exit-boot-services notifications, a hung notification phase and a passing hand-off after skipping them; kernel entry, MMU enable and \_machine\_startup all confirmed by bars and timed resets.](https://github.com/chizuki67889/UniXNU-kebab/blob/6b9ef82a7db8d971987e13b796d1d4197ba2127b/docs/bring-up.md)
   Command: <code>flash each bisect image and photograph the panel</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
+
+## cellular {#cellular}
+
+`planned`
+
+### 硬件与依赖 {#cellular-inputs}
+
+- Snapdragon X55 modem on SM8250, reached through QMI/QRTR; firmware and EFS/NV data live on the board storage
+- No cellular component is selected in board.toml \[components\]
+
+### 配置 {#cellular-configuration}
+
+- No modem driver in the kernel configuration; CONFIG\_XNU\_\* keeps every mobile baseband interface off
+- No modem transport, firmware partition or SIM inputs are listed in proprietary-files.txt yet
+
+### 操作步骤 {#cellular-procedure}
+
+- Not started: no firmware load, QMI service probe or QRTR socket has been attempted on the device
+
+### 开发经验 {#cellular-findings}
+
+- The board.toml boot-image changes \(ramdisk\_compression, ramdisk\_offset, ramdisk\_max\_bytes\) and the DTS bootloader identification properties do not change the cellular inputs: no modem component, firmware or QMI/QRTR transport is selected yet.
+- Cellular is outside the current scope: the port has not reached the baseband, so the modem stays in the state the bootloader leaves it in
+
+### 完成条件 {#cellular-completion}
+
+- Active once a cellular component is selected and a QMI/QRTR service answers on the device
+
+### 当前范围 {#cellular-limits}
+
+- No modem firmware, QMI/QRTR transport, SIM identity or data-session work has started
+
+### 下一步 {#cellular-next_action}
+
+- Record the modem firmware files and partitions in proprietary-files.txt before selecting a cellular component
+
+### 证据 {#cellular-evidence}
+
+按下一步操作收集证据。
 
 </div>

@@ -30,22 +30,22 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 
 `host-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - ARM64 profile, rk3588 SoC source pinned in feeds.toml, iPadOS 17.7.11 build 21H461 profile, orangepi5\_defconfig.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - board.soc\_source = rk3588; board.os\_profile = ipados-17.7.11-21H461; schema\_version = 2.
 - orangepi5\_defconfig is the console kernel with NVMe storage and the Mali driver linked \(inert without mali=N\): no display, no RAM disk, no UFS; orangepi5\_display\_defconfig, the configuration of the image, adds CONFIG\_XNU\_NATIVE\_LEGACY\_DISPLAY=y and the link stubs \(scripts/build-orangepi5-kernel.sh builds the two in that order\); the trust-cache runtime and the code-signing hash cache stay on.
 - \[adt.defaults.u32\] carries sleep-disabled = 1 and vmm-present = 1, which the EVB10 port found necessary for watchdogd.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - From the UniXNU checkout run ./unixnu defconfig orangepi5\_defconfig -D ../UniXNU-orangepi5, then ./unixnu fetch, ./unixnu status --json and ./unixnu tree with the same -D.
 - scripts/build-orangepi5-kernel.sh runs the kernel build; it needs the environment of the machine that builds \(.env\) and CMake 3.19.6 or newer.
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - Resolution is host-verified: defconfig, fetch, status --json and tree complete against the pinned SoC repository.
 - The UniXNU bootstrap pass builds AvailabilityVersions with CMake; the distribution CMake of Ubuntu 20.04 is 3.16 and fails, so the build script puts /usr/local/bin first.
@@ -62,19 +62,19 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 - feeds.toml pins the SoC repository at 7281615, which has the AppleAVE2 service of the encoder archive \(boot argument rk3588-venc-ave2=N, not in the defaults; it logs the calls, answers Start with kernel-made IOSurfaces and four frames in flight, and dumps the first YUV requests; docs/media.md, evidence/device-ave2-abi-20261108.txt\).
 - feeds.toml pins the SoC repository at c0b78e3, which has the encoder core for H.264 and H.265 behind the AppleAVE2 service \(boot arguments rk3588-venc=6 and rk3588-venc-ave2-encode=2, not in the defaults; its core/ compiles 63 files of the pinned MPP and takes two more by \#include, fetched by tree hash and never copied into a repository; docs/media.md, evidence/device-venc-core-20261109.txt, evidence/device-venc-core-h265-20261109.txt\).
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - Every source pin resolves, ./unixnu status lists the intended patch order, and the defconfig materialises.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - Network and audio still have no driver; the GPU governor is off by default; a keyboard is not attached yet; the default menu entry is still xnu-probe.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - DEFAULT\_ENTRY=xnu MENU\_TIMEOUT=3 rewrite of esp.img; Ethernet or Wi-Fi.
 
-### 证据
+### 证据 {#configuration-evidence}
 
 - `source`: [Board configuration of the console kernel](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/board.toml)
 - `host`: [The two-pass kernel with the display and the Mali driver links \(51658752 bytes, sha256 9281cf98...\); nothing ran on the board](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/evidence/host-gpu-build-20261103.txt)
@@ -90,22 +90,22 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - edk2-rk3588 firmware built by uefi-orangepi5 \(an SPI NOR image with TF-A at EL3, OP-TEE and the UEFI volume, or the UEFI volume alone as a launcher image\), UEFI GOP frame buffer on HDMI0.
 - A U-Boot in the SPI NOR supplied by the board's owner. Reported from its console \(not observed from here\): kernel\_addr\_r=0x00400000, fdt\_addr\_r=0x08300000, boot\_targets=mmc1 mmc0 nvme scsi usb pxe dhcp spi, and a working ums.
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - board.toml has no \[firmware\] section: the unixnu firmware step builds Mu-Silicium, and this board boots edk2-rk3588 built by uefi-orangepi5.
 - payload.loader = firmware: DarwinBoot is inside the firmware volume and reads the payload from the ESP of the NVMe drive, found through NvmExpressDxe.
 - The board has no SD card, so the firmware is not flashed: boot.scr on the ESP makes U-Boot load uefi-launcher.img \(a stub with the volume inside\) at 0xa000000 and booti it; the stub copies the volume to 0x200000 and jumps to its reset vector target \(0x1400\) at EL2. The volume is built with RK\_NOR\_FLASH\_ENABLE=FALSE \(build.sh -L\), so edk2 does not write the SPI that holds U-Boot.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - Build the volume \(uefi-orangepi5 build.sh -L\), the bundle \(tools/board/make-bundle.sh puts uefi-launcher.img and boot.scr on the ESP\) and the disk files \(tools/board/make-disk-image.sh\). Put the drive on a Mac with U-Boot's ums, write head.img, tail.img, the zeroed Data header and esp.img with dd, then power-cycle: U-Boot runs boot.scr. With an SD card the firmware can go into the SPI NOR instead \(tools/board/spi-flash.sh, Maskrom when /proc/mtd does not list the flash\). All of it is in uefi-orangepi5/docs/first-boot.md.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - Observed on the board \(evidence/device-first-boot-20261103.txt, sections 1 to 3 and 6\): the SPI NOR U-Boot \(v5-gc507c92ef837-261013\) scans the NVMe, finds /boot.scr and runs it; the stub copies the volume to 0x200000 and jumps to 0x1400 at EL2 \(booti left it where it was loaded\); the UEFI banner follows 0.04 s after the jump; the firmware reports 4 x 2048 MB = 8192 MB of RAM, brings the PCIe link up again after U-Boot used the drive \(x1, 2.5 GT/s\), reads kernel.macho and its companions from the ESP of the NVMe drive, and DarwinBoot hands the kernel over with the GOP frame buffer 0xE7AC0000 \(640x480, row 2560\). The device tree U-Boot hands over reaches edk2 as x0 \(one harmless 'Bad transfer list signature 0xEDFE0DD0' line\).
 - The board's U-Boot counts the entries of a script image up to a word of 0xffffffff, not up to 0 as mkimage writes: boot.scr as mkimage writes it printed "Unknown command '&lt;garbage&gt;'" because the text was taken from behind the end of the file. With \[length, 0xffffffff\] as the size table iminfo lists one image and source runs the text \(checked with small images in RAM, then with the real boot.scr, which now starts the launcher by itself, also after the restart that follows a kernel panic\). tools/board/make-bootscr.py writes that by default and --table-end 0 gives the mkimage layout.
@@ -118,21 +118,21 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 - The ESP can be updated from the serial console, with no second computer: at the U-Boot prompt uboot-put.py \(UniXNU-rk3588-common tools/board\) sends a file with YMODEM, fatwrite puts it on the ESP, fatload and crc32 read it back \(all numbers hex\). uefi-launcher.img \(5251560 bytes\) takes about 40 s at 1.5 Mbaud; the launcher, kernel.macho.adt and unixnu.toml were replaced that way for the memory runs and verified by crc32 \(evidence/device-memory-20261103.txt, section 7\). The firmware logs its UEFI memory map \(UniXNUMemMapDxe, uefi-orangepi5 e35d303\) before the menu and at ExitBootServices.
 - Two firmware fixes came out of the memory work \(uefi-orangepi5 dc08d7c and e1ac136; memory area, evidence/device-memory-20261103.txt, sections 5 and 6\): the ACPI tables are linked with -Wl,--sort-section=name so the table, not clang's ReferenceAcpiTable pointer, is first in Pptt.acpi \(observed on the board: all eight tables install, the 'Couldn't locate ACPI DSDT' line is gone, no more AcpiTableDxe abort in the builds that had one\) and PcdImageLargeAddressLoad is FALSE \(RtkUndiDxe loads at 0xE7CFB000 instead of its linked 0x180000000\).
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - Firmware enters DarwinBoot, publishes the GOP frame buffer and finds the NVMe ESP.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - The HDMI picture is a text mirror only \(no display driver; the monitor was reported as scrolling text, nothing more\); the SPI NOR route \(nor.img\) has not run; the U-Boot is the owner's build, known by its console, its environment and what it did in the runs above.
 - The first runs started from the U-Boot prompt by 'reset' typed on the serial console; a power-on from cold \(BootROM to U-Boot\) is the same path but was not captured.
 - The USB serial adapter drops off the bus at every board reset and returns under another name; captures need its /dev/serial/by-id path \(BOARD\_SERIAL\_DEV\).
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Capture the watchdog reset on a line that survives it \(by-id path\) to confirm the 89 s; once the runs are good, make xnu the default \(DEFAULT\_ENTRY=xnu MENU\_TIMEOUT=3 tools/board/make-bundle.sh\) and write the new esp.img.
 
-### 证据
+### 证据 {#firmware-evidence}
 
 - `host`: [Launcher volume builds without the SPI NOR variable store; the stub's instructions equal the EVB10 stub that ran on a board; boot.scr equals mkimage's output byte for byte; the ESP with launcher and boot.scr passes fsck.vfat; the disk files install and read back. Nothing ran on the board](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/evidence/host-launcher-20261103.txt)
   Command: <code>cd uefi-orangepi5 &amp;&amp; ./build.sh -b DEBUG -L &amp;&amp; REBUILD=1 tools/board/make-bundle.sh &amp;&amp; tools/board/make-disk-image.sh</code>. Revision: `34fb4cfa4fa32f5e1a0e8eaa341724ad72abb000`.
@@ -148,38 +148,38 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 
 组件: `ArmCpu`, `ArmDTPlatform`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - Four Cortex-A55 and four Cortex-A76 at affinities 0x000 to 0x700, GICv3 at 0xfe600000, 24 MHz architected timer, PSCI over SMC: the same cluster layout and GIC as the EVB10, since the RK3588S is the RK3588 without some interfaces.
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - The CPU, GIC and PSCI nodes come from the SoC dtsi \(rk3588-common dts/rk3588.dtsi\); the board DTS enables nothing extra.
 - Kernel arguments sheng-smp=1, armcpu-self-ipi=1, armcpu-mmio-sgi=0 and cpumask=31 are the ones of the EVB10 port.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Compile dts/orangepi5.dts through ./unixnu tree and inspect /cpus, /psci and /arm-io/intc in the generated device tree.
 - Boot and read the per-core entry lines on the serial console.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - The CPU path is shared with the EVB10 and unchanged here; the EVB10 record documents the EL2 to EL1 drop of secondary cores and the Darwin assembler caveat.
 - Whether the Orange Pi 5 firmware leaves the same state is not yet observed.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled core reaches its entry checkpoint and receives timer and inter-processor interrupts.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - No CPU frequency governor yet; the DVFS rail table of the EVB10 \(RK8602 at I2C0 0x42 and 0x43, RK806 BUCK1 and BUCK2\) matches the Orange Pi 5 and will be reused with the power area.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Boot the console kernel and compare the per-core lines with the EVB10 log.
 
-### 证据
+### 证据 {#cpu-evidence}
 
 - `source`: [Board device tree on top of the shared SoC description](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/dts/orangepi5.dts)
 
@@ -187,21 +187,21 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - The board of this port has 8 GiB of LPDDR4x. The firmware \(edk2-rk3588 as built by uefi-orangepi5\) maps it as the lower bank below 0xf0000000 \(3.75 GiB, cut by OP-TEE, TF-A and the firmware's own allocations\) and the 4 GiB bank from 0x100000000; U-Boot also reports 256 MiB at 0x2f0000000 that edk2 does not map.
 
-### 配置
+### 配置 {#memory-configuration}
 
 - payload.adt.owned\_memory\_size = 0xF8000000 \(3.875 GiB\): DarwinBoot takes that many contiguous bytes from one run of free memory of the UEFI map, first fit. With the firmware as built here that is the 4 GiB run at 0x100000000: the window is pa 0x10007C000 to 0x1F807C000 and 127 MiB of the run stay free behind it.
 - The memory node of dts/orangepi5.dts \(memory@100000000, 3.875 GiB\) and payload.dram\_size = 0xF8000000 follow the window; the kernel does not read the node.
 - Firmware side \(uefi-orangepi5\): the link order of the ACPI tables \(dc08d7c\) and PcdImageLargeAddressLoad = FALSE \(e1ac136\), which keep the 4 GiB bank in one piece; without them the longest run is 2.6 GiB.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Read the memory map the firmware prints \(UniXNUMemMapDxe: before the menu and at ExitBootServices\) and take the largest run of free memory \(4096 MiB at 0x100000000 on this firmware\); set owned\_memory\_size below it with margin \(2 MiB steps\), rebuild the payload \(REBUILD=1 tools/board/make-bundle.sh\) and write kernel.macho.adt to the ESP \(through U-Boot: uboot-put.py, fatwrite, crc32\). DarwinBoot prints 'boot refused: Out of Resources' when no run is long enough, and the UniXNU menu then waits for a key \(5 restarts the board\).
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - Observed with the firmware as first built \(evidence/device-memory-20261103.txt, section 1\): free runs 0x7F0000 + 124 MiB, 0x9400000 + 849 MiB and 0x40000000 + 2674 MiB \(the largest, up to 0xE72DA000\) in the lower bank, 0x100000000 + 2048 MiB and 0x180024000 + 2047 MiB above it.
 - The upper bank was cut at 0x180000000 by RtkUndiDxe.efi \(prebuilt Realtek UNDI driver of edk2-non-osi, ImageBase 0x180000000, 0x24000 bytes\): DxeCore loads an image at its linked address when that is free because PcdImageLargeAddressLoad is TRUE \(host reading of the PE header and of Image.c; the log shows the load at 0x180000000\). So no run above 4 GiB was longer than 2 GiB, and window requests of 3.5 GiB \(0xE0000000\) and of sizes between 2.75 and 3 GiB were refused \('DARWINBOOT: boot refused: Out of Resources'\); 2.5 GiB \(0xA0000000\) booted \(memC, memH, memI: pa 0x4007C000, 626169 to 626173 free pages against 497587 with the 2 GiB window, launchd 'Early boot complete' 30 s after the hand-off, no panic in 400 s; section 4\).
@@ -209,22 +209,22 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 - With both firmware changes the 4 GiB above 0x100000000 is one run of 4096 MiB \(memL map, section 6\) and the kernel boots from a window there: 3.5 GiB \(memL: pa 0x10007C000, 884604 free pages\), 4094 MiB \(memM: 1013320 free pages\) and the committed 3.875 GiB \(memN: pa 0x10007C000, args 0x1040C4000, 981518 free pages, 3968 MiB 'loader code' run with 127 MiB free behind it\); each reaches launchd 'Early boot complete' 30 s after the hand-off with no panic, for 150 s \(memL, memM\) and 400 s \(memN\) of feeding. The kernel has run above 4 GiB on this port since memL.
 - The ADT generator takes one range and DarwinBoot one window, and nothing in the kernel sources of this tree reads dram-base or dram-size from /chosen \(host reading\), so the lower bank \(3.75 GiB, 2.6 GiB free\) and the upper one cannot both be given to the kernel; the 256 MiB at 0x2f0000000 are not mapped by edk2.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - The kernel reports the memory it owns and the ADT memory ranges match the firmware map.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - The kernel owns 3.875 GiB of the 8 GiB: the lower bank \(3.75 GiB, 2.6 GiB of it free\) and the 256 MiB at 0x2f0000000 are unused \(one window, one ADT range\).
 - The window leaves 127 MiB in the run. A firmware change that splits the upper bank again \(a prebuilt driver with a fixed load address, PcdImageLargeAddressLoad back to TRUE\) makes DarwinBoot refuse the boot and the board waits in the menu for a key; the MEMMAP lines show the runs before the menu.
 - Which of the captures memA, memB, memD and memE had which size was not written down; the refusals and the sizes tried are recorded, the pairing is not.
 - SpringBoard did not start in the longest run \(memN, 400 s\), so the effect of the larger window on the later boot was not measured. The committed unixnu.toml itself \(default entry xnu-probe, wdt-kick=1800\) was not booted with this window: memN used entry xnu and wdt-kick=400.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - None for the window itself. Watch the MEMMAP lines whenever a firmware driver is added or a PCD changes, and test that the contents of Data survive a reboot \(storage area\).
 
-### 证据
+### 证据 {#memory-evidence}
 
 - `source`: [Memory node memory@100000000: the window's worth of the 4 GiB bank the kernel's memory comes from](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/dts/orangepi5.dts)
 - `device`: [The firmware's memory maps \(MEMMAP log\) before and after the ACPI and PCD fixes, the refused and the accepted window sizes, the 2.5 GiB boot and the 3.5 GiB, 4094 MiB and 3.875 GiB boots from the 4 GiB bank to launchd, and the PPTT cause of the two AcpiTableDxe crashes](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/evidence/device-memory-20261103.txt)
@@ -238,21 +238,21 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 
 组件: `AppleKeyStoreState`.
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - M.2 M-key slot on PCIe 2.0 x1 \(pcie2x1l2 through combphy0\_ps, reset GPIO3\_D1, 3.3 V enable GPIO0\_PC5\), a 128 GB NVMe drive for the ESP, the root image and the Data volume; the eMMC socket and the microSD slot are left unused.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - board.toml \[userdata\]: an ESP of 256 MiB at LBA 2048 and a 64 GiB userdata partition at LBA 526336..134744063, with the OS and SystemOS windows at its start and the Data window \(1 MiB header + 2 GiB container\) at its end.
 - dts/orangepi5.dts exports /arm-io/pcie-nvme \(compatible unixnu,rk3588-pcie-nvme, no reg, no interrupts\) and keeps the pcie@fe190000 node disabled; patches/xnu/orangepi5-nvme-personality.patch matches NativeNvme to it.
 - Boot arguments nvme=4, nvme-root-trust=1, nvme-data-size=2048, nvme-data-persist=1; probe-only runs use nvme=1.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Write GPT, ESP \(payload\) and userdata to the drive with uefi-orangepi5 tools/board/nvme-install.py from a Linux booted on the board, then boot; the driver publishes the OS and SystemOS windows read-only and the Data window writable.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - package/Rk3588Nvme follows the EVB10 eMMC driver above the controller \(GPT scan, SHNGROOT root image, Data window, kernel hooks, watchdog feeder, PMGR nub\) and has its own host: PCIe bring-up from the state edk2-rk3588 leaves, a polled NVMe controller core \(reset, admin queue, identify, one I/O queue pair, PRP transfers through a contiguous bounce window, writes only inside the Data window\).
 - Host-verified: the NVMe core and the GPT reader against a controller model behind a non-coherent cache \(seven mutations of the core are caught\), the root manifest reader, the BAR window classification \(four mutations caught\), the driver compiled with -Werror and bound to the original IOBlockStorageDevice \(190 slots, 11 imports\), the kernel link and its bound-address check, and the installer's GPT through the driver's own reader.
@@ -267,21 +267,21 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 - scripts/build-orangepi5-drivers.py gained the Opi5Usb component \(a new entry in COMPONENTS\); the NVMe component is unchanged and the NVMe root and Data volumes mounted in every boot of the 2026-11-05 runs \(launchd reached Early boot complete, evidence/device-usb-dvfs-20261105.txt\).
 - The watchdog-kick thread of the NVMe package polls the serial console: three Ctrl-C within 2 s \(or the end of the wdt-kick time\) make it call haltRestart\(kPERestartCPU\); on the board the first byte of a burst of 30 Ctrl-C \(0.1 s apart, tools/board/console-reset.sh\) is followed by the U-Boot prompt about 4 s later, which replaced waiting for the 89 s watchdog in every flash of the runs in evidence/device-mouse-gpu-20261105.txt.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - The kernel mounts the root and Data volumes from the NVMe drive and launchd starts.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - Boots after the first \(hdmi3, memH, memI\) found the Data window's header \('formatted 1 times'\) and mounted it writable without formatting; that contents written in one boot are read in the next, long write loads and the cache handling under them were not checked.
 - The probe's 72 MiB/s is below what the Gen1 x1 link can carry; whether the link or the polled bounce-window reads limit it was not measured.
 - Only 512-byte logical blocks are supported.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Write a marker file to Data, reboot and read it back, then measure the read speed with a larger probe \(nvme-probe=N\) and decide whether the link or the driver limits it.
 
-### 证据
+### 证据 {#storage-evidence}
 
 - `source`: [Driver structure, host checks and the list of unverified hardware assumptions](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/package/Rk3588Nvme/README.md)
 - `host`: [Host tests, -Werror build, vtable binding, kernel link, payload and a full install of the NVMe image into a 128 GB sparse file with read-back; nothing ran on the board](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/evidence/host-nvme-storage-20261101.txt)
@@ -299,20 +299,20 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 
 组件: `GopFramebuffer`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - HDMI0 from VOP2 \(firmware VP2 + Esmart2, 1920x1080p60\), the UEFI GOP frame buffer as the boot surface, monitor mode from EDID.
 
-### 配置
+### 配置 {#display-configuration}
 
 - offline-legacy-\* / sheng-\* bind IOMobileFramebufferLegacy to NativeLegacyDisplay \(package/Opi5Display, force primary and IOMFBDisplayRefresh at sheng-vsync&gt;=60\).
 - rk3588-vop-direct=1 uses UniXNU-rk3588-common Rk3588VopDirect: VOP IOMMU identity maps compositor surfaces and Esmart2 fetches them \(rk3588-vop-esmart=2 rk3588-vop-vp=2\); rk3588-vop-fence=1 waits for Mali before the flip. GOP CPU blit remains the fallback when iommu init fails.
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Build the two-pass display kernel, esp-put kernel/ADT/unixnu.toml, boot entry xnu, read opi5: display and rk3588: vop-direct lines.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - Firmware HDMI0 / GOP hand-off as in evidence/device-display-firmware-20261103.txt.
 - GOP CPU copy path reached SpringBoard on the board \(landscape 1920x1080\) but cost about 53 ms per 8294400-byte frame.
@@ -322,21 +322,21 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 - LegacyDisplayProbe.cpp calls rk3588\_vdec\_start\(\) after rk3588\_xhci\_start\(\) and configs/orangepi5\_display\_defconfig force-loads libRk3588Vdec.a; without an rk3588-vdec argument the call returns at once, and the vd3 run \(rk3588-vdec=4\) left the display, Mali and USB lines as before \(docs/media.md\).
 - The display kernel also links the video encoder \(libRk3588Venc.a force-loaded by orangepi5\_display\_defconfig, rk3588\_venc\_start\(\) called from package/LegacyDisplayProbe.cpp after rk3588\_rga\_start\(\)\); it stays off unless rk3588-venc=N is given, and the vc4 boot \(encoder test on\) still shows the display working at t+660 s: swap ok 34 rej 0, 33 VOP direct flips, Mali vkpipe failed=0 \(evidence/device-venc-20261108.txt\).
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - The kernel draws the boot screen on the HDMI monitor and SpringBoard appears.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - Person at the monitor has not re-confirmed the picture after the VOP switch \(serial only\).
 - Flips stop once the lock screen is static; fence often waits on GPU work at first swaps.
 - The governors that this probe starts run with the GPU governor off by default \(power area\).
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Ask for a look at HDMI after VOP; measure frame rate under a gesture.
 
-### 证据
+### 证据 {#display-evidence}
 
 - `source`: [Display milestones](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/docs/bring-up.md)
 - `host`: [The display kernel \(pass B of scripts/build-orangepi5-kernel.sh\) links: 51286016 bytes, sha256 2425c31b..., the display archive 95175c9f..., the NVMe bound-address check passes; nothing ran on the board](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/evidence/host-display-build-20261103.txt)
@@ -352,20 +352,20 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - No on-board digitizer; USB-A ports on OHCI companions \(0xfc840000 / 0xfc8c0000\); Type-C power GPIO3 PC0; USB 3 xHCI controllers at 0xfc000000 \(xhci0\) and 0xfcd00000 \(xhci2\).
 
-### 配置
+### 配置 {#input-configuration}
 
 - opi5-hid=1 loads IOHIDFamily; opi5-hid-input / sheng-touch-hid start NativeHidInput; opi5-usb=5 starts the polled OHCI host and feeds the boot-protocol keyboard and the report-protocol mouse \(layout read from its report descriptor; opi5-usb-boot-mouse=1 keeps the boot protocol, which has no wheel\) into NativeHidInput via native\_usb\_\* mailbox.
 - rk3588-xhci=N \(default 0, not in board.toml\) starts the SoC repo's polled xHCI driver on the two DWC3 controllers with this board's table \(package/Rk3588XhciBoard.cpp: registers, DMA windows 0x64000000 / 0x64100000, a HID sink into the same native\_usb\_\* mailbox\): 1 look, 2 start and watch ports, 3 enumerate, 4 hubs, 5 HID boot keyboards and mice.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Boot with a USB 2.0 keyboard or mouse in a Type-A port \(docs/usb.md\) and read the opi5: usb: and opi5: hid: mouse lines; moving the mouse raises mouse\_seq and hid\_total in the poll line and the type 17 count of the event driver. Without a person: opi5-mouse-demo=SECS opi5-mouse-click=1\|2\|3 in the kernel arguments and a screenshot of the HDMI output.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - Both OHCI controllers start \(rev 0x10, HcControl operational\) behind powered EHCI ports; a Logitech mouse \(046d:c077, low speed\) on the second host \(OHCI 0xfc8c0000\) is enumerated, its boot interface configured and polled, and mouse reports are counted when the mouse moves \(3275 and 705 in two 10 s windows; evidence/device-usb-dvfs-20261105.txt\).
 - The mouse is an IOHIDDevice of its own \(Generic Desktop / Mouse, not built in\) and the kernel IOHIDEventDriver takes it through a personality added with gIOCatalogue-&gt;addDrivers \(Transport USB, usage pairs \(1,1\) and \(1,2\), score 0x500; the DriverKit AppleUserHIDEventDriver does not start here\): every report becomes a Pointer event \(pers1: 1244 of 1244, real3: 10778 of 10778, type 17\). A kernel-made mouse walk shows the grey iPadOS pointer on the lock screen in screenshots taken with screentools \(demo1\), and a person moving the mouse confirmed that it works \(real3\).
@@ -377,19 +377,19 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 - Scripted touch without a person \(opi5-touch-script=SECS, opi5-touch-id=N; scripts/gen-opi5-touch-script.py writes the git-ignored opi5\_touch\_script.inc\): two unlock swipes \(the first after the boot is often lost, a third opens the App Switcher\), dock taps open Photos, Messages, App Store, Settings and Safari, a flick Home goes Home when the finger rests 32 ms on its first point before it moves; used for the launch picture runs d20-d39.
 - An xHCI host driver \(UniXNU-rk3588-common scripts/data/Rk3588Xhci, rk3588-xhci=N\) is built into the display kernel, off by default. Host-verified: the driver code runs against a strict model of an xHC and its devices \(5287 checks, 25 tests: enumeration and HID at every speed, hubs behind hubs, unplugging, stalls, a silent device, ring wraps, slot exhaustion; sanitizers on; seven mutations of the driver each make it fail\) and the kernel builds with -Werror \(evidence/host-xhci-20261106.txt\). On the board both controllers reset and start with rk3588-xhci=5 \(xHCI 1.10, 64 slots, 64 byte contexts, 2 ports, USB 3 on port 2; one run of 1500 s without a panic, the committed code read for 150 s\) and the OHCI mouse path unchanged; nothing was plugged into either controller, so no enumeration, hub or HID traffic has run on hardware \(evidence/device-xhci-start-20261106.txt\). xhci2 is SuperSpeed only \(its USB 2 lines go to EHCI per the edk2 ACPI table\), so a USB 2 device or a USB 3 hub's USB 2 half is seen by the OHCI side, not by xHCI.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - A USB keyboard or mouse reaches IOHIDEventDriver through NativeHidInput and a pointer shows on the monitor.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - No keyboard was attached, a click opening an app was not checked, the wheel was confirmed by a person without a record of which screen scrolled, in which direction or how fast, and the pointer was not watched by a person after the GPU fix \(the fix run had no one at the mouse\); one run with a person moving the mouse had backboardd exit with signal 11 at 96 s \(real3, old Mali code, cause unknown\); no hubs on the OHCI side; the xHCI driver has run on hardware only as far as starting the controllers \(no device was attached; which connector is on which controller is unknown\); no EHCI, so high speed USB 2 devices \(a USB 2 camera or hub\) are not seen; polled, no interrupts.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Plug in a keyboard and type; click to open an app and scroll a list with a person at the mouse \(note the screen and the direction\); find out whether the backboardd exit of real3 comes from early pointer input; then, with a person at the board, plug a SuperSpeed device into a blue port and run rk3588-xhci=3 \(then 4 with a USB 3 hub\), and find the connector of xhci0 for rk3588-xhci=5 with a keyboard or mouse.
 
-### 证据
+### 证据 {#input-evidence}
 
 - `source`: [Input is deferred](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/docs/bring-up.md)
 - `device`: [OHCI hosts started, a low-speed mouse \(046d:c077\) enumerated and polled on OHCI 0xfc8c0000 with reports counted; no keyboard; the first design \(one combined HID device\) showed no pointer](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/evidence/device-usb-dvfs-20261105.txt)
@@ -409,19 +409,19 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 
 组件: `GopFramebuffer`.
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - Mali-G610 at 0xfb000000, supply RK806 BUCK1 \(vdd\_gpu\_s0\), PanVK on Mesa and metal2vulkan from the EVB10 port.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - package/Mali linked; board.toml defaults mali=8 mali-metal=1 evb10-gpu-addon=1; uefi-orangepi5 make-bundle.sh switches to the owner trust cache and carries NativeMaliMetal.addon when those args are set.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Boot the display+VOP kernel with mali=8 mali-metal=1; read mali: lines and SpringBoard composition.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - On the board with mali=8 mali-metal=1 \(same runs as the VOP evidence\): mali user status shows SpringBoard and poster extensions composing \(vkpipe failed=0\); VOP flips the Metal surfaces without a CPU copy.
 - The GPU stopped for good 80 to 400 s after boot \(a person at the mouse: the pointer and the lock screen clock froze, MMU page fault in the address space of backboardd at address 0, then the CSG firmware stopped answering TERMINATE\). In all ten serial logs with such a fault \(7 Orange Pi 5, 3 EVB10\) it comes within 0.5 s after the restart of a group that had run before: the driver evicted idle groups with TERMINATE and restarted them with START and zeroed suspend buffer and queue pages, so the persistent CS registers that PanVK sets in the first job only were zero. package/Mali 7b8aa39 evicts with CSG SUSPEND and restarts with RESUME and keeps the queue pages and suspend buffers per group; on the board \(gpu5, no mouse, 855 s\) the same restart \(group 1 at 309.0 s\) does not fault, with no suspend failure, no STALL line, no backboardd exit and no panic, and the swap counter keeps counting \(evidence/device-mouse-gpu-20261105.txt\).
@@ -446,24 +446,24 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 - Video encoder core, H.265 \(2026-11-09, h2, hardware\): hal\_h265e\_vepu580 and MPP's h265e codec files \(63 files compiled, two \#included, pinned commit, unmodified\) run in the same core \(UniXNU-rk3588-common 54c3bc1, fedaecf\); rk3588-venc=6 now has sixteen self-test recipes and all sixteen decode on the host \(the seven H.265 ones with libhevc: 3 to 8 pictures each, luma PSNR 28.9 to 43.1 dB, above a floor that follows the quantizer, 0.36 ms for 176x144 to 4.1 ms for 1080p on the block\); with rk3588-venc-ave2-encode=2 the five hardware-required H.265 VTCompressionSessions of the test program \(640x360 default, 1 Mbit/s with a key frame every 7, 3 Mbit/s every 12, 1920x1080, 480x270\) are served from the core, with the settings from the descriptor \(+0x1b0, +0x1c4; +0x1dc is 0 in the H.265 plug-in when the application sets no frame rate, the service gives the core 30\), every sample delivered in both passes with the same byte counts, the key-frame session has its three sync samples, libhevc decodes everything at 47 to 56 dB, 0.84 ms a 640x360 picture \(0.75 ms on the block\), 4.2 ms at 1080p, 3.3 KB of the 16 KB kernel stack, 1500 s without a panic. The streams are 4 to 25 % smaller than H.264's at the same settings. The H.265 recordings made on 2026-11-08 were wrong \(the recording shim let MPP's read-backs lag behind the jobs and the encoder coded IDR pictures where P was due; mechanism not traced\) and were remade with VENC\_TRACE\_DELIVER=job; on the host the core equals MPP's register images on all twelve recordings and passes 1794 checks with the sanitizers; two mutants of the core are not caught and are explained \(hal\_h265e\_vepu580 does not read hw:qbias\_arr; our pictures have one tile\) \(evidence/host-venc-core-h265-20261109.txt, evidence/device-venc-core-h265-20261109.txt\).
 - Real-time encoding through VideoToolbox \(UniXNU-rk3588-common 969e04b, 168f742\): the AppleAVE2 stub slept 300 ms in each call \(a diagnostic of the first runs; with rk3588-venc-ave2=3, which keeps it, every session ran at 3.1 to 3.2 pictures a second, 306 to 316 ms a sample at 640x360 and 1920x1080 alike\); without it the plug-in's receiver was still copying frame N out of slot 0 when frame N+1 was written, so the stub now writes the slot of each frame into word +0x3a8 of the plug-in's request record \(found by running the plug-in's frame-done code on the host with unicorn: tools/ave\_slot.py; the earlier notes had +0x46c, which nothing reads; the original driver initialises the word to -1 and assigns a slot before it answers\) round robin over eight sets \(twice the four frames in flight Start announces\). On the board \(runs sp7 and sp9, the same kernel, rk3588-venc-ave2=1\) the speed sessions of the test program deliver a sample every 1.37 to 1.80 ms at 640x360 \(557 to 729 pictures a second, H.264 and H.265\) and every 7.1 to 9.2 ms at 1920x1080 \(109 to 140 a second\), the first sample 178 to 424 ms after the first call, 0 errors, the same stream byte counts as with the sleep, the five dumped sessions of each codec \(among them 16 samples over the eight slots twice\) decode with libavc / libhevc at 41 to 56 dB luma, and sp9 ran 1500 s without a panic \(the encoder was busy only in the first 210 s\). The block takes 0.7 and 4.2 ms of those times; the rest was not split. Logging every call \(=2\) costs about 3 ms a 640x360 picture \(evidence/host-venc-realtime-20261109.txt, evidence/device-venc-realtime-20261109.txt\).
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - Mali composition runs on the Orange Pi 5.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - The CSG SUSPEND/RESUME fix ran for one 14 minute boot without a person at the mouse and was not run on the EVB10 \(its package/Mali checkout is older\); only idle groups are evicted, a busy one was never suspended; after the poster wave the clock digits of the lock screen show horizontal dashes and the buffer pool is nearly full \(cause not investigated\), the wallpaper fit puts a fixed square, so SpringBoard zoom and parallax animations of the wallpaper are not followed, and the home screen and App Library were not looked at with it; the held-import fix has not run with a person opening apps for a long session; frame rate under gesture not measured on this board; GPU rail/clock may still be the firmware default \(\~198 MHz\) unless DVFS or mali-npll is set; 5 GHz Wi-Fi and audio unrelated.
 - The wallpaper card carousel of the lock screen \(long press\) is laid out wrong with and without mali-sched-wait=2 and mali-wallpaper-fit=0 \(not investigated\); the lock screen flicker did not reproduce in 195 s runs; the sceneID snapshot pictures stay 0 bytes; no 600 s soak with mali-sched-wait=2 and no gesture frame rate with it; not run on the EVB10.
 - The video decoder's only user is the test tool: no App has decoded a frame with it. What ran through VideoToolbox is 17 H.264 streams \(Main and High profile, B frames and a B pyramid, scaling matrices, several slices, MBAFF, 1080p\) and 6 H.265 streams \(Main profile, 8 bit, 4:2:0, one slice per picture, 320x240 and 1280x720\); the pictures are compared as a set, so the display order and an end-of-stream flush are not checked \(with one access unit per call the core's flush leaves the last picture of display order of t320\_bframes in the parser, 9 of 10 shown, not investigated\). The RGA3 copy is off by default; with the CPU copy the copy of a picture into the surface at 720p of a picture into the surface \(1.2 ms\) is larger than the block's own 0.65 ms; the cost of the default log lines was not measured, the encrypted path is refused without a test of what VideoToolbox does then, the reset of the block on an error status was never exercised, and the service runs the core on one thread, one job at a time. Completion is polled, the IOMMU is bypassed, one decode core runs, and the clocks are a little below the vendor's. The pmap patch is in the shared SoC series but was run on the Orange Pi 5 only. The captures vt28 \(749 s\) and vt29 \(716 s\) ended when the serial adapter of the board host re-enumerated \(together with the reset controller's ACM device, so possibly a USB event of the host rather than a board restart; not looked at\), vt30 did not lose it. H.265 was run for six single-slice 8-bit streams only \(no multi-slice, tiles, Main10, CRA, prefix SEI or AUD: libhevc's encoder cannot make them\), 720p at most, and only through the test tool.
 - The encoder core ran only the test program: no rate-control result against hard content \(the test picture compresses so well that no session reached its bit rate; the quantizer does follow the rate\), no H.265 Main10, several slices or tiles \(the core has one slice and one tile\), no key-frame request or bit-rate change from the application in mid-stream, strides of 16 only, nothing above 1080p; real-time use was measured only on easy synthetic pictures \(no session reaches its bit rate\) with the test program as the only application, nothing captures or displays the pictures, and the original driver's slot allocation and number of frames in flight are not known beyond a call site.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - A longer run with a person at the mouse after the fix; bump the EVB10 package/Mali and run it there; the digit dashes after the wave; the home screen and App Library under mali-wallpaper-fit=1; gesture frame measurement; optional mali-npll / DVFS for higher clocks.
 - Video decoder: H.264 PAFF, High 10 / 4:2:2 and error streams, H.265 Main10 / slices / tiles / CRA; decoding straight into the surface \(the RGA3 copy is done, 0.34 ms at 720p; a direct write looks pointless, see the findings\); the interrupt, the IOMMU and the vendor clock rates; a real App playing a video \(the test tool is the only user\); run the pmap patch on the EVB10 and see whether the lock-screen clock digits stop showing dashes.
 - Video encoder: AppleAVE2 — H.264 and H.265 pictures of the application's pixel buffers come out of RKVENC0 through VideoToolbox at any size and at the application's bit rate and key-frame interval \(the encoder core, MPP's own encoders in the kernel\); next: the plug-in's key-frame and bit-rate requests, rate control against hard content, a long run of continuous encoding; H.265 Main10, several slices and tiles; interrupts, the IOMMU, RKVENC1.
 
-### 证据
+### 证据 {#gpu-evidence}
 
 - `source`: [GPU milestone](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/docs/bring-up.md)
 - `host`: [The kernel with package/Mali links: 51658752 bytes, sha256 9281cf98..., libMali.a 00ef7ebe..., the NVMe bound-address check passes; mali\_start\(\) returns without mali=N; nothing ran on the board](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/evidence/host-gpu-build-20261103.txt)
@@ -535,19 +535,19 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - GMAC1 of the RK3588S \(Synopsys DesignWare EQoS 5.10a, register block 0xfe1c0000, 32-bit DMA\) with RGMII to a Motorcomm YT8531 PHY \(MDIO address 0, ID 0x4f51e91b\) behind the Gigabit Ethernet connector; the firmware's GmacPlatformDxe sets the pins, the RGMII mode and clock, the transmit delay and the PHY up before the kernel; the chip's OTP \(0xfecc0000\) gives the MAC address the way the firmware derives it. The on-board Wi-Fi and Bluetooth module and USB Ethernet adapters are not covered.
 
-### 配置
+### 配置 {#network-configuration}
 
 - opi5-eth=1 identifies the controller and the PHY and follows the link for a minute; opi5-eth=2 runs the controller and tests it with a DHCP exchange, an ARP request and four pings of its own; opi5-eth=3 gives the OS the interface en0 and its IOKit entries \(IONetworkStack, controller, interface\). Not in board.toml \(the kernel line stays 811 bytes\): add it with EXTRA\_KERNEL\_ARGS, because a network makes the system download until the 2 GiB Data window is full. Probes: opi5-eth-builtin=0, opi5-eth-filter=0x..., opi5-eth-flap=N \(docs/network.md\). board.toml archives build-orangepi5-eth.py, configs/orangepi5\_display\_defconfig force-loads libOpi5Eth.a and the display probe starts it.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Plug a cable into the Ethernet port, build the kernel \(scripts/build-orangepi5-kernel.sh\), make the bundle with EXTRA\_KERNEL\_ARGS="opi5-eth=3" \(REBUILD=1 DEFAULT\_ENTRY=xnu MENU\_TIMEOUT=3 tools/board/make-bundle.sh\), write the ESP with rockusb and capture the serial console: opi5: eth: lines \(identity, link, statistics every 10 s\) and opi5: eth-net: lines \(the stack opened, DHCP, en0 address, per-kind counters\). opi5-eth=2 first when the controller itself is in doubt \(the self-test needs no OS\).
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - Host-verified: the pure parts \(the MAC address derivation from the OTP, the PHY link resolution, the checksum, the queue size field\) pass tests/test-eth.cpp; NativeEth.cpp and EthNet.cpp compile with the kernel's recorded flags and -Werror, are archived \(the network side's static initializer made external, the code checked unchanged\) and link into the display kernel \(evidence/host-ethernet-build-20261106.txt\).
 - Observed on the board \(evidence/device-ethernet-20261106.txt\): GMAC1 is EQOS 0x51, the PHY ID 0x4f51e91b, the MAC address computed from the OTP equals the one the firmware wrote into the address registers, the link comes up at 1000 Mbit/s full duplex, the controller's self-test gets a DHCP lease in 4 ms, the router's unicast ARP reply and 4 of 4 pings, and with opi5-eth=3 iPadOS makes a service for en0, takes a DHCP lease \(and renews it at T1\), sets its clock, answers 93 DNS queries and 279 of 279 TCP connection attempts and takes 179 MB of TCP payload in 380 s with no controller error, no ring full and no buffer shortage.
@@ -556,19 +556,19 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 - The OS makes the service for en0 itself \(the interface is IOBuiltin, which is the default of opi5-eth-builtin; the other value was not tried\); the network stack is opened about 57 s after the boot, the first DHCP discover follows 5 s later.
 - The DMA pool is 1 MiB at physical 0x63000000 \(the controller addresses 32 bits and the kernel window is above 4 GiB\), Normal non-cacheable, so there is no cache maintenance; the receive ring is polled \(a 1 ms sleep when idle\) and the transmit ring is filled from the OS's output function under a mutex.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - A wired interface en0 that the OS configures by DHCP and uses for TCP and DNS, whose link follows the cable.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - No person plugged or unplugged the cable \(a PHY power-down probe stands in\), looked at the Settings app, or measured throughput with a tool; 100 Mbit/s was never negotiated and IPv6 addresses were not checked; no interrupts \(polled\), no checksum/TSO/VLAN offload, no jumbo frames; off by default because of the Data window filling up with the OS's downloads; only the first MAC of this board's OTP was seen; the Wi-Fi and Bluetooth module and USB Ethernet are not done.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Have a person look at Settings with the cable in and pull and re-plug it; measure throughput with a tool on the LAN; decide whether opi5-eth=3 becomes a default once the Data window problem is handled \(a bigger Data container or keeping the OS from downloading\); then the Wi-Fi/Bluetooth module \(identify it on the board first\) or USB Ethernet.
 
-### 证据
+### 证据 {#network-evidence}
 
 - `source`: [Hardware, driver design, boot arguments, findings and limits of the Ethernet port](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/docs/network.md)
 - `host`: [tests/test-eth.cpp passes; the driver compiles with -Werror, is archived with the network side registered late, and links into the display kernel \(kernel.macho 51863552 bytes, crc32 a35a1668\)](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/evidence/host-ethernet-build-20261106.txt)
@@ -580,35 +580,35 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - ES8388 codec on I2C6 at 0x10 with I2S1 \(3.5 mm jack\) and HDMI audio on I2S5.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - Not configured.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - None in the first rounds.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - The EVB10 audio driver targets another codec; only the I2S controller part is shared.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Out of the first milestones.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - No audio in the first rounds.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Port the I2S path after the display works.
 
-### 证据
+### 证据 {#audio-evidence}
 
 - `source`: [Audio is deferred](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/docs/bring-up.md)
 
@@ -616,38 +616,38 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - RK806 PMIC on SPI \(BUCK1 GPU, BUCK2 little cores\), RK8602 and RK8603 at 0x42 and 0x43 on I2C0 for the big cores, HYM8563 RTC at I2C6 0x51, a PWM fan header, no remote power switch.
 
-### 配置
+### 配置 {#power-configuration}
 
 - package/Rk3588DvfsBoard.cpp is the rail table for UniXNU-rk3588-common Rk3588Dvfs; board.toml builds build-rk3588-dvfs.py with it and defaults rk3588-dvfs=6 with rk3588-gpu=0 \(GPU governor off\); orangepi5\_display\_defconfig force-loads libRk3588Dvfs.a; LegacyDisplayProbe calls rk3588\_dvfs\_start\(\) before mali\_start\(\). Activity boost reads native\_touch\_hid\_reports and native\_usb\_hid\_reports.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Boot with the display kernel; read rk3588-dvfs: lines. Probes: EXTRA\_KERNEL\_ARGS rk3588-dvfs=1..5 / 7..10 as in docs/power.md and UniXNU-evb10/docs/power.md.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - Read on the board, not assumed: SCMI lists 408..1800 MHz \(little\) and 408..2400 MHz \(big\) and answers error 102 for the DDR clock; RK806 BUCK1 750 mV \(GPU\), BUCK2 950 mV \(little\); RK8602 0x42 and RK8603 0x43 on I2C0 both 1000 mV, die id 10; the firmware starts the big cores at 2400 MHz / 1000 mV. The CPU governors move frequency and voltage with the load \(30 to 100 changes per 10 s while SpringBoard starts, 1200 MHz / 675 mV when idle\), the thermal sensors read 50 to 65 C and peaked at 79.4 C, no throttling.
 - With the GPU governor on, the board reset itself without a message in five of seven boots, 58 to 61 s after the kernel started and in the first seconds of Mali work \(not the watchdog, not a panic, not PSCI\); with rk3588-gpu=0 four boots \(244 s, then 185 s three times, the watchdog ending those by design\) did not. The governor lowers the GPU rail from 750 mV to 675 mV at the 198 MHz the Mali driver already uses; that is the untested candidate. board.toml therefore defaults rk3588-gpu=0.
 - CRU GLB\_RST\_ST reads 0 after silent resets, watchdog resets and panics alike, so it cannot name a reset reason here.
 - Soft reset via CRU\_GLB\_SRST\_FST after wdt-kick remains in NativeNvme.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - The governors start and print rk3588-dvfs: gov lines.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - The GPU governor is off and the reset with it on is not explained; the CPU governors ran four boots of at most 244 s, not a long soak. No power meter. DDR clock unmanaged.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - A 600 s soak with rk3588-gpu=0; add a voltage floor argument to the GPU governor \(SoC repository\) and test 750 mV with the governor on.
 
-### 证据
+### 证据 {#power-evidence}
 
 - `source`: [wdt-kick and the firmware watchdog hand-off](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/board.toml)
 - `device`: [RK3588 DVFS on the Orange Pi 5: SCMI lists, PMIC read-back, CPU governor lines, temperatures; five silent resets in seven boots with the GPU governor on, none in four boots with rk3588-gpu=0](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/evidence/device-usb-dvfs-20261105.txt)
@@ -659,19 +659,19 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 
 组件: `XnuPrelink`, `DarwinBoot`, `SoftwareAES`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - Kernel from orangepi5\_defconfig with the NVMe driver, the original trust cache bundle, the 2 GiB Data seed and unixnu.toml of the payload, the 256 MiB OPI5ESP payload volume that goes on the NVMe ESP, the 9.4 GB root image.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - payload.loader = firmware: the loader is part of the firmware volume of uefi-orangepi5, so the payload carries no loader image.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - unixnu build kernel, then uefi-orangepi5 tools/board/make-bundle.sh \(unixnu build payload, the power-off menu entry removed, bundle with the firmware image and the root image\); nvme-install.py writes the ESP of the drive.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - The SoC patch rk3588-root-trust.patch makes bsd\_init.c call native\_emmc\_root\_trusted; the NVMe driver defines it, so the stub patch of the console kernel is gone.
 - The five EVB10 kernel patches \(exit trace, mmap grant, thread sample, userland mounts, vc mirror\) are vendored with their source commit; the NVMe personality patch is the board's own.
@@ -686,21 +686,21 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 - patches/xnu/opi5-launchd-test.patch \(the board's own, after evb10-userland-mounts.patch\) adds evb10-exec=2: the owner's program \(launchd/ptpd in the test file list\) is union-mounted over /usr/libexec and runs as the job com.apple.ptpd under the real launchd, which VideoToolbox needs \(as init it cannot make a decoder session\); a new job plist is not possible \(launchd takes the system daemons from its signed cache\). Its trust cache entry needs launch-constraint category 7 \(make-owner-trust-bundle.py MACHO@7; category 0 was refused as a constraint violation\). Ran on the board in vt25 to vt30 \(evidence/device-vdec-d5500-20261107.txt\); the kernel with it is 53477376 bytes, sha256 c546e9ee5e2ecaf4...
 - package/LegacyDisplayProbe.cpp now also calls rk3588\_venc\_start\(\) \(after rk3588\_rga\_start\(\)\), the entry of the video encoder self-test that runs only with rk3588-venc=N; the kernel with it builds and boots \(evidence/device-venc-20261108.txt, 70434816-byte kernel.macho\).
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - The payload boots from the NVMe ESP through the firmware and reaches the kernel entry.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - The vendored EVB10 patches keep the EVB10 names and drift when the EVB10 repository changes \(scripts/check-vendored-patches.sh shows it\).
 - The payload was started from U-Boot through the launcher only; the SPI NOR route has not run.
 - Default menu entry is still xnu-probe.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - DEFAULT\_ENTRY=xnu MENU\_TIMEOUT=3 tools/board/make-bundle.sh and rewrite esp.img.
 
-### 证据
+### 证据 {#packaging-evidence}
 
 - `source`: [Kernel build driver](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/scripts/build-orangepi5-kernel.sh)
 - `host`: [Pass B of the kernel build \(display\) links and the payload of the display kernel assembles with the display arguments; the ADT differs between payload builds, the kernel does not; nothing ran on the board](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/evidence/host-display-build-20261103.txt)
@@ -716,19 +716,19 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - UART2 on the 3-pin debug header at 1.5 Mbaud 8N1; the firmware prints its own log on the same port.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - serial=3 and debug=0x10014e keep the kernel console on UART2 and restart after a panic.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - Attach a 3.3 V USB serial adapter to the debug header and capture from power-on.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - The serial adapter is on the board host \(UART2 at 1.5 Mbaud\) and the first two captures are stored as excerpts in evidence/device-first-boot-20261103.txt \(the raw logs stay out of the repository\).
 - uefi-orangepi5 tools/board/capture.sh and capture-remote.sh record the port with times \(serial-capture.py of the SoC repository, which can also type keys after a matching line: --send\); docs/first-boot.md of that repository lists the log lines that settle each step \(firmware, PCIe, NVMe, GPT, root, Data, userland\) and what each failure means.
@@ -749,19 +749,19 @@ Orange Pi 5 \(Rockchip RK3588S\) with an HDMI display and an M.2 NVMe drive, run
 - The encoder core reports on the serial console only: rk3588-venc=6 prints each self-test recipe \('core NAME: WxH, N pictures', per picture the bytes, the quantizer, whether it is an IDR, the time in all and on the block, a CRC, and with rk3588-venc-core-dump=1 the stream as hex\) and a summary with the stack depth; every core stream of a VideoToolbox session prints its settings on open and its pictures, jobs, bytes, time a picture and stack depth on close; evidence/device-venc-core-20261109.txt keeps those lines, the host decodes and the negative control, evidence/host-venc-core-20261109.txt the host test; the raw serial log stays on the board host.
 - evidence/device-venc-core-h265-20261109.txt and evidence/host-venc-core-h265-20261109.txt are the same kind for H.265: the self-test lines of the seven H.265 recipes, the H.265 core streams' open and close lines, the host decodes \(libhevc\) and the host test with the re-recorded H.265 traces; the first of them also corrects the readback wording of device-venc-core-20261109.txt \(upgrade\_tool's rl readback of the ESP never matches the image; the log is what shows which kernel ran\).
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - A boot log from the board is stored with the evidence.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - Excerpts, not the raw logs, are kept in the repository; each evidence file names the command that repeats its run.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Capture a cold power-on run and the second boot over the formatted Data window and add them as evidence.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
 - `source`: [Repository overview and status](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/README.md)
 - `device`: [The first serial logs of the board, excerpted](https://github.com/Ken-u/UniXNU-orangepi5/blob/729ba25f4d67225ff3853ba1e435b95af97e59e3/evidence/device-first-boot-20261103.txt)

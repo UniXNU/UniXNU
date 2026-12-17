@@ -4,7 +4,7 @@
 
 | 仓库 | 设备页面 | 文档 | SoC |
 | --- | --- | --- | --- |
-| [Allenwdk/UniXNU-uke](https://github.com/Allenwdk/UniXNU-uke) | [小米平板 7 / POCO Pad X1（uke）](/zh/devices/uke) | 记录待补齐 | SM7675 |
+| [Allenwdk/UniXNU-uke](https://github.com/Allenwdk/UniXNU-uke) | [小米平板 7 / POCO Pad X1（uke）](/zh/devices/uke) | 适配记录 | SM7675 |
 | [IMPOSTERiSSUS13/UniXNU-uke](https://github.com/IMPOSTERiSSUS13/UniXNU-uke) | [Xiaomi Pad 7 \(IMPOSTERiSSUS13\)](/zh/devices/uke-imposterissus13) | 适配记录 | SM7675 |
 | [iOSNJBrepo/UniXNU-uke](https://github.com/iOSNJBrepo/UniXNU-uke) | [Xiaomi Pad 7 \(iOSNJBrepo\)](/zh/devices/uke-iosnjbrepo) | 仓库链接 | SM7675 |
 | [lining520ni/UniXNU-uke](https://github.com/lining520ni/UniXNU-uke) | [Xiaomi Pad 7 \(lining520ni\)](/zh/devices/uke-lining520ni) | 适配记录 | SM7675 |

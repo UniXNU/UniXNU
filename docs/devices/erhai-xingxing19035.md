@@ -33,25 +33,25 @@ This page is generated from the device record.
 
 Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - The board identity: OnePlus Pad 2 Pro, OPD2413, SM8750, and the iPad7,1 / iPadOS 17.7.11 profile the board runs.
 - The SoC source that owns the SM8750 DTSI, the SoC configuration fragment and the SoC patch series.
 - The component catalog in the UniXNU checkout, and the archive recipes each selected component needs.
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - board.toml selects the SM8550-free SM8750 path: soc\_source = sm8750, os\_profile = ipados-17.7.11-21H461, defconfig erhai\_defconfig, and the complete config fragment and patch series lists.
 - The component selection is the official template set: ArmDTPlatform, ArmCpu, SoftwareAES, XnuPrelink and DarwinBoot. Every one of them has an area in this record.
 - feeds.toml pins the SM8750 SoC source by repository and a 40-character commit.
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - Copy the official device template with cp -R examples/device, rename configs/example\_defconfig to configs/erhai\_defconfig and dts/board.dts to dts/erhai.dts, then complete every file the template marks.
 - Run ./unixnu defconfig erhai\_defconfig -D ../UniXNU-erhai, then ./unixnu fetch -D ../UniXNU-erhai, ./unixnu status --json and ./unixnu tree.
 - Read the resolved ARM64, SoC, OS and device profiles, the component revisions, the overrides and the patch order in the status output.
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - SM8750 has no shared SoC repository under the UniXNU organization, so the port pins a community SoC repository by commit, the same way the other SM8750 ports do. The shared repository has to own the SoC layer before release.
 - The prelink roots of the OS profile include AMFI and the Apple policy manager. On this board AMFI panics with "AMFI: No PMGR" because nothing publishes a policy manager nub, so the board replaces the root set with the reduced set the other SM8750 ports use.
@@ -64,24 +64,24 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - The workflow pins the firmware checkout of the board to a revision, so the firmware volume of every run is built from the same commit instead of from the head of the branch at the moment of the run.
 - The packaging workflow of this repository builds the firmware of the board at revision 18a9d7bb5c0bb42f6dd57406b5882ae23388d4f8, the revision that runs the DXE phase without the driver stack of the vendor.
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - Every source pin resolves and unixnu status shows the intended profiles, overrides and patch order.
 - Every selected component has a record area, an archive recipe and a board hook.
 - The record checker reports fourteen structured areas checked and no error.
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - The pins, the board configuration and the patch order are host verified, and the kernel, the firmware volume and the boot image of this board have built successfully on the macOS runner of the workflow. The unit has run the firmware volume of this port once and that run stops in the DXE phase, so the configuration of the board is not verified on the unit yet.
 - The SoC source is still a community repository and not a repository under the UniXNU organization. That stays a release blocker.
 
-### Next action
+### Next action {#configuration-next_action}
 
 - Move the SM8750 SoC layer into a reviewed repository under the UniXNU organization before the release.
 - Record the result of the next bring-up of the unit in the diagnostics area, once the DXE phase of the firmware runs past the assert.
 - Record the run of the packaging workflow that builds the firmware revision 18a9d7bb in the diagnostics area, once the unit has run it.
 
-### Evidence
+### Evidence {#configuration-evidence}
 
 - `source`: [The eight porting steps, the template copy command and the completion requirements this record follows.](https://unixnu.com/porting/steps)
 - `source`: [The tracked file list, the resolve and verify commands, and the format 2 board configuration fields used in board.toml.](https://unixnu.com/porting/device-repository)
@@ -100,27 +100,27 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 Components: `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - The official OnePlus fastboot archive that carries the firmware inputs of this board.
 - The Mu-Silicium device configuration, the DSC path and the firmware volume path of the board.
 - The firmware volume layout the stock bootloader expects: the flash descriptor base and the boot shim.
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - board.toml \[firmware\] names the erhai device configuration, the OnePlus erhaiPkg DSC, the SILICIUM\_UEFI.fd firmware volume path and the Mu submodules the board needs.
 - \[firmware.defines\] sets the board model and the secure boot, memory protection and ship mode values of the board.
 - \[bootimg\] publishes the splash region node the stock bootloader expects, with the address and size read from the live device tree of the unit.
 - \[payload\] sets tools = true, which adds the Tools entry to the generated boot menu. The firmware log exporter publishes its QR pages under that entry, so the first bring-up can be read from the phone itself.
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - Fill the \[firmware.image\] archive entry with the OnePlus release URL, the SHA-256, the MD5 and the byte count of the official fastboot archive.
 - List every extracted firmware input with its source and its SHA-256 in proprietary-files.txt.
 - Wire the UniXNU modules into the platform package: the boot menu, the boot option registration and the firmware log exporter in the DSC \[Components\] and in the FDF, the RAM disk driver and the XNU loader in the DXE module list, the UniXNULib and FdtLib and HobLib mappings in the DSC \[LibraryClasses\], and the Advanced Logger access, QR encoder, assert and hardware port libraries with the DXE core instance of the logger. The board name goes into gUniXNUPkgTokenSpaceGuid.PcdUniXNUDeviceModel.
 - Run the packaging script, which runs the preflight checks, the firmware build, the payload build and the boot image assembly.
 
-### Development findings
+### Development findings {#firmware-findings}
 
 - The firmware build of this board has run on the macOS runner of the workflow of this repository: run 41692537288 at this head completed to success and published the four artifacts the packaging area records, and the same head completed an earlier run of the same script to success 83 minutes before it, from a second clean checkout. The firmware volume rides in the kernel field of the boot image and the volume built is exactly the window the device configuration names.
 - The boot image of the run round-trips against its inputs: the header is version 0 with a 4096 byte page, the kernel slot is the gzip stream of the BootShim plus the firmware volume followed by the compiled device tree of 3410 bytes with a valid FDT header, the gzip stream decompresses to 2785472 bytes with the BootShim header carrying FD\_BASE 0xA7000000, and the firmware volume that follows the 192 byte shim declares FvLength 0x2A8000 with a file length of exactly 2785280 bytes. The ramdisk slot is byte for byte the payload.img of the run and nothing follows it in the image.
@@ -147,13 +147,13 @@ Components: `DarwinBoot`.
 - The DXE phase of the firmware of this board runs without the driver stack of the vendor, because the shared memory of the system the stack reads lives in the internal memory of the secure world and cannot be reached in this boot path; the stack is kept in the firmware repository as Platforms/OnePlus/erhaiPkg/Include/DXE.vendor.inc and comes back when the board is entered the way the vendor enters it.
 - The firmware revision of this board is 18a9d7bb5c0bb42f6dd57406b5882ae23388d4f8, the revision that drops the vendor stack from the phase, and the packaging workflow of this repository builds that revision.
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - The firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 - Every firmware input in proprietary-files.txt is pinned by hash and the preflight check passes on a clean checkout.
 - The boot image round-trips: the gzip payload, the appended device tree and the ramdisk bytes match their inputs.
 
-### Current limits
+### Current limits {#firmware-limits}
 
 - The vendor binary set is pinned and the preflight fetches it, and the firmware build has run on the macOS runner: the volume in the boot image of run 41692537288 is exactly the 0x2A8000 bytes the window of the device configuration names. What has run on the unit is the boot itself, once: the firmware volume of this port executes on the board, the platform banner reaches the panel and the DXE core stops on an assert before the first driver is dispatched, so the volume has not entered UniXNU and has not published the framebuffer yet.
 - The Mu-Silicium device configuration of this board exists in the firmware repository of the board, Resources/Configs/erhai.toml, next to the platform package Platforms/OnePlus/erhaiPkg. The upstream firmware repository does not carry this board, so the firmware repository of the board is a fork of it.
@@ -162,14 +162,14 @@ Components: `DarwinBoot`.
 - The ramdisk handling of the stock bootloader is not measured on this unit. The payload rides in the ramdisk field of the boot image, as the official boot image builder places it, and whether the bootloader replaces that field with the init\_boot ramdisk during a fastboot boot is an open question. A community port of the same board reports that it does; this port has not confirmed that and does not rely on it.
 - The firmware volume of this board has not entered the boot manager yet: the revision that drops the vendor stack from the phase has not run on the unit.
 
-### Next action
+### Next action {#firmware-next_action}
 
 - Measure the ramdisk handling of the stock bootloader on the first bring-up: boot the generated boot.img with fastboot boot, check whether the payload in the ramdisk field is the one that starts, and record whether the payload has to ride in the kernel field of the boot image instead.
 - Read the region the previous stage of this board occupies, if the official fastboot package carries it, and describe it in the memory map of the board.
 - Boot the generated boot image on the unit and record whether the firmware volume enters UniXNU and publishes the framebuffer, the criterion of this area that only the unit can answer.
 - Boot the firmware volume of revision 18a9d7bb on the unit and record whether the phase reaches the menu of the boot manager.
 
-### Evidence
+### Evidence {#firmware-evidence}
 
 - `source`: [The firmware integration requirements the DSC and FDF have to meet, including the ram disk and file system support.](https://unixnu.com/porting/uefi-firmware)
 - `source`: [A community port of the same board, kept as a lead and not as evidence: it reports the flash descriptor base 0xA7000000, the splash region at 0xfc800000 with size 0x2b00000, and that the bootloader replaces the ramdisk field. The first two are confirmed independently by the device evidence of this record, and the third is not: it is an open question in the limits of this area.](https://github.com/wally001012-cyber/UniXNU-erhai/blob/main/board.toml)
@@ -210,49 +210,49 @@ Components: `DarwinBoot`.
 
 Components: `ArmCpu`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - The CPU topology of the board, measured on the unit: eight cores, cores 0 to 5 in cluster 0 at up to 3532800 kHz and cores 6 and 7 in cluster 1 at up to 4320000 kHz, with the two clusters on separate frequency policies.
 - The GIC layout: GICD at 0x16000000 with size 0x10000, the redistributor region at 0x16080000 with size 0x200000 and a 0x40000 stride.
 - The architectural timebase of the SoC: 19.2 MHz.
 
-### Configuration
+### Configuration {#cpu-configuration}
 
 - dts/erhai.dts enables the boot CPU only and keeps the seven secondary cores disabled.
 - The ADT publishes one core through payload.adt.cpu\_regs = 0, and the kernel command line carries cpus=1.
 - The SoC configuration fragment enables the architectural timer and the PAN handling the Oryon cores need.
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - Read the core list and the MPIDRs from the board, and check them against the SoC DTSI.
 - Bring the board up with one CPU, then confirm the kernel reaches the platform expert and the timer ticks.
 - Enable the secondary cores one cluster at a time, with the secondary entry path, the per-core stacks and the redistributor bring-up qualified first.
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - The SMP patch of the SoC series stays in the patch order, but the board publishes one core: the secondary-core entry path has not been exercised on this board.
 - The timebase of the SoC DTSI, 19.2 MHz, matches the CNTFRQ\_EL0 value measured on the unit.
 - The measured topology of the unit puts the prime cluster in cluster 1: cores 6 and 7 reach 4320000 kHz, while cores 0 to 5 stop at 3532800 kHz. The boot core cpu0 is therefore a 3.53 GHz core of the six-core cluster, and the two 4.32 GHz cores are the ones a later stage has to publish together with the secondary entry path.
 - The two clusters are separate frequency policies with separate 16 step tables, so the board power policy has to treat cluster 1 as the prime cluster.
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and the timer and IPI handling work on each enabled CPU.
 - The published CPU count matches the enabled CPU count in the device tree.
 - The GIC and redistributor layout of the board matches the memory map of the firmware.
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - Only the boot CPU is published; the SMP path is untested.
 - The interrupt controller layout and the timer rate could not be read from the unit, but the vendor device tree of the official fastboot images confirms the GICD, the GICR, the ITS and the 19.2 MHz timebase that the pinned SoC device tree carries.
 - The CPU frequency scaling and the board power policy are not part of this port yet, although the frequency tables of both clusters are now measured.
 
-### Next action
+### Next action {#cpu-next_action}
 
 - Bring the board up with one CPU and record the first checkpoint, then enable the second core and repeat.
 - Record the GIC state that the ArmCpu diagnostics report.
 
-### Evidence
+### Evidence {#cpu-evidence}
 
 - `source`: [The SoC device tree: eight CPUs at MPIDR 0, 0x100 to 0x500, 0x10000 and 0x10100, a 19.2 MHz timebase, the GIC at 0x16000000 and the PSCI method smc.](https://github.com/IssacL04/UniXNU-sm8750-common/blob/main/dts/sm8750.dtsi)
 - `source`: [A community port of the same board, kept as a lead and not as evidence: it reports the same GICD, GICR and timebase values. The values of this record come from the vendor device tree of the unit, and the single-CPU bring-up profile is a decision of this port.](https://github.com/wally001012-cyber/UniXNU-erhai/blob/main/board.toml)
@@ -270,25 +270,25 @@ Components: `ArmCpu`.
 
 Components: `ArmDTPlatform`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - The DRAM window of the board at 0x80000000 and the size the iPad7,1 kernelcache is qualified against.
 - The reserved regions the stock bootloader and the firmware volume need.
 - The SMMU and the DMA engines of the SoC.
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - dts/erhai.dts declares one contiguous DRAM range of 2 GiB at 0x80000000, and board.toml carries the same size as payload.dram\_size.
 - The reserved memory nodes of the board carry the splash region at 0xfc800000 with size 0x2b00000.
 - The ADT hands a 256 MiB window to DarwinBoot through payload.adt.owned\_memory\_size.
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - Compile the board device tree and inspect the ADT resources the drivers consume.
 - Compare the memory map of the firmware with the DRAM range and the reservations of the device tree.
 - Check every DMA engine against its allocated range and its cache policy.
 
-### Development findings
+### Development findings {#memory-findings}
 
 - The firmware memory map of this board holds no contiguous run large enough for a 4 GiB window: the largest single reserved descriptor is the 256 MiB kernel reservation, so a larger request can never be satisfied and the loader reports EFI\_OUT\_OF\_RESOURCES.
 - The window is taken from the reservation, not from the conventional heap, so the request has to match the reservation exactly.
@@ -296,23 +296,23 @@ Components: `ArmDTPlatform`.
 - The unit of this port carries 16 GB of DRAM: the kernel reports 15803076 kB of total memory. The board still declares 2 GiB, because the physmap and the page allocator must not reach addresses that no DRAM backs and the iPad7,1 kernelcache is qualified against that window. The reference boards declare less than the fitted DRAM for the same reason.
 - The live device tree of the unit lists 64 reserved regions. Their names carry the addresses of the static ones, and the ports of the port have to stay clear of the firmware areas: the hypervisor region at 0x80000000, the AOP regions at 0x81c00000 to 0x81c80000, the TZ region at 0xd8000000, the xBL ramdump region at 0xb8000000 and the camera, video and GPU firmware regions between 0x9b000000 and 0x9cb00000.
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - All handoff regions are accounted for and the ADT resources match the memory map of the firmware.
 - Every enabled DMA engine accesses its allocated range with the documented cache policy.
 - The kernel memory map matches the DRAM range published in the device tree.
 
-### Current limits
+### Current limits {#memory-limits}
 
 - The size of the reserved regions could not be read on the unit: the shell user may list the node names but not the property values, so only the addresses of the static regions are confirmed there. The vendor device tree of the official fastboot images supplies the sizes of all of them.
 - The SMMU takeover for the GPU and the display engines is not part of this port yet.
 
-### Next action
+### Next action {#memory-next_action}
 
 - Confirm the address and the size of the splash region against the firmware memory map of the official package.
 - Record the reserved regions with their sizes from a device tree dump of the official package and compare them with the device tree of this repository.
 
-### Evidence
+### Evidence {#memory-evidence}
 
 - `source`: [A community port of the same board, kept as a lead and not as evidence: it reports the same DRAM base 0x80000000 and the same 256 MiB kernel window. The base is confirmed by the live device tree of the unit and the window by the memory map of this board in the firmware repository.](https://github.com/wally001012-cyber/UniXNU-erhai/blob/main/board.toml)
 - `source`: [The device tree conversion rules and the ADT resource layout the memory area reports against.](https://unixnu.com/porting/device-tree)
@@ -327,25 +327,25 @@ Components: `ArmDTPlatform`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - The UFS host of the board at 0x1d84000 and its QMP PHY, and the storage geometry of the unit.
 - The partition layout: the userdata range, the logical block size and the OS and SystemOS windows.
 - The root volume policy of the target OS profile.
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - No storage component is selected in board.toml yet, and CONFIG\_XNU\_NATIVE\_UFS is not set in the defconfig.
 - The UFS nodes of the device tree stay disabled.
 - The OS profile supplies the userdata windows and the root volume UUID.
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - Read the storage geometry of the unit and add the userdata range to board.toml \[userdata\].
 - Select the UFS component, add its archive recipe and its board hooks, and enable the matching defconfig entries.
 - Qualify the host, the reads and the root mount separately, and record the result of each one.
 
-### Development findings
+### Development findings {#storage-findings}
 
 - This port targets the XNU entry, not a root file system: the storage path is not enabled yet, so the payload reaches the platform expert and stops there, and neither the root volume nor the userland is configured.
 - The unit of this port uses six block devices: the dynamic partition container and the user data partition are on sda, the boot chain and the firmware partitions are on sde, and sdb, sdc, sdd and sdf carry the remaining stages. The UFS host exposes six logical units and three vendor units, and the logical and the erase block size are both 0x1000.
@@ -356,24 +356,24 @@ Components: `ArmDTPlatform`.
 - The official way to read that geometry is the one of the tb365fc record of the project: the partition table of the boot LUN with sgdisk, on a rooted device. The unit of this port is not rooted, adb root is refused and there is no su, so the record of this area names the partition table of the official package as the source.
 - The logical block size of the storage is measured, not assumed: the bootloader reports logical-block-size 0x1000, which is the lba\_bytes of the userdata section of board.toml. The user data partition holds 0x72FE4C9000 bytes, which is 120579273 blocks of 4096 bytes.
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - Host: the register, clock, link and SMMU facts match the board inventory.
 - Reads: the SCSI capacity, the GPT and the known blocks are correct, and the OS and SystemOS windows stay inside the userdata range.
 - Root: the configured volume mounts and launchd starts, and the writes survive a reboot inside the allocated data region.
 
-### Current limits
+### Current limits {#storage-limits}
 
 - No storage driver is selected and no partition geometry is pinned.
 - The GPT geometry could not be read on the unit: the shell user is not in the disk group, so the raw device, /proc/partitions, the size and start attributes of the block devices in /sys and /proc/diskstats are all denied.
 - The root file system and the userland are out of scope for this first stage.
 
-### Next action
+### Next action {#storage-next_action}
 
 - Take the partition table from the official package and fill board.toml \[userdata\] with the userdata range, checking the offsets against the partition inventory of this record.
 - Select the UFS component and write the host probe that registers the controller before anything else.
 
-### Evidence
+### Evidence {#storage-evidence}
 
 - `source`: [The UFS host of the SoC at 0x1d84000, the node the board device tree would enable.](https://github.com/IssacL04/UniXNU-sm8750-common/blob/main/dts/sm8750.dtsi)
 - `source`: [The host, read and root checkpoints the storage area reports against.](https://unixnu.com/porting/ufs)
@@ -388,26 +388,26 @@ Components: `ArmDTPlatform`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - The panel of the board: 3392x2400 on the XN242\_P\_D\_A0024 DSI panel, with the vendor timing of the 120 Hz mode and the dynamic frame rate table.
 - The framebuffer the firmware publishes through the graphics output protocol.
 - The backlight and the brightness control of the unit.
 
-### Configuration
+### Configuration {#display-configuration}
 
 - No display component is selected in board.toml yet: the first stage uses the framebuffer the firmware hands over.
 - The board does not set a display compatible of its own; the OS profile supplies the platform identity.
 - The splash region of the device tree carries the address and the size the bootloader paints into.
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Confirm the GOP framebuffer geometry and colour format in the firmware log of the first boot.
 - Program the panel mode of the vendor timing in the firmware and compare the measured refresh with the requested one.
 - Select the display component, add its archive recipe and its board hooks, and enable the matching defconfig entries.
 - Qualify the brightness control and the panel power sequence after the framebuffer is stable.
 
-### Development findings
+### Development findings {#display-findings}
 
 - The first stage reaches the video console of the platform expert, which is drawn straight into the framebuffer the loader fills from the UEFI graphics output protocol. No display accelerator is involved yet.
 - The panel geometry of this board model is 3392x2400; the firmware framebuffer has to be checked against it.
@@ -418,25 +418,25 @@ Components: `ArmDTPlatform`.
 - All sixteen board overlays of the vendor package carry the same timing, so the mode does not depend on the variant of the overlay the bootloader picks.
 - The panel runs the dynamic frame rate table of the vendor, with 30, 48, 50, 60, 90, 120 and 144 Hz, and changes the rate by changing the porch rather than by a panel command. The unit reports the same mode list.
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - A known frame appears with the correct geometry and colours, then the userland presentation and the backlight controls work.
 - The framebuffer geometry of the firmware matches the panel of the board.
 - The brightness control matches the measured backlight values.
 
-### Current limits
+### Current limits {#display-limits}
 
 - Only the video console is qualified; no display accelerator and no backlight control is in this port yet.
 - The timing of the panel is recorded from the vendor device tree, but the firmware does not program it yet, so no mode has been measured on the unit.
 - The port does not derive a link rate from the vendor clock value; the mode the firmware programs is checked against the framebuffer it publishes instead.
 
-### Next action
+### Next action {#display-next_action}
 
 - Capture the GOP framebuffer information from the first firmware boot and compare it with the panel geometry.
 - Program the 120 Hz mode of the vendor timing in the firmware, then compare the measured refresh with the requested one.
 - Select the display component and record its board inputs.
 
-### Evidence
+### Evidence {#display-evidence}
 
 - `source`: [A community port of the same board, kept as a lead and not as evidence: it reports the same panel geometry, 3392x2400 on the XN242\_P\_D\_A0024 DSI panel. This record confirms the geometry on the unit and the panel node in the vendor device tree.](https://github.com/wally001012-cyber/UniXNU-erhai/blob/main/board.toml)
 - `source`: [The framebuffer component the display area selects once its inputs are satisfied.](https://unixnu.com/drivers/gop-framebuffer)
@@ -454,26 +454,26 @@ Components: `ArmDTPlatform`.
 
 `host-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - The touch controller of the board: a Novatek NT36536 on the serial peripheral interface.
 - The buttons of the unit and their key codes.
 - The HID stack the OS profile expects.
 
-### Configuration
+### Configuration {#input-configuration}
 
 - No input component is selected in board.toml yet.
 - No touch or button node is exported in the device tree.
 - The ADT button node of the OS profile stays as the profile defines it.
 - The touch protocol library of the board is drivers/ErhaiNovatekTouch: it is the NT36536 adaptation of the ShengNovatekTouch protocol library of the official project, with the header parser of the NT36536 image, the memory map of the controller and the integrity check of the vendor. It runs against a model chip on the host; the SPI transport of the board is not bound yet.
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Read the touch controller and the button wiring of the unit.
 - Select the input components, add their archive recipes and their board hooks, and enable the matching defconfig entries.
 - Qualify the touch mapping, the simultaneous contacts and the release events, then the buttons.
 
-### Development findings
+### Development findings {#input-findings}
 
 - The touch controller of this board model is a Novatek NT36536, the same family as the controller of the reference board. Its wiring is given by the vendor device tree and confirmed on the unit below.
 - The input stack of the OS profile expects the HID kexts, which are not in the prelink root set of this stage, so the input path cannot be qualified before the root set grows.
@@ -485,13 +485,13 @@ Components: `ArmDTPlatform`.
 - The register facts of the NT36536 come from the kernel module of the vendor, oplus\_bsp\_tp\_nt36536\_noflash.ko of the vendor\_dlkm partition of the official package: its memory map is the map of the NT36532 single chip, so the framing, the identification sequence and the download handshake of the official driver apply to this board unchanged. The module is not stripped.
 - The integrity check of the firmware file is not a CRC: the vendor check sums the bytes of the file before the last four and the last four bytes hold 5 - \(sum + size\). The image of this board satisfies it. The values 0xa6b863ae and 0xdf14ad7e of the header are not checksums of the file: they are the checksums the boot ROM of the chip computes with its own hardware CRC over the regions it received, and the driver programs them into the golden registers of the chip instead of computing them.
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable identifiers, release events arrive, and the buttons produce the expected HID reports.
 - The touch and the button board inputs are recorded with their sources.
 - The touch protocol library of the board parses the firmware of the board, verifies it and downloads it in the model chip of the host test, with the retry and the timeout paths covered.
 
-### Current limits
+### Current limits {#input-limits}
 
 - No input component is selected.
 - The protocol library of the board runs against the model chip on the host and passes the full chain \(firmware parse, vendor byte-sum check, four-partition download, on-chip check, boot-ready\) with the retry, timeout and rejection paths covered; it has not run against the controller of the unit because the SPI transport is not bound and the touch component is not selected.
@@ -499,13 +499,13 @@ Components: `ArmDTPlatform`.
 - The touch firmware is pinned in proprietary-files.txt and extracted by scripts/gen-touch-firmware.py, but no touch driver component is selected yet: ShengNovatekTouch is a driver for the NT36532E controller and its parser rejects the NT36536 header form of this board. The download flow of the board image is established on the host but has not run against hardware.
 - The HID stack is not available in the current prelink root set.
 
-### Next action
+### Next action {#input-next_action}
 
 - Bind the SPI transport of the board to the protocol library of the board and select the touch component in board.toml.
 - Qualify the axis mapping of the panel of this board against the unit.
 - Decide whether the prelink root set grows before the input work starts.
 
-### Evidence
+### Evidence {#input-evidence}
 
 - `source`: [A community port of the same board, kept as a lead and not as evidence: it reports the same touch controller, novatek,nf\_nt36536. This record confirms the controller on the unit and the node nt36536@0 in the vendor device tree.](https://github.com/wally001012-cyber/UniXNU-erhai/blob/main/board.toml)
 - `source`: [The board inputs and the observations the input area reports against.](https://unixnu.com/porting/input)
@@ -522,48 +522,48 @@ Components: `ArmDTPlatform`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - The GPU of the board and the firmware it needs.
 - The SMMU and the power path of the GPU, and the GMU command database of the SoC.
 - The Apple graphics ABI the OS profile declares.
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - No GPU component is selected in board.toml yet, and CONFIG\_XNU\_NATIVE\_ADRENO is not set in the defconfig.
 - The GPU and the GMU nodes of the device tree stay disabled.
 - The GPU node of the SM8750 SoC device tree carries the chip identifier and the model of the board.
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - Read the GPU hardware revision and the firmware files the board needs.
 - Select the GPU components and the SoC platform kit, and add their archive recipes and their board hooks.
 - Qualify the submissions, the mappings and the fences before the Metal client is attempted.
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - This stage stops at the XNU entry, so the GPU is not part of it: the accelerator, the firmware and the SMMU takeover all need a qualified storage and display path first.
 - The shared SM8750 platform kit is not in the official component catalog, so the GPU work needs either a catalog entry or a board-local implementation before it can be selected.
 - The accelerator of the unit of this port is the Adreno 830: the graphics stack of the running system reports Qualcomm, Adreno \(TM\) 830, OpenGL ES 3.2, and the KGSL device node of the board is present. The GPU firmware regions are reserved in the live device tree at 0x9b09a000, and the vendor driver runs on the display engine of the SoC.
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - The GPU submissions complete, the mapping and the fence handling are correct, a known image renders, and the selected Metal client presents it.
 - The GPU firmware inputs are pinned by hash.
 - The SMMU takeover of the GPU is qualified with its cache policy.
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - No GPU component is selected and the accelerator is not qualified.
 - The GPU firmware of the board is not pinned; it comes from the official package.
 - The Metal client path is out of scope for this stage.
 
-### Next action
+### Next action {#gpu-next_action}
 
 - Take the GPU firmware files of the board from the official package and pin them by hash.
 - Decide between a board-local platform kit and a catalog entry for the shared SM8750 platform kit.
 
-### Evidence
+### Evidence {#gpu-evidence}
 
 - `source`: [The accelerator component and its inputs, which the GPU area would select once the board requirements are met.](https://unixnu.com/drivers/adreno740)
 - `source`: [The shared SM8750 platform kit with the GPU power, the SMMU and the GMU command database; it is not in the official component catalog yet.](https://github.com/IssacL04/UniXNU-sm8750-common/blob/main/kits/Sm8750Platform/README.md)
@@ -574,48 +574,48 @@ Components: `ArmDTPlatform`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - The wireless controller of the board and its firmware.
 - The PCIe resources the radio owns.
 - The MAC address the radio publishes to the userland.
 
-### Configuration
+### Configuration {#network-configuration}
 
 - No network component is selected in board.toml yet.
 - No radio node is exported in the device tree.
 - The wireless node stays out of the ADT export until the radio resources are known.
 
-### Procedure
+### Procedure {#network-procedure}
 
 - Read the wireless hardware and its firmware files.
 - Select the wireless component, add its archive recipe and its board hooks, and enable the matching defconfig entries.
 - Qualify the scan, the association, the address configuration and the sustained traffic.
 
-### Development findings
+### Development findings {#network-findings}
 
 - The radio of this board model is a Qualcomm WCN7850 on PCIe, but the port has not read its resources yet.
 - The radio has to publish its local MAC address to the userland before the network stack can bring the interface up.
 - The unit of this port confirms the radio: the Wi-Fi firmware of the running system reports the hardware revision PEACH\_V2 with the firmware version 1.0.0.0.32767.127 and the build WLAN.GNG.1.0-03342-QCAGNGSWPL\_V1.0\_V2.0\_SILICONZ-1.81206.153, the driver version is 5.2.1.119O and the module is qca\_cld3\_wlan.ko. The cnss2 driver owns the radio over the PCIe function 0000:01:00.0 and exposes the MHI device mhi\_110e\_00.01.00, and the wireless firmware region is reserved in the live device tree as cnss\_wlan\_region.
 - The vendor device tree agrees: the radio is the node qcom,cnss-peach@b0000000, the cnss block is at 0xa3380000 with the size 0x10000 and the PCIe host of the radio is the controller pcie@1c00000.
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - Scanning, association, address configuration and sustained receive and transmit traffic pass with the selected firmware.
 - The radio resources and the firmware files are pinned by hash.
 
-### Current limits
+### Current limits {#network-limits}
 
 - No network component is selected and no radio firmware is pinned.
 - The Wi-Fi firmware of the board comes from the official package; the vendor module of the running system is not part of the port.
 - The network path is out of scope for this stage.
 
-### Next action
+### Next action {#network-next_action}
 
 - Take the radio firmware files from the official package and pin them by hash, then read the radio resources of the unit from the device tree dump of that package.
 - Select the wireless component once its inputs are satisfied.
 
-### Evidence
+### Evidence {#network-evidence}
 
 - `source`: [How the reference board exports the radio to the userland before launchd evaluates the wireless condition.](https://github.com/UniXNU/UniXNU-sheng/blob/main/dts/sheng.dts)
 - `source`: [The board inputs and the observations the network area reports against.](https://unixnu.com/porting/network)
@@ -628,37 +628,37 @@ Components: `ArmDTPlatform`.
 
 `not-applicable`
 
-### Hardware and dependencies
+### Hardware and dependencies {#cellular-inputs}
 
 - The cellular hardware of the board, if it is fitted.
 
-### Configuration
+### Configuration {#cellular-configuration}
 
 - No cellular component is selected in board.toml, and no modem node is exported in the device tree.
 
-### Procedure
+### Procedure {#cellular-procedure}
 
 - Check the feature list, the SIM state and the radio devices of the unit.
 - If a modem is fitted, read its firmware, its EFS and its reset path and give the area its own configuration.
 
-### Development findings
+### Development findings {#cellular-findings}
 
 - This board has no cellular radio. The feature list of the running system carries android.hardware.telephony.ims and android.hardware.telephony.mbms but no android.hardware.telephony feature, there is no /dev/radio node, the SIM state is ABSENT and the baseband reports a Virtual RILD Modem.
 - The modem\_a and the modem\_b partitions exist in the partition layout of the unit, but nothing in the running system brings up a modem, and the telephony registry reports OUT\_OF\_SERVICE with no operator and no radio technology.
 
-### Completion criteria
+### Completion criteria {#cellular-completion}
 
 - The record states that the board has no modem, so no cellular component, firmware or interface is required for this port.
 
-### Current limits
+### Current limits {#cellular-limits}
 
 - The board is Wi-Fi only. The cellular area does not apply to this port, and the modem partitions of the layout are unused.
 
-### Next action
+### Next action {#cellular-next_action}
 
 - Revisit the area if a variant of this board carries a modem.
 
-### Evidence
+### Evidence {#cellular-evidence}
 
 - `source`: [The required areas and the rule that an area outside the scope of the board is recorded as not-applicable with the reason in its limits.](https://unixnu.com/porting/records)
 - `device`: [The unit of this port has no cellular radio: no telephony feature, no radio device, no SIM and a virtual RILD modem.](https://github.com/xingxing19035/UniXNU-erhai/blob/1d6a90ee37874082a5bd53bfa92321ead20a52ee/evidence/2026-11-03-hardware-inventory.md)
@@ -668,46 +668,46 @@ Components: `ArmDTPlatform`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - The audio hardware of the board and its firmware.
 - The DSP, the shared memory and the remote processor channels of the SoC.
 - The audio routes the OS profile declares.
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - No audio component is selected in board.toml yet.
 - No audio node is exported in the device tree.
 - The audio related platform tables stay out of the board configuration.
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - Read the audio hardware, the DSP firmware and the shared memory layout of the unit.
 - Select the audio components, add their archive recipes and their board hooks, and enable the matching defconfig entries.
 - Qualify each declared route separately, with playback and capture.
 
-### Development findings
+### Development findings {#audio-findings}
 
 - The audio path of this board needs the DSP, the shared memory and the remote processor channels of the SoC, and none of them is in this port yet.
 - The prelink root set of this stage carries no audio client, so the audio path cannot be reached before the root set grows.
 - The audio hardware of the unit of this port is the aw882xx\_smartpa and the aw87xxx\_pa amplifiers with the aw\_haptic driver, and the proximity sensors are the ams-OSRAM tmf8806 and the ams-tof. The DSP firmware regions are reserved in the live device tree at 0x9ed80000 for the ADSP, at 0x9eb00000 for the CDSP and at 0x9ec00000 for the SoCCP.
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start and stop correctly.
 - The audio firmware inputs are pinned by hash.
 
-### Current limits
+### Current limits {#audio-limits}
 
 - No audio component is selected and no route is qualified.
 - The audio path is out of scope for this stage.
 
-### Next action
+### Next action {#audio-next_action}
 
 - Read the audio hardware and the DSP firmware of the unit.
 - Plan the growth of the prelink root set that the audio and the input paths need.
 
-### Evidence
+### Evidence {#audio-evidence}
 
 - `source`: [The DSP, the audio and the power guide that the audio area follows, including the shared memory and the remote processor channels.](https://unixnu.com/porting/power)
 - `source`: [The component catalog, which holds the QcomGlink, QcomMdt, QcomSmem and QcomSmp2p components the audio path selects.](https://unixnu.com/reference/components)
@@ -718,46 +718,46 @@ Components: `ArmDTPlatform`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - The power management hardware of the SoC: the RPMh, the QMP and the secure controller.
 - The battery and the fuel gauge of the board.
 - The sleep and resume paths the unit has to survive.
 
-### Configuration
+### Configuration {#power-configuration}
 
 - No power component is selected in board.toml yet.
 - No power node is exported in the device tree.
 - The kernel command line does not carry any power related argument yet.
 
-### Procedure
+### Procedure {#power-procedure}
 
 - Read the power management hardware and the shared memory tables of the unit.
 - Select the power components, add their archive recipes and their board hooks, and enable the matching defconfig entries.
 - Qualify the declared power controls, the battery readings and each sleep and resume transition.
 
-### Development findings
+### Development findings {#power-findings}
 
 - The board has no Apple policy manager, so the kernel runs against a virtual platform instead of waiting for a policy manager nub.
 - The sleep transitions of this board are not qualified, and the declared controls of the record have no evidence yet.
 - The battery hardware of the unit of this port is the bq27541 and the bq27z561 gauges, and the board has a cps-wls-charger for the wireless charging. The unit reports 4822 mV on the charger and 4363 mV at the battery at a full charge, and the SoC exposes 42 thermal zones with 42 cooling devices.
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - The declared power controls and the battery readings match the observations, and each claimed sleep and resume transition restores its dependent peripherals.
 - The power management hardware of the board is documented with its sources.
 
-### Current limits
+### Current limits {#power-limits}
 
 - No power component is selected and no transition is qualified.
 - The power path is out of scope for this stage.
 
-### Next action
+### Next action {#power-next_action}
 
 - Read the power management hardware of the unit and record the shared memory tables it needs.
 - Plan the sleep and resume qualification once the board services exist.
 
-### Evidence
+### Evidence {#power-evidence}
 
 - `source`: [The component catalog that holds the QcomQmp and QcomRpmh components the power path selects.](https://unixnu.com/reference/components)
 - `source`: [The board inputs, the build integration and the expected observations of the power area.](https://unixnu.com/porting/power)
@@ -768,25 +768,25 @@ Components: `ArmDTPlatform`.
 
 `host-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - The build inputs of the board: the UniXNU checkout, the firmware checkout, the SoC source and the platform seed.
 - The OS profile and the defconfig of each supported profile.
 - The boot image parameters of the stock bootloader.
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - board.toml \[package\] names the UniXNU checkout relative to this repository, and \[package.defconfig\] maps the OS profile to the defconfig of the board.
 - The device packaging script is the official script, unchanged: a board changes board.toml, never the script.
 - The payload volume, its size, the kernel command line and the ADT inputs come from board.toml.
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - Run scripts/package.sh --check --os 17 from this repository: it resolves the dependencies, runs the preflight scripts and applies the patches without building.
 - Run scripts/package.sh --os 17 --uefi ../uefi-erhai to build the kernel, the package, the firmware, the payload and the boot image.
 - Check every output of the run before the board is booted.
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - The build of this board has run on the macOS runner of the workflow: run 41692537288 at this head completed to success and uploaded the four outputs as the artifact images-17, and the same head completed an earlier run of the same script to success from a second clean checkout 83 minutes before it. The script and the workflow ran unchanged between the two runs.
 - The manifest of the run records every input the build resolved: configuration erhai\_defconfig, the OS profile ipados-17.7.11-21H461, a kernel command line of 123 bytes, the 61 patches of the series in application order, and the revisions of the device package, the UniXNU checkout, the SM8750 source, the selected components and the references. The three image hashes of the manifest match the downloaded artifacts hash for hash.
@@ -798,26 +798,26 @@ Components: `ArmDTPlatform`.
 - The header of version 3 and version 4 of mkbootimg.py is not the classic layout. The kernel size sits at +8, the header size at +20, the version at +40 and the size of the signature region at +1580, and the page size of 4096 is implied by the padding of the header. The classic layout of a version 0 header puts the page size at +36 and the version at +40, so a version 4 image read with the classic layout reports an empty page size. The payload of a version 4 image starts after the header page and the signature page.
 - The boot image builder of the base tree writes the header version 0 only and does not expose the signature region or the option to embed the payload in the image. The community port of the same board carries a patch of its own that adds the header versions 3 and 4 and the embedded payload. That patch is written against an older revision of the base tree and does not apply to the revision this record was written against, so the gap is a change the base tree has to take rather than a change this repository can carry.
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - The kernel and the prelink succeed, the payload contains all declared inputs, and the boot image matches the bootloader format and the size limit.
 - The same script produces the same two artifacts from a clean checkout without an edit.
 - The generated unixnu.lock is committed.
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - The build has run on the macOS runner with the toolchain the workflow installs and the platform seed of the unit as the repository secret UNIXNU\_UNIQUE\_CHIP\_ID, and it produced the four artifacts of run 41692537288. Those artifacts carry the seed of this unit, so the workflow keeps them for one day and the run is meant to be deleted after the download.
 - The check step of the script runs to completion on a Linux host and the generated unixnu.lock is committed. The reproducibility criterion of this area is evidenced by two successful builds of the same revision from two clean checkouts, not by an equality of hashes: the artifact of the earlier success had expired behind the one-day retention when the comparison was made.
 - The workflow pins the firmware checkout of the board to the revision the firmware volume of the run was built from, so the inputs of the firmware build are pinned by a commit. The manifest of the run still records no firmware revision, because the manifest is written by the official packaging script, which a board does not change.
 - The artifact of the workflow carries the header version 0 and the bootloader of the board does not start it, so the published artifact is not the image the unit runs. The image the unit runs is the same payload with the header rewritten to the version 4 and the empty signature region the bootloader of the board accepts, a rewrite the official script does not make and the base tree of the builder does not support yet.
 
-### Next action
+### Next action {#packaging-next_action}
 
 - Compare the artifact hashes of two successful runs while both artifacts are still inside the one-day retention, to close the reproducibility criterion of this area with an equality of hashes.
 - Have the base tree of the boot image builder write the header version 4 with an empty signature region, so the artifact of the workflow is the image the unit runs.
 - Record the firmware revision in the manifest of the run, so every input of the build is pinned by a commit in the manifest itself and not only in the workflow.
 
-### Evidence
+### Evidence {#packaging-evidence}
 
 - `source`: [The packaging script contract, the check mode and the artifact list the packaging area reports against.](https://unixnu.com/porting/packaging)
 - `source`: [The official device packaging script, used unchanged in this repository.](https://github.com/UniXNU/UniXNU/blob/main/examples/device/scripts/package.sh)
@@ -832,25 +832,25 @@ Components: `ArmDTPlatform`.
 
 `device-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - The serial console of the firmware and of the kernel.
 - The boot checkpoints that tell how far the board came.
 - The device observations that a bring-up run produces.
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - The kernel command line selects the serial console, the debug mask and the kprintf spam that makes an early hang visible.
 - The panic screen patch is enabled, so a kernel panic paints the screen instead of vanishing.
 - The preflight script checks the board configuration before the firmware build starts.
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - Export the firmware log during the first bring-up, before the kernel handoff.
 - Read the kernel log over the serial console and compare the last confirmed checkpoint with the bring-up order.
 - Store every run as evidence: the command, the revision, the output and the result.
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - The board publishes one CPU, so the early boot is the only stage that is easy to read: the serial console and the panic screen carry it.
 - Without the screen checkpoints a silent hang and a kernel that never started look the same, so the checkpoints have to come before the next stage.
@@ -866,26 +866,26 @@ Components: `ArmDTPlatform`.
 - The analysis of the assert of the DXE phase is in the repository, in the scripts of the analysis: they name the module of the vendor that raises the assert, they show the code path of its shared memory library and the compile-time constants that place its target in the internal memory of the secure world, and they name the modules a build carries.
 - The second assert of the DXE phase belongs to the library constructor list of the vendor DevicePathDxe, which asks for the kernel protocol of the vendor and the scheduler interface HOB that the minimal phase does not publish, so DevicePathDxe, DiskIoDxe and PartitionDxe are built from upstream source instead of the vendor binaries.
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source or image revision and an accessible result.
 - The firmware log of every run is saved before the kernel handoff.
 - The storage verification, the persistent capture, the manual cycle and the automated tests pass once the storage path exists.
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
 - The unit has run the firmware volume of this port once, and that run stops in the DXE phase: the assert of the DXE core is the first failure of this port on the unit. The kernel, the payload and the handoff have not run on the unit yet, so no kernel log of this port exists.
 - The screen checkpoints are not in this repository yet: the base tree has no archive script for them, and this port implements its own instead of adopting the implementation of a community port of the same board.
 - The shared memory of the system stays out of reach in this boot path: the pointer to it lives in the internal memory of the secure world, so the drivers of the vendor that read it cannot run until the board is entered the way the vendor enters it.
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - Add the board checkpoint archive to this repository, or adopt the base tree equivalent, so a hang is distinguishable from a kernel that never started.
 - Boot the diagnostic build, read the last message of the DXE phase on the panel and name the library that returns EFI\_NOT\_FOUND.
 - Store the firmware log of the run that reaches the kernel handoff as evidence, once the DXE phase runs to the menu.
 - Boot the firmware volume of revision 18a9d7bb on the unit and record whether the DXE phase reaches the menu of the boot manager without the driver stack of the vendor.
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
 - `source`: [The firmware log exporter and the persistent capture procedure the diagnostics area follows.](https://unixnu.com/porting/log-capture)
 - `source`: [A community port of the same board carries a screen checkpoint implementation. This port does not adopt it: the checkpoints are implemented in this repository, and that work is open in the limits of this area.](https://github.com/wally001012-cyber/UniXNU-erhai/tree/main/drivers/BootProgress)

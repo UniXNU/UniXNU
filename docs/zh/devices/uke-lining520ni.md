@@ -32,26 +32,26 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 
 组件: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`.
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - Format-2 resolver of the shared UniXNU checkout \(schema\_version = 2\).
 - UniXNU-sm7675-common SoC layer and the ipados-27.0.1-24A446 OS profile \(iPad17,3, XNU 12377.121.6, arm64e\).
 - 24A446 kernelcache kernelcache.decompressed \(sha256 38e6d9fa...\) as the prelink reference.
 - Catalog components with the board's fork pins in feeds.toml.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - schema\_version2, sm7675 SoC, ipados-27.0.1-24A446 arm64e, uke kit and uke\_ipados27\_defconfig; GPU enabled.
 - Four-layer XNU patch series; current Adreno740/Metal/GOP pins are reachable on the user forks. Workspace-only paths belong in ignored local.toml.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - ./unixnu defconfig uke\_ipados27\_defconfig -D ../UniXNU-uke-build
 - ./unixnu fetch -D ../UniXNU-uke-build &amp;&amp; ./unixnu status --json -D ../UniXNU-uke-build
 - ./unixnu build kernel -D ../UniXNU-uke-build &amp;&amp; ./unixnu build payload -D ../UniXNU-uke-build
 - ./unixnu build userdata -D ../UniXNU-uke-build --object OS.vroot=&lt;policy&gt;/manifest.bin
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - The format-1 patch path never applied the shared patches from a cold tree \(the board module shadowed them\); the format-2 series replays the set statelessly.
 - Catalog archive recipes equal the board's legacy builder commands; the component aliases keep the old script names working.
@@ -59,19 +59,19 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 - gpucomp26 log \(recovery, userdata window, t=16..917 s\): UKE DPU: direct ready fmt=000237ff/000237ff unpack=03020001 tenbit=000276ff; four b3a8 frames mapped by their plane-0 prefix \(direct slot ... bytes=27340800\); UKE DPU: tenbit sample p0=18060180 p0c=37edfb7e alpha=ff/ff -- the alpha plane is 0xFF, so the frame is opaque and the XRGB2101010 word order is the right one. One stall snapshot at t=78.4 s and none after; GPU commit-to-complete still averages 50.9 ms over 8884 commits in 893 s \(about 9.9/s\).
 - gpucomp27 ports the upstream display's refresh tick \(GopFramebuffer 33e941a\): startVsync/vsyncTick/armVsync, getRefreshAttributes at slot 301 and setDisplayRefreshProperties in registerService, with the builder binding \_native\_legacy\_vsync\_notify \(0xfffffff005796720\) and \_native\_legacy\_set\_refresh\_properties \(0xfffffff00579ebb8\) after checking the original bytes; board.toml sets sheng-vsync=120 \(armcpu-diagnostics dropped to stay at 987 of 1000 command-line bytes\). The direct path now prints UKE DPU: flip n=... tb=... skip=... fb=... latch=...us max=...us vsync=... every 120 frames and the first eight UKE DPU: skip lines, so the next log separates compositor starvation from display-path loss.
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - Status resolves arch, soc, os and device layers with the intended pins; the output path is out/uke/ipados-27.0.1-24A446/uke\_ipados27/; kernel.macho is MH\_FILESET/arm64e and prelinks against the 24A446 kernelcache.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - The reported interactive GPU27 symptoms are user-accepted on CRC90B6BC701210D9DB; no broad multi-client stress or cross-cold-boot cache qualification inferred.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Keep the accepted published pins and current GPU baseline; measure future stress/performance independently.
 
-### 证据
+### 证据 {#configuration-evidence}
 
 - `host`: [swap-dispatch candidate CRCE989F0CE55D5EB3F: final original setter receives effective request0/1/0/1/1, schema74f2, original prelink gate and inputs preserved; not flashed.](https://github.com/lining520ni/UniXNU-uke/blob/1f23c3d7e57ff81e474ddc20908986bf85bf2864/docs/PROGRESS.md)
   Command: <code>./unixnu build kernel &amp;&amp; ./unixnu build payload; python3 uke-port/fixes/2026-11-03-swap-dispatch/pack.py</code>. Revision: `5ed46420025be331b51d98207ea6aa679faac9c7`.
@@ -88,39 +88,39 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 
 组件: `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - Mu-Silicium UEFI checkout \(uefi-uke\) with the ukePkg platform.
 - Payload FAT volume UKEESP with kernel.macho, its ADT and the trust cache.
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - \[firmware\]: config uke, dsc Platforms/Xiaomi/ukePkg/uke.dsc, FD 3 MiB at FD\_BASE 0xa7100000, ENABLE\_SECUREBOOT=1, MEMORY\_PROTECTION=TRUE.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - ./unixnu build firmware --skip-preflight --uefi ../uefi-uke -D ../UniXNU-uke-format2
 - fastboot boot boot.img \(or flash vendor\_boot+boot on the inactive slot\)
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - The boot manager displays the DT/initrd status through gUkeMemStatusGuid and the previous XNU panic line through the DXE memory driver.
 - gUkeMemStatusGuid must be declared under \[Guids\] in both the DEC and the library INF.
 - 2026-11-02 source review: live ABL initrd 0xB2D51000..0xB7FFF41C overlaps the former DXE Heap 0xA8000000..0xC3A00000; sheng 66421cb reserves 0xA8000000..0xB8000000. Candidate reserves the handoff before SEC/DXE and starts the heap at 0xBAB00000; built; four partitions flashed and rebooted at 2026-11-02 01:38, user photo confirms kernel fold C43F1F3EC8168A4C and six tail samples, WINDOW delta=0 and overlap=0; later MMU/kernel execution unresolved.
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - The FD builds, the menu boots the payload entry, and the device reaches the XNU entry point.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - Paired compressed-payload boot/vendor\_boot reached the user-accepted 24A446 GPU system. Other devices, suspend/resume and long repeated-boot stress are not qualified by this report.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Use the paired UEFI decompression-capable boot and compressed vendor\_boot; preserve raw FAT fallback and runtime overlap checks.
 
-### 证据
+### 证据 {#firmware-evidence}
 
 - `device`: [the firmware menu and the uke boot entry run on hardware through the bring-up images](https://github.com/lining520ni/UniXNU-uke/blob/1f23c3d7e57ff81e474ddc20908986bf85bf2864/docs/PROGRESS.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `c77d613dc91fb54479242aa5d5902c48662b80d7`.
@@ -255,37 +255,37 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 
 组件: `ArmCpu`, `ArmDTPlatform`, `ArmVirtPlatform`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - Eight Kryo cores at affinity 0..7 \(SM7675 cliffs\).
 - PSCI over SMC for secondary bring-up.
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - dts/uke.dts: eight arm,cortex-a720 nodes, timebase 19200000, psci method smc.
 - Kernel arguments sheng-smp=1 armcpu-spi-ipi=1 armcpu-diagnostics=1.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Build the kernel with uke-gpu-userland\_defconfig and boot with the SMP arguments.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - Single-CPU runs are stable past t=877s; SMP died around t=117s in early runs \(SMP/IPI or UFS concurrency\), mitigated by the SPI-IPI path and watchdog policy.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - All eight cores enter the scheduler and the system stays up under load.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - Long-run SMP stability under UFS load is still being watched.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Keep the single-CPU fallback argument documented in the record for bisecting resets.
 
-### 证据
+### 证据 {#cpu-evidence}
 
 - `device`: [SMP boots with the SPI-IPI path; single-CPU profile stable past t=877s](https://github.com/lining520ni/UniXNU-uke/blob/1f23c3d7e57ff81e474ddc20908986bf85bf2864/docs/PROGRESS.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `c77d613dc91fb54479242aa5d5902c48662b80d7`.
@@ -296,38 +296,38 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 
 组件: `RamBlock`.
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - High DRAM window at 0x8C0000000 sized 0x240000000 \(9 GiB\) with the owned window at 0x130000000.
 - GMU pool 0xC8000000/32 MiB reserved in the UEFI map and adopted over IODeviceMemory::withRange.
 
-### 配置
+### 配置 {#memory-configuration}
 
 - \[payload.adt\]: owned\_memory\_size 0x130000000, chip\_id 207, cpu\_regs 0..0x700, boot-manifest-hash pinned.
 - dts/uke.dts memory node: one contiguous range, as the ADT hand-off requires.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Build the payload and read the UKE MEM counters from the menu and the kernel log.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - owned\_memory\_size, not dram\_size, sizes the XNU VM; the 320 MiB ceiling was lifted by the static high-bank MemoryMapLib entries \(UKE MEM \~1.11M 4K pages, free \~645 MiB\).
 - A sheng-style external abort can appear at the 6 GiB top; the full 6 GiB board map is configured in board.toml.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - The kernel owns the 4.75 GiB window and jetsam no longer fires at the old ceiling.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - Host-only verification of the migrated ADT; the on-device counters come from the pre-migration images.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Re-read the UKE MEM counters after flashing the format-2 image.
 
-### 证据
+### 证据 {#memory-evidence}
 
 - `device`: [UKE MEM \~1.11M 4K pages with free \~645 MiB; no jetsam past t=538s where earlier runs died at \~500s](https://github.com/lining520ni/UniXNU-uke/blob/1f23c3d7e57ff81e474ddc20908986bf85bf2864/docs/PROGRESS.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `c77d613dc91fb54479242aa5d5902c48662b80d7`.
@@ -340,41 +340,41 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 
 组件: `ShengUfs`, `RamBlock`, `VirtioMmioBlock`, `VirtioMmioConsole`, `VerifiedRoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - UFS host at 0x1d84000 \(GCC windows 0x177000/0x19e000\).
 - 24A446 OS disk image: raw APFS, 9,613,344,768 B, image sha256 8a12cdad... \(equals profile \[root\]\), volume UUID 2F8E6EED-...; the VerifiedRoot OS policy verified all 2,347,008 blocks.
 - userdata SHNGROOT v2 image \(9,689,890,816 B\): OS window at 0x100000 \(block 512, read-only\) and the OS.vroot data object at 0x23D100000 \(75,104,800 B, block 4096\).
 
-### 配置
+### 配置 {#storage-configuration}
 
 - Source storage: ShengUfs + VerifiedRoot + RamBlock + VirtioMmioBlock; the 544-byte policy header travels as kernel.macho.vroot and the hash table as the OS.vroot userdata object.
 - Kernel arguments native-source-storage=1 native-ufs-root=1; there is no unverified transport on this line.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - ./unixnu build kernel -D ../UniXNU-uke-build
 - ./unixnu build userdata -D ../UniXNU-uke-build --object OS.vroot=&lt;policy&gt;/manifest.bin
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - The display bank's stage-1 window functions \(native\_ufs\_dpu\_map/table/l2\) belong to ShengUfs; the display builder stubs only their data when the source storage is absent, so the display backend and the storage link into one kernel \(the map stub is compiled only without storage\).
 - The root policy hashes every 4 KiB block of the OS image: the host verification ran vr\_host\_block over all 2,347,008 blocks and the image sha256 equals the profile root \(8a12cdad...\); the 592-byte kernel.macho.vroot bundle's 544-byte manifest header is byte-identical to manifest.bin.
 - The OS member of the IPSW is an 8.25 GB AEA archive that decrypts to the raw APFS image; on Linux build userdata reuses it through a .dmg.json cache record instead of the macOS aea tool \(rules 7.22\).
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - The kernel mounts the OS volume from the userdata window through the verified policy and bsd\_init reaches launchd.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - Original OS/SystemOS and persistent Data were used for the accepted GPU27 system. Power-loss recovery/failure injection was not newly tested.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Preserve the current authenticated OS/SystemOS and immutable Data seed; do not clear userdata during GPU publication.
 
-### 证据
+### 证据 {#storage-evidence}
 
 - `host`: [kernel.macho carries \_native\_source\_storage\_start and \_native\_ufs\_source\_create; userdata-root.img is a v2 SHNGROOT with the OS window \(8a12cdad...\) and OS.vroot \(575c24fb...\)](https://github.com/lining520ni/UniXNU-uke/blob/1f23c3d7e57ff81e474ddc20908986bf85bf2864/board.toml)
   Command: <code>./unixnu build kernel &amp;&amp; ./unixnu build userdata --object OS.vroot=&lt;policy&gt;/manifest.bin -D ../UniXNU-uke-build</code>. Revision: `a8da9009d43f6c679ebd46903810906afa8ce906`.
@@ -387,13 +387,13 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 
 组件: `GopFramebuffer`, `NativeUfs`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - UEFI GOP framebuffer; panel O82 3200x2136 with the splash at 0xe3940000/0x2b00000.
 - Overlay-present Legacy driver and the recorded mobile-graphics ABI candidates.
 - DPU track: cliffs DTB mdss\_mdp@0xae00000 \(sde-off 0x1000, VIG 0x5000/0x7000, CTL0 0x16000, INTF1/2 0x36000/0x37000, PP0 0x6a000, LM0 0x45000\), apps\_smmu 0x15000000 display streams SID 0x1c00 mask 0x02.
 
-### 配置
+### 配置 {#display-configuration}
 
 - Kernel arguments offline-legacy-\* \(register, gop, phase 4\), offline-mobile-graphics-load=1.
 - offline-legacy-base-present=1 and offline-legacy-noconsole=1 gate the own-present path \(the gpu-framepresent v2/v3 verified set\); without base-present presentBase returns at its first line and the screen stays on the boot frame.
@@ -401,11 +401,11 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 - The default-surface fallback is disabled so only resolved overlay surfaces present.
 - DPU track: uke-dpu=&lt;1\|2&gt; runs the read-only live DPU snapshot \(default off\); uke-dpu-test=&lt;1..4&gt; runs the bounded controlled-pipe test \(default off\); uke-dpu-scanout&gt;=1 builds the display bank's stage-1 window in NativeUfs \(default off\).
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Build the legacy display archive and boot with the offline-legacy arguments.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - 2026-11-03 ca-surface-track: user explicitly confirms normal upward-swipe entry without the previous freeze; CRC0485290E96ACC9B3/final988d162c/vendor150b5c06. Evidence is user report, not only flash or host checks.
 - The present chain resolved the overlay layer and put real UI on screen \(white lock screen, home indicator, swipe prompt\).
@@ -440,19 +440,19 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 - The revert to the bootable baseline exposed how a local build picks its driver: feeds.toml's Adreno740 commit \(f1a2aee, the m9f-era tip\) is documentation only for a local= source, and the build stages whatever that checkout has. gpucomp47/48 therefore built with f1a2aee and rendered on the CPU, while the image that rendered on the GPU was gpucomp37, built from uke-a732-single @ c950906 \(the local A732 commits rebased onto upstream perf/gpu-smoothness\). The two payloads' kernel.macho symbol tables settle it: gpucomp37 has retiredReaper, NativeAdrenoRing::kick/writeWptr, native\_adreno\_stall\*/ring\_window/wptr\_fence/unstick, AGXDeviceUserClient::dropViewsLocked and NativeAdrenoHandleIndex; f1a2aee has none of them. gpucomp49 \(driver c950906, plus the probe's pool\_mib write before bring-up and the &\#123;1,9,6&\#125; initial HFI vote that the same commit had\) has exactly gpucomp37's kernel size \(52,281,344 B\) and differs only in \_\_LINKEDIT \(216 B\) and the six omitted feat telemetry symbols; user-verified on device on 2026-10-29.
 - 2026-10-30 \(branch uke-b3a8-scanout, GopFramebuffer 4458e4d, image gpucomp72, built not flashed\): the upstream feat display refuses the render server's two-plane frame, so the spelling joins nativeScanoutFormat with its own 5-bytes-a-texel bound \(native\_legacy\_b3a8\_bounds\) instead of the 4 B/px model its pixel-unit stride can never satisfy; plane 0 is scanned through the same VIG pipes with the ten-bit source word \(\(firmware word &amp; \~0x100\) \| 0x4000 = 0x000276ff, unpack 0x03020001\) and only that plane's 27,340,800-byte prefix mapped, and native\_legacy\_convert\_xr10 decodes it on the CPU when the pipes are not reachable. The direct path also needed the display bank window back: its argument is NativeUfs's uke-dpu-scanout, which the 2026-10-30 02:16 move to the upstream chain dropped while keeping only the display's sheng-dpu-scanout, so from gpucomp50 on every frame took the copy path; board.toml now sets both \(sheng-dpu-scanout=2 uke-dpu-scanout=1\) at 974 of 1000 command-line bytes, dropping offline-legacy-base-present, which only the retired NativeMobileDisplay read.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - A known frame appears with correct geometry and colors and stays up.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - User confirms boot, icons/widgets and Settings/Dock interactions on GPU27 CRC90B6BC701210D9DB. Historical iOS17 frame-rate/stall numbers do not describe this build. No instrumented display throughput or long-run stress inference.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Retain accepted upstream fence/cancellation and requested-scanout behavior; collect future timing under a separately defined workload.
 
-### 证据
+### 证据 {#display-evidence}
 
 - `device`: [User report: 这次正常了，不会卡死。记录一下吧; ca-surface-track CRC0485290E96ACC9B3, final988d162c178a8b02eaffe7cc9aefe833918868e4f23567f10adc9cde5bdcb3e6. Original evidence: release/user-observation.json. Scope: current upward swipe without freeze, duration unspecified. Revision is the working-tree base; full image SHA identifies the tested local repair.](https://github.com/lining520ni/UniXNU-uke/blob/1f23c3d7e57ff81e474ddc20908986bf85bf2864/docs/PROGRESS.md)
   Command: <code>python3 uke-port/fixes/2026-11-03-ca-surface-track/record-user-success.py</code>. Revision: `5ed46420025be331b51d98207ea6aa679faac9c7`.
@@ -485,40 +485,40 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 
 组件: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - Novatek NT36532 \(o82 firmware, csot and tm variants\) over Qcom Geni SPI.
 - HID delivery through the workloop \(NativeHidInput runAction on the touch thread\).
 
-### 配置
+### 配置 {#input-configuration}
 
 - 60x40 scan geometry; TLMM per-GPIO base 0x0f100000; poll mode frames flow after first valid frame type 4.
 - Kernel arguments offline-hid-home=1 offline-hid-input=1 offline-key-events=1.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Boot with the touch diagnostics and read the UKE TCH counters.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - 2026-11-03 ca-surface-track: user explicitly confirms normal upward-swipe entry without the previous freeze; CRC0485290E96ACC9B3/final988d162c/vendor150b5c06. Evidence is user report, not only flash or host checks.
 - Full bring-up runs on device through stage 4: firmware download CRC-ok and scanning 60x40.
 - The v3 argument set is sheng-fb-gpu=0 plus offline-legacy-base-present=1; the desktop-era fb-gpu=1 hangs identically.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Frames reach HID and the on-screen swipe responds.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - Current 27-line acceptance is user-confirmed upward swipe without freeze; duration, all-app coverage, cross-reboot stability and GPU acceleration are outside this report.
 - Split touch HID delivery and visible swipe are now user-confirmed; the former weak-stub/no-delivery limit is superseded. Multi-touch, full direction coverage and latency were not measured in this report.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Preserve ca-surface-track as the 27-line interactive baseline; continue other feature or longer-duration validation when requested.
 
-### 证据
+### 证据 {#input-evidence}
 
 - `device`: [User report: 这次正常了，不会卡死。记录一下吧; ca-surface-track CRC0485290E96ACC9B3, final988d162c178a8b02eaffe7cc9aefe833918868e4f23567f10adc9cde5bdcb3e6. Original evidence: release/user-observation.json. Scope: current upward swipe without freeze, duration unspecified. Revision is the working-tree base; full image SHA identifies the tested local repair.](https://github.com/lining520ni/UniXNU-uke/blob/1f23c3d7e57ff81e474ddc20908986bf85bf2864/docs/PROGRESS.md)
   Command: <code>python3 uke-port/fixes/2026-11-03-ca-surface-track/record-user-success.py</code>. Revision: `5ed46420025be331b51d98207ea6aa679faac9c7`.
@@ -537,41 +537,41 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 
 组件: `Adreno740`, `AdrenoMetal`, `AdrenoFirmware`, `AdrenoPM4`, `ArmSmmu4K`, `Sm7675Platform`, `Sm8550Platform`, `AirNir`.
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - Real 0x43030b00/gen7\_11\_0, pinned gen71100 firmware, OEM DT and OEM gen7\_11\_0 source ed4ad0d1ad00.
 - Upstream main Adreno740 6fa7bae, Metal 243d63c, GOP e47c1b8; existing 24A446 OS/SystemOS and immutable Data seed.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - NATIVE\_ADRENO enabled; per-process VM, preemption mode2, DCVS, BGRA8/SYSMEM and upstream transient GMEM policy.
 - 160 MiB raw FAT with standard UEFI compression; paired uke UEFI required.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Build kernel, UEFI, Turnip ios27, Metal ios27, addon/trust and payload; pack boot/vendor\_boot.
 - Only the compression round trip and required artifact/record checks; hardware tests follow delivery.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - Real gen7\_11\_0 GPU stack preserves upstream features and uses original OS resources. Turnip chained fixups avoids prior dyld stack overflow; scoped CoreImage nil-result library retry is present.
 - On CRC90B6BC701210D9DB the user confirms all previously reported boot/icon/widget/Settings/Dock UI-restart symptoms resolved. Device result, not just flash transport.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - Real Metal rendering/presentation and unlock work on uke 24A446.
 - Concurrent clients, CP preemption, teardown and persistent warm shader cache work on hardware.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - Acceptance is the user's direct report on the exact flashed image; no fresh post-fix logs or instrumented frame-time figures were collected this turn.
 - Long-run multi-client stress and cache reuse across repeated cold boots remain independently unmeasured.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - Current accepted GPU27 baseline CRC90B6BC701210D9DB is published to the seven user-fork mains; divergent old mains saved as documented. No remaining reported icon/widget/Settings/Dock blocker. Future frame-time, multi-client stress and repeated cold-boot cache measurements are separate work.
 
-### 证据
+### 证据 {#gpu-evidence}
 
 - `host`: [Kernel/prelink, UEFI, Turnip ios27, Metal arm64e/4K signing and compressed payload builds passed; hardware pending.](https://github.com/lining520ni/UniXNU-uke/blob/1f23c3d7e57ff81e474ddc20908986bf85bf2864/docs/GPU-IOS27.md)
   Command: <code>./unixnu build kernel; ./unixnu build firmware; ./unixnu build payload</code>. Revision: `c131dd44c1f5aff6538251cd22b950e546d90647`.
@@ -616,35 +616,35 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 
 `not-applicable`
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - The board has no network driver in this port.
 
-### 配置
+### 配置 {#network-configuration}
 
 - No network component is selected; the kernel runs with IF\_HEADLESS.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Nothing to run.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - The port boots and tests over serial and the local display only.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - Out of scope: no network bring-up is planned for the first boot target.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - Wi-Fi and Bluetooth are not in scope; the catalog lists Ath12kWifi for boards that need it.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Revisit if userland networking becomes a goal.
 
-### 证据
+### 证据 {#network-evidence}
 
 按下一步操作收集证据。
 
@@ -652,35 +652,35 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 
 `not-applicable`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - No audio codec bring-up in this port.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - The ADT product node keeps the audio routing properties of the OS identity only.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Nothing to run.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - Audio is carried by the OS identity properties; no board codec work has started.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Out of scope for the current bring-up goals.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - The speaker path is untested.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Revisit after the display and input goals.
 
-### 证据
+### 证据 {#audio-evidence}
 
 按下一步操作收集证据。
 
@@ -690,38 +690,38 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 
 组件: `Adreno740`, `AppleKeyStoreState`.
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - PMGR power policy and the GMU voltage/clock voting over the AOSS/RPMH path.
 - Hardware watchdog policy \(sheng-disable-watchdogd=1\) and the gh\_virt\_wdt pet.
 
-### 配置
+### 配置 {#power-configuration}
 
 - Kernel arguments sheng-pmgr=2 sheng-lite=1 sheng-aks=1 sheng-disable-watchdogd=1.
 - GMU core 220 MHz / hub 200 MHz with the validated vote sequence.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Boot the staged power modes and read the GX/S0 heartbeat rows.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - Mode 8 passed: GX off/on and the perf vote acked with the heartbeat H0.. every 2 s.
 - The scm secure-watchdog path is a dead end; the gh\_virt\_wdt pet is accepted and disable is refused.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - GPU power states transition and the board keeps running with the watchdog policy applied.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - Suspend/resume is not implemented \(the ADT defaults pin sleep-disabled=1\).
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Keep the watchdog policy documented; revisit sleep only after userland is stable.
 
-### 证据
+### 证据 {#power-evidence}
 
 - `device`: [mode 8 passes: GX off/on with the perf vote and the H0.. heartbeat every 2 s](https://github.com/lining520ni/UniXNU-uke/blob/1f23c3d7e57ff81e474ddc20908986bf85bf2864/docs/GPU-PORT.md)
   Command: <code>fastboot boot vendor_boot_uke_gpu_m8.img</code>. Revision: `c77d613dc91fb54479242aa5d5902c48662b80d7`.
@@ -732,39 +732,39 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 
 组件: `DarwinBoot`, `XnuPrelink`, `VerifiedRoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - Stock vendor\_boot DTB with the board's dtb\_node patches \(splash reservation, payload at 0x1000000\).
 - Trust cache bundle and the recorded Data seed.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - 160MiB raw FAT, payload.compression=uefi; EDK II standard UEFI compression transport in vendor\_boot. Paired uke UEFI expands into reserved0xA8000000..0xB2000000 after overlap checks.
 - Android v4 vendor\_boot retains original DTB/table/bootconfig/vbmeta. Accepted boot1519616B and vendor\_boot44859392B fit the96MiB partitions.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - ./unixnu build payload --kernel kernel.macho --unique-chip-id HEX -D ../UniXNU-uke-build
 - ./unixnu bootimg --uefi ../uefi-uke --dtb ../uke-port/data/vendor\_boot.dtb --ramdisk none -D ../UniXNU-uke-build
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - The v4 header parsing and the existing-/chosen tolerance are in unixnu bootimg \(core 5525d18\); the boot image carries an empty ramdisk because the payload is the vendor\_boot vendor ramdisk.
 - payload, boot, vendor\_boot and userdata all build on Linux; only the Data skip-setup seed still needs macOS.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - payload.img contains kernel.macho, its ADT, the trust cache, the Data seed and kernel.macho.vroot; boot.img boots from the stock DTB.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - Exact binary identity is the accepted release manifest and CRC90B6BC701210D9DB; later documentation/pin commits do not imply a rebuilt image.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Use the paired accepted images and preserved CPU rollback. Keep the original Data seed and owner trust inputs.
 
-### 证据
+### 证据 {#packaging-evidence}
 
 - `host`: [payload.img 94 MiB \(sha256 e368e3f3...\) and boot.img 1,515,520 bytes \(sha256 9b04ce75...\) over the stock vendor\_boot DTB](https://github.com/lining520ni/UniXNU-uke/blob/1f23c3d7e57ff81e474ddc20908986bf85bf2864/board.toml)
   Command: <code>./unixnu build payload &amp;&amp; ./unixnu bootimg --uefi ../uefi-uke --dtb ../uke-port/data/vendor_boot.dtb --ramdisk none</code>. Revision: `a8da9009d43f6c679ebd46903810906afa8ce906`.
@@ -777,38 +777,38 @@ Uke iPadOS27/24A446 GPU baseline CRC90B6BC701210D9DB: user confirms prior boot, 
 
 组件: `AppleKeyStoreState`, `XnuPrelink`.
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - Embedded panic log at 0xFF800000/0x380000 read by the menu before XNU clears it.
 - Boot progress stages and the uke log ring \(sheng-log=1\).
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - panic\_screen true with the vendored Font.h; boot-progress=2 for the stage bars.
 - UKE MEM counters \(gUkeMemStatusGuid\) and the previous panic line on the menu.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - Boot with boot-progress=2 and read the menu status, then the kernel log.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - The panic screen, ramoops print and the last-panic line work; the jetsam OOM vs corpse messages are distinguished in the log.
 - The migration's own diagnostics: from-scratch kernel builds and the ADT baseline diff run on the host.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Failures leave a readable panic line on screen and in the log.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - Fresh UKELLOG1 and sameboot Data reports were recovered for prior failing27 builds. Current success is direct user feedback; post-fix fault counters were not recaptured this publication turn.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Keep bounded client/recovery reasons available for any new failure; high-cost frame/pixel capture remains disabled.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
 - `device`: [swap-dispatch flashed13:27:56 after5SHA/four96MiB checks, all fourOKAY, set\_activea/current-slot a/rebootOKAY, CRCE989F0CE55D5EB3F. No host userdata writes; requested/backend/GUI outcomes pending.](https://github.com/lining520ni/UniXNU-uke/blob/1f23c3d7e57ff81e474ddc20908986bf85bf2864/docs/PROGRESS.md)
   Command: <code>python3 uke-port/fixes/2026-11-03-swap-dispatch/flash.py</code>. Revision: `5ed46420025be331b51d98207ea6aa679faac9c7`.

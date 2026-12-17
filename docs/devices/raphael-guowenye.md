@@ -32,37 +32,37 @@ This page is generated from the device record.
 
 Components: `ArmDTPlatform`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - SM8150 from this handset and Xiaomi raphael-p-oss 663db50e195a8a54c8565ac4ab0c6d9ba7d80db0; arm64 and ipados-17.7.11-21H461 profiles.
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - Format2; soc\_source=sm8150; kit=raphael; canonical raphael\_defconfig plus arch:common.config and soc:sm8150.config. Arrays replace inherited lists. Local SoC/XNU/edk2 overrides are in ignored local.toml.
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - From workspace: python3 scripts/check\_repository\_layout.py; run unixnu defconfig raphael\_defconfig, status --json and tree with -D UniXNU-raphael --out artifacts/layout-check; run scripts/porting-record.py check --device UniXNU-raphael from UniXNU.
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - The default intentionally disables unqualified hardware. Explicit handset wrapper adds SoftwareAES, VirtioMmioBlock and VerifiedRoot, handset-storage.series and native-diagnostic.series, storage/root/UFS recipes. ArmCpu upstream is not linked; independent SoC archive occupies its integration slot.
 - Publication20261105 adds the full BSD-2-Clause-Patent license used by existing SPDX declarations and links it from each repository README. The public repositories contain licensed source snapshots; active hardware source pins remain unchanged.
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - All profile roots, source pins, overrides, component closure and patch order resolve; package maps to kits/raphael.
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - The shared SoC is published and pinned in feeds.toml and unixnu.lock. The default config is not handset qualification.
 - This source snapshot does not replace the exact source state of historical experiments. Raw logs and device inputs remain private; source summaries do not establish a formal public verification level.
 
-### Next action
+### Next action {#configuration-next_action}
 
 - Freeze complete reviewed device/SoC/workspace commits, then pin the published SoC feed and rerun the same resolution.
 
-### Evidence
+### Evidence {#configuration-evidence}
 
 - `source`: [Canonical board and ordered static bootstrap inputs.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/board.toml)
 - `source`: [Explicit handset development configuration.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/configs/raphael_handset_storage_defconfig)
@@ -74,38 +74,38 @@ Components: `ArmDTPlatform`.
 
 Components: `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - Observed Android boot header v1/pagesize4096; current modified Android image, pinned Mu Basecore and DarwinBoot; EL1 handoff and observed FDT.
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - Diagnostic DSC/FDF and PCD gates live in package/firmware/RaphaelPkg. PSCI SMC and RAM policy come from observed inputs; entry return and watchdog are explicit diagnostic operations.
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - Use workspace scripts/build\_sec\_dxe.py or build\_handset\_sec\_dxe.py through the frozen handoff procedure; inspect the FD and image before any fastboot boot.
 
-### Development findings
+### Development findings {#firmware-findings}
 
 - An explicit hardware-watchdog return mode re-arms the already qualified20/21s APSS watchdog at native capture and stops petting, instead of disabling it before fragile context recovery. Original userspace services and watchdogd remain unchanged. Actual C control-flow/ASan/UBSan pass; 896MiB handset automatically returned to Android without manual or fastboot recovery; bootreason bootloader does not identify the hardware reset branch. Only independent UFS logs are returned in this mode, not the full checkpoint.
 - Explicit896MiB candidate selects an existing audited high-PA interval and extends exact loader/recovery policies; QEMU exercises the same high physical address regime. Original256/512/704MiB branches remain. High-PA recovery QEMU passes39 checks. The896MiB handset returned automatically to Android, with complete600/1000s process snapshots and3548 persistent UFS records; BackBoard proc-thrashing and a later CommCenter watchdog panic remain, no desktop.
 - Bounded SEC/DXE and Darwin entry supply native XNU; success does not make vendor UEFI protocols generally reusable. Canonical source is now inside the board package.
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - Complete reproducible firmware/payload recipe, verified input inventory, entry and recovery evidence for the selected image.
 
-### Current limits
+### Current limits {#firmware-limits}
 
 - No production firmware table or automatic blob extraction recipe is declared. Owner keys, binary images and device identity remain private; local frozen paths are workspace inputs.
 - This source snapshot does not replace the exact source state of historical experiments. Raw logs and device inputs remain private; source summaries do not establish a formal public verification level.
 
-### Next action
+### Next action {#firmware-next_action}
 
 - Declare a standard firmware recipe only after the diagnostic resource/gate contracts can be represented without bypasses.
 
-### Evidence
+### Evidence {#firmware-evidence}
 
 - `source`: [Diagnostic platform configuration.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/package/firmware/RaphaelPkg/Diagnostic.dsc)
 - `source`: [Diagnostic firmware integration.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/package/firmware/RaphaelPkg/Diagnostic.fdf)
@@ -116,36 +116,36 @@ Components: `DarwinBoot`.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - Observed affinities0..0x700; GICD0x17a00000/0x10000,GICR0x17a60000/0x100000; physical timer19.2MHz/INTID18.
 
-### Configuration
+### Configuration {#cpu-configuration}
 
 - Independent SoC kits/Sm8150Platform CPU/GIC provider; one enabled boot CPU. Generic ArmCpu source is not linked. Explicit CPU profile enables architectural timer.
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - Build with workspace scripts/build\_native\_bootstrap.py --cpu --native-diagnostic; inspect real XNU ABI compile and bounded IRQ/EOI/return telemetry.
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - Latest successful native phone run recorded1493 timer IRQs and1493 EOIs; IPI0. Timer-backed BSD sleep/wake preceded APFS/PID1 execution.
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - Native timer delivery, scheduler progress and recovery reproducible within the bounded single-CPU contract; SMP needs distinct evidence.
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - No SMP, secondary-core startup, IPI or global interrupt ownership qualification.
 - This source snapshot does not replace the exact source state of historical experiments. Raw logs and device inputs remain private; source summaries do not establish a formal public verification level.
 
-### Next action
+### Next action {#cpu-next_action}
 
 - Continue original PID1 execution under the existing timer/watchdog contract; qualify other cores separately.
 
-### Evidence
+### Evidence {#cpu-evidence}
 
 - `source`: [Independent CPU archive recipe and XNU ABI use.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/scripts/build-raphael-cpu.py)
 - `source`: [Sanitized source-maintained progress and evidence limits; no public device-log assertion.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/evidence/porting-status-20261101.md)
@@ -154,19 +154,19 @@ Components: `DarwinBoot`.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - Observed RAM \[0x80000000,0xbbb00000\),\[0xc0000000,0x180000000\),\[0x180000000,0x280000000\), fixed reservations and diagnostic ownership records.
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - Canonical DTS includes SoC resources; only generated handset ADT/policies grant diagnostic owned spans. UFS DMA gate validates bounded owned buffers and restores controller state.
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - Compile DTS with dtc and compare memory/reservation/CPU/GIC resources; run read-only extent/DMA host validators and inspect handoff policies.
 
-### Development findings
+### Development findings {#memory-findings}
 
 - 1536MiB extends the local exact recovery to multiple L1 slots with up to three L2 and two edge L3 pages; the original XNU bootstrap allocation order is checked across all16 pages. Actual C ASan/UBSan and independent Python verify every granted recovery page, edge exclusion and unchanged legacy transition bytes. High-PA multi-L1 original-kernel recovery QEMU passes39 checks with24576-byte transition tables; the1536MiB handset contrast is running, desktop unverified.
 - Explicit896MiB candidate selects an existing audited high-PA interval and extends exact loader/recovery policies; QEMU exercises the same high physical address regime. Original256/512/704MiB branches remain. High-PA recovery QEMU passes39 checks. The896MiB handset returned automatically to Android, with complete600/1000s process snapshots and3548 persistent UFS records; BackBoard proc-thrashing and a later CommCenter watchdog panic remain, no desktop.
@@ -175,20 +175,20 @@ Components: `DarwinBoot`.
 - Explicit512MiB allocation candidate retains audited handset RAM/guards and one-L1 exact recovery mapping;39 host boundary/negative checks pass. Same frozen240s kernel; subsequent185720Z independently confirms actual allocation and recovery.
 - DT-described RAM is not free RAM. Firmware, native mappings, signed extent plans and DMA ownership are separate contracts; dynamic Linux pools are not allocated by inspection DTS.
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - Every touched span has explicit owner/lifetime/translation/cache and DMA policy; failures retain buffers until safe restoration.
 
-### Current limits
+### Current limits {#memory-limits}
 
 - No general SMMU takeover, complete RAM ownership or arbitrary concurrent DMA qualification.
 - This source snapshot does not replace the exact source state of historical experiments. Raw logs and device inputs remain private; source summaries do not establish a formal public verification level.
 
-### Next action
+### Next action {#memory-next_action}
 
 - Preserve diagnostic allocations; extend ownership only with measured ranges and a recovery test.
 
-### Evidence
+### Evidence {#memory-evidence}
 
 - `source`: [Board RAM and fixed reservations; inspection-only.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/dts/raphael.dts)
 - `source`: [Sanitized observed resource inputs.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/evidence/hardware-observations.json)
@@ -200,19 +200,19 @@ Components: `DarwinBoot`.
 
 Components: `VirtioMmioBlock`, `VerifiedRoot`, `SoftwareAES`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - Observed UFS controller/LUN/GPT, owned DMA, inherited initialized PHY/clocks/reset/SMMU state, immutable unencrypted OS/SystemOS extents, signed per-block owner/root policies and original storage ABI.
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - SoC RaphaelUfsBlock is the actual handset provider. VirtioMmioBlock contributes audited original storage bindings, not a claim of phone VirtIO. Read-only requests are restricted to authorized extents; no cold controller/PHY initialization.
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - Use explicit --handset-ufs --native-diagnostic build with frozen storage-audit, storage-candidate and root-policy reports; run QEMU gate and controlled handset return procedure only with matching policies.
 
-### Development findings
+### Development findings {#storage-findings}
 
 - 165251Z CommCenter-focus run:375 independent UFS records,305200 bytes,dropped0,complete360s snapshot and RETURNING;2 display frames,no transfer error,watchdog18 checkins/0 failures,no panic reason recorded.SpringBoard still waits for LS database;lsd in original signature scan;CommCenter main in CFRunLoop with active workers,no fixed deadlock proven.Android/root/new boot ID/transient cleanup verified;full return remains failed/null,no desktop.Next704MiB memory contrast retains360/420s contract and original service policy.
 - 704MiB exact boot-grant option implemented in producer,SEC,MMU/pmap recovery,decoder and image checker after confirmed vm-pageshortage. Production C transition tables match independent Python decoder for256/512/704MiB;three rejection cases andASan/UBSan pass. Original loader already supports this aligned capacity. ADT changes only memory-size. New payload ready;old extent identity rejected beforeQEMU. No704MiB handset orQEMU success yet;current handset remains frozen512MiB CommCenter snapshot.
@@ -228,20 +228,20 @@ Components: `VirtioMmioBlock`, `VerifiedRoot`, `SoftwareAES`.
 - Handset20261101T175421Z:120.098s,204 syscalls,1489957888 UFS bytes, zero transport/signature failures. Handset182129Z qualified owned DMA Normal-NC with both page AT/PAR guards,246 syscalls,1872835584 UFS bytes andzero errors; registers remain Device. Full132-page/135462-byte pmap plus recovery/cleanup passed.
 - Local phone root disk1s1 and SystemOS union mounted;2159 reads/30929920 bytes/zero hardware failures. One terminal diagnostic abort explains final errno16. Apple autherr80 is not Apple seal success.
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - Persistent read-only OS/SystemOS supply root and original PID1; sustained reads and bounded handback have evidence. Writable persistent Data and service boot need separate acceptance.
 
-### Current limits
+### Current limits {#storage-limits}
 
 - The SEC and explicit native XNU single-block diagnostics have handset persistence proof; this does not qualify generic writable storage or continuous logs; new explicit diagnostic-window WRITE10/FUA and bounded SYNCHRONIZE CACHE10 implementation passes the isolated UFS model; generic writable volumes and persistent Data remain unverified. No GPT modification, cold PHY/clock/reset management, generic LUN access or persistent Data qualification. Owner authentication is not the Apple seal.
 - This source snapshot does not replace the exact source state of historical experiments. Raw logs and device inputs remain private; source summaries do not establish a formal public verification level.
 
-### Next action
+### Next action {#storage-next_action}
 
 - Preserve successful SEC and100353Z native write/persistence evidence. The used preimages are spent. Prepare a fresh owned policy before any new write and implement bounded boot-ID/sequence/CRC log records, synchronization and Android extraction separately. Keep OS/SystemOS read-only.
 
-### Evidence
+### Evidence {#storage-evidence}
 
 - `source`: [Independent handset storage build and original ABI binding.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/scripts/build-raphael-ufs.py)
 - `source`: [Read-only controller integration.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/patches/xnu/raphael-ufs-controller.patch)
@@ -251,39 +251,39 @@ Components: `VirtioMmioBlock`, `VerifiedRoot`, `SoftwareAES`.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - Phone Samsung EA8076 command-mode panel1080x2340; framebuffer physical address/stride/format/lifetime and display power still require a native handoff contract.
 
-### Configuration
+### Configuration {#display-configuration}
 
 - Board display adapter is packaged under kits/raphael. Explicit handset-display candidate adds original-family display to qualified ephemeral Data, gated by exact chosen unixnu,diagnostic-display=1. Firmware already backs up the full inherited framebuffer. Original358-slot ABI and dynamic Boot\_Video mapping remain checked.192545Z full887-record build and explicit193342Z QEMU opt-in branch passed:family/IOSurface/metaclass0,headless zero frames.193023Z handset fully passed original display startup and1080x2340 framebuffer mapping/full2527200-pixel restore with zero mismatch;clients/frames0,SpringBoard27 observed. No native UI frame yet. Next read-only selected-service saved-state capture keeps the240s budget.
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Compile the board adapter with its audited original display ABI; run existing QEMU display cycles; establish phone scanout/pixel evidence independently.
 
-### Development findings
+### Development findings {#display-findings}
 
 - 172949Z长窗口已自动回Android，回收6710条/13949575字节/dropped0；600秒183进程883线程、1000秒209进程1092线程、1800秒189进程655线程均完整。SpringBoard27在1005秒进入原SBDashBoardSetupViewController欢迎文字动画，最终进入UIApplication事件循环，已越过原BKS签到等待；用户两次报告你好欢迎页且持续超过60秒。2698帧、13张RGB采样framebuffer差异0，实际查看低分辨率样本为深灰欢迎背景和细小元素，不能独立读出欢迎文字；无图标桌面。原watchdog165次签到/0失败，无记录panic/压力kill。Android/root/新boot ID/临时FDT清理成立；原完整failed/null保持。下一候选采用官方21H461 skip-setup及no-auto-dim临时Data偏好，已完成887记录内核、39项恢复QEMU和手机镜像。证据：artifacts/desktop-no-locationd-long/20261106T172309Z/interpretation.json。
 - 北京时间2026-11-07约01:50，172949Z长窗口实机用户明确报告“目前开机了，显示的是苹果你好欢迎页面”。这是本机首次越过进度条进入原生首次设置欢迎UI的现场证据；当前采集仍运行，持续60秒及对应UFS/RGB待回收。D01仍未完成，欢迎页不等同含StatusBar/Dock的SpringBoard桌面；原failed/null完整checkpoint判据保持。后续重点由迁移阻塞转为原首次设置流程及桌面，取消常规画面询问。证据：artifacts/desktop-no-locationd-long/20261106T172309Z/native-hello-observation.json。
 - The handset ADT omitted the resource-free direct arm-io display-subsystem and chosen display-scale enumeration policy already required by the same original userland in QEMU. The new generator adds the inherited framebuffer declaration and one logical pixel per physical pixel; strict normalization rejects extra MMIO/IRQ and preserves all qualified hardware bytes. Nine local host guards, staging QEMU and240s unchanged-kernel phone155924Z passed with full restoration and Android cleanup. Display clients/frames remain0 and original SpringBoard waits for both cfprefsd roles; backboardd is not observed. The360s comparison161209Z recovered matching-nonce CRC-verified globals with3 display clients and backboardd startup, still0 submissions/frames; original watchdogd critical exit panic rejects the full checkpoint. Android return520.653s, full framebuffer restore and reboot/root/transient cleanup passed. No desktop claim.
 - QEMU display state and firmware GOP/pixel diagnostics cannot establish a handset XNU frame or SpringBoard desktop. The migrated recipe builds 358 original ABI slots plus the offline keystore. A pinned XNU allocation macro omits trailing kt\_zshared: allow that warning category with -Werror retained, matching the existing UFS recipe.
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - Visible native handset XNU frame, correct format/stride/lifetime, refresh and brightness recovery; desktop milestone additionally requires real system UI.
 
-### Current limits
+### Current limits {#display-limits}
 
 - No handset desktop/display-presentation qualification; full panel timing/backlight/power hooks remain open.
 - This source snapshot does not replace the exact source state of historical experiments. Raw logs and device inputs remain private; source summaries do not establish a formal public verification level.
 
-### Next action
+### Next action {#display-next_action}
 
 - Current8192/704MiB native logs have complete720s snapshots and late RGB loading-bar samples,with one framebuffer sample mismatch. Qualify the standard console-to-graphics handoff before the first accepted frame;retain UFS logs and require physical desktop evidence.
 
-### Evidence
+### Evidence {#display-evidence}
 
 - `source`: [Four submitted RGB thumbnails still show loading bar;one sampled framebuffer differs46 pixels. CPU-ledger display-submit work dominates sampled services;physical desktop absent. Standard console handoff candidate pending.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/evidence/native-late-frame.json)
 - `source`: [Board display development adapter.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/package/drivers/RaphaelDesktopDisplay.cpp)
@@ -295,37 +295,37 @@ Components: `VirtioMmioBlock`, `VerifiedRoot`, `SoftwareAES`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - Observed qpnp\_pon/gpio-keys and Goodix GT9889 binding; sensor bus, pins/IRQ, protocol, firmware, touch IDs and coordinate transform need device-specific validation.
 
-### Configuration
+### Configuration {#input-configuration}
 
 - Firmware PMIC key diagnostics are separate from an XNU HID/Goodix driver; no other-board touch component selected.
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Inventory pinned Xiaomi Goodix driver and current-device binding; measure a read-only transaction, then design bounded IRQ/event/coordinate handling.
 
-### Development findings
+### Development findings {#input-findings}
 
 - Firmware keys do not demonstrate native OS touch or reliable desktop interaction.
 - 2026-11-07: original Hello UI and native lock screen observed; swiping has no effect because no native Goodix/HID provider is integrated. Independent Normandy packet decoding and read/ACK core pass host ASan/UBSan fixtures; native bus, HID delivery and physical interaction remain pending.
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Native HID events with stable contact IDs and correct1080x2340 coordinates; press/move/release and key recovery visible in system UI.
 
-### Current limits
+### Current limits {#input-limits}
 
 - No native handset touch/HID implementation or interaction proof.
 - This source snapshot does not replace the exact source state of historical experiments. Raw logs and device inputs remain private; source summaries do not establish a formal public verification level.
 
-### Next action
+### Next action {#input-next_action}
 
 - Pin the matching Goodix protocol/firmware and board interrupt/pin inputs before implementing a native input provider.
 
-### Evidence
+### Evidence {#input-evidence}
 
 - `source`: [Sanitized source-maintained progress and evidence limits; no public device-log assertion.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/evidence/porting-status-20261101.md)
 
@@ -333,36 +333,36 @@ Components: `VirtioMmioBlock`, `VerifiedRoot`, `SoftwareAES`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - SM8150 GPU/GMU resources, exact firmware, power sequencing, SMMU streams, command/fence protocol and selected Darwin frontend ABI.
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - CONFIG\_XNU\_NATIVE\_ADRENO=n. Upstream Adreno740/SM8550 parameters are not selected or copied to raphael.
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - Inspect this handset and pinned Xiaomi GPU/GMU sources; establish firmware and memory ownership before any submission.
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - No transferable A740 qualification exists for this SM8150 target; QEMU framebuffer rendering is not GPU proof.
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - Validated power/firmware start, bounded command submission/fences and native presentation with recovery.
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - No handset GPU/Metal acceleration; exact firmware/power/IOMMU contract remains pending.
 - This source snapshot does not replace the exact source state of historical experiments. Raw logs and device inputs remain private; source summaries do not establish a formal public verification level.
 
-### Next action
+### Next action {#gpu-next_action}
 
 - Inventory the actual GPU/GMU revisions and firmware hashes, then define an owned-memory submission experiment.
 
-### Evidence
+### Evidence {#gpu-evidence}
 
 - `source`: [Sanitized source-maintained progress and evidence limits; no public device-log assertion.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/evidence/porting-status-20261101.md)
 
@@ -370,36 +370,36 @@ Components: `VirtioMmioBlock`, `VerifiedRoot`, `SoftwareAES`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - Current-device Wi-Fi/BT controller identity, bus, firmware, IRQ/DMA and supported Darwin network interface ABI.
 
-### Configuration
+### Configuration {#network-configuration}
 
 - No wireless component is selected in board.toml; upstream Ath12k support is not a target-device compatibility claim.
 
-### Procedure
+### Procedure {#network-procedure}
 
 - Collect pinned primary board connectivity bindings and firmware identity; define transport/IRQ/DMA operations before choosing a component.
 
-### Development findings
+### Development findings {#network-findings}
 
 - Android connectivity does not demonstrate an XNU network stack or target transport.
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - Native link establishment, packet transmit/receive, reconnect and recovery with measured DMA bounds.
 
-### Current limits
+### Current limits {#network-limits}
 
 - No native phone Wi-Fi/BT implementation or packet evidence.
 - This source snapshot does not replace the exact source state of historical experiments. Raw logs and device inputs remain private; source summaries do not establish a formal public verification level.
 
-### Next action
+### Next action {#network-next_action}
 
 - Identify target bus/controller/firmware and map the OS network interface before implementing transport.
 
-### Evidence
+### Evidence {#network-evidence}
 
 - `source`: [Sanitized source-maintained progress and evidence limits; no public device-log assertion.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/evidence/porting-status-20261101.md)
 
@@ -407,36 +407,36 @@ Components: `VirtioMmioBlock`, `VerifiedRoot`, `SoftwareAES`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - Target ADSP/codec, clocks, firmware services, regulators and playback/capture routes from handset and pinned source.
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - No audio component or native audio route is selected.
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - Inventory codec/DSP topology and firmware ownership; define clock/service and PCM-buffer contracts.
 
-### Development findings
+### Development findings {#audio-findings}
 
 - No current native playback/capture evidence; firmware presence does not provide the required OS service ABI.
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - Native playback and recording with correct routing/clocking, bounded DMA and power/recovery transitions.
 
-### Current limits
+### Current limits {#audio-limits}
 
 - No native audio implementation; codec/service/route contracts remain pending.
 - This source snapshot does not replace the exact source state of historical experiments. Raw logs and device inputs remain private; source summaries do not establish a formal public verification level.
 
-### Next action
+### Next action {#audio-next_action}
 
 - Record the exact DSP/codec topology and required IPC/services before audio driver work.
 
-### Evidence
+### Evidence {#audio-evidence}
 
 - `source`: [Sanitized source-maintained progress and evidence limits; no public device-log assertion.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/evidence/porting-status-20261101.md)
 
@@ -444,19 +444,19 @@ Components: `VirtioMmioBlock`, `VerifiedRoot`, `SoftwareAES`.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - Observed watchdog register/clock contract and inherited firmware power state; regulators, battery units, display/GPU/DSP clocks and suspend ownership remain separate inputs.
 
-### Configuration
+### Configuration {#power-configuration}
 
 - Hardware watchdog20s; explicit version1 pet budget60000ms with physical40000ms observer is locally qualified. Version2 selects180000ms pet budget/120000ms observer; handset20261101T175421Z qualified120097.983ms and235 pets; minimum pet interval500ms. Version3 is a pending240s physical observer/300s pet-budget candidate; hardware20s remains fixed. Original100 polls measured13.1421009896s.
 
-### Procedure
+### Procedure {#power-procedure}
 
 - Use exact readback/restore checks and physical counter telemetry; reject mismatched watchdog values before XNU. Keep terminal handback bounded.
 
-### Development findings
+### Development findings {#power-findings}
 
 - 2026-11-07: the explicit hardware-return profile preserves the armed 20-second watchdog and waits for hardware reset after log capture. Recovered long-window handset runs retain original watchdogd, UFS logs and Android return evidence; the full FDT checkpoint remains failed/null and is not replaced by hardware-return success.
 - Explicit watchdog-method-checkpoint diagnostic preserves original method/hardware checks and360s/420s v4 bounds, but stops after the first completed original daemon method and at least10 polls. Default builds do not select it. Full887-record build162658Z and QEMU39 gates passed; phone163215Z fully passed first selector0 result0,3 method calls,1 checkin,no failure/exception,231300.639ms/437pets. Android return452.986s/full restore and cleanup passed. This early return is not full360s observer qualification. Next entry checkpoint164851Z had no Android/native return through665.674s; xnu\_executed=null, physical recovery pending, unchanged rerun prohibited. Its marker2 initially-zero client status cannot prove completed return. Marker3 sets NotReady before entry and publishes actual parent return afterward; full887-record165046Z kernel/prelink/payload prepared, no handset boot.
@@ -465,20 +465,20 @@ Components: `VirtioMmioBlock`, `VerifiedRoot`, `SoftwareAES`.
 - The rootless QEMU DT-policy fixture has an explicit40s counter deadline before the original missing-root timeout; this is not handset120s coverage.
 - Local run20261101T171229Z cleared the original AMFI PMGR dependency using the original ApplePMGRNub unsupported-AON branch, with no hardware PMGR claim; 40.104766s/77pets and full recovery passed. Same-window scalar DMA-copy run20261101T172012Z reached78syscalls/494388224 UFS bytes with zero failures. Hardware thresholds remain20s; explicit longer pet budgets require their own qualification.
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - Bounded diagnostic return remains reproducible; full power acceptance additionally requires measured battery units, regulator/clock state changes and suspend/resume.
 
-### Current limits
+### Current limits {#power-limits}
 
 - Only diagnostic watchdog/return is implemented; no general PMGR, battery, sleep/wake or peripheral power qualification.
 - This source snapshot does not replace the exact source state of historical experiments. Raw logs and device inputs remain private; source summaries do not establish a formal public verification level.
 
-### Next action
+### Next action {#power-next_action}
 
 - Continue original dyld/PID1 after the qualified120s physical observation/180s pet budget, and inventory actual board power interfaces separately.
 
-### Evidence
+### Evidence {#power-evidence}
 
 - `source`: [Watchdog readback and restoration.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/package/firmware/RaphaelPkg/Drivers/DiagnosticReturnDxe/NativeWatchdog.c)
 - `source`: [Sanitized source-maintained progress and evidence limits; no public device-log assertion.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/evidence/porting-status-20261101.md)
@@ -489,38 +489,38 @@ Components: `VirtioMmioBlock`, `VerifiedRoot`, `SoftwareAES`.
 
 Components: `XnuPrelink`, `RamBlock`, `AppleKeyStoreState`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - XNU d8b80295118ef25ac3a784134bcf95cd8e88109f; selected iPadOS17.7.11/21H461 profile; original kernelcache, original trust caches, storage/display ABI audit and owner-signed read-only policy.
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - Ordered arch/SoC/selected OS bootstrap/device patches; wrapper appends explicit storage/diagnostic series. Package is linked as kits/raphael. RamBlock belongs to explicit QEMU or handset ephemeral Data candidates; AppleKeyStoreState remains QEMU-only.
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - Run python3 scripts/check-packaging.py, then scripts/package.sh --no-deps --check --os 17 with an isolated --out. The fixed upstream launcher invokes release: deps, preflight, patches, build, pack, verify; --check stops before build. Diagnostic handset execution still follows the separate handoff gate chain.
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - Handset182935Z original initproc\_spawned=1 and original launchd boot tasks establish main; critical child tzinit exited30 on readonly var and triggered original proc\_exit panic. Full experiment rejected; Android ordinary reboot/root/cleanup passed. See evidence/native-launchd-main.json.
 - The package launcher is copied unchanged from UniXNU c96b29975645b711dc06bc435c3ad27321ce817c. Only ipados-17.7.11-21H461 is configured; default and OS17 checks resolve 62 patches. A separate local runtime leaves the frozen handset backend unchanged. Manual macOS workflows check the layout or gate full builds on complete recipes; no remote run or full package build is claimed.
 - Original launchd exec and22 syscalls are observed locally; dyld completion and launchd main are not. Ephemeral offline keystore/scratch Data do not establish secure or persistent phone services. Explicit --offline-keystore may now accompany the handset diagnostic scratch-Data/display profile, using its owned display opt-in rather than an implicit handset boot argument. The pinned generic state component and selector semantics remain unchanged; host boundary, full887-record build and rootless QEMU39 checks pass. Phone032503Z fully passes native checkpoint, automatic Android return and cleanup: state service stage2/opens2/calls4; original MKB\_INIT completes without the fatal recovery request. UFS log79 records/48962 bytes/zero drops persists independently. Display clients/frames remain0; no desktop.
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - Reproducible source-pinned kernel/package/firmware/payload and temporary image; original services and desktop require additional device evidence.
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - No standalone production firmware/payload recipe; private Apple inputs and workspace orchestration remain required. Original trust cache is not a full Apple authentication chain.
 - This source snapshot does not replace the exact source state of historical experiments. Raw logs and device inputs remain private; source summaries do not establish a formal public verification level.
 
-### Next action
+### Next action {#packaging-next_action}
 
 - Translate the existing diagnostic ownership, recovery, storage ABI and owner-policy gates into qualified firmware/payload/bootimg recipes; pin a publishable SoC source and official firmware input metadata, then run full release on a clean checkout. Keep 26/27 unqualified until their ABI and defconfigs are implemented.
 
-### Evidence
+### Evidence {#packaging-evidence}
 
 - `source`: [Package ownership, static recipes and firmware startup contracts.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/package/README.md)
 - `source`: [Ordered board patch selection.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/patches/xnu/series)
@@ -532,19 +532,19 @@ Components: `XnuPrelink`, `RamBlock`, `AppleKeyStoreState`.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - Nonce-bound returned FDT, native checkpoints/PC and syscalls, exact frozen image IDs, bounded timer/watchdog and Android cleanup records.
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - Only temporary fastboot boot, no flash/erase or partition edits. QEMU uses emulator resources and is a separate gate. runtime-only results do not assert a new full boot-partition hash comparison.
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - Check source/config/ABI and gates; run one changed variable; decode matching returned records; verify Android/root/cleanup. Never rerun an unreadable unchanged image.
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - 180944Z官方skip-setup/no-auto-dim候选唯一临时启动已接受；仅更改独立临时Data种子中的官方21H461首次设置/保持亮屏配置，保留1536MiB/32MiB日志/2Hz及1800/1860秒合同、原watchdogd和现有服务策略。887记录内核、39项恢复QEMU及手机镜像已通过。自动回收进行中，不再常规询问画面；原欢迎UI已实机确认，主屏幕仍待验。候选：artifacts/desktop-skip-setup/20261106T175720Z。
 - 同无定位服务配置长窗口候选构建通过：只将已有720/780秒合同改为1800/1860秒及既有600/1000/1800进程采样，原seed/服务/1536MiB/32MiB日志/2Hz显示与20秒硬件阈值保持。887记录内核、预链接/载荷、39项恢复QEMU及临时镜像通过；等待原PNG启动快照编码及迁移是否继续。无新桌面证据。候选：artifacts/desktop-no-locationd-long/20261106T172309Z。
@@ -587,20 +587,20 @@ Components: `XnuPrelink`, `RamBlock`, `AppleKeyStoreState`.
 - Phone034350Z observer-bound attempt did not establish Android return within665.169s; original full-checkpoint report remains failed with xnu\_executed=null. After user power recovery, independent UFS console yielded210 records/65721 bytes/zero drops through SERVICE SNAPSHOT DONE; RETURNING. Last tick2011 recorded5 display clients but0 frames. Detailed service stacks and the physical360s deadline were not returned; no desktop or normal checkpoint claim.
 - Existing bounded service snapshots and display/watchdog counters now optionally serialize through the qualified UFS console from the original observer, before handback. The actual C serializer with ASan/UBSan roundtrips13 sections/126284 bytes from the original032503Z returned memory; existing service and exception decoders match exactly and a truncated section is not accepted. Full887-record kernel, rootless recovery QEMU39 checks and new image pass; phone040940Z timed out in full recovery, then manual Android recovery yielded322 valid UFS records and a complete13-section independent service snapshot. It covers360046.222ms with6 watchdog checkins and0 failures; display clients/validations/kicks/frames remain0. Full checkpoint and desktop remain unverified; no budget/service-policy change.
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - Image/source/firmware identified, matching native checkpoint returned, recovery verified and milestone evidence readable.
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
 - Public immutable logs/full source commit and remote CI remain missing. No desktop or reliable completion ETA.
 - This source snapshot does not replace the exact source state of historical experiments. Raw logs and device inputs remain private; source summaries do not establish a formal public verification level.
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - Standard console handoff is observed and five sampled framebuffer images agree,but still show loading bar. Compare existing differential copy against398.639s cumulative copy elapsed time while retaining704MiB/8192/720s and original services. Preserve rejected full-checkpoint reports;require visible handset desktop.
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
 - `source`: [Sanitized source-maintained progress and evidence limits; no public device-log assertion.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/evidence/porting-status-20261101.md)
 - `source`: [Returned diagnostic ABI and bounded records.](https://github.com/guowenye/UniXNU-raphael/blob/1c435f2291edab0eda01bef865bdf4e7d69a9aa2/package/firmware/RaphaelPkg/Include/RaphaelDiagnostic.h)

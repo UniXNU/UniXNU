@@ -32,19 +32,19 @@ This page is generated from the device record.
 
 Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - SM8650 shared support from loolooc/UniXNU-sm8650-common \(pinned commit\); arm64 iPadOS 17.7.11 profile as on houji and caihong.
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - board.toml: soc\_source sm8650, os\_profile ipados-17.7.11-21H461, defconfig tb710fu\_defconfig \(meizu21 values\), payload 64 MiB, owned\_memory\_size 0x80000000.
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - ./unixnu defconfig tb710fu\_defconfig -D ../UniXNU-tb710fu; ./unixnu fetch; ./unixnu status --json; CI build.yml kernel job on macos-26.
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - The configuration resolves and the XNU kernel \(xnu-10063.141.1 with the SM8650 patch series\) builds and prelinks against the iPadOS 17.7.11 kernelcache in about 10 minutes.
 - The bootstrap pass ends in an expected link error \(mockfs symbols\) before the archives exist; the step result is the final build.
@@ -52,19 +52,19 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - kernel\_args add ramoops=0xac340000 and ramoops\_reset\_after=120; CI runs tests/run-ramoops-test.sh.
 - logs/ \(pulled ramoops/pstore logs\) is ignored by git, like firmware-dump/ and images/.
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - All source pins resolve; every selected component has a record; status shows the intended overrides and patch order.
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - macOS needs a separate OS profile \(macOS-ForSheng approach\); no SM8650 macOS profile exists.
 
-### Next action
+### Next action {#configuration-next_action}
 
 - Boot the images on the unlocked device; switch the OS profile after storage and display work.
 
-### Evidence
+### Evidence {#configuration-evidence}
 
 - `host`: [kernel job success; kernel.macho Mach-O sha256 edb98193a248...](https://github.com/bmk-mikufan/UniXNU-tb710fu/actions/runs/42738403553)
   Command: <code>./unixnu build kernel -j $(sysctl -n hw.ncpu)</code>. Revision: `a28f8b97df73988506594c8ccca3c67f461b418c`.
@@ -73,21 +73,21 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - Device partitions dumped read-only over adb \(uefi\_a, xbl\_a, xbl\_config\_a, abl\_a, imagefv\_a, uefisecapp\_a, vendor\_boot\_a, boot\_a, dtbo\_a\) with sizes checked against the block devices.
 - uefi\_a: ELF with one FV, BOOT.MXF.2.1-02000-LANAI-1; 100 DXE INFs extracted with UEFIReader \(duplicate Ebl renamed instead of aborting\).
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - uefi/Platforms/Lenovo/tb710fuPkg from Mu-Silicium giulia \(SM8650, LanaiPkg\); Lenovo SMBIOS; framebuffer 3200x2000 \(mainline NT36532 panel\); SOC\_TYPE only selects SMBIOS strings.
 - UniXNU.inf, UniXNUDxe, UniXNURamDiskDxe, DarwinBoot in DSC and FDF; UniXNULib and FdtLib mapped; built on UniXNU/uefi-sheng for the SEC FDT handoff.
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - UEFIReader uefi\_a.img tb710fu; copy uefi/ over uefi-sheng; ./unixnu build firmware --uefi ../uefi-tb710fu.
 
-### Development findings
+### Development findings {#firmware-findings}
 
 - The giulia references resolve against the TB710FU blobs except OplusProject and OnePlus panel XMLs, which were dropped.
 - uefiplat.cfg matches giulia's configuration map except EnableDisplayThread/EnableDisplayImageFv \(kept 0 as in Silicium\).
@@ -97,19 +97,19 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - TB710FU\_VENDOR\_HW \(DSC, default 0\) gates every Binaries/tb710fu DXE and RamManagerDxe and sets PcdBuildXblHobs FALSE, as in sheng. Without RamManagerDxe, the UEFI has only the MemoryMapLib DXE\_Heap \(432 MiB\) as conventional memory.
 - With TB710FU\_VENDOR\_HW = 0 the device reaches the UniXNU menu with the payload \(kits 0, drivers 0 is normal\), and the 3 s timeout starts the xnu entry. DarwinBoot then returned Out of Resources: the 2 GiB owned window had no conventional run. MemoryMapLib therefore maps RAM\_High \(0x8C0000000 + 3 GiB, DDR in the live FDT\) as Conv. Buttons do nothing without the vendor PMIC drivers.
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### Current limits
+### Current limits {#firmware-limits}
 
 - The vendor-driver build blanks the panel; the Mu-only build has no UFS, USB or clocks in UEFI. Firmware blobs are not redistributed.
 
-### Next action
+### Next action {#firmware-next_action}
 
 - Boot the TB710FU\_VENDOR\_HW = 0 image from slot b; check the UniXNU menu and the payload line; then re-add vendor drivers in groups to find the one that blanks the panel.
 
-### Evidence
+### Evidence {#firmware-evidence}
 
 - `source`: [board package with UniXNU integration](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/uefi/Platforms/Lenovo/tb710fuPkg/tb710fu.dsc)
 
@@ -117,35 +117,35 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - Identify the cpu and interrupts hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#cpu-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for cpu and interrupts.
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - Follow the cpu and interrupts stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - Collect the first cpu and interrupts observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#cpu-next_action}
 
 - Inventory the required cpu and interrupts inputs before implementation.
 
-### Evidence
+### Evidence {#cpu-evidence}
 
 Collect evidence using the next action.
 
@@ -153,38 +153,38 @@ Collect evidence using the next action.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - Reserved memory from the mainline sm8650-lenovo-tb710fu.dtb; stock UEFI memory map from the DTB embedded in xbl\_config; DDR banks from /sys/firmware/fdt.
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - dts/tb710fu.dts generated by scripts/gen-board-dts.py: 37 mainline regions plus display-demura@a3600000 and display-reserved@d5100000; /memory = 0x8c0000000 + 5 GiB.
 - MemoryMapLib: PIL\_Reserved 0x16F80000 and Display\_Demura from the stock map; DXE\_Heap ends at 0xD3000000.
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - scripts/gen-board-dts.py LINUX\_DTB LIVE\_FDT; scripts/stock-memory-map.py xbl\_config\_a.img MemoryMapLib.c; scripts/check-memory-map.py.
 
-### Development findings
+### Development findings {#memory-findings}
 
 - DDR is split: 2 GiB at 0x80000000 and 6 GiB at 0x880000000 with secure holes \(MemTotal 7.4 GiB, 8 GB SKU\). XNU manages one contiguous window, so the largest run 0x8c0000000-0xa00000000 is the /memory node.
 - The mainline board DT puts rmtfs at 0xd3000000, inside the stock DXE heap \(stock Android allocates rmtfs dynamically\).
 - Display\_Demura \(0xA3600000, 43 MiB\) exists only in the stock UEFI map; mainline does not reserve it.
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### Current limits
+### Current limits {#memory-limits}
 
 - The 2 GiB owned window is the caihong value; the UEFI free map on this device is not observed yet.
 
-### Next action
+### Next action {#memory-next_action}
 
 - Read the DarwinBoot window address on the first boot; try a larger owned\_memory\_size after root works.
 
-### Evidence
+### Evidence {#memory-evidence}
 
 - `source`: [generated board DTS; compiles against the SoC DTSI in CI](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/dts/tb710fu.dts)
 
@@ -192,37 +192,37 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - Identify the storage and root hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for storage and root.
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - Follow the storage and root stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#storage-findings}
 
 - Collect the first storage and root observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory.
 - Reads: SCSI capacity, GPT and known blocks are correct; OS/SystemOS windows stay within userdata.
 - Root: the configured volume mounts and launchd starts. Persistence: writes survive reboot within the allocated Data region.
 
-### Current limits
+### Current limits {#storage-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#storage-next_action}
 
 - Inventory the required storage and root inputs before implementation.
 
-### Evidence
+### Evidence {#storage-evidence}
 
 Collect evidence using the next action.
 
@@ -230,35 +230,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - Identify the display hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#display-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for display.
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Follow the display stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#display-findings}
 
 - Collect the first display observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### Current limits
+### Current limits {#display-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#display-next_action}
 
 - Inventory the required display inputs before implementation.
 
-### Evidence
+### Evidence {#display-evidence}
 
 Collect evidence using the next action.
 
@@ -266,35 +266,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - Identify the input hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#input-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for input.
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Follow the input stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#input-findings}
 
 - Collect the first input observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### Current limits
+### Current limits {#input-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#input-next_action}
 
 - Inventory the required input inputs before implementation.
 
-### Evidence
+### Evidence {#input-evidence}
 
 Collect evidence using the next action.
 
@@ -302,35 +302,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - Identify the gpu hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for gpu.
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - Follow the gpu stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - Collect the first gpu observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#gpu-next_action}
 
 - Inventory the required gpu inputs before implementation.
 
-### Evidence
+### Evidence {#gpu-evidence}
 
 Collect evidence using the next action.
 
@@ -338,35 +338,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - Identify the network hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#network-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for network.
 
-### Procedure
+### Procedure {#network-procedure}
 
 - Follow the network stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#network-findings}
 
 - Collect the first network observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware.
 
-### Current limits
+### Current limits {#network-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#network-next_action}
 
 - Inventory the required network inputs before implementation.
 
-### Evidence
+### Evidence {#network-evidence}
 
 Collect evidence using the next action.
 
@@ -374,35 +374,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - Identify the audio hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for audio.
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - Follow the audio stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#audio-findings}
 
 - Collect the first audio observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### Current limits
+### Current limits {#audio-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#audio-next_action}
 
 - Inventory the required audio inputs before implementation.
 
-### Evidence
+### Evidence {#audio-evidence}
 
 Collect evidence using the next action.
 
@@ -410,35 +410,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - Identify the power hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#power-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for power.
 
-### Procedure
+### Procedure {#power-procedure}
 
 - Follow the power stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#power-findings}
 
 - Collect the first power observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### Current limits
+### Current limits {#power-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#power-next_action}
 
 - Inventory the required power inputs before implementation.
 
-### Evidence
+### Evidence {#power-evidence}
 
 Collect evidence using the next action.
 
@@ -446,21 +446,21 @@ Collect evidence using the next action.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - Stock boot\_a: header v4, ramdisk 0 \(GKI\). Stock vendor\_boot\_a: header v4, ramdisk at 0x1000000, DTB 0x317e5d bytes at 0x1f00000.
 - Bootloader stays locked \(LTBox root\). Stock vbmeta is signed with the AOSP testkey \(2597c218...\); it chains boot \(rollback location 3\) to the testkey and carries a hash descriptor for vendor\_boot.
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - Payload in vendor\_boot with --ramdisk-addr 0x2400000; boot.img with --ramdisk none and the live FDT as firmware DTB.
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - ./unixnu build payload; ./unixnu vendor\_boot --stock vendor\_boot\_a.img --ramdisk payload.img --ramdisk-addr 0x2400000; ./unixnu bootimg --uefi ../uefi-tb710fu --dtb live-fdt.dtb --ramdisk none.
 - scripts/sign-images.sh firmware-dump images -&gt; images/slot-b; scripts/flash-slot-b.sh images/slot-b \[--write\].
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - boot.img 2228224 bytes; vendor\_boot.img 100663296 bytes \(the partition size\) with the 64 MiB payload; the payload holds kernel.macho and kernel.macho.adt, no trust cache or Data seed yet.
 - A locked bootloader refuses fastboot boot and flash, so the images are signed for the testkey path and written to slot b from rooted Android \(LTBox EDL partition writes are the recovery path\).
@@ -474,21 +474,21 @@ Collect evidence using the next action.
 - PVMFW\_BCC ABL builds add pvmfw to the avb\_slot\_verify request when the partition holds an image \(HasPvmFw\); its hash descriptor is in vbmeta\_system, so copying vbmeta\_system\_a without pvmfw\_a fails verification \(tb710fu-arch-linux found it; their E1 then passed ABL on the device\). The flash path copies pvmfw from slot a; the build/avbverify harness returns ERROR\_VERIFICATION for UniXNU slot b with the old pvmfw\_b and OK with pvmfw\_a.
 - After AVB, ABL's UpdateDeviceTree\(\) fails BootLinux \(fastboot fallback\) when the selected DTB lacks /, /memory, /chosen, /reserved-memory or /soc/cache-controller \(LLCC, SCT DDR\); the mainline DTB names it system-cache-controller and stalled the Linux E2 boot. UniXNU keeps the stock vendor\_boot DTBs: tb710fu-arch-linux build/dtcheck.py passes on the msm-id 0x2b8 entry ABL selects.
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - The signed images boot from slot b, the menu lists the xnu entry and DarwinBoot hands off.
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - Not booted. Slot b currently holds the tb710fu-arch-linux E2 set \(written 18:31, after the UniXNU writes\); UniXNU images are written again only after the user assigns slot b.
 - ABL loads a 70365184-byte vendor\_boot \(stock 11.9 MB, mostly the 64 MiB FAT payload\); whether ABL caps the vendor ramdisk size is unknown, and libavb success does not cover ABL's image loading \(a header-v2 boot passed libavb yet was rejected\).
 - The GKI init\_boot ramdisk is appended after the 64 MiB FAT payload; UniXNURamDiskDxe reads the FAT from initrd-start, but this is unverified on TB710FU.
 
-### Next action
+### Next action {#packaging-next_action}
 
 - Agree slot-b ownership with the Linux session, then scripts/flash-slot-b.sh \(dry run\), scripts/flash-slot-b.sh images/slot-b --write; the user activates slot b.
 
-### Evidence
+### Evidence {#packaging-evidence}
 
 - `source`: [build, signing and test commands](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/README.md)
 - `source`: [selftest covers footer, rekey and rehash](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/scripts/avb/avbsign.py)
@@ -497,37 +497,37 @@ Collect evidence using the next action.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - Host-side checks for the hardware description.
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - scripts/check-memory-map.py fails when a UEFI Conv region overlaps a no-map DTS region; every script carries a --selftest run in CI.
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - python3 scripts/check-memory-map.py; CI build.yml checks job.
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - The check caught the giulia DXE\_Heap overlapping the TB710FU rmtfs at 0xd3000000.
 - Kernel console mirrored into the stock Android ramoops console zone \(live DT ramoops\_region 0xac300000, 1 MiB, console 0x40000 at 0xac340000 after the dmesg zone, ecc-size 16\) in the fs/pstore/ram\_core.c format: DBGC header, ring, RS\(255\) parity per 128-byte block plus header parity \(poly 0x11d, fcr 0, prim 1\). Hooked at \_cnputc, so console, printf and panic text all reach it; output before arm\_vm\_init is buffered \(4 KiB\) and replayed. A panic flushes, waits ramoops\_panic\_delay and issues PSCI SYSTEM\_RESET; ramoops\_reset\_after resets a hung boot. tests/run-ramoops-test.sh builds the writer from the patch with ASan/UBSan and checks every codeword has zero syndromes, append across boots, ring wrap and no-ECC mode.
 - scripts/read-ramoops.sh reads /sys/fs/pstore from rooted Android; --check prints the stock ramoops module parameters, --mark proves a reset keeps the zone. Not run on the device yet.
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - Every check runs in CI and fails on a regression.
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
 - No device-side diagnostics yet.
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - Add log capture once the UniXNU menu runs on the device.
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
 - `source`: [overlap check with selftest](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/scripts/check-memory-map.py)
 

@@ -4,9 +4,9 @@
 
 <div v-pre>
 
-UFS root with launchd, a stable lock screen, touch input and a published GPU device driving the staged Metal accelerator; the desktop draws on the parity pin but SpringBoard loses its Metal device at the client IOVA window, and there is no Wi-Fi.
+UFS root with launchd, touch input, the J120 @3x wallpaper bundle and a published GPU device; direct scanout flips and vsync-fixed=1 is configured. Wi-Fi endpoint setup is source-integrated and reached its setup-only endpoint in one c1 short round, but no full Wi-Fi stack is verified. The 2026-11-17 c1 short round with alioth-init=2 returned no-desktop; the 2026-11-20 rename1 round with alioth-init=1 returned the desktop and the J120 wallpaper \(SURFACEL 918/1000, PANEL 916, WALLPAPER stage=5, GPUCLI clients=8 askers=11\) and the pkd shim is the c1 no-desktop cause. Brightness mode 5 reached service registration and one OS request, but no visible per-level control or DCS 0x52 read-back is verified. Mode 4, widget repair, firmware-stage log export and USB stack runtime remain unverified.
 
-Source record: [porting.toml](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/porting.toml), `e4f9243be178bb6af46feef63e8b05019cefb65b`.
+Source record: [porting.toml](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/porting.toml), `8540a2638aeb768567cc25f478572b7225be0a7d`.
 
 This page is generated from the device record.
 
@@ -27,6 +27,9 @@ This page is generated from the device record.
 | [Diagnostics](#diagnostics) | `device-verified` |
 | [baseband](#baseband) | `planned` |
 | [bluetooth](#bluetooth) | `planned` |
+| [camera](#camera) | `planned` |
+| [sensors](#sensors) | `planned` |
+| [gnss](#gnss) | `planned` |
 
 ## Configuration {#configuration}
 
@@ -34,67 +37,68 @@ This page is generated from the device record.
 
 Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`, `AppleKeyStoreState`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - Four profile files merged in a fixed order: profiles/arch/arm64/profile.toml, the SoC profile from the feed checkout out/feeds/UniXNU-sm8250-common-HASH/soc.toml, profiles/os/ipados-17.7.11-21H461/profile.toml, then this repository's board.toml.
-- feeds.toml pins the SoC repository \(FFT-infra/UniXNU-sm8250-common, a67a9bf3\) and two driver sources, ShengUfs and QcomXnuUsbDebug. The device branches ArmCpu, Adreno650 and AdrenoMetal are submodules of this repository, at FFT-infra/ArmCpu@9bcf890, FFT-infra/Adreno650@84f4b44 and FFT-infra/AdrenoMetal@8459f90. The OS profile pins XNU d8b80295 and the IPSW iPad\_Pro\_HFR\_17.7.11\_21H461.
+- feeds.toml pins the SoC repository \(FFT-infra/UniXNU-sm8250-common, a67a9bf3\) and two driver sources, ShengUfs and QcomXnuUsbDebug. The device branches ArmCpu, Adreno650 and AdrenoMetal are submodules of this repository, at FFT-infra/ArmCpu@345080c, FFT-infra/Adreno650@b112059 and FFT-infra/AdrenoMetal@2a507a4. The OS profile pins XNU d8b80295 and the IPSW iPad\_Pro\_HFR\_17.7.11\_21H461.
 - unixnu.lock records the resolved git sources, so a checkout resolves to the same commits without moving.
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - schema\_version = 2. \[board\]: name alioth, soc SM8250, soc\_source sm8250, os\_profile ipados-17.7.11-21H461, kit alioth. \[components\] include names twelve components; ShengUfs pulls VirtioMmioBlock and VerifiedRoot, and ShengHidInput pulls ShengNovatekTouch, so status resolves fifteen.
 - profiles.merge is a recursive dictionary merge and replaces a list wholesale: the board's config\_fragments, patch\_series and archives are the whole lists, not additions to the arch profile's.
 - configs/alioth\_defconfig holds 29 CONFIG\_XNU\_ switches. unixnu defconfig writes them into out/DEVICE/OS/CONFIG/.config, and build kernel reads .config, never the defconfig.
 - Patch order is the four series in sequence: arch 57 entries, soc 2 \(native-smp-secondary, native-smp-type-clusters\), os 9 \(including two QcomXnuUsbDebug and two XnuPrelink component patches\), device 0. status --json reports all 68 in that order.
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - ./unixnu defconfig alioth\_defconfig -D ../UniXNU-alioth. Run it after every edit of configs/alioth\_defconfig: build kernel reads .config and does not notice a changed defconfig.
 - ./unixnu fetch -D ../UniXNU-alioth updates submodules, shallow-fetches the git sources and writes unixnu.lock.
 - ./unixnu status --json -D ../UniXNU-alioth prints the four profile paths, the merged board, the catalog entry and the resolved module for each component, and the patch order.
 - ./unixnu tree -D ../UniXNU-alioth assembles the build tree. Compare the modules it links with what status reports.
-- Acceptance, from the UniXNU checkout: python3 scripts/porting-record.py check --device ../UniXNU-alioth, which prints 13 structured areas checked.
+- Acceptance, from the UniXNU checkout: python3 scripts/porting-record.py check --device ../UniXNU-alioth, which prints 18 structured areas checked after the camera, sensors and GNSS areas are added.
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - 2026-11-08: the round build moved to scripts/build-round.sh, which derives the device, base and workspace paths from its own location. board.toml and feeds.toml keep the same selections. No hardware behavior change.
 - 2026-11-08: board.toml trust\_cache\_sha256 changed from f5449ea4f6aa8820e87ce9c1d53960c291667f0c3c5d5be13c8c9d8b9ff181cc to c2b71ada8e5c476d8895f02625d80c43699cc697b8ca48ed9f6f80473eab481e after rebuilding the Metal plugin and its three-module owner trust bundle. The accompanying comment records CDHashes cddc5705 \(plugin\), 3bdcdfff \(daemon\) and a9c5a07a \(Turnip\). payload.py accepts only the named bundle; a rebuild must update both the pin and this finding.
-- 2026-11-07: the resolver reads this repository before the base repository \(feeds.py steps 5 and 6\), so a driver under this repository's drivers/ overrides the base submodule of the same name. ArmCpu, Adreno650 and AdrenoMetal are linked that way; the base repository's AdrenoMetal submodule follows upstream again, and scripts/build-adreno-metal-plugin.py reads this repository's drivers/AdrenoMetal. QcomXnuUsbDebug stays a catalog component because the OS profile patch series names it and the other alioth device records and munch select it; this device pins its branch through feeds.toml instead of a submodule. A clean checkout with local.toml removed resolves ArmCpu df4f831 and Adreno650 6effc73 from this repository.
+- 2026-11-07: the resolver reads this repository before the base repository \(feeds.py steps 5 and 6\), so a driver under this repository's drivers/ overrides the base submodule of the same name. ArmCpu, Adreno650 and AdrenoMetal are linked that way; the base repository's AdrenoMetal submodule follows upstream again, and scripts/build-adreno-metal-plugin.py reads this repository's drivers/AdrenoMetal. QcomXnuUsbDebug stays a catalog component because the OS profile patch series names it and the other alioth device records and munch select it; this device pins its branch through feeds.toml instead of a submodule. A clean checkout with local.toml removed resolves ArmCpu 345080c and Adreno650 d9113c6 from this repository.
 - Array values replace and dictionaries merge. profiles.merge deep-copies the overlay over the base and recurses only when both sides are dictionaries, so a board list is the final list. That is why board.toml repeats the arch profile's patch\_series and archives in full instead of adding to them.
-- Measured 2026-10-30: status prints a catalog revision beside the module it resolved, and the two disagree twice. ShengUfs shows e2b32cc4 \(UniXNU/ShengUfs\) while the module is ab54059 \(FFT-infra/NativeUfs-alioth from feeds.toml\); ShengHidInput shows 5f3a37ce while the device submodule is f35c4ff1. The build compiles the resolved module, so a catalog pin does not describe the image. This replaces the earlier claim that components.toml names the revisions the build compiles.
-- The images that reached the desktop were not built from those pins either: every build script passes --local-module driver:ShengUfs=../NativeUfs-alioth \(94a3dd6a\) and driver:ArmCpu=../ArmCpu-alioth \(a9c4585d\), both ahead of what status reports without those flags. Repeating status with the same two --local-module flags shows the difference.
+- Measured 2026-10-30: status prints a catalog revision beside the module it resolved, and the two disagree twice. ShengUfs shows e2b32cc4 \(UniXNU/ShengUfs\) while the module pin is 336680c \(FFT-infra/NativeUfs-alioth from feeds.toml\); ShengHidInput shows 5f3a37ce while the device submodule is 6643a81. The build compiles the resolved module, so a catalog pin does not describe the image. This replaces the earlier claim that components.toml names the revisions the build compiles.
+- The images that reached the desktop were not built from those pins either: the current build scripts no longer pass --local-module for ShengUfs or ArmCpu; the resolver takes the device submodules and the feed. The earlier overrides \(ShengUfs 94a3dd6a, ArmCpu a9c4585d\) are history; repeating status with them shows the difference.
 - The earlier claim that components.toml is kept equal to the working tree after every pin move is withdrawn for the same reason: it is equal to the working tree, and the working tree is not what the images were built from.
-- kits/ArmSmmu4K in this repository is a symbolic link to ../../UniXNU/kits/ArmSmmu4K, not a copy, so the device repository carries none of its bytes. The catalog entry ArmSmmu4K names 3ba92451, which is the gitlink the main repository commits. An earlier finding called the device copy byte-identical, and that was wrong.
+- kits/ArmSmmu4K is not in this repository: commit 9ba6d0e removed the symbolic link that pointed outside the repository, and the kit now resolves only from the base repository's kits/ArmSmmu4K. The catalog entry names the gitlink the main repository commits. scripts/build-round.sh checks that checkout's revision before a round.
 - On the Mac, ./unixnu needs /opt/homebrew/bin/python3.13: the system python3 has no tomllib, so the driver stops with ModuleNotFoundError before it parses anything.
-- board.toml repeats the profile's 31 prelink roots in a \[kernel.prelink\] block so a board change can append to it. profiles.py merge\(\) replaces a non-dict value wholesale, so the list has to be whole. As committed, the root set equals the profile's. The working tree carries four more \(IOUSBDeviceFamily, AppleEmbeddedUSB, AppleUSBDeviceMux, AppleSynopsysOTGDevice\), uncommitted and never booted: the USB stack analysis records that an offline prelink with them resolves and links, and that no hardware boot has tried them.
-- The GPU driver that is compiled is reference/repo/Adreno650, which has no remote this project can push to, and it carried an uncommitted working-tree change through every image from u252 to u270: the two client text lines per process. It is committed there now \(d7bfe27\) so the source at least matches what shipped, but the repository still cannot be reproduced by anyone else. Moving that driver into a pushable fork is a prerequisite for any further change to it, including the pool argument rename.
+- board.toml uses a whole-list \[kernel.prelink\] roots table because profiles.py merge\(\) replaces a non-dict value wholesale. The current worktree lists 32 roots, including com.apple.iokit.IOUSBDeviceFamily. The cited kernelcache had no USB kexts, while an offline prelink with four USB roots linked. Configuration, built kernelcache and offline prelink are different objects; reconcile the current artifact before making any runtime or shipped-configuration claim.
+- The GPU driver compiled in the current image is drivers/Adreno650 \(FFT-infra/Adreno650, d9113c6\). The earlier reference/repo/Adreno650 fork \(bef707a\) is not compiled. The device branch is a pushable fork; its working tree at b112059 is clean. The u252..u270 uncommitted two-client-line change is history \(d7bfe27\).
 - The board's own driver forks are pinned by this device repository, not by the main repository's submodules: GopFramebuffer and QcomXnuUsbDebug moved to feeds.toml with their exact commits, because porting/device-repository gives board driver submodules to the device repository and AGENTS.md does not list .gitmodules among the main repository's allowed edits. build script and tree resolve both through feeds/. AdrenoMetal is a submodule of this repository, and scripts/build-adreno-metal-plugin.py reads it there.
 - The ShengUfs and ShengHidInput catalog rows deliberately do not name the scripts this board compiles with, and that is the answer to the question this area used to carry. The catalog names build-arm-driver.py for ShengUfs, while the board's kernel archives invoke build-storage-bindings.py --component NativeUfs --archive libShengUfs.a and build-sheng-hid-input.py. Both are the archive form: the driver object is compiled by the component build and the board supplies the binding layer against the kernelcache symbols, which is how the reference board builds them too. Editing uniXNU's components.toml to name a device-side script would put a board detail into a shared catalog, which the device-repository rules forbid, so the rows stay upstream and the divergence is recorded here instead.
-- sheng-build-tag is no longer kept in board.toml. Every image build rewrote it, which touched this area's paths on every commit and made the record check demand a finding each time; the tag now arrives as --kernel-arg NAME=VALUE, which payload.py replaces over the board's argument of the same name.
+- alioth-build-tag is no longer kept in board.toml. Every image build rewrote it, which touched this area's paths on every commit and made the record check demand a finding each time; the tag now arrives as --kernel-arg NAME=VALUE, which payload.py replaces over the board's argument of the same name.
+- 2026-11-20: boot arguments follow the upstream split. Shared arguments use the upstream names \(smp, cpufreq, touch-hid, aks, lite, disable-\*, data-\*, gpu-\*\); board-private arguments use the alioth- prefix. The mapping table is docs/boot-arguments.md. The board line is 51 arguments / 888 bytes and the c1 line is 52 / 924. drivers/RamBlock stays at the iPadOS 17 pin and still reads sheng-data-reset; the board does not pass that argument.
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - All source pins resolve, every selected component has a record, and status shows the intended overrides and patch order.
-- Measured 2026-11-07: status --json resolves the device branches from drivers/ArmCpu and drivers/Adreno650, the base components and 68 patches from the four profile files, and porting-record.py check passes with 15 areas.
+- Measured 2026-11-07: status --json resolves the device branches from drivers/ArmCpu and drivers/Adreno650, the base components and 68 patches from the four profile files. After adding camera, sensors and GNSS, porting-record.py check reports 18 structured areas checked.
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - The base repository's own submodules still name UniXNU/ArmCpu, UniXNU/Adreno740 and UniXNU/AdrenoMetal. The resolver takes this repository's drivers/ directories first, so a clean checkout builds the device branches, but a reader must not take the base gitlinks as the image source.
 
-### Next action
+### Next action {#configuration-next_action}
 
 - Both halves of the previous step are now closed, and neither needed a code change. The two SoC patches are committed to \`UniXNU-sm8250-common\`'s \`patches/xnu/\` and listed in its series file; and the catalog rows stay as they are, because the divergence is the documented archive form rather than a defect \(see the finding below\).
 
-### Evidence
+### Evidence {#configuration-evidence}
 
-- `source`: [The 29 kernel switches unixnu defconfig writes into .config, the file build kernel actually reads.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/configs/alioth_defconfig)
-- `source`: [The SoC source and the four driver sources pinned by commit, including the two forks that exist only for this board.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/feeds.toml)
+- `source`: [The 29 kernel switches unixnu defconfig writes into .config, the file build kernel actually reads.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/configs/alioth_defconfig)
+- `source`: [The SoC source and the four driver sources pinned by commit, including the two forks that exist only for this board.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/feeds.toml)
 
 ## Firmware and boot {#firmware}
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - The \`uefi-alioth\` repository, a Mu-Silicium port for this board; upstream is Project-Silicium/Mu-Silicium. The board platform is Platforms/Xiaomi/aliothPkg/, the SoC support is Silicon/Qualcomm/KonaPkg/, and the EDK II tree is the Mu\_Basecore submodule.
 - The firmware volume is 3 MiB at 0x9FC00000 \(Resources/Configs/alioth.toml \[uefi\_fd\], base 0x9FC00000, size 0x300000\), which MemoryMapLib places between Display Reserved \(0x9C000000+0x02400000\) and UEFI Stack \(0x9FF90000+0x00040000\).
@@ -102,7 +106,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - Firmware versions, which porting/steps asks for in its first step. What is recorded: the vendor kernel this port was read against is Linux 4.19.312 \(reference/k40-kernel/Makefile VERSION 4 PATCHLEVEL 19 SUBLEVEL 312\). What is not: the phone's own stock firmware build, that is XBL/ABL, the modem, the ADSP and the other DSP images, has no version recorded anywhere in this repository and no dump of it is kept. That is an outstanding input rather than a completed one, and it matters because a vendor firmware update can move the reserved regions and the PAS image layouts this port reads.
 - No Android vendor blob is consumed. proprietary-files.txt records that the UEFI firmware, the device tree, the kernel and kexts, both root volumes and the Data seed are all built from source or taken from the target IPSW.
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - \[firmware\] in board.toml: config alioth, dsc Platforms/Xiaomi/aliothPkg/alioth.dsc, fd Build/aliothPkg/&\#123;target&\#125;\_CLANGPDB/FV/SILICIUM\_UEFI.fd, preflight scripts/check-alioth.py.
 - patches = Resources/MuPatches/Gic-Spurious.patch, applied to the EDK2 tree for the build and reverted in a finally block. It masks an unhandled level interrupt after acknowledging it, because such a source re-fires immediately and starves the CPU.
@@ -110,7 +114,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - \[firmware.defines\]: ENABLE\_SECUREBOOT 1, DEVICE\_MODEL 1 \(Redmi K40 / M2012K11AC\), MEMORY\_PROTECTION TRUE, SHIP\_MODE FALSE, BUILDID\_STRING alioth-research.
 - The DSC \[Components\] lists AcpiTables, UniXNU, UniXNUDxe, ShengBootMemoryDxe, UniXNURamDiskDxe and DarwinBoot. alioth.fdf pulls Include/APRIORI.inc, Include/DXE.inc and Include/RAW.inc, and DXE.inc adds DiskIoDxe, PartitionDxe, Fat and EnglishDxe.
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - ./unixnu build firmware -D ../UniXNU-alioth --uefi ../uefi-alioth, run from the UniXNU checkout. firmware.py reads git log of the Mu-Silicium tree, applies the board patches to the EDK2 checkout, runs the EDK II build with -a AARCH64 -b DEBUG -t CLANGPDB and the board defines, then reverts the patches.
 - The driver refuses to finish unless the FD exists and is exactly 0x300000 bytes, which is the \[uefi\_fd\] size bootimg also enforces.
@@ -118,53 +122,53 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - Check the firmware before a boot attempt: UNIXNU\_UEFI=&lt;uefi checkout&gt; python3 scripts/check-alioth.py from the device repository, which verifies the DSC/FDF/DXE.inc module list, the memory descriptors, the boot image geometry and that every Binaries/alioth input exists.
 - Inspect Build/aliothPkg/DEBUG\_CLANGPDB/FV/FVMAIN.Fv.txt for the module list, and boot/boot.json ramdisk\_bytes for the payload section of the boot image.
 
-### Development findings
+### Development findings {#firmware-findings}
 
-- Measured 2026-10-31: the FD builds to 3,145,728 bytes \(0x300000\). FvMain is declared with NumBlocks = 0, so it grows to fit its content instead of capping at a stored size; the 240 bytes free an earlier build reported were the remainder of the last 4 KiB block, not a limit. After the Advanced Logger wiring the inner FV is 0x8b2000 bytes \(0x8b1778 used\) inside FVMAIN\_COMPACT, which is 0x300000 bytes at 0x18f3c0.
+- Measured 2026-10-31: the FD builds to 3,145,728 bytes \(0x300000\), and the FDF declares FvMain with NumBlocks = 0 so the inner volume grows to its content. The current build reports FVMAIN.Fv.txt as 0x8b2000 total and 0x8b1778 used; FVMAIN\_COMPACT.Fv.txt and the FD are 0x300000. These are separate objects: the larger inner FV is compressed into FVMAIN\_COMPACT and is not a second 0x300000 container at 0x18f3c0.
 - The required-integration gap that AGENTS.md records is not real, measured 2026-10-30. alioth.dsc does not name DiskIoDxe or Fat in its own \[Components\] block, but it includes KonaPkg/KonaPkg.dsc.inc, which includes QcomPkg/QcomPkg.dsc.inc, which includes SiliciumPkg/SiliciumPkg.dsc.inc, and that file's \[Components\] lists DiskIoDxe, PartitionDxe, EnglishDxe and Fat at lines 437-450. Both places the guide asks for therefore exist; the gap was read from the board DSC alone, without following the include chain.
 - The FD's disk modules do not all come from the same source, and the GenSec lines say which. The DSC compiles DiskIoDxe and Fat from the EDK2 checkout, and the build log shows both. The FDF then overrides two of them: DXE.inc names Binaries/alioth/MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf and .../PartitionDxe/PartitionDxe.inf, whose PE32 sections point at the prebuilt .efi files, so the compiled DiskIoDxe is built and discarded. Fat and EnglishDxe enter the volume from the compiled output. The prebuilt DiskIoDxe is 45,060 bytes against the compiled 27,136.
-- Advanced Logger integrated 2026-10-31. alioth.dsc lists AdvancedLogDxe in \[Components\] and alioth.fdf in \[FV.FvMain\]; the DSC maps AdvancedLoggerAccessLib, QrEncoderLib, AssertLib and AdvancedLoggerHdwPortLibNull, and points DebugLib and AdvancedLoggerLib at BaseDebugLibAdvancedLogger plus the DxeCore/Dxe instances for DXE\_CORE, DXE\_DRIVER and UEFI\_APPLICATION. The DxeCore instance is what installs gAdvancedLoggerProtocolGuid \(AdvancedLoggerLib/DxeCore/AdvancedLoggerLib.c:480\); without it the driver's Depex never resolves. PcdUniXNUDeviceModel is alioth and board.toml sets \[payload\] tools = true. The driver's FILE\_GUID 8D4E7F50-3A2C-4C9A-9E1B-50C4C8472D41 sits at 0x00700FB8 in FvMain. Not yet booted.
+- Advanced Logger integrated 2026-10-31. alioth.dsc lists AdvancedLogDxe in \[Components\] and alioth.fdf in \[FV.FvMain\]; the DSC maps AdvancedLoggerAccessLib, QrEncoderLib, AssertLib and AdvancedLoggerHdwPortLibNull, and points DebugLib and AdvancedLoggerLib at BaseDebugLibAdvancedLogger plus the DxeCore/Dxe instances for DXE\_CORE, DXE\_DRIVER and UEFI\_APPLICATION. The DxeCore instance is what installs gAdvancedLoggerProtocolGuid \(AdvancedLoggerLib/DxeCore/AdvancedLoggerLib.c:480\); without it the driver's Depex never resolves. PcdUniXNUDeviceModel is alioth and board.toml sets \[payload\] tools = true. The driver's FILE\_GUID 8D4E7F50-3A2C-4C9A-9E1B-50C4C8472D41 sits at 0x00700FB8 in FvMain. The build integration and FD packing are source-verified; firmware-stage log export is not verified.
 - The board preflight reads UNIXNU\_UEFI from the environment, not from --uefi, so a firmware build driven through unixnu works but a bare scripts/check-alioth.py invocation fails without that export. The driver sets it when it runs the preflight itself.
 - On orb, CLANG\_BIN must point at a plain toolchain: the nix clang wrapper injects --gcc-toolchain, and EDK II CLANGPDB compiles with -Werror, which makes the unused-argument warning fatal. The one-second failure and the error 7000 / F002 lines are the tell.
 - bootimg packs the FD as-is and does not check what is inside it. A firmware volume built before UniXNU.efi existed produced a boot image with no boot manager, which returned to fastboot in about 20 seconds and looked like a kernel fault. Rebuild the firmware after any package build.
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - The firmware volume builds, enters UniXNU, publishes the frame buffer and preserves the documented memory reservations.
 - Measured 2026-10-30: the FD is 0x300000 bytes and carries the boot manager, its registrar, the payload block device and the XNU loader; the preflight passes with 36 memory descriptors, 97 vendor inputs and 0 missing, and the frame buffer at 0x9C000000+0x2300000 lies inside Display Reserved.
 
-### Current limits
+### Current limits {#firmware-limits}
 
-- The firmware log export is a manual channel: Tools -&gt; Advanced Logger pages the log as QR codes and a second device with a camera must scan them \(log-capture step 2\), so it does not run inside the unattended round. The integration builds and is packed into the FD, but it has not been booted on the board, so firmware-stage logs are still unavailable in practice until one round opens the menu.
+- Advanced Logger is build-integrated and packed into the FD. Firmware-stage log export remains unverified: Tools -&gt; Advanced Logger is a manual QR channel that needs a second device with a camera \(log-capture step 2\), and no unattended round captures it. A board round must open the menu and record the first firmware-stage log before any firmware-stage log claim is made.
 - DiskIoDxe and PartitionDxe enter the volume as prebuilt PE32 files from Binaries/alioth while the same modules are also compiled and discarded, so the firmware contains code whose source is not the one the build just produced. Whether the prebuilt pair matches the checkout is unchecked.
 - The UEFI firmware has been booted on the board, but no device log of that boot was kept in this repository, so this area is implemented rather than device-verified.
 
-### Next action
+### Next action {#firmware-next_action}
 
-- Boot the image once and open Tools -&gt; Advanced Logger with a second phone scanning, then record the first firmware log here. After that, decide whether the FDF should keep overriding DiskIoDxe and PartitionDxe with the prebuilt pair or take the compiled ones.
+- Reconcile the USB configuration with the built artifact first: the current \[kernel.prelink\] roots, the built kernelcache and the offline prelink test are not a runtime result. Then, in one board round, open Tools -&gt; Advanced Logger with a second device scanning the QR pages, record the first firmware-stage log here, and decide whether the FDF should keep overriding DiskIoDxe and PartitionDxe with the prebuilt pair or take the compiled ones.
 
-### Evidence
+### Evidence {#firmware-evidence}
 
-- `source`: [Records that the firmware, device tree, kernel, root volumes and Data seed are built from source or taken from the IPSW, so there is no vendor blob to download.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/proprietary-files.txt)
-- `source`: [Refuses a firmware tree whose DSC, FDF or DXE.inc lacks the required modules, whose memory descriptors are unaligned or overlapping, whose boot image geometry differs from the board contract, or whose Binaries/alioth inputs are absent.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/scripts/check-alioth.py)
+- `source`: [Records that the firmware, device tree, kernel, root volumes and Data seed are built from source or taken from the IPSW, so there is no vendor blob to download.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/proprietary-files.txt)
+- `source`: [Refuses a firmware tree whose DSC, FDF or DXE.inc lacks the required modules, whose memory descriptors are unaligned or overlapping, whose boot image geometry differs from the board contract, or whose Binaries/alioth inputs are absent.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/scripts/check-alioth.py)
 
 ## CPU and interrupts {#cpu}
 
 `device-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - kona: four Cortex-A55 \(cpu0-3\) and four Cortex-A77 \(cpu4-7\), MPIDR core number in Affinity1 so phys ids are 0x000-0x700. Interrupts and timers come from the ArmCpu component; secondary start is PSCI CPU\_ON over smc.
 
-### Configuration
+### Configuration {#cpu-configuration}
 
-- board.toml: sheng-smp=1 starts secondary CPUs, armcpu-spi-ipi=1 routes IPIs through software-pended SPIs, armcpu-self-ipi=1 makes each core signal itself so XNU enables its IPI \(a component argument, not one of the documented boot arguments\), armcpu-diagnostics=1 reports the bring-up. sheng-gpu-dynfreq is not on the command line: the merged line measures 988 bytes of the 1000 unixnu.com/zh/xnu/boot-arguments allows, and the switch therefore lives in GpuProbe.cpp with a default of 0. dts: unixnu,cluster-type E on cpu0-3 and P on cpu4-7.
+- board.toml: smp=1 starts secondary CPUs, armcpu-spi-ipi=1 routes IPIs through software-pended SPIs, armcpu-self-ipi=1 makes each core signal itself so XNU enables its IPI \(a component argument, not one of the documented boot arguments\), armcpu-diagnostics=1 reports the bring-up. payload.py's bound is 1023 bytes \(the upstream page and pipeline.py use 1000; DarwinBoot's copy buffer is 1024\); board.toml has 51 arguments / 888 bytes and the c1 round line has 52 arguments / 924 bytes / 99 bytes of headroom. alioth-gpu-dynfreq is not on the command line and lives in GpuProbe.cpp with a default of 0. dts: unixnu,cluster-type E on cpu0-3 and P on cpu4-7.
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - Apply both SoC patches \(native-smp-secondary, native-smp-type-clusters\) through the SoC repository's patch series, then build kernel, payload and boot image and boot over USB. Verify in the build tree that MAX\_CPUS is 8 in the BCM2837 block, MAX\_CPU\_CLUSTERS is 2 and \_\_ARM\_AMP\_\_ survives the later \#undef.
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - The deaf core is not a driver probe. With every kernel thread this package starts named, the thread a stopped core holds reads pr=31, the user-thread default, and has no name; no kernel thread runs below priority 80, so at that point in the boot it is the init thread inside its first exec of launchd. The probes are ruled out by their own readings: in two failing boots the GPU probe's thread had not started, in another the SMMU read back ID2 immediately before the bring-up, and making the UFS poll's delay a real spin left the block count at 611. A deaf redistributor reads IGROUPR0 = 0 and IPRIORITYR0 = 0x80808080, identical to every healthy core on this part, so the interrupt is withheld by a section that runs with interrupts masked, not by the GIC's group or priority. Which section is not yet known: the thread's creation continuation is recorded, its current PC is not.
 - The CPU IRQ row carried the literal text sleep-disabled=1, so it read as a measurement of a state nothing on this board samples. It was removed rather than guessed at; the row still reports the phase, the quiesce and halt counts and the IPI phase, which are readings.
@@ -173,50 +177,51 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - Without native-smp-secondary.patch the reset vector masks MPIDR with 0xFF, which is Aff0 and is zero for every kona core, so every secondary core picked the boot CPU's cpu\_data and reset handler. The boot either panicked with Invalid kernel stack pointer or hard-locked with interrupts off in early initialisation.
 - unixnu,cluster-type must never ship without native-smp-type-clusters.patch. With MAX\_CPU\_CLUSTERS still 1 the topology parser takes phys\_cluster\_id = \(cluster\_type == P\), which is 1, and writes cluster\_phys\_to\_logical\[1\] past the end of a one-element stack array. Release builds do not assert: the kernel dies before the console comes up. scripts/check-smp-topology.py refuses that combination.
 - Both patches are private to UniXNU-pipa, not present in UniXNU/UniXNU. They live in the SM8250 SoC repository because the topology they describe is a property of the SoC, which is why the pins differ from the SM8550 device's.
+- 2026-11-20: the device ArmCpu branch now carries ArmCpuSleep.h, which the rebased catalog lists in source\_files. The file is the upstream copy; the device branch previously omitted it and the kernel build refused the missing input. No code change and no hardware behaviour change.
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 - Measured 2026-11-08: the deaf core is not a driver probe. With every kernel thread this package starts named, the thread a stopped core holds reads pr=31 \(the user-thread default; no kernel thread is below 80\) and has no name, so at that point in the boot it is the init thread inside its first exec of launchd. The GPU probe, the SMMU prerequisite reads and the UFS transfer poll are each ruled out by their own readings: the probe's thread had not started in two of the failing boots, the SMMU read back ID2 before the bring-up in another, and making the poll's delay a real spin left the block count at 611.
 - Measured 2026-11-06: with the GPU busy-counter poll off, every boot keeps all eight cores \(CORES deaf=00, wd=0/00 for whole rounds\), the per-core timer and SGI counts climb on all eight, and the page monitor turns once a second instead of stopping at seven. Before that fix one core stopped taking timer interrupts about seven seconds into every boot.
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - Secondary CPUs have been brought up on hardware and the per-core counters now report, but every core is not usable at once: some stop taking timer interrupts while armcpu\_smp\_step still reads 7 for them.
 - A deaf core's redistributor reads IGROUPR0 = 0 and IPRIORITYR0 = 0x80808080, identical to every healthy core on this part, so the group and priority are not what withholds the interrupt; the core is inside a section that runs with interrupts masked. Which section is not yet known: the thread's creation continuation is recorded but its current PC is not, and the IPI that would sample it was added after the last failure.
 - The two SoC patches are no longer lost on a fetch: native-smp-secondary.patch and native-smp-type-clusters.patch are tracked in \`UniXNU-sm8250-common\`'s \`patches/xnu/\` and listed in its series file, committed on that repository's gmu-freq branch \(origin FFT-infra/UniXNU-sm8250-common\). The earlier text here said the opposite and was stale.
 - unixnu,cluster-type is still declared in the board DTS rather than the SoC DTSI.
-- armcpu\_smp\_step reports 7 \(running\) for every secondary, but that step is bring-up progress only: it does not say the core still takes interrupts. One core per boot used to stop taking them about ten seconds in. That is fixed: the GPU busy-counter poll \(sheng-gpu-dynfreq, default on\) read a GMU register that never returned, and the core executing it stopped taking interrupts for good. the timer PPI is pending and enabled, never active, and WAKER reads 0, so the core is awake and simply does not take an enabled interrupt. The core follows the thread, not the other way round: both w9 rounds froze the core that held tid 111 at state TH\_RUN, and it was c5 in one round and c4 in the next. Every thread asleep on that core is lost as a consequence, because with cpu\_idle\_latency 0 at machine\_routines.c:2484 IOSleep blocks on assert\_wait\_deadline and its deadline lives on that core's timer queue; the touch loop froze in exactly the rounds where it last ran on the deaf core, and ran normally in the round where the deaf core was somewhere else.
-- A single-core image does not run: three boots with sheng-smp=0 stopped at 'BOOTLOG beat 0 phase 5' with no SUPER row, so there is no cheap uniprocessor control for the SMP question.
+- armcpu\_smp\_step reports 7 \(running\) for every secondary, but that step is bring-up progress only: it does not say the core still takes interrupts. One core per boot used to stop taking them about ten seconds in. That is fixed: the GPU busy-counter poll \(alioth-gpu-dynfreq, default on\) read a GMU register that never returned, and the core executing it stopped taking interrupts for good. the timer PPI is pending and enabled, never active, and WAKER reads 0, so the core is awake and simply does not take an enabled interrupt. The core follows the thread, not the other way round: both w9 rounds froze the core that held tid 111 at state TH\_RUN, and it was c5 in one round and c4 in the next. Every thread asleep on that core is lost as a consequence, because with cpu\_idle\_latency 0 at machine\_routines.c:2484 IOSleep blocks on assert\_wait\_deadline and its deadline lives on that core's timer queue; the touch loop froze in exactly the rounds where it last ran on the deaf core, and ran normally in the round where the deaf core was somewhere else.
+- A single-core image does not run: three boots with smp=0 stopped at 'BOOTLOG beat 0 phase 5' with no SUPER row, so there is no cheap uniprocessor control for the SMP question.
 
-### Next action
+### Next action {#cpu-next_action}
 
-- Re-enable the GPU busy-counter poll only through a caller that holds the GPU powered. The switch is now a contract, not a setting: native\_gpu\_freq\_tick returns unless native\_gpu\_freq\_powered is set, nothing sets it, and the 1 Hz call from boot\_log\_tick is gone, so no diagnostic path can read a GMU register again. native\_gpu\_freq\_tick is off now \(board.toml sheng-gpu-dynfreq=0\) and with it off two whole rounds kept all eight cores, the desktop came up at t=80s and the touch loop kept counting, so the poll was the thing stopping a core taking interrupts. What is still missing is the owner: per unixnu.com/zh/porting/drivers a driver interface must name its clock and power owner, and here the only owner is the Adreno driver, which is a pinned shared component \(unixnu.com/zh/porting/device-repository forbids editing it in place\). The route is a change in that component repository, a feeds.toml pin update, and a new source version recorded here. gColdOk &amp;&amp; gx\_on only proves the GX rail is up; it never proved the GMU clock. Then measure, in one round, whether the read path is safe elsewhere too: gpuBusyTicks is the only GMU read shown to wedge a core so far, and the wide GMU window reads in the same file have not been tested separately.
+- Re-enable the GPU busy-counter poll only through a caller that holds the GPU powered. The switch is now a contract, not a setting: native\_gpu\_freq\_tick returns unless native\_gpu\_freq\_powered is set, nothing sets it, and the 1 Hz call from boot\_log\_tick is gone, so no diagnostic path can read a GMU register again. native\_gpu\_freq\_tick is off now \(board.toml alioth-gpu-dynfreq=0\) and with it off two whole rounds kept all eight cores, the desktop came up at t=80s and the touch loop kept counting, so the poll was the thing stopping a core taking interrupts. What is still missing is the owner: per unixnu.com/zh/porting/drivers a driver interface must name its clock and power owner, and here the only owner is the Adreno driver, which is a pinned shared component \(unixnu.com/zh/porting/device-repository forbids editing it in place\). The route is a change in that component repository, a feeds.toml pin update, and a new source version recorded here. gColdOk &amp;&amp; gx\_on only proves the GX rail is up; it never proved the GMU clock. Then measure, in one round, whether the read path is safe elsewhere too: gpuBusyTicks is the only GMU read shown to wedge a core so far, and the wide GMU window reads in the same file have not been tested separately.
 
-### Evidence
+### Evidence {#cpu-evidence}
 
-- `device`: [w11 named the wedged thread boot\_progress \(ac=6f/4, pr=92\) in both rounds, one with a desktop and one without. w12 read ms=4 ts=4 mon=7 in both: the monitor ran seven rounds, and boot\_log\_tick had returned from the DPU probe and never written step 5, so the call it never returned from is native\_gpu\_freq\_tick. w13, with sheng-gpu-dynfreq=0, kept every core for two whole rounds \(deaf=00, wd=0/00, no GICR row\), the monitor ran past 190 rounds, the desktop was up at t=80s with sw=124/124/0 and 149/149/0, the touch frame count kept climbing, and the user confirmed the screen and the touch on the board.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-the-deaf-core-is-the-gpu-freq-poll.md)
+- `device`: [w11 named the wedged thread boot\_progress \(ac=6f/4, pr=92\) in both rounds, one with a desktop and one without. w12 read ms=4 ts=4 mon=7 in both: the monitor ran seven rounds, and boot\_log\_tick had returned from the DPU probe and never written step 5, so the call it never returned from is native\_gpu\_freq\_tick. w13, with sheng-gpu-dynfreq=0, kept every core for two whole rounds \(deaf=00, wd=0/00, no GICR row\), the monitor ran past 190 rounds, the desktop was up at t=80s with sw=124/124/0 and 149/149/0, the touch frame count kept climbing, and the user confirmed the screen and the touch on the board.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-the-deaf-core-is-the-gpu-freq-poll.md)
   Command: <code>fastboot boot tmp/boot-w11.img, then tmp/boot-w12.img, then tmp/boot-w13.img, and read the GICR and CORES rows on the USB console</code>. Revision: `70ba9427932897d7fbba34ed875136e9f577b95f`.
-- `device`: [Both rounds lose exactly one core and both hold the same thread id at state 4 \(TH\_RUN\): c5 in the first round, c4 in the second, frozen at 12155/1100 and 191714/6874 from t=20s to the end of the round. The suspects printed beside it hold state 0x84 \(TH\_RUN\|TH\_IDLE\) and recover, and the second round shows the touch loop healthy \(tf 2834 to 11715, tc=6\) while c4 stays frozen, so the wedged thread is not the touch thread. The previous round's claim that a lost sleeper is the root cause is therefore reversed: losing sleepers is the consequence.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-deaf-core-follows-one-thread.md)
+- `device`: [Both rounds lose exactly one core and both hold the same thread id at state 4 \(TH\_RUN\): c5 in the first round, c4 in the second, frozen at 12155/1100 and 191714/6874 from t=20s to the end of the round. The suspects printed beside it hold state 0x84 \(TH\_RUN\|TH\_IDLE\) and recover, and the second round shows the touch loop healthy \(tf 2834 to 11715, tc=6\) while c4 stays frozen, so the wedged thread is not the touch thread. The previous round's claim that a lost sleeper is the root cause is therefore reversed: losing sleepers is the consequence.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-deaf-core-follows-one-thread.md)
   Command: <code>fastboot boot tmp/boot-w9.img twice and read the ac= field of the GICR row on the USB console</code>. Revision: `259c22987589765deb60bcedfefd8e7fac1f8bd7`.
-- `device`: [The suspect core reads timer PPI pending, enabled, not active, WAKER 0 in every sample of three boots \(c6, c5, and c2 with cpus=4\); the touch loop froze at 839 and 840 frames in the two rounds where tc equalled the deaf core, and kept running in the two where it did not. The 2026-11-05 known-good image re-run byte for byte produced no desktop in either boot.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-deaf-core-gic-state.md)
+- `device`: [The suspect core reads timer PPI pending, enabled, not active, WAKER 0 in every sample of three boots \(c6, c5, and c2 with cpus=4\); the touch loop froze at 839 and 840 frames in the two rounds where tc equalled the deaf core, and kept running in the two where it did not. The 2026-11-05 known-good image re-run byte for byte produced no desktop in either boot.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-deaf-core-gic-state.md)
   Command: <code>fastboot boot tmp/boot-w4.img and read the GICR row on the USB console</code>. Revision: `6858cb1d087c474861b1cf73cc9bd9e12c69dada`.
-- `source`: [Refuses a device tree that declares cluster-type without the cluster patch applied and MAX\_CPU\_CLUSTERS &gt;= 2, the combination that killed three boots silently.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/scripts/check-smp-topology.py)
-- `device`: [One core stayed at 5472/198 timer/SGI interrupts across two separate boots while another took 2.6 million timer interrupts and 557k SGIs in 190 s; total IPIs 1.9M in 190 s with 120k sent and never taken. sheng-smp=0 stops the boot at BOOTLOG beat 0 phase 5.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-per-core-interrupts-and-touch-wakeup.md)
+- `source`: [Refuses a device tree that declares cluster-type without the cluster patch applied and MAX\_CPU\_CLUSTERS &gt;= 2, the combination that killed three boots silently.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/scripts/check-smp-topology.py)
+- `device`: [One core stayed at 5472/198 timer/SGI interrupts across two separate boots while another took 2.6 million timer interrupts and 557k SGIs in 190 s; total IPIs 1.9M in 190 s with 120k sent and never taken. sheng-smp=0 stops the boot at BOOTLOG beat 0 phase 5.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-per-core-interrupts-and-touch-wakeup.md)
   Command: <code>fastboot boot tmp/boot-s10.img and read the CPUT and CPUTM rows on the USB console</code>. Revision: `ab53842422feadf058a0575b6e5a968623c6c052`.
 
 ## Memory and DMA {#memory}
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - 8 GiB of DRAM in one bank from 0x80000000, size 0x200000000, which is the \[payload\] dram\_size and the /memory node of dts/alioth.dts. The generated ADT carries dram-base 0x80000000 and dram-size 0x200000000, and devicetree.py refuses a dram\_size that differs from the hardware DTS.
 - The firmware's own reserved regions come from the stock device tree at uefi-alioth/Resources/DTBs/alioth.dtb, 33 reserved-memory children: cont\_splash\_region 0x9C000000+0x2300000, disp\_rdump\_region 0xB0400000+0x1000000, dfps\_data\_region 0x9E300000+0x100000, pil\_gpu\_region 0x8681A000+0x2000, removed\_region 0x80B00000+0x5300000, hyp\_region 0x80000000+0x600000.
 - Two SMMU instances: the apps SMMU at 0x15000000 \(0x100000, plus an implementation window at 0x15182000\) with qcom,skip-init, and the GPU SMMU at 0x3DA0000 \(0x10000\) with qcom,skip-init and qcom,no-dynamic-asid. Both inherit the bootloader's state and neither is initialised by its driver.
 - The UFS host is at 0x1D84000 \(0x3000\) with its PHY at 0x1D87000; the DWC3 controller the USB console uses is at 0xA600000 and its stream is SID 0 through the apps SMMU \(iommus = &lt;&amp;apps\_smmu 0 0&gt;\).
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - \[payload\] dram\_size 0x200000000 and \[payload.adt\] owned\_memory\_size 0x100000000: DarwinBoot copies the kernel into a 4 GiB contiguous window and writes /chosen/darwinboot-memory-size; the generator accepts 256 MiB to 8 GiB in 2 MiB steps.
 - \[payload.adt\] packed\_data\_ramdisk = true, so /chosen/memory-map carries PackedRAMDisk and the kernel reads the DBRDISK1 extent table instead of copying the whole seed. The Data seed is 3 GiB logical, packed to 1.2 MB.
@@ -225,14 +230,14 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - UFS streams: board.toml passes native-ufs-stream=0xe0 and native-ufs-stream2=0x4e0, because NativeUfs defaults to sheng's 0x60 and SM8250 routes the UFS host through both 0xe0 and 0x4e0. The driver reuses the bypass context the bootloader already programmed rather than building one.
 - Cache policy: the MMIO windows are mapped kIOMapInhibitCache, and the SMMU context for a UFS stream is S1\_TRANS\_S2\_BYPASS with SCTLR.M clear, so the transport is physical pass-through, with CBA2R VA64 set because a 32-bit-only bypass rejects addresses above 32 bits.
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - dtc -I dts -O dtb -i ../UniXNU-sm8250-common/dts -o out/device-tree/hardware.dtb dts/alioth.dts, which is what ./unixnu build payload runs before it generates the ADT.
 - dtc -I dtb -O dts out/device-tree/hardware.dtb to read back the merged tree: one memory bank, one reserved-memory node \(splash\_region\), eight enabled CPUs and the UFS nodes.
 - Read the generated sidecar out of the payload with mcopy -i payload/payload.img ::/EFI/UniXNU/Payloads/kernel.macho.adt, then check for dram-base, dram-size, darwinboot-memory-size, PackedRAMDisk and TrustCache.
 - On the board, read the storage rows on the console and the GPUROW lines for the SMMU: GPUROW13/14 carry the GMU routes and GPUROW18 carries the GPU context's four routes.
 
-### Development findings
+### Development findings {#memory-findings}
 
 - The GPU SMMU's free-slot test compares the whole S2CR word against 0x00020000, and this part's unused slots read 0x000203ff, which is FAULT with CBNDX 0xff left in the low byte. Every slot came back busy and no route was written, so Attach returned e00002ca. The board now rewrites the slots it is about to use to the canonical FAULT word, and only where the type is already FAULT; clearing a slot to zero turns FAULT into TRANSLATE and makes it look busy again. Measured: routes 2, phase 5 with 13 writes, SCTLR enabled, GMU firmware in 16 blocks.
 - The two SMMUs are owned by different code and that split is deliberate. Moving the slot normalisation into ArmSmmu4K was measured to produce byte-identical rows, so the board keeps the change because it is one site, it is reversible, and the kit stays where upstream maintains it.
@@ -241,25 +246,25 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - sCR0 has no SMMUEN bit on this part: bit 0 is CLIENTPD and 0 means translation is enabled, which is SMMUv3's CR0 bit and not this unit's. The kit's global\(\) test is \(scr0 &amp; 0x407\) == 0x406, and the recorded readings pass it. Reading SMMUEN as zero and calling the unit disabled was wrong.
 - The reserved-memory node in dts/alioth.dts holds only splash\_region, and that is all the kernel needs: the other 32 regions are the bootloader's, described in the firmware DTB, and UniXNU receives the frame buffer through the UEFI memory map rather than through the DTS. The handoff contract is therefore two trees: the small one the ADT is generated from, and the firmware one the bootloader reads.
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - Every handoff region is accounted for and each enabled DMA engine reaches its allocated range with the documented cache policy.
 - Measured: the ADT carries one 8 GiB DRAM range, a 4 GiB owned window and a packed Data ramdisk; the UFS transport runs through the bootloader's bypass context on streams 0xe0 and 0x4e0; the GPU SMMU routes the GMU and GPU contexts after the board's slot normalisation.
 
-### Current limits
+### Current limits {#memory-limits}
 
-- The apps SMMU's bank 0 is not reachable: CBAR\[0\], CBA2R\[0\], CB0 SCTLR and ATS1PR each take the machine down about two seconds after the access, while CBAR\[1\], CBA2R\[1\] and CB1 in the same 4 KiB page read and write normally. Whether bank 0 belongs to the secure world is not verified.
+- The apps SMMU's bank 0 is unowned and hazardous: CBAR\[0\], CBA2R\[0\], CB0 SCTLR and ATS1PR each take the machine down about two seconds after the access, while CBAR\[1\], CBA2R\[1\] and CB1 in the same 4 KiB page read and write normally. Secure-world ownership is not verified; do not infer it from the hangs.
 - SMR slot 5 \(0x8000007f\) reads back zero, and writing 0xff sticks. Whether the stream table refuses a new valid route or slot 5 is reserved is unverified.
 - Two differences from the vendor driver are recorded but unfixed in ArmSmmu4K: S2CR writes carry no SHCFG, and SMR matching supports no mask range.
 
-### Next action
+### Next action {#memory-next_action}
 
-- Decide whether bank 0 belongs to the secure world, with one boot that reads 0x9000 and 0x8000 separately, then record the result here and in the GPU area.
+- Do not probe apps SMMU bank 0: CBAR\[0\], CBA2R\[0\], CB0 SCTLR and ATS1PR each take the machine down about two seconds after the access, the bank is unowned, and secure-world ownership is unverified. Any future study first needs an owner and a safe access plan; no device action is scheduled.
 
-### Evidence
+### Evidence {#memory-evidence}
 
-- `source`: [One 8 GiB DRAM bank from 0x80000000, and the one reserved region the board itself declares: splash\_region@9c000000, 0x2300000 bytes, which is where the bootloader places the payload ramdisk and which the phone's own tree also names cont\_splash\_region.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/dts/alioth.dts)
-- `device`: [routes 2, phase 5 with 13 writes, rb 1, en 1; GMU firmware 16 blocks, version 20010008, cm3 1, HFI acked c6 -- the GPU SMMU routes only after the board writes the canonical FAULT word.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-29-gpu-smmu-slot.md)
+- `source`: [One 8 GiB DRAM bank from 0x80000000, and the one reserved region the board itself declares: splash\_region@9c000000, 0x2300000 bytes, which is where the bootloader places the payload ramdisk and which the phone's own tree also names cont\_splash\_region.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/dts/alioth.dts)
+- `device`: [routes 2, phase 5 with 13 writes, rb 1, en 1; GMU firmware 16 blocks, version 20010008, cm3 1, HFI acked c6 -- the GPU SMMU routes only after the board writes the canonical FAULT word.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-29-gpu-smmu-slot.md)
   Command: <code>boot a pipa-gpu=7 image with the slot normalisation and read GPUROW13/14/15 from the serial console capture</code>. Revision: `7946cba83f32b768075a071a5d47bb0a2fd3eeb2`.
 
 ## Storage and root {#storage}
@@ -268,46 +273,46 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 Components: `ShengUfs`, `VerifiedRoot`, `VirtioMmioBlock`, `RamBlock`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - UFS 3.1 host on SM8250, bound through ShengUfs, plus the two authenticated volume windows \(OS and SystemOS\) inside userdata.
 - The ShengUfs component ID resolves to the community repository \`FFT-infra/NativeUfs-alioth\`, the maintainer's fork, not to \`UniXNU/ShengUfs\`. The official component ID stays; the source identity is recorded here.
-- The Data seed is a raw APFS container: scripts/prepare-owner-data-fixture.py requires NXSB at 0x20, so the ADT reserves RAMDisk rather than PackedRAMDisk.
+- The current Data seed is a 3 GiB logical packed APFS container: \[payload.adt\] packed\_data\_ramdisk = true, so /chosen/memory-map carries PackedRAMDisk and the kernel reads the DBRDISK1 extent table.
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - CONFIG\_XNU\_NATIVE\_UFS=y, CONFIG\_XNU\_VERIFIED\_ROOT\_PROBE=y, CONFIG\_XNU\_OWNER\_ROOT\_AUDIT=y, CONFIG\_XNU\_OWNER\_ROOT\_TRUST=y.
 - CONFIG\_XNU\_NATIVE\_RAM\_BLOCK=y and CONFIG\_XNU\_OWNER\_DATA\_MOUNT=y; the Data mount must go through the RamBlock IOKit device, not /dev/md0.
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - ./unixnu build payload --data-ramdisk &lt;seed&gt;, then bootimg, then fastboot flash boot\_b.
 - The panel reports UFS read progress and the RAMDisk capacity; the USB console carries exit records.
 
-### Development findings
+### Development findings {#storage-findings}
 
 - UFS reads run through ShengUfs and the panel reports verified blocks; the root is published only with an owner-signed policy, so CONFIG\_XNU\_VERIFIED\_ROOT\_PROBE must stay on or IOFindBSDRoot times out ten times and panics.
 - The Data mount fails with ENOENT through /dev/md0 \(measured 2026-10-26, panic screen offline scratch Data mount failed: 2\); publishing the seed through RamBlock as a real IOMedia is the path that mounts.
-- The Data volume is 32 MiB and holds the original private/var excluding staged\_system\_apps \(39 files, 611715 bytes\). Measured 2026-10-27: 20000 directories fit in 5.8 MiB, so capacity and inodes are not the limit for the services that fail.
-- cryptexd aborts with mkdirat \[28: No space left on device\] while that volume reports 31 MiB free, so the ENOSPC names a different mount than /private/var.
+- The 32 MiB fixture was historical: it held the original private/var excluding staged\_system\_apps \(39 files, 611715 bytes\), and 20000 directories fit in 5.8 MiB on 2026-10-27. Current round images use scratch-data-3g.dbr; restore3 confirms the original Data seed is healthy.
+- The early cryptexd mkdirat \[28: No space left on device\] report came from the small 32 MiB Data fixture. Current round images use scratch-data-3g.dbr, and restore3 confirms the original Data seed is healthy. Do not use that early ENOSPC to explain later cryptexd SIGABRT records, MAC exec refusals, installd absence or os\_log export faults; those remain unresolved.
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - The configured OS volume mounts and launchd starts; the Data volume mounts read-write as apfs and is accepted by native\_owner\_data\_prepare.
 - Persistence within the allocated Data region is not yet demonstrated across a reboot.
 
-### Current limits
+### Current limits {#storage-limits}
 
-- The write that fails with ENOSPC is not yet identified: the mkdir probe that prints its path is built but has not run on hardware.
-- The Data seed cannot simply be enlarged: boot\_a and boot\_b are 192 MiB and the payload is a FAT volume, so a seed larger than that does not fit.
+- The early ENOSPC path is no longer the active Data/persistence blocker: the Data seed was restored and later desktop/wallpaper rounds are healthy. Later faults are separate: cryptexd's crash PC is captured but not symbolicated, the MAC exec refusal is intermittent, and the userspace os\_log channel has produced no file. Keep these as diagnostics limits, not an ENOSPC verdict.
+- The old 32 MiB FAT-volume limit is historical. The current 3 GiB logical seed is packed in the ADT's PackedRAMDisk extent table \(1.2 MB packed\), and round images carry it as scratch-data-3g.dbr. Persistence across a reboot is still not demonstrated.
 
-### Next action
+### Next action {#storage-next_action}
 
-- Run the mkdir probe build and read the path it prints, then decide whether the failing write is on /private/var or elsewhere.
+- Keep the restored original Data seed; if cryptexd is revisited, collect its path and symbolicated crash PC with userspace os\_log or a targeted probe. Do not spend a board round on the retired 32 MiB ENOSPC fixture.
 
-### Evidence
+### Evidence {#storage-evidence}
 
-- `device`: [The kernel reports cryptexd aborting with mkdirat ENOSPC while the Data volume reports 31 MiB free, which places the failing write on a mount other than /private/var.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-27-boot-diagnostics.md)
+- `device`: [The kernel reports cryptexd aborting with mkdirat ENOSPC while the Data volume reports 31 MiB free, which places the failing write on a mount other than /private/var.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-27-boot-diagnostics.md)
   Command: <code>read /dev/tty.usbmodem&lt;N&gt; at 115200 8N1 and collect EXITLOG records</code>. Revision: `24d127c47217eb580dbe3f3a94c32ad25cbaae00`.
 
 ## Display {#display}
@@ -316,26 +321,28 @@ Components: `ShengUfs`, `VerifiedRoot`, `VirtioMmioBlock`, `RamBlock`.
 
 Components: `GopFramebuffer`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - The panel is 1080x2400 and the loader hands over a framebuffer at 0x9c000000 with 4320-byte rows and 32 bpp, so the display path starts from that memory rather than from a GPU.
 - IOMobileFramebufferLegacy is prelinked and exports nothing, so the board archive binds each name to its original absolute address.
 
-### Configuration
+### Configuration {#display-configuration}
 
 - CONFIG\_XNU\_NATIVE\_LEGACY\_DISPLAY=y; offline-component-load-probes.patch calls both display entry points, so the archive must resolve them or the link fails.
 - build-xnu-4k-baseline.sh force-loads libNativeLegacyDisplay.late.a and re-proves every address against this kernel on each run.
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Boot the image and read the diagnostic page rows for DISPLAY stage, CLIENT and SWAP; the USB console carries the exit records.
 - A photograph of the panel is the frame evidence until a swap is submitted.
 
-### Development findings
+### Development findings {#display-findings}
 
-- 2026-11-13 direct scanout still does not arm: with \`dpu-scanout=2\` the image carries the argument but \`VSYNC dpu=00000000 ds=0\`; \`NativeLegacyDisplay.cpp:306\` returns because \`native\_ufs\_dpu\_state&gt;&gt;31\` is zero, so the ShengUfs display bank has not installed the window. The widget probe is not conclusive: a narrow \`\(242,242,247\)\` counter read 0 on a 250-white surface, and \`WidgetRenderer\_Defa\` reports \`problem surface import ref\~command\_buffer/mod.rs:599\`; fix that surface import before claiming widget pixels.
+- 2026-11-13 direct scanout now flips. The UFS window builder also accepts the display switch \`dpu-scanout\` \(NativeUfs-alioth 9a1f75b\), so \`native\_ufs\_dpu\_state\` reads \`0x80000004\` \(bit 31, bank 4\). The first swap then mapped one surface and stopped: \`flip\(\)\` wrote CTL\_FLUSH at \`0x15018\`, sheng's SM8550 offset; on SM8250 the CTLs are \`0x1000\`/\`0x1200\` from \`0xae01000\` and FLUSH is \`+0x18\`, so the store hit a hole and hung the MDP bus. GopFramebuffer 6dc063c flushes CTL 0 and CTL 1 at \`0x1018\`/\`0x1218\` and takes the boot scanout address and stride from \`PE\_Video\`. \`dsctl\` reads \`DIRECT step=5 flips=10 mapped=3 refused=0 noslot=0 wait=3 latch=10/50565us\`, \`SUPER sw=10/10/0 own=1\`, \`SURFACEL 918/1000 mx=250/3/113\`; \`PANEL\` stays at the firmware buffer because the DPU now scans the surface. \`ds=0\` is the unwritten \`native\_legacy\_direct\_stage\` weak stub, not a refusal; read the \`DIRECT\` row.
+- 2026-11-13 upstream comparison: GopFramebuffer c99046a adds \`vsync-fixed=1\`, which makes the maximum refresh interval equal the minimum on a single-rate panel; board.toml now passes it with \`vsync=120\`. \`vsync-fixed=1\` is configuration only: the vsyncfix image boots, idle frame intervals remain 100-200 ms and animation intervals are unmeasured. PLAN.md A3 requires frame-interval distribution and touch interval before any 120 fps verdict. The \`SURFACEL\` row also counts pure \(250,250,250\)+ samples; the J120 lock screen reads \`pure=1\`, so a white widget platter will stand out. A Data seed whose \`mobile\` tree is owned by 501 \(community OnePlus 13T pattern\) mounts with \`data=3\` but fails the addon mount \(\`e00002c2/6\`\) and loses SpringBoard/extensions to RunningBoard; the original seed stays and the kernel UUID is back at B0B12459.
+- 2026-11-13 the widget probe did not reach the renderer: \`wpwhite2\` has \`GPUCLI clients=1\` with only mediaserverd and backboardd, and no \`WidgetRenderer\_Defa\` or surface-import line. The \`problem surface import ref\~command\_buffer/mod.rs:599\` text belongs to fix109/fix136 \(SpringBoard, no-copy buffer DeviceLost\), not this round. Healthy boots show \`WidgetRenderer\_Defa:device-ok\`, and the blank slots remain \`ATXWidgetDescriptorCache descriptor count: 0\` from missing LaunchServices/PlugInKit registration. A DataMigration trigger \(\`lsmig\`, seed LastSystemVersion 21A000 + \`\_LSPrivateDatabaseNeedsRebuild\`\) reaches the desktop but has no screenshot; \`offline-screenshot=1\` \(\`shot2\`\) loses SpringBoard's Metal device with \`SacheError\` and shows black. \`lsdump\` then reads a 1,302,528-byte LS store with 208 \`/Applications/\` and 382 \`PluginKitPlugin/\` paths, so the store is no longer empty, but \`WidgetRenderer\_Default\` is terminated three times by RunningBoard \(\`status=9 code=0xB111B111\`\) and \`PANEL\` is 0/1000 with \`gpu off=220 fail=217\`; no widget pixel is claimed.
 - 2026-11-13 wp3xbundle: the panel shows the J120 wallpaper. The device class is \`1024w-1366h@3x\~ipad\`; the sealed Flat bundle is \`@2x\`. The owner bundle \`7570.iPadOS\_17\_Flat-1024w-1366h@3x\~ipad.wallpaper\` declares \`@3x\`, and \`zzz-native-wallpaper-bundle.patch\` unions it over the collection and mounts the PNG animation over its \`.ca\`. \`SURFACEL\` reads 984/1000 with \`mx=253/3/117\`, \`PANEL\` 1000/1000, and \`CollectionsPoster:device-ok\`. \`logicalScreenClass="any"\` alone loaded the bundle but used a square view \(\`SURFACEL 503\`, blank lower rows\); \`@3x\` on the sealed \`@2x\` bundle loaded nothing \(\`SURFACEL 18\`\).
-- Brightness goes through the panel's own DCS 0x51 register, not an I2C controller: this panel is qcom,mdss\_dsi\_k11a\_38\_08\_0a\_dsc\_cmd with bl\_ctrl\_dcs. The packet leaves through DSI0's TPG command FIFO with no DMA buffer, the path dsi\_ctrl\_hw\_cmn\_kickoff\_fifo\_command takes. Two host tests cover the packet and address arithmetic and caught three errors before any boot: the DCS read wrote 0x72 rather than the command byte, max-return used 0x15, and the GPIO PPID was sheng's 0x18c rather than this board's 0x0c6. Not verified on hardware.
+- Brightness goes through the panel's own DCS 0x51 register, not an I2C controller: this panel is qcom,mdss\_dsi\_k11a\_38\_08\_0a\_dsc\_cmd with bl\_ctrl\_dcs. The packet leaves through DSI0's TPG command FIFO with no DMA buffer, the path dsi\_ctrl\_hw\_cmn\_kickoff\_fifo\_command takes. Two host tests cover the packet and address arithmetic and caught three errors before any boot: the DCS read wrote 0x72 rather than the command byte, max-return used 0x15, and the GPIO PPID was sheng's 0x18c rather than this board's 0x0c6. Mode 4 is built but not board-tested. Mode 5 has one 180 s c1 board round with service-stage readings; no valid DCS 0x52 read-back or visible per-level brightness is claimed. See docs/evidence/2026-11-17-c1-short-round.md. A 2026-11-16 source audit found a duplicate AliothBacklight registration: the force-loaded archive's live \_\_mod\_init\_func ran at kernel startup, then the board probe manually called the same initializer. This is a fixable double-registration; the alioth-bl=3 wedge has not been proved to have only this cause. The build script now stages BacklightProbe.o as a late object, and the service propagates work-loop errors. Earlier device evidence that DCS 0x52 returned no data remains in force: mode 1 attempted the read, but a successful read-back is not claimed.
 - The brightness interface is the panel's own DCS register over DSI, not an I2C controller, so UniXNU-sheng's AppleARMBacklight.cpp does not port here. This board's panel is qcom,mdss\_dsi\_k11a\_38\_08\_0a\_dsc\_cmd \(alioth.dts:27435\) with qcom,mdss-dsi-bl-pmic-control-type bl\_ctrl\_dcs, bl-min-level 0x01 and bl-max-level 0x7ff \(27487-27489\), plus mi,mdss-dsi-bl-dcs-big-endian-type \(27472\). There is no KTZ8866 node anywhere in the tree -- zero occurrences -- and the only WLED node, qcom,pm8150l-spmi-wled at 5477, is status disabled. sheng drives two KTZ8866 parts over GENI I2C, which this phone does not have. The level goes out through DSI0's test-pattern command FIFO with no DMA buffer \(dsi\_ctrl\_hw\_cmn\_kickoff\_fifo\_command, reference/k40-kernel/techpack/display/msm/dsi/dsi\_ctrl\_hw\_cmn.c:703\); the controller is qcom,dsi-ctrl-hw-v2.4 \(alioth.dts:30915\).
 - The DCS 0x52 read-back is the judge, not the picture: a level has to come back inside 0x01..0x7ff before a write is trusted. A host test is the right place for the packet words because two errors there are invisible on a panel that already lights: a DCS read whose command byte ORs 0x20 turns 0x52 into 0x72, and SET\_MAXIMUM\_RETURN\_PACKET\_SIZE is a 0x37 write, not a 0x15 one.
 - u266 is the first image whose plugin pin, bridge patch list and built bundle all name the same source, and the GPU hand-off survives it: GPUFRAME reads offered 7 done 7 fail 0 copied 0 on an untouched boot, which is the idle count this board shows since the touch correlation was measured \(79 to 830 with a touch, 7 to 10 without\).
@@ -344,46 +351,54 @@ Components: `GopFramebuffer`.
 - The GPU client allow-list named PosterBoard, but the processes that run the wallpaper are its extensions: AegirPoster and KaleidoscopePoster abort-looped fifteen and twelve times a boot while PosterBoard itself never appeared. The addon is packed with --clients AegirPoster,KaleidoscopePoster,SpringBoard,iconservicesagent since u260 through scripts/make-gpu-addon-alioth.sh. That is not sufficient on its own: u259 drew with the old list and no poster exits at all, and u261, u262 and u263 all carry the new list and still abort AegirPoster fifteen times and KaleidoscopePoster twelve. The client list decides who may ask, but the data cannot separate it from touch: u259 drew with the old list in a touched boot, and u261 to u263 abort with the new list in untouched ones. A clean comparison needs both lists run untouched. The four slots are all taken by that list, so a fifth process still meets kIOReturnNoSpace.
 - Measured 2026-10-27 on boot-usb34: the lock screen is stable, SWAP calls=7 ok=7 rej=0, and backboardd creates its resources with kret=0. Earlier builds never submitted a frame at all.
 - The panel is driven directly by the kernel's own renderer, which is why the boot-progress page and the colour bands are visible before any userspace renderer runs.
+- 2026-11-20 rename1: the display path presents a full frame. SUPER reads sw=8/8/0 own=1 prep=8 data=2 with FRAME 8, SURFACEL n=12 nonblack=918/1000 luma=113, and PANEL nonblack=916/1000 luma=113 with gpu off=8 comp=8 fail=0. WALLPAPER reaches stage=5 status=0 in the same boot, so the wallpaper and the compositor frame are one result. WIDGET stays absent; the widget row is not a display result.
+- 2026-11-20 rename1: alioth-init=1 boots the desktop and the J120 wallpaper \(SUPER sw=8/8/0 own=1 data=2, SURFACEL 918/1000, PANEL 916, WALLPAPER stage=5\). The 2026-11-17 c1 round used alioth-init=2 and returned no-desktop with askers=2; the pkd shim changes the launchd path so SpringBoard and the poster extensions never take a GPU client. alioth-init=1 is the working boot and the default.
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 - Brightness, when a driver lands: a DCS 0x52 read comes back inside 0x01..0x7ff, and the panel visibly changes at maximum, at the minimum and at the configured level.
 
-### Current limits
+### Current limits {#display-limits}
 
-- No wallpaper, and the reason is in this repository: sheng-lite=1 disables the two wallpaper extensions by label \(com.apple.NanoUniverse.AegirProxyApp.AegirPoster and com.apple.WatchFacesWallpaperSupport.KaleidoscopePoster\) because they faulted with SIGBUS on a userspace pointer every boot. That was recorded while every boot was also losing a core about seven seconds in, so the decision is worth one round now that the core loss is fixed: sheng-wallpaper-posters=1 leaves those two labels enabled and changes nothing else in the lite list. The desktop rounds of 2026-11-06 carry no PosterBoard, AegirPoster or KaleidoscopePoster mention at all, which is what a disabled job looks like. Turning them back on did not change that: the w21 round ran to 190 s with the desktop up \(sw=116/116/0, PANEL 515\) and still mentioned none of the three. The configuration exists: w27 counts one container whose metadata names com.apple.PosterBoard \(app=1 group=0\), and w28, reading through that container instead of a baked-in UUID, prints ran status=0 bytes=148. So PosterBoard has stored a wallpaper configuration all along and the earlier ENOENT was a stale path, not a missing app. Those 148 bytes are not a wallpaper choice: printed on the console they read bplist00 with stashedBuildVersionString, CAEnableIOSurfaceCompression and a version string, which are CoreAnimation settings. So the file that was being read is the wrong file. The listing found where the choice actually lives: inside the resolved container, Library/Application Support/PRBPosterExtensionDataStore/61 holds PBFPosterExtensionDataStoreSQLiteDatabase.sqlite3 with a live -shm and -wal beside it, plus Extensions and GalleryCache. A live WAL means the database was being written when the process stopped, which is what a killed PosterBoard leaves. Reading it needs a SQLite reader rather than another path guess, and that is the whole remaining step for this item; porting/display does not require a wallpaper, so it stays a stretch goal behind brightness and input. What is still unknown is which collection is selected and why no renderer draws it. Earlier wording follows. The configuration probe reads what it opens: w25 prints \[wallpaper cfg\] ran status=2 bytes=0 on every sample, and 2 is ENOENT, so the container UUID baked into that path no longer exists. That is either a recreated container or a PosterBoard that never made one, and the next probe has to walk Containers/Data/Application and print the bundle it matches instead of assuming an id. The older wording follows. The configuration probe is not usable yet either -- sheng\_wallpaper\_read\_cfg opens a hardcoded container UUID \(21211B1B-49C3-4486-803E-7E7ABCD864ED\) and its row never printed, which is what a read that returns nothing looks like; the next version has to print the open status unconditionally so that a stale container id is visible rather than silent.
+- Wallpaper is established on the J120 @3x bundle \(docs/evidence/2026-11-13-wallpaper-3x-bundle.md\): healthy boots read PANEL nonblack=984/1000 luma=139, SURFACEL 984/1000, WALLPAPER 5/0 and CollectionsPoster:device-ok. The same boot-restore.img gave restore2 a black frame \(lit=21 panel=22\) and restore3 a healthy frame \(lit=901 panel=916\), so the original Data seed supports a healthy recovery but reproducibility remains unverified. Widget repair remains a separate, runtime-unverified route: lsmig filled the LS store but offline-screenshot lost SpringBoard's Metal device, WidgetRenderer\_Default was terminated three times by RunningBoard, and no widget pixel was claimed.
+- 2026-11-17 c1 is one short no-desktop round: own=0 sw=0 frame=0, no WALLPAPER, FRAME or SURFACEL serial row, and no widget pixel. The historical J120 @3x wallpaper result is not repeated by c1; do not use c1 to promote display or widget status.
 - dcls was withdrawn on 2026-10-30. It republished the display service as IOClass AppleCLCD2 to test whether the sandbox refusal on our class name gated the wallpaper; the refusal did not gate it, and PosterBoard kept aborting about fifteen times per boot while the service carried a class name that is not upstream's. The argument is gone from board.toml and the code path stays dormant behind it.
-- The two wallpaper switches cannot share a boot: with sheng-wallpaper-posters=1 and sheng-wallpaper-probe=1 together the merged command line is 1038 bytes and the builder refuses anything above 1023. They are tested in separate rounds, which is why the probe that reads PosterBoard stored configuration is a round of its own rather than part of the poster test.
-- The brightness probe is in this tree \(package/BacklightProbe.cpp, with BacklightCore.h and package/tests/backlight\_host.c\). The DCS 0x52 read-back cannot judge it: this kernel attaches no DSI0 interrupt and the vendor FIFO path only runs in secure\_mode. SET\_MAXIMUM\_RETURN\_PACKET\_SIZE was sent as a long packet with a payload word and a length of 8; it is a short packet \(0x37 with two bytes, one DWORD\), and the long form desynchronised the read. The host test now pins 0x00370002 for size 2.
-- The Metal plugin is pinned to the ipados27-gpu-parity branch as of u258, which conflicts with the recorded decision to follow the main branch's model. It is kept only because it is the first image that draws: GPUFB nonblack 992/1000 luma 236 and GPUSWAP 215 retired with reason 0, against 86/1000 and zero to nine swaps on the main-based pin. The branch's costs are also measured: 11702 fence timeouts, SpringBoard refusing buffer and texture allocations with OutOfMemory, and four processes left without a device, PosterBoard among them. Reverting means restoring the 16-patch list and translator 720ef1ce9ae2, so the choice needs the owner's decision rather than a silent default.
+- The upstream page and pipeline.py use a 1000-byte limit \(pipeline.py rejects 1000 or more\); payload.py itself accepts 1023 bytes and the project keeps 1000 as its budget. board.toml has 51 arguments / 888 bytes. The 2026-11-17 combined candidate in tmp/args-comb1.txt has 52 arguments / 924 bytes / 99 bytes of headroom; it keeps serial=3 and debug=0x14e \(DB\_KPRT\), and is a payload-only candidate over the comb2 kernel, not a board.toml baseline. It removes six board arguments: -v, kt\_fixed\_zones=120, boot-progress=3, diag=1, log-gpu=1 and metal-archive-fallback=1. The first build-fast.sh invocation appended its replacements to the untrimmed board baseline and produced a 1039-byte line; payload.py rejected it at 1023 bytes, BUILD\_EXIT=1 and no boot-c1.img was written. A source-plus-log timing review recommends tmp/args-c1-180.txt with alioth-autoreset=180 instead of 150, leaving 130 s for diag export and putting the AUTORESET row inside a 190/200 s capture. The exact c1 payload was built from tmp/args-c1-180.txt, passed payload.json, CHECK\_OK and LINK\_OK, and ran one 180 s board round; the 1039-byte build-fast failure remains build history, not the final image state. Any additional probe argument needs a replacement or removal first.
+- The brightness path is built: package/BacklightProbe.cpp, BacklightCore.h and package/tests/backlight\_host.c cover packet arithmetic. Mode 1 writes DCS 0x51 and is not read-only; mode 4 isolates display-service construction; mode 5 adds the initial DCS read. Mode 4 is not board-tested. Mode 5 ran in the 2026-11-17 c1 short round: 66 persistent-log slots carry L st, L path and L2, the latest slot reads st=3 req=1 lvl=1024 a=34 b=-1 err=1280 goal=1024 and runs=1 fades=1, while serial has no L st, L path, L2 or DCS rows. This is a service-stage device reading, not a visible per-level result or a valid DCS 0x52 read-back. A 2026-11-16 static audit found that BacklightProbe.o still carried \_\_DATA,\_\_mod\_init\_func while the board probe called the same initializer, which re-registers AliothBacklight and can panic in OSMetaClass. scripts/build-gop-legacy-display.py now removes that section, globalizes the initializer and archives the late object; BacklightProbe.cpp propagates runAction\(\) failure and registers the service outside the work-loop gate. SET\_MAXIMUM\_RETURN\_PACKET\_SIZE is a short 0x37 packet: 0x00370002 for size 2, matching BacklightCore.h and package/tests/backlight\_host.c. The source/static fix alone is not a root-cause verdict for the alioth-bl=3 wedge.
+- 2026-11-17 c1 host-side recount: msgbuf.txt and frozen.txt each contain one backboardd sandbox denial for iokit-set-properties IOMFBBrightnessLevelProto. These are denials, not brightness-control successes. No DCS 0x51 or 0x52 text row appears in the reviewed c1 logs. See docs/evidence/2026-11-17-c1-short-round.md.
+- The parity-branch pin, 11702 fence timeouts and SpringBoard OutOfMemory record are historical findings from u258/u277, not a description of the current J120 @3x wallpaper image. Keep them as history only; do not present that branch decision as the current wallpaper blocker.
 
-### Next action
+### Next action {#display-next_action}
 
-- Find out which of the two DSI0 accesses hangs a core. Measured 2026-11-06: alioth-bl=3 wedged four cores \(CPUT deaf=1e, mon=11, sw=0, no desktop\), and the probe makes two kinds of DSI0 access in one run, panelBlink and writeBrightness. One round with a mode that only blinks, then one that only writes a level, separates them; until that is done the argument stays out of any release image.
-- Check the fallback porting/display promises for direct scanout, because this board does not show it. The page says any failure there falls back to the GPU copy and that the \[direct scanout\] boot log reports flip count, mapped surfaces, latch time and the wait for the GPU before the flip. The 2026-11-06 storm rounds read prep=121717 against sw=4 with the screen frozen and no \[direct scanout\] row on the console at all, so either the fallback did not fire or that row is persistent-log only like the wallpaper rows were. Reading it is the first step; if the fallback is genuinely absent, that is a driver defect to fix rather than a configuration to avoid.
-- Explain the transfer storm that makes the desktop stop updating once it is touched. On the 2026-11-06 w16 rounds the same image behaved two ways: one boot accepted 401 swaps with 401 prepare calls and answered touch, another accepted 4 swaps while native\_legacy\_prepare\_calls reached 121717 in thirty seconds, and the screen stopped following the finger although TOUCHTAP rows kept arriving \(46 and 48 in the two rounds\) and TOUCHSTAT read the same contacts, irq and hstage. The control settles one half: with native-touch=0 the same image reads prep=11 and sw=11, exactly one prepare per accepted swap, so the storm needs input to start. The next reading is which caller reaches the transfer path without a validateSwap: count prepare calls per GPUOPEN, per SWAPREQ and per latchTick \(NativeLegacyDisplay.cpp:785 calls it, and the direct-scanout branch at :806 leaves latchRequest for latchTick to flip\), so a storm with SWAPREQ frozen names the latch or a client-side present that never validates.
-- Capture the waiting chain of the render server and SpringBoard on a boot that never presents, which is the step porting/display names: boot-ui-trace=1 is now on, but the console came back with six 'STK none' rows, so first find out whether boot\_process\_probe reaches its 44th call \(about 88 s\) or whether its vm\_map\_read\_user blocks before it.
-- Keep the CPU presentation path as the default and re-measure it over ten boots. It was called unusable because three boots with sheng-dpu-scanout=0 read ds=1, own=0, sw=0, PANEL=911 and no SURFACEL row; those boots were losing a core about seven seconds in, so the render server never started. With the GPU busy-counter poll off, one round reads ds=1, sw=84/84/0, prep=168, PANEL nonblack=515 luma=125, touch answered and the board owner confirmed the screen. The count is what says whether that holds, and the direct-scanout path stays out until its transfer storm under input is explained.
+- The one short combined c1 round is complete. Do not start another boot until a complete manual power cycle clears tmp/needs-power-cycle through sh tmp/power-cycle-done.sh and a source-backed question needs a runtime value. Read the already exported persistent L st/L path/L2 rows, the launchd.log pkd tail and the absence of decoded unified-log events together before proposing a new round. Keep alioth-bl=3 out of release images and confirm the linked kernel has no BacklightProbe \_\_mod\_init\_func before any future boot. Treat zero DCS 0x52 return data as the current expected negative result; do not claim per-level read-back until a device round shows it.
+- Measure animation frame intervals and touch intervals for vsync-fixed=1 against PLAN.md A3; do not call vsync=120 or vsync-fixed=1 a 120 fps result.
+- Keep widget repair runtime-unverified until a repaired LaunchServices/PlugInKit path produces a widget pixel with device command, 40-character revision, result and accessible log.
+- Read the DIRECT row for direct-scanout status; ds=0 is the weak stub. Do not present the 2026-11-06 transfer storm as the current direct-scanout state.
+- Treat the ten-boot CPU presentation re-measurement and boot-ui-trace chain as historical diagnostics, not the default presentation next action.
 
-### Evidence
+### Evidence {#display-evidence}
 
-- `device`: [The direct-scanout image reads dpu=00000000 ds=0 despite dpu-scanout=2; the source gate returns on native\_ufs\_dpu\_state bit 31. The widget image reads SURFACEL white=0 on a PANEL 250/250/250 surface and WidgetRenderer\_Defa reports problem surface import ref\~command\_buffer/mod.rs:599. No direct scanout or widget pixel is claimed.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-13-scanout-and-widget-probe.md)
-  Command: <code>TAG=ds1 ADDON=gpuaddon-wp3xbundle.gpuaddon sh tmp/build-parity.sh --kernel-arg dpu-scanout=2 --kernel-arg sheng-touch-synth=4000 --kernel-arg sheng-touch-synth-swipe=1, then TAG=wpwhite2 ... and run tmp/rounds-count2.sh on both images</code>. Revision: `0bbb8da9fc679dcbbdcc02fc513edd4d4a65f4a7`.
-- `device`: [The third boot reads TOUCHTAP, sw=230/230/0, own=1, SURFACEL nonblack=995/1000 luma=245 mx=252/2/116, PANEL nonblack=984/1000 luma=206, and GPUCLI clients=4 with WidgetRenderer\_Defa:device-ok. The J120 wallpaper remains after the synthetic swipe; the first two boots lost the GPU path.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-13-wallpaper-3x-bundle.md)
+- `device`: [One 180 s c1 round returned no-desktop with own=0 sw=0 frame=0 and no wallpaper or widget pixel. Brightness mode 5 produced service-stage rows in all 66 persistent-log slots; the latest reads st=3 req=1 lvl=1024 a=34 b=-1 err=1280 goal=1024 with runs=1 fades=1. This is not valid DCS 0x52 read-back or visible per-level brightness, and no display status is promoted.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-17-c1-short-round.md)
+  Command: <code>sh tmp/rounds-count2.sh tmp/boot-c1.img c1comb 1 200; sh tmp/read-log.sh --diag; read build/sheng-logs/c1-00000153fbf21b88/slots.txt and latest.txt</code>. Revision: `930207661ede3033603b064c2c062574c322946c`.
+- `device`: [Direct scanout arms and flips: DIRECT step=5 flips=10 mapped=3 refused=0 noslot=0 wait=3 gaveup=0 latch=10/50565us, VSYNC dpu=80000004, SUPER sw=10/10/0 own=1, SURFACEL 918/1000 mx=250/3/113. The DPU fetches the compositor surface through the UFS window; PANEL stays at the firmware buffer. The widget probe is not conclusive: wpwhite2 has no WidgetRenderer client, and the earlier surface-import text came from fix109/fix136.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-13-scanout-and-widget-probe.md)
+  Command: <code>TAG=dsctl ADDON=gpuaddon-wp3xbundle.gpuaddon DRV="--local-module driver:ShengUfs=../NativeUfs-alioth" sh tmp/build-parity.sh --kernel-arg dpu-scanout=2 --kernel-arg sheng-touch-synth=4000 --kernel-arg sheng-touch-synth-swipe=1, then sh tmp/rounds-count2.sh tmp/boot-dsctl.img dsctl 1 220; read DIRECT and VSYNC on the console</code>. Revision: `d8674fb33ca3848db9a2d5fc1b37595fb93a7539`.
+- `device`: [The third boot reads TOUCHTAP, sw=230/230/0, own=1, SURFACEL nonblack=995/1000 luma=245 mx=252/2/116, PANEL nonblack=984/1000 luma=206, and GPUCLI clients=4 with WidgetRenderer\_Defa:device-ok. The J120 wallpaper remains after the synthetic swipe; the first two boots lost the GPU path.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-13-wallpaper-3x-bundle.md)
   Command: <code>TAG=unlock2 ADDON=gpuaddon-wp3xbundle.gpuaddon sh tmp/build-fast.sh --kernel-arg sheng-touch-synth=4000 --kernel-arg sheng-touch-synth-swipe=1, then sh tmp/rounds-count2.sh tmp/boot-unlock2.img unlock2c 1 200</code>. Revision: `0373d0000dea8f496e4cb674cfc653345aba0992`.
-- `device`: [On base e0ee2ad the first boot reaches own=1 sw=8/8/0, all three addon mounts 5/0, WALLPAPER 5/0, SURFACEL nonblack=918/1000 luma=111 mx=250/3/113, PANEL nonblack=916/1000, and GPUCLI clients=5. The J120 pink maximum and full twelve-row grid return, so the rebase did not regress the wallpaper.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-13-wallpaper-3x-bundle.md)
+- `device`: [On base e0ee2ad the first boot reaches own=1 sw=8/8/0, all three addon mounts 5/0, WALLPAPER 5/0, SURFACEL nonblack=918/1000 luma=111 mx=250/3/113, PANEL nonblack=916/1000, and GPUCLI clients=5. The J120 pink maximum and full twelve-row grid return, so the rebase did not regress the wallpaper.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-13-wallpaper-3x-bundle.md)
   Command: <code>TAG=wp3xbase ADDON=gpuaddon-wp3xbundle.gpuaddon sh tmp/build-parity.sh, then sh tmp/rounds-count2.sh tmp/boot-wp3xbase.img wp3xbase 1 200, and read [addon], WALLPAPER, SURFACEL, PANEL and GPUCLI</code>. Revision: `0373d0000dea8f496e4cb674cfc653345aba0992`.
-- `device`: [The second boot reads own=1 sw=68/68/0, all three addon mounts 5/0, WALLPAPER 5/0, SURFACEL nonblack=984/1000 luma=181 mx=253/3/117, PANEL nonblack=1000/1000 luma=139, and GPUCLI clients=4 with CollectionsPoster:device-ok. The first boot lost the GPU path \(clients=0, own=0\) and is the known bad-boot form.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-13-wallpaper-3x-bundle.md)
+- `device`: [The second boot reads own=1 sw=68/68/0, all three addon mounts 5/0, WALLPAPER 5/0, SURFACEL nonblack=984/1000 luma=181 mx=253/3/117, PANEL nonblack=1000/1000 luma=139, and GPUCLI clients=4 with CollectionsPoster:device-ok. The first boot lost the GPU path \(clients=0, own=0\) and is the known bad-boot form.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-13-wallpaper-3x-bundle.md)
   Command: <code>sh tmp/rounds-count2.sh tmp/boot-wp3xbundle.img wp3xbundleb 1 200 and read [addon], WALLPAPER, SURFACEL, PANEL and GPUCLI</code>. Revision: `0373d0000dea8f496e4cb674cfc653345aba0992`.
-- `device`: [The backlight probe hangs the board: four cores stop taking interrupts \(CPUT deaf=1e with c1/c2/c3 counting tens of events while c4/c5/c6 count hundreds of thousands\), the once-a-second monitor stops after 11 ticks, own=0 sw=0 prep=0 and the desktop never appears, PANEL reads 911/1000 at luma 43. This is the first hardware run of this probe and it ends the earlier note that the path merely could not be read back.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-backlight-probe-wedges-cores.md)
+- `device`: [The backlight probe hangs the board: four cores stop taking interrupts \(CPUT deaf=1e with c1/c2/c3 counting tens of events while c4/c5/c6 count hundreds of thousands\), the once-a-second monitor stops after 11 ticks, own=0 sw=0 prep=0 and the desktop never appears, PANEL reads 911/1000 at luma 43. This is the first hardware run of this probe and it ends the earlier note that the path merely could not be read back.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-backlight-probe-wedges-cores.md)
   Command: <code>sh tmp/rounds-count2.sh tmp/boot-bl1.img bl1 1 200 with kernel argument alioth-bl=3 and read CPUT, SUPER and PANEL from the console capture</code>. Revision: `644894d7f5891d71fc43e84d18a8d7b7d29dd29e`.
-- `device`: [With the documented default sheng-dpu-scanout=0 the display milestone is met: ds=1, own=1, sw 84/84/0 with prep 168 \(exactly 2:1\), PANEL nonblack 515/1000 luma 125, tf 13377, deaf=00, and the owner confirmed the desktop was visible and the panel answered touch. At t=190 s the same boot read sw 210/210/0 and prep 420. The contrast is the same image with sheng-dpu-scanout=2: prep reached 121717 against 4 accepted swaps and the panel stopped updating after a touch, over identical TOUCHTAP and TOUCHSTAT rows.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-cpu-copy-path-presents.md)
+- `device`: [With the documented default sheng-dpu-scanout=0 the display milestone is met: ds=1, own=1, sw 84/84/0 with prep 168 \(exactly 2:1\), PANEL nonblack 515/1000 luma 125, tf 13377, deaf=00, and the owner confirmed the desktop was visible and the panel answered touch. At t=190 s the same boot read sw 210/210/0 and prep 420. The contrast is the same image with sheng-dpu-scanout=2: prep reached 121717 against 4 accepted swaps and the panel stopped updating after a touch, over identical TOUCHTAP and TOUCHSTAT rows.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-cpu-copy-path-presents.md)
   Command: <code>sh tmp/rounds-count2.sh tmp/boot-w18.img w18 1 200 and read the SUPER row, PANEL, deaf and TOUCHTAP lines from the console capture</code>. Revision: `80cf590692ee0b54740ae64f40ed6f2af2b2eef0`.
-- `device`: [DISPLAY stage=10 with CLIENT calls=4 class=IOMobileFramebufferUserClient, and SWAP calls=0: a client connects but no frame is submitted.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-27-boot-diagnostics.md)
+- `device`: [DISPLAY stage=10 with CLIENT calls=4 class=IOMobileFramebufferUserClient, and SWAP calls=0: a client connects but no frame is submitted.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-27-boot-diagnostics.md)
   Command: <code>read the diagnostic page and the USB console after booting the image</code>. Revision: `24d127c47217eb580dbe3f3a94c32ad25cbaae00`.
-- `device`: [sheng-dpu-scanout=0: three boots, all ds=1 own=0 sw=0 PANEL=911 with no SURFACEL row. sheng-dpu-scanout=2: ds=4 reached, but own=0 and sw=0 on two boots; a third boot read own=1 sw=9/9/0 with SURFACEL nonblack=25. sheng-fb-gpu stays 0 because NativeGOPresenter.cpp:122 returns kIOReturnUnsupported in GPU mode, which removes the CPU copy.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-per-core-interrupts-and-touch-wakeup.md)
+- `device`: [sheng-dpu-scanout=0: three boots, all ds=1 own=0 sw=0 PANEL=911 with no SURFACEL row. sheng-dpu-scanout=2: ds=4 reached, but own=0 and sw=0 on two boots; a third boot read own=1 sw=9/9/0 with SURFACEL nonblack=25. sheng-fb-gpu stays 0 because NativeGOPresenter.cpp:122 returns kIOReturnUnsupported in GPU mode, which removes the CPU copy.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-per-core-interrupts-and-touch-wakeup.md)
   Command: <code>boot tmp/boot-s11.img three times with sheng-dpu-scanout=0, then tmp/boot-s12.img twice with 2, and read the VSYNC ds field, the SUPER swap and own fields and the PANEL row</code>. Revision: `ab53842422feadf058a0575b6e5a968623c6c052`.
+- `device`: [Desktop: SUPER sw=8/8/0 own=1 data=2 tf=24299, SURFACEL 918/1000, PANEL 916, WALLPAPER stage=5, FRAME 8, GPUCLI clients=8 askers=11, GPUFRAME 6 done, CORES deaf=00, TOUCHSTAT 25581; LSPKD 13, PKDSHIM 0, WIDGET 0, LSINITLOG WIDGET done=-1. The c1 alioth-init=2 round was no-desktop with askers=2. read-log set active slot b; power cycle required.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-20-rename1-desktop.md)
+  Command: <code>sh tmp/rounds-count2.sh tmp/boot-rename1.img rename1 1 200; read tmp/console-rename12238341.txt; sh tmp/read-log.sh --diag; read build/sheng-logs/rename1-00000003c23169e3</code>. Revision: `0a17a5f66d96534d4092eb9c2a46c44f997ba22f`.
 
 ## Input {#input}
 
@@ -391,52 +406,54 @@ Components: `GopFramebuffer`.
 
 Components: `QcomGeniSpi`, `ShengHidInput`, `ShengNovatekTouch`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - FocalTech FT5652 on GENI SE4 \(QUPv3 wrapper 0\), per alioth-sm8250.dtsi: spi-max-frequency 6000000, interrupts &lt;39 0x2008&gt;, reset GPIO 33, irq GPIO 39, vdd L10C, vcc\_i2c L1C, display-coords 0 0 8640 19200, max-touch-number 10.
 
-### Configuration
+### Configuration {#input-configuration}
 
-- board.toml: native-touch=1 starts kits/alioth-touch, sheng-touch-hid=1 enables the publication path in ShengHidInput, native-touch-diag=1 is a measurement-only round and must be removed for release images. SPI clock is the device tree's 6 MHz; the source is TCXO 19.2 MHz on DFS level 0.
+- board.toml: native-touch=1 starts kits/alioth-touch, touch-hid=1 enables the publication path in ShengHidInput, native-touch-diag=1 is a measurement-only round and must be removed for release images. SPI clock is the device tree's 6 MHz; the source is TCXO 19.2 MHz on DFS level 0.
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Build with component ShengHidInput selected and the board display recipe, which invokes build-sheng-hid-input.py and archives NativeHidInput.late.o plus hid-original-bindings.o into the force-loaded libNativeLegacyDisplay.late.a. Then build payload and boot image, verify the payload carries the built kernel, and boot over USB.
 
-### Development findings
+### Development findings {#input-findings}
 
 - The part answers register reads \(ID 0x5652\) and returns a CRC-correct all-0xFF buffer while it has no report; an earlier version of FocalTouchProtocol.c treated that buffer as a successful empty frame, which is why every image reported frames=valid with contacts=0.
 - Frame reads gated on GPIO 39 going low produced real contacts: at t=100 s two contacts, low count 284, raw 0002805f4598; the part's interrupt counter 0x8F rose from 01 to e0 and its work counter 0x91 advances 60 per second, so the sensor, the SPI link, the CRC and the interrupt line are all working.
 - The HID publisher was never in the kernel: ShengHidInput compiles NativeHidInput.cpp but nothing archived it, and an object with no inbound reference is dropped from a plain archive. Selected as a component and archived by the display recipe, as UniXNU-sheng does, it links.
-- The official input page describes one merged device -- adapt the descriptor to the sensor, transform coordinates into the display direction, keep ids and count from one frame, publish behind sheng-touch-hid=1 -- and neither reference board splits the digitizer: sheng and pipa both report input as implemented with a single device. Splitting was tried here and left the panel unresponsive with reports=781 and max=5, so sheng-touch-split is commented out in board.toml and should not be re-enabled without evidence the references would support.
+- The official input page describes one merged device -- adapt the descriptor to the sensor, transform coordinates into the display direction, keep ids and count from one frame, publish behind touch-hid=1 -- and neither reference board splits the digitizer: sheng and pipa both report input as implemented with a single device. Splitting was tried here and left the panel unresponsive with reports=781 and max=5, so alioth-touch-split is commented out in board.toml and should not be re-enabled without evidence the references would support.
 - Six defects were found and fixed in one pass, each with a source citation: \(1\) FocalTouchProtocol.c decoded each axis with shifts of 11 and 3 and took the low bits from PRE\[7:5\], where the vendor driver \(reference/k40-kernel focaltech\_core.c:712\) uses 12 and 4 from PRE\[7:4\] and scales by 10/16 -- algebraically the vendor value halved, so every touch landed in the top-left 80 % and the FromEdgeTip band at 97.6 % of the height was unreachable; after the fix a swipe from the bottom reports xy=30479,20319. \(2\) edge::install returned early once any driver was wrapped, so the second device never had FromEdgeTip injected. \(3\) The per-contact event field was parsed but never read, so a lift was published as a contact still down \(reports fell from 781 to 15 once fixed\). \(4\) Contacts with area 0 were published as real touches. \(5\) native\_hid\_input\_requested answered yes unconditionally, pressing Home every 1.1 s. \(6\) The digitizer service classification backboardd filters on \(Built-In, DisplayIntegrated, PrimaryUsagePage 0x0D, PrimaryUsage 4\) was a no-op stub, and the checkpoint was given the device instead of the event driver. A round with the split off and a finger on the panel has not been captured yet: every no-split capture shows low=0, which is the idle state, so the open question is where the reported x/y land \(top-left should read near 0,0 and the far corner near the axis maxima\) rather than whether reports are accepted.
 - Buttons, from the vendor tree: power and volume-down are the PM8150 PON's RT\_STS bits 0 and 1 \(alioth.dts:4193-4218, QPNP\_PON\_KPDPWR\_N\_SET and QPNP\_PON\_RESIN\_N\_SET at reference/k40-kernel/drivers/input/misc/qpnp-power-on.c:113-114\), and volume-up is PM8150 GPIO 6, declared GPIO\_ACTIVE\_LOW by gpio\_keys \(alioth.dts:39116-39128\). The arbiter keys on ppid = sid &lt;&lt; 8 \| \(addr &gt;&gt; 8\) \(spmi-pmic-arb.c:977 for v2, :996 for v5\), so the PON is 0x008 and GPIO 6 is 0x0c6; GPIO 6's own SPMI interrupt names peripheral 0xc6 \(alioth.dts:4261\). Copying sheng's 0x013 and 0x18d would ask this arbiter for peripheral pages this phone does not have.
 - This board's SPMI arbiter is not sheng's. alioth.dts:4172-4176 gives reg-names core/chnls/obsrvr/intr/cnfg as 0xc440000 / 0xc600000 / 0xe600000 / 0xe700000 / 0xc40a000, and its 32 MiB chnls window uses the version-5 layout: 0x10000 per apid with ACC\_ENABLE, IRQ\_STATUS and IRQ\_CLEAR at +0x100, +0x104 and +0x108 inside the channel, and the APID map at 0x900 + 4 \* n \(spmi-pmic-arb.c:1069-1105, 1113\). The v2 layout puts the channel at 0x1000 \* apid with the interrupt registers in the intr window instead, so the version has to be read at run time rather than assumed.
 - The first touch a boot delivered never reached the UI, and the fault was in this component's report: touchSend wrote a contact identifier only for the fingers that were down and left the other nine slots at 0, so all ten transducers carried identifier 0. The event driver keys one contact per identifier, and in the report where it initialises every transducer it dispatched begin\(y=0.998\) + tip-up\(0,0\) + begin\(y=0.986\) for one synthetic touch: the untouched slots lifted the contact that had just begun. hidump=1 shows exactly that on hdp1, whose first swipe produced no swap for 30 s while its second produced 41; hdp2, with every slot writing its own number as the reference implementation does \(UmiFtsCore.h:35\), dispatches a clean begin and the first swipe of the boot leaves the lock screen with 33 accepted swaps. Every earlier round injected one touch per boot, so every earlier round measured the broken first report and no other.
+- 2026-11-20: the publication switch uses the upstream name touch-hid; the board-private edge and split switches use alioth-touch-edge and alioth-touch-split. The rename1 boot reads TOUCHSTAT frames=25581 valid=25581 with contacts=0 between touches, so the publication path still runs under the new name.
+- The touch kit carried an older copy of build-alioth-touch.py next to the maintained scripts/build-alioth-touch.py. The board recipe runs the scripts copy, so the kit copy was dead weight that could be edited by mistake; it is removed and the kit README points at the scripts path.
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### Current limits
+### Current limits {#input-limits}
 
 - HID reports reach the OS: boot-usb74 counted hid 1344 -&gt; 2012 while contacts arrived, and a swipe on the lock screen was confirmed by hand. The six defects fixed for it are listed above. What is still open is the descriptor: ContactCountMaximum, SurfaceWidth/SurfaceHeight and the physical ranges are not set.
 - The button probe is in this tree \(package/ButtonProbe.cpp\). The volume-up key reaches the driver: rep 0 to 6 with irq 0 to 9 in one round, and mask=4 in another. findApid now applies the v5 arbiter rule, that the interrupt belongs to the owner of the highest APID with bit 24 set, and only arms when that owner is EE 0; otherwise the 50 ms poll carries it.
-- Only one probe argument fits the kernel command line at a time: board.toml's own argument list is 966 bytes of the 1000 DarwinBoot accepts, and the built line with --kernel-arg sheng-build-tag is 987, so a round carries one of the brightness or button arguments, not both.
+- payload.py's bound is 1023 bytes \(the upstream page says 1000; the project keeps 1000 as its budget\). Current board.toml has 51 arguments / 888 bytes; the exact c1 round line has 52 arguments / 924 bytes / 99 bytes of headroom. Any additional probe argument needs a replacement or removal first.
 
-### Next action
+### Next action {#input-next_action}
 
 - Answer the interaction question with a finger on the panel, because the synthetic path now does drive the UI: hdp2's first synthetic swipe of the boot dispatches a clean digitizer begin and leaves the lock screen \(sw 13 -&gt; 46, SURFACEL nonblack 916 -&gt; 985\), and the repeats after it keep drawing. What a finger adds is multi-touch, the edge band at other positions, and gestures SpringBoard recognises only from a real contact sequence. Read TOUCHDUMP beside the SUPER row as before; a gesture that moves nothing is still a stalled loop, not a delivery fault. The lost wakeup it used to hide behind is gone. The frame loop stopped because the touch thread was asleep on a core that had stopped taking timer interrupts, and that core is no longer lost \(2026-11-06\). So the reading now is functional: tap an icon, swipe between pages, pull the notification shade and open the app switcher, and watch tf= and the TOUCHSTAT rows at the same moment. A gesture that moves tf but changes nothing on screen is an HID or delivery fault; a gesture that moves nothing is still a stalled loop, and then the CPUT per-core timer counts against SUPER's tc= are the reading.
 - Merge or discard claude/backlight-buttons, then boot with the button probe at its interrupt mode and read native\_buttons\_stats: the two APID fields, the report count and the pressed mask.
 
-### Evidence
+### Evidence {#input-evidence}
 
-- `device`: [hdp1: the first swipe of the boot dispatches begin\(y=0.998\), a tip-up at \(0,0\) and a second begin\(y=0.986\) in one report, and the compositor accepts no swap for 30 s; its second swipe, 30 s later, adds 41 swaps. hdp2 \(every finger slot writes its own contact identifier\) dispatches one clean begin and no tip-up, the first swipe adds 33 swaps and the surface changes from the lock screen \(nonblack 916/1000\) to a full one \(985/1000\); the round ends RESULT own=1 sw=279.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-09-touch-first-report-shared-identifier.md)
+- `device`: [hdp1: the first swipe of the boot dispatches begin\(y=0.998\), a tip-up at \(0,0\) and a second begin\(y=0.986\) in one report, and the compositor accepts no swap for 30 s; its second swipe, 30 s later, adds 41 swaps. hdp2 \(every finger slot writes its own contact identifier\) dispatches one clean begin and no tip-up, the first swipe adds 33 swaps and the surface changes from the lock screen \(nonblack 916/1000\) to a full one \(985/1000\); the round ends RESULT own=1 sw=279.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-09-touch-first-report-shared-identifier.md)
   Command: <code>fastboot boot tmp/boot-hdp1.img with sheng-touch-synth=400 sheng-touch-synth-swipe=1 sheng-synth-repeat=30 hidump=1, then tmp/boot-hdp2.img with the same arguments, and read TOUCHDUMP, SUPER and SURFACEL from the console captures</code>. Revision: `b95383416837e00d2cdd2ec52f5169665a3c7121`.
-- `device`: [Tap, swipe and the notification shade answer on the board; the board owner confirmed it twice. TOUCHTAP rows carry down/up pairs with coordinates and held time, TOUCHSTAT reports frames equal to valid with contacts 0 between touches, and tf climbs while SUPER shows sw accepting frames. What made this readable was the core fix: before it, the same image answered no taps because the touch thread was asleep on a core that had stopped taking timer interrupts.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-the-deaf-core-is-the-gpu-freq-poll.md)
+- `device`: [Tap, swipe and the notification shade answer on the board; the board owner confirmed it twice. TOUCHTAP rows carry down/up pairs with coordinates and held time, TOUCHSTAT reports frames equal to valid with contacts 0 between touches, and tf climbs while SUPER shows sw accepting frames. What made this readable was the core fix: before it, the same image answered no taps because the touch thread was asleep on a core that had stopped taking timer interrupts.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-the-deaf-core-is-the-gpu-freq-poll.md)
   Command: <code>fastboot boot tmp/boot-w18.img (sheng-dpu-scanout=0) and use the desktop by hand while reading TOUCHTAP, TOUCHSTAT and SUPER on the USB console</code>. Revision: `c9285a9780b36402771943d289216fdc93d3ecbc`.
-- `source`: [Frame parsing treats an all-0xFF payload as no data, decodes 15-bit coordinates with the low bits in the pressure byte, and records the CRC it compared so 'passed' is visible rather than inferred.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/kits/alioth-touch/FocalTouchProtocol.c)
-- `device`: [A boot that reached the desktop read tf=839 lp=0 tfrc=0 tfs=0 tlow=0: the loop is asleep in IOSleep after a successful frame read, no read ever failed, so the wakeup is what is missing. The same image reaches tf above 27000 on other boots, so the driver initialises and reads correctly.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-per-core-interrupts-and-touch-wakeup.md)
+- `source`: [Frame parsing treats an all-0xFF payload as no data, decodes 15-bit coordinates with the low bits in the pressure byte, and records the CRC it compared so 'passed' is visible rather than inferred.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/kits/alioth-touch/FocalTouchProtocol.c)
+- `device`: [A boot that reached the desktop read tf=839 lp=0 tfrc=0 tfs=0 tlow=0: the loop is asleep in IOSleep after a successful frame read, no read ever failed, so the wakeup is what is missing. The same image reaches tf above 27000 on other boots, so the driver initialises and reads correctly.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-per-core-interrupts-and-touch-wakeup.md)
   Command: <code>read the SUPER row's tf, lp, tfrc, tfs, tlow and tc fields on the USB console across several boots of one image</code>. Revision: `ab53842422feadf058a0575b6e5a968623c6c052`.
 
 ## GPU {#gpu}
@@ -445,7 +462,7 @@ Components: `QcomGeniSpi`, `ShengHidInput`, `ShengNovatekTouch`.
 
 Components: `Adreno650`, `AdrenoMetal`, `ArmSmmu4K`, `AdrenoPM4`, `AdrenoFirmware`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - Adreno 650 on SM8250-AC; chip id 0x06050002; blocks GPU 0x3d00000, GMU 0x3d6a000, GPUCC 0x3d90000, SMMU 0x3da0000.
 - Firmware already embedded in package/GpuFirmwareA650.c: gmu 41548 B, sqe 31632 B, and the zap image 13964 B \(ELF header 148 B at 0, the 6712 B hash at 0x1000, the 1676 B segment at 0x3000\). The vendor's a650\_zap.mdt is packed as \[header 148\]\[hash 6712\] and would not satisfy its own program headers; the embedded image is laid out by those headers, which is what zapLoad and qcom\_mdt\_load read.
@@ -455,27 +472,27 @@ Components: `Adreno650`, `AdrenoMetal`, `ArmSmmu4K`, `AdrenoPM4`, `AdrenoFirmwar
 - The on-device known-image check \(plugin: NativeAdrenoMetal.selftest beside the bundle, then make-gpu-addon.py --selftest\) reports wrong-pixel counts on the \[gpu client text\] row. Measured 2026-10-29 \(u253\): SpringBoard and iconservicesagent each reported ok cb=0 rb=0 ib=0, so compute, render-to-texture and import are correct on the GPU side and a black panel is not a rendering-correctness fault.
 - Open deviation: packing that marker uses a new --selftest flag on scripts/make-gpu-addon.py in the core repository, which AGENTS.md limits to mount points and build-script macro branches. It is opt-in, changes no default, and implements the known-image step the GPU porting guide asks for; move it into a device-side script, or record it as accepted, before the next core sync.
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - board.toml passes pipa-gpu=&lt;mode&gt;; CONFIG\_XNU\_NATIVE\_ADRENO=y links the archive, which must be produced at build/adreno740/libAdreno740.a because build-xnu-4k-baseline.sh hard-codes that name and ignores CONFIG\_XNU\_NATIVE\_ADRENO\_ARCHIVE.
 - CONFIG\_XNU\_NATIVE\_ADRENO\_ARCHIVE uses the &\#123;tree&\#125; token so the path is absolute and satisfies both the checkout-rooted check in scripts/unixnu/kernel.py and the tree-rooted check in the shell script.
 - Mode 12 \(the Metal accelerator\) is compiled out with PIPA\_GPU\_ACCELERATOR=0: the accelerator is an IOAccelerator subclass and this kernel has no IOAccelerator class \(IOAcceleratorFamily2 is absent\).
 - The 2026-11-13 alignment starts from UniXNU/UniXNU 2366e33 and replays only the board-owned catalog entry, build recipes, kernel patches and board hooks. The device package supplies the AppleKeyStore unique-chip-id hook and weak zero fallbacks for the direct-scanout counters that upstream GopFramebuffer no longer exports. RamBlock stays at 4be2d7e because upstream 737f6da needs the macOS 27 ml\_static\_mfree\_prepare API and a NativeUfs write-cached symbol this board does not provide.
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - Build with the aligned base: tmp/build-parity.sh resolves the A650 checkout through ADRENO650\_DRIVER, uses the device feeds and the base tree, and passes the official owner trust bundle and GPU addon. The Metal plugin is built with scripts/build-adreno-metal-plugin.py --target ios after scripts/build-turnip-darwin.py --target ios; make-gpu-addon.py --publish --prime-list build/prime-list.txt writes the addon. The board no longer passes private wallpaper or synthetic-touch probes by default; those are one-round --kernel-arg options.
 - Boot with pipa-gpu=&lt;n&gt; and read the GPUROW lines on the console; native\_gpu\_rows is not rendered by this board's page.
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - The GPU probe no longer reads the GPU SMMU before checking its power. On 2026-11-08 a failing boot left GPUROWLAST at step 81, the ID2 read at 0x28, which made a gated SMMU the first suspect; the next two boots disproved it. One never started the probe's thread, and the other read GMUCTX pre vote 00000001 cx f8222000 id2 00005511 immediately before the bring-up. The probe now re-reads the two GPUCC prerequisites after the GMU clock stage and skips the bring-up when either is off, calling the shared kit's own mode-3 sequence rather than writing clocks itself: per unixnu.com/zh/porting/drivers the sequence stays in the kit and the device probe only refuses to touch a gated block.
 - The GPU hand-off now presents, measured 2026-11-06 on boot-g1: one argument turns gpu offered 0 done 0 into gpu offered 59 done 59 fail 0, backboardd opens the plugin type 0x4147, CollectionsPoster and WidgetRenderer each take a client slot, and the panel shows the desktop and follows it. With sheng-fb-gpu=1 the CPU copy does not exist \(NativeGOPresenter.cpp:122 returns kIOReturnUnsupported\), so the frame in display memory was written by the GPU. That retires the 2026-11-04 mp1 reading that every GPU write lands in a private copy. The same round is 3.5 times slower than the CPU path, 60 accepted swaps in 190 s against 210, which is what the owner felt as average fluidity, and the wallpaper still does not appear, so the GPU connection is not what blocks it.
 - 2026-11-08: the Metal plugin is built by scripts/build-adreno-metal-plugin.py from this repository's drivers/AdrenoMetal submodule \(5be6893, the iOS 17 guard\); the base repository follows upstream 6d7f734. scripts/turnip/diagnostic-baseline.json now carries a repository-relative patch path. The script now finds a full Xcode by itself because xcode-select stays on the Command Line Tools, adds the homebrew directory for glslc and spirv-val when they are off PATH, and takes VULKAN\_INCLUDE when the Mesa include tree is pruned. A parity build from the device submodule and from the base submodule at the same 5be6893 produced identical \_\_TEXT,\_\_text bytes; only LC\_UUID and the signature hash differ, so the CDHash changes while the code does not. No GPU behavior change.
 - The probe's end was first read as an empty IB, and that reading was an artefact: NativeAdrenoVm.h:30 declares native\_adreno\_dram\_read32 as a board hook and dramWord returns false when it is null, so peekWords returned kIOReturnUnsupported and left the zeros it wrote on entry. Nothing assigned the pointer, so every imported-BO read failed silently and the third submission's IB looked like 736 bytes of zeros. With the hook installed \(GpuProbe.cpp, 2026-10-31\) the same read returns real data: \[ib\] fence=5 iova=020004000 bytes=48 with I00 703d8003 20005000 00000000 0badc0de, and \[coherence\] before==after==703d8003 with distrust=1. The fault itself is unchanged and still open: GPUROW28 cb0 fsr 400 far 5e09e75794f5 with GPUROW25 sub 1/0 busy 999, so the GPU stops on its first user submission. docs/evidence/2026-10-31-ib-read-real.md.
-- The GPU driver compiled in this image is reference/repo/Adreno650, which cannot be pushed to an upstream repo. Two local commits sit on top of pipa \(bdee54c pool: read pipa-gpu-pool, d7bfe27 publish: keep two client text lines per process\) and make the build reproducible from this machine only. The fork exists and the two commits are on its fft branch; feeds.toml now carries a \[\[source\]\] for Adreno650 pinned at bdee54c. The build script still passes driver:Adreno650 and driver:Adreno740 by --local-module, because neither name is in components.toml and removing the override would resolve Adreno740 to its own submodule \(the A760-family one\) instead of this driver. Switching the build to the feed needs the catalog to carry Adreno650 first."
+- The GPU driver compiled in the current image is drivers/Adreno650 \(FFT-infra/Adreno650, d9113c6\); the base catalog's Adreno650 entry and this device submodule resolve it. The earlier reference/repo/Adreno650 fork and the feed pin bdee54c are history. The current build scripts do not pass --local-module for Adreno650 or Adreno740; the resolver takes the device submodule."
 - The BO pool is not exhausted, so the upstream change that removes it would not address this board's OutOfMemory. \[bo pool\] on four boots: an idle one reads 277 BOs from the pool, 0 fell back, 182 MiB in use; the two touched ones read 2836 and 2610 BOs with 3 and 4 fell back and peaks of 701 and 683 MiB of 768. Adreno740's 882f4bf describes the opposite shape -- 404 BOs falling back and 96 allocations of 96 MiB failing -- and that is the case its system-memory rewrite answers. Ours allocates from the pool almost always, so whatever refuses SpringBoard's buffer and texture must be elsewhere, and porting that rewrite now would replace a component that is working.
-- Raising the BO pool does not relieve SpringBoard's OutOfMemory; it makes the boot worse. pipa-gpu-pool=1024 \(u261\) measured worse than the default, and that comparison does not hold: the board package parses pipa-gpu-pool \(GpuProbe.cpp:635\) while the driver that is actually compiled parses sheng-gpu-pool \(reference/repo/Adreno650/NativeAdrenoService.cpp:310\) with its own 1536 MiB default. Two names, so the setting probably never reached the allocator and the round measured system memory pressure instead. Before any further pool experiment the two names have to agree.
+- Raising the BO pool does not relieve SpringBoard's OutOfMemory; it makes the boot worse. pipa-gpu-pool=1024 \(u261\) measured worse than the default, and that comparison does not hold: the board package parsed pipa-gpu-pool while the compiled driver parsed sheng-gpu-pool with its own 1536 MiB default. The two-name mismatch is fixed on 2026-11-20: both the board package and drivers/Adreno650 now read gpu-pool. The u261 comparison remains invalid; the pool experiment has to be repeated with one name.
 - Mode 1 \(read only\) runs: GPU m1 gcc=ok cc=ok smmu=skip gpu=skip io=0.
 - Mode 6 powers the GPU: GPU m6 gcc=ok cc=ok smmu=ok io=0 cx1 clocks1 — the CX domain comes out of collapse and the SMMU/GMU clocks run.
 - Mode 7 stops at the GMU context's Attach step: status e00002ca, routes 0, programme phase 5 with 13 writes issued and no global fault.
@@ -497,12 +514,13 @@ Components: `Adreno650`, `AdrenoMetal`, `ArmSmmu4K`, `AdrenoPM4`, `AdrenoFirmwar
 - The self test's first user-client round passes \(rounds 4 -1 with the close skipped\) and the second returns Busy only because the first client was left open, so submission, IB execution and the fence are correct: \[gpu methods\] 6:17271/17271/9601, LIVE sub 1/1 busy 0, cp 3d/20004000/0. What blocks the accelerator is clientClose: \[gpu close\] stops at step 35 and never reaches 36, the markers placed around descriptor\_-&gt;release\(\) in NativeAdrenoMemory::release, with retireCompleted and the SMMU unmap already returned. The earlier reading that the fence never completes was an artefact of the wait loop in runCore breaking on a null clock.idle after one poll: 2 s requested, 3 us spent. With a 100 us pause between polls the same wait runs 17271 polls over 2.0 s.
 - The accelerator registers. With the close unblocked, one round reads rounds 4 4 \(both self-test user-client rounds at 4 of 4\), GPUROW24 METAL ok with IOGPUFamily loaded and class size 136, LIVE sub 2/2 uc 2/2 busy 0, and backboardd \(slot 0, peak 4096\) plus mediaserverd opening the device. The block was a board page map: the probe dramRead32 maps the physical page of the buffer it reads and keeps the IOMemoryMap in a global, so the IB BO page stayed mapped in kernel\_pmap and the close that freed that BO met the XNU pmap\_assert\_free. Releasing that map before clientClose fixes it; \[gpu close\] showed step 35 with dev 0, prep 0, sys 1, spans 1 before the fix. No frame is presented yet \(GPUSWAP validate 0\); the panel content is the CPU copy path.
 - The first Metal client IB \(736 bytes at iova 0x1\_00027000\) is fetched by the CP and never retires: the ring carries CP\_INDIRECT\_BUFFER to that address with 0xb8 dwords, the CP read pointer reaches the ring end, and the fence the IB ends with \(two CP\_EVENT\_WRITE7 CCU flush timestamps, 0x1d then 0x1c, dst 0x4000\) is never written. The IB is real a6xx packets and reads identically through both the board hook and the kernel CPU view, so the reading is not the defect; the self-test 48-byte IB at 0x20004000 completes every round.
+- 2026-11-20 rename1: with alioth-init=1 the accelerator takes the full client set. GPUCLI reads clients=8 askers=11 with SpringBoard, WidgetRenderer\_Defa, CollectionsPoster, PosterBoard, AegirPoster and KaleidoscopePoster all device-ok; GPUFRAME reads gpu offered 6 done 6 fail 0; GPUROW24 reads METAL ok; GPUROW25 shows LIVE; GPUHANG is 0. The c1 round with alioth-init=2 read clients=1 askers=2 in the same image family, so the pkd shim is the discriminator, not the GPU driver.
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - Frame pacing, measured on u260 with the desktop in use: \[fence wait\] outer waits=169, 65142 us total, mean 385 us, longest 7787 us -- 47 percent of a 60 Hz frame budget for one wait. The polls behind it run 50 per submission \(GPUROW25 timeouts 97388 over 1897 submissions\), each a zero-timeout wait with a pause outside it. The lock half of that reading is out of date: commit dd43abd in the driver submodule made a pending fence poll the ring's own fence word with no lock, and the core's zero-timeout wait now runs under the connection lock only once the fence has passed or the deadline is up. So the count still says the wait is woken about 50 times per submission, which is the GPU's interrupt rate, and the time per poll \(about 7.5 us\) is a wakeup, not lock contention. What is still missing is the frame interval itself: PLAN.md A3 asks for the interval distribution and the touch interval before any 120 Hz verdict, and neither has been measured. That is where the next work belongs rather than in the resource limits.
 - in33, 2026-11-09, is the first healthy desktop round that also reached the diagnostic export point. The GPU half of it reads GPUFRAME ready 1 fail 0 copied 0 gpu offered 239 done 0 fail 239 abandon 0 \| legacy surfaces 2 swaps 239: with sheng-fb-gpu=1 set, every offered frame completes with a non-zero status, so the frame the panel shows is the one the legacy completion path takes, not a GPU-composited one. The accelerator itself is fine in the same boot: GPUROW24 METAL ok, GPUROW25 sub 22/22 with no fence wait, and six askers hold a device, WidgetRenderer\_Defa and the poster extensions included. The counter is raised in NativeGOPresenter::completeSwap when the client's status is non-zero, and also when an offer finds its sequence already gone, so the next reading has to log that status value rather than count it. The round also carried sheng-swaptest=1, which runs a Metal colour pass of its own, so it is not comparable with in29's off=13 comp=13 fail=0.
@@ -526,7 +544,7 @@ Components: `Adreno650`, `AdrenoMetal`, `ArmSmmu4K`, `AdrenoPM4`, `AdrenoFirmwar
 - SpringBoard's peak 1727 is not a window overflow. It holds slot 2, whose window starts at 0x6AAA9000 \(1706 MiB\), and its offset is 21 MiB of that slot's 170 MiB. Every GPUSLOT row in that snapshot reports refused 0 and GPUSWAP reports rejected 0 \(GPUREASONS accepted 7 rejected 0 \| r0 7\), so no mapping was refused for leaving a window. The real slot-0 constraint is backboardd's 967 MiB offset in u260 \(GPUSLOT s 0 hi 967\), a boot that also drew fully \(GPUFB nonblack 990/1000 luma 246, GPUFRAME gpu offered 830 done 830 fail 0, no AegirPoster exit\), so a table that shrinks slot 0 below that is unsafe. scripts/check-gpu-client-windows.py replays this arithmetic from the captures without a device.
 - slot 255 in a GPUCCLI row means no LIVE connection at the moment the row printed, not that the process never got a slot. NativeAdrenoPublish.cpp:311 sets record-&gt;slot = 0xff on the successful clientClose path, so a process that mounted and closed shows 255. The counter-example is in docs/evidence/2026-10-29-gpu-gx-and-context.md: SpringBoard opens 2 refused 0 closes 1 slot 1 peak 1674 -- same code, slot 1 while live. Use closes to tell the two apart.
 - \(Superseded 2026-11-08: the eight-open cap is the fork's; the driver this image compiles has no per-process cap. See the finding below on the device branch.\) The GPUCCLI refusal code identifies which limit refused, and the poster extensions hit the per-process cap, not a full slot table. NativeAdrenoPublish.cpp:689 caps every non-backboardd process at 8 opens per boot and :692 refuses with kIOReturnBusy once record-&gt;opens reaches it; AegirPoster's last e00002d5 is kIOReturnBusy at opens 8. kIOReturnNoSpace \(e00002db\) appears only in GPUMOUNT fail 1/e00002db slot 4, which is the kernel client's own second mount and not a fault. A fifth process therefore does not currently meet NoSpace; the four slots are not the binding limit for the posters.
-- The client model those two findings describe belongs to the fork, and the image compiles the device branch instead \(2026-11-08\). build/adreno740/libAdreno740.a carries \_native\_adreno\_next\_client, which only src/UniXNU-alioth/drivers/Adreno650 defines \(6effc73\), so drivers/Adreno650 is the built driver and reference/repo/Adreno650 \(bef707a\) is not. The device branch has no NativeAdrenoMaxClients constant at all: rows\[4\] is the console's statistics table \(NativeAdrenoPublish.cpp:192, :396-400\), every process gets its own address space from NativeAdrenoGpuContext::createVm, and the per-process open cap defaults to zero \(sheng-gpu-metal-opens\). The eight-open refusals recorded against AegirPoster are that fork's cap and cannot occur in this image. GPUMOUNT fail 1/e00002d5 count 2 is GpuProbe.cpp:1507-1511's own self-test: it opens a kernel client, opens a second one and requires kIOReturnBusy, which writes mount\_fail\[0\]=1 \(no address space yet\) and \[1\]=kIOReturnBusy by design, twice a boot; the kernel\_task row's closes 2 is the same pair. No user process was refused in that boot, so a refusal of a wallpaper renderer has to be shown some other way than this row.
+- The client model those two findings describe belongs to the fork, and the image compiles the device branch instead \(2026-11-08\). build/adreno740/libAdreno740.a carries \_native\_adreno\_next\_client, which only src/UniXNU-alioth/drivers/Adreno650 defines \(d9113c6\), so drivers/Adreno650 is the built driver and reference/repo/Adreno650 \(bef707a\) is not. The device branch has no NativeAdrenoMaxClients constant at all: rows\[4\] is the console's statistics table \(NativeAdrenoPublish.cpp:192, :396-400\), every process gets its own address space from NativeAdrenoGpuContext::createVm, and the per-process open cap defaults to zero \(gpu-metal-opens\). The eight-open refusals recorded against AegirPoster are that fork's cap and cannot occur in this image. GPUMOUNT fail 1/e00002d5 count 2 is GpuProbe.cpp:1507-1511's own self-test: it opens a kernel client, opens a second one and requires kIOReturnBusy, which writes mount\_fail\[0\]=1 \(no address space yet\) and \[1\]=kIOReturnBusy by design, twice a boot; the kernel\_task row's closes 2 is the same pair. No user process was refused in that boot, so a refusal of a wallpaper renderer has to be shown some other way than this row.
 - The client allow-list is no longer read by the plugin this image carries. drivers/AdrenoMetal/NativeAdrenoMetalPlugin.mm has no listedClient and no reference to NativeAdrenoMetal.clients, and :279 returns clientDevice\(port\) for every process whose name is not backboardd, so every process gets a device unconditionally. scripts/make-gpu-addon-alioth.sh still packs that file, so the old-list versus new-list rounds recorded above compared two identical behaviours; a client-list experiment needs the guard restored first.
 - All three boot-time addon mounts succeed on the current image, and the persistent log says so independently of the serial console. BootLog.c:365 writes the row A files=11 wr=3 same=8 fail=0 err=0 mount=5/0 mount2=5/0 mount3=5/0 for u266: plugin bundle, launchd daemons and wallpaper overlay each reach stage 5 with status 0. Earlier boots \(usb177 to usb191\) read mount=1/2 mount2=1/2 with files=5, i.e. the plugin bundle was not in the addon at all.
 - The os\_log export has never produced a file, because the daemon that runs it never starts. NativeOsLogExport.mm is compiled into adrenoprobed and NativeAdrenoProbeDaemon.cpp:27 calls it, and its launchd job is mounted \(mount2=5/0\), but adrenoprobed appears zero times in every persistent log under build/sheng-logs/ and in tmp/console-u266.log, and no oslog\*.gz exists in the workspace. Any diagnosis that needs a userspace process's own os\_log lines is blocked on this, not on the export's format.
@@ -538,50 +556,53 @@ Components: `Adreno650`, `AdrenoMetal`, `ArmSmmu4K`, `AdrenoPM4`, `AdrenoFirmwar
 - The \[vm kinds\] row the GPU porting guide asks for beside \[vm map\], \[vm unmap\] and \[bo pool\] was collected but never printed; BootLog.c now prints it. u277 \(the image that carries the row\) reads 'owned n=3557 mean=40us spans=36323 \| import-exclusive n=594 mean=136us spans=83493 \| import-checked n=3 mean=590us spans=18', so the three map classes are now separable: driver-owned memory averages 40 us per map, an import on the exclusive call 136 us, and an import that needed the full alias check 590 us. Only 3 of 594 imports took the checked path, which is the rule working as intended rather than a defect.
 - u277's serial console stops at t=25s while its persistent log shows the kernel running to 178 s, and the console's own last row is 'QCOM USB LOSS overflow=0 contention=50 transport=0'. The console capture is therefore not a usable basis for the swap and panel acceptance readings on that boot; the persistent log is. The same truncation pattern is what made earlier rounds look like a silent stall. Use the persistent log's rows for any boot whose console ends before the desktop would appear.
 - The one client-visible GPU allocation failure, and the best lead for why presentation stalls, is SpringBoard refusing a buffer: u277's persistent log carries 'SpringBoard: problem buffer refused: buffer: OutOfMemory\(Device\)' and 'SpringBoard: problem texture \(fmt 115 ...\) texture: OutOfMemory\(Device\)', while \[bo pool\] in the same boot reads '768 MiB ... in use 731 MiB \(peak 733\)'. The pool is 95 % full at peak and 4 BOs have already fallen back to scattered pages. This OutOfMemory is the metal2vulkan bridge's own error \(NativeMetalBridge.rs / bridge patch 0013\), not a refusal from the kernel driver, which reports refused 0 on every GPUSLOT row. Whether a larger or later-reserved pool removes it is unverified; the pool cannot simply be raised because it is requested as one physically contiguous run \(see the pool finding above\).
-- 2026-11-13: the base is rebased to UniXNU/UniXNU 2366e33 and the device AdrenoMetal branch to 73d582f \(3b84be5\). The display and PMGR arguments now use upstream names: fb-gpu, fb-bgra, vsync, dpu-scanout and pmgr. The rebuilt plugin carries the new SA and PRb rows and the embedded primelist. The aligned image is tmp/boot-align1.img sha256 6a0b77e8af95ffdee56d9da1e0a10c6b28c72057c527062161d06c5d015c27e0; it has not run on the board. docs/evidence/2026-11-13-upstream-align.md.
+- 2026-11-13: the base is rebased to UniXNU/UniXNU 2366e33 and the device AdrenoMetal branch to 73d582f \(3b84be5\). The display and PMGR arguments now use upstream names: fb-gpu, fb-bgra, vsync, dpu-scanout and pmgr. The rebuilt plugin carries the new SA and PRb rows and the embedded primelist. The aligned artifact tmp/boot-align1.img sha256 6a0b77e8af95ffdee56d9da1e0a10c6b28c72057c527062161d06c5d015c27e0 has no board result in this record; the separate board-run align1 evidence at line 398 names image sha256 d6f2d41a496fbcd6255132cbe84d717ee8916a1cfe0683763b486b90ebd6180e. Do not conflate the two hashes. docs/evidence/2026-11-13-upstream-align.md.
 - 2026-11-13: the addon's prime list was the build host's macOS list, not this image's. make-gpu-addon.py --prime-list packed 159 paths, and most of them also exist on iPadOS, so the pass looked healthy while QuartzCore's default.metallib was never reached. configs/prime-list-ios.txt now lists the 168 .metallib files of the 21H461 OS and SystemOS DMGs, of which 159 stat on the board. BootLog printed only the first six telemetry rows, all memory counters; it now prints all 48. The shdr3i round reads PR libs=39/159 made=385, SCb wr 765 23583K and S c32/0 d32 F42, so the pass compiles and persists in the shared cache. The render server still refuses QuartzCore's fixed\_frag\_lph\_cph pipeline with BinaryArchiveMiss, and the panel stays dark \(PANEL nonblack 31/1000\). docs/evidence/2026-11-13-shader-prime.md.
-- 2026-11-13: the archive fallback compiles the pipeline QuartzCore asks for. af1 passes metal-archive-fallback=1; the render server logs 'archive fallback made frag TimgA2S1Xhf\_IalpCcl -&gt; ok' and the same for TmuaA2Xhf\_Isrc\_Isqr, where the call returned BinaryArchiveMiss before. The panel stays dark \(PANEL nonblack 33/1000\), so that pipeline was not the wallpaper blocker. The remaining lead is CollectionsPoster: u276's sandbox log reads 'Sandbox: CollectionsPoster\(216\) deny\(1\) iokit-open-user-client AGXDeviceUserClient', and no current round prints a GPUOPEN for it, so the WallpaperKit provider never opens the accelerator. The fix is a sandbox or entitlement decision, not a shader change. tmp/boot-af1.img sha256 300c3cea3928b6c043e93d4b054a99af0b9c4cd38b6725bf79ab829719e39b37.
+- The shader-prime and CollectionsPoster sandbox leads are historical: af1's archive fallback compiled the missing pipeline but left PANEL dark, while u276's iokit-open denial did not explain later healthy J120 @3x wallpaper boots. Wallpaper is established in docs/evidence/2026-11-13-wallpaper-3x-bundle.md with PANEL nonblack=984/1000, WALLPAPER 5/0 and CollectionsPoster:device-ok. Do not use af1 or u276 as the current wallpaper blocker.
+- 2026-11-17 c1: the one 180 s combined round returned no-desktop with own=0 sw=0 frame=0. The final GPUCLI row reads clients=1 mountfail=1/e00002d5/2 askers=2\[mediaserverd,backboardd\] and txt=mediaserverd:problem1 Values:pipelineLibrary:error: \(answered nil\). GPUHANG h=0 r=0 f=0 fence=0 and GPUROW25 sub 977/977 show a live ring, not a desktop frame; no WALLPAPER, FRAME or SURFACEL row appeared. prime.log records .metallib compilation telemetry, not a wallpaper or desktop pixel result. See docs/evidence/2026-11-17-c1-short-round.md. e00002d5 is kIOReturnBusy; the mountfail=1/e00002d5/2 pair is GpuProbe's kernel-client two-open self-test and appears on healthy boots. The c1 no-desktop discriminator is askers=2 \(mediaserverd, backboardd\), not mountfail.
 
-### Next action
+### Next action {#gpu-next_action}
 
-- Measure UnityPoster next. The align1 round \(docs/evidence/2026-11-07-align1-round.md\) put the aligned baseline on the board: the desktop appeared, GPUROW25 read sub 729/729 with the ring empty, GPUROW24 read METAL ok, ten askers and slots s0..s4 carried real writes, and the 240 s screen export showed the home screen. Official GPU section 3 is complete except the known-image render; section 4 is complete through composition. Wallpaper is still absent: UnityPosterExtension reported no-device device: Vulkan\(VkResultCode\(-3\)\) and then crashed in DecodeRow -&gt; Write\_BGRA8\_vec, so the next round separates device timing from the decode buffer, and the known-image probe runs in the same round.
+- Measure animation frame intervals and touch intervals for vsync-fixed=1 against PLAN.md A3; do not call vsync=120 or vsync-fixed=1 a 120 fps result. Wallpaper is established on the J120 @3x bundle; UnityPoster/CollectionsPoster sandbox notes are historical leads, not the current wallpaper blocker. The known-image render is recorded in docs/evidence/2026-11-09-gpu-known-image.md; do not promote a new completion level without a device command, 40-character revision, result and accessible log. The 2026-11-17 c1 short round is no-desktop; do not treat its live ring or panel nonblack count as a frame result, and do not boot again until the manual power cycle flag is cleared.
 
-### Evidence
+### Evidence {#gpu-evidence}
 
-- `device`: [The official Flat/J120 wallpaper addon mounts on all three boot-time addon mounts and WALLPAPER reaches stage 5/status 0. Both boots show a desktop via swaps \(114 and 1455 at t=230s\), but the first A650 user-client self-test round returns 1 and the accelerator is not published: GPUROW23 self test failed, GPUROW24 SELFTEST rounds 1 4, GPUFRAME offered 0, GPUCLI askers=0. This is not a zero-copy or wallpaper completion result.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-official-flat-addon-zero-copy.md)
+- `device`: [The 180 s c1 round returned no-desktop. Final GPUCLI reads clients=1 mountfail=1/e00002d5/2 askers=2\[mediaserverd,backboardd\] and mediaserverd:problem1 Values:pipelineLibrary:error: \(answered nil\). GPUHANG h=0 r=0 f=0 fence=0 and GPUROW25 sub 977/977 show a live ring, not a desktop frame; prime.log is shader-cache telemetry. No GPU status promotion.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-17-c1-short-round.md)
+  Command: <code>sh tmp/rounds-count2.sh tmp/boot-c1.img c1comb 1 200; read tmp/console-c1comb0114181.txt and sh tmp/read-log.sh --diag</code>. Revision: `930207661ede3033603b064c2c062574c322946c`.
+- `device`: [The official Flat/J120 wallpaper addon mounts on all three boot-time addon mounts and WALLPAPER reaches stage 5/status 0. Both boots show a desktop via swaps \(114 and 1455 at t=230s\), but the first A650 user-client self-test round returns 1 and the accelerator is not published: GPUROW23 self test failed, GPUROW24 SELFTEST rounds 1 4, GPUFRAME offered 0, GPUCLI askers=0. This is not a zero-copy or wallpaper completion result.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-official-flat-addon-zero-copy.md)
   Command: <code>TAG=of1 ADDON=gpu-official-flat.gpuaddon bash tmp/build-parity.sh; sh tmp/rounds-count2.sh tmp/boot-of1.img of1 1 240; sh tmp/rounds-count2.sh tmp/boot-of1.img of1b 1 240; read GPUROW23/24, GPUFRAME, GPUCLI, WALLPAPER, [addon], SUPER and PANEL from both console captures</code>. Revision: `8ec009fa56a5a7eb0576b76c397bb71a3d2280fd`.
-- `device`: [The hand-off path completes frames for the first time: gpu offered 59 done 59 fail 0 abandon 0, legacy surfaces 3 swaps 59, backboardd opens plugin type 4147, CollectionsPoster and WidgetRenderer\_Defa each open twice and close once at slots 4 and 3, and PANEL reads five distinct values ending 579/1000 luma 135 while the owner confirmed the desktop was visible. The same round accepted 60 swaps against 210 on the CPU copy path.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-gpu-handoff-presents-but-slower.md)
+- `device`: [The hand-off path completes frames for the first time: gpu offered 59 done 59 fail 0 abandon 0, legacy surfaces 3 swaps 59, backboardd opens plugin type 4147, CollectionsPoster and WidgetRenderer\_Defa each open twice and close once at slots 4 and 3, and PANEL reads five distinct values ending 579/1000 luma 135 while the owner confirmed the desktop was visible. The same round accepted 60 swaps against 210 on the CPU copy path.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-gpu-handoff-presents-but-slower.md)
   Command: <code>sh tmp/rounds-count2.sh tmp/boot-g1.img g1 1 200 with sheng-fb-gpu=1 in board.toml, then read GPUFRAME, GPUSWAP, GPUOPEN, GPUCCLI and every PANEL row from the console capture</code>. Revision: `4d19c469cc914299d3035211394bed1a283ee5d6`.
-- `device`: [Mode 1 reads and mode 6 powers the CX domain with the SMMU and GMU clocks running: gcc=ok cc=ok smmu=ok cx1 clocks1.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
+- `device`: [Mode 1 reads and mode 6 powers the CX domain with the SMMU and GMU clocks running: gcc=ok cc=ok smmu=ok cx1 clocks1.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
   Command: <code>sh scripts/run-sheng-unattended.sh &lt;boot.img&gt; 180, then read GPUROW lines from the console capture of that run</code>. Revision: `002ccaa75267bcc70ea1ba97dfefea14c6f7211d`.
-- `device`: [GPUCCLI peak is absolute and GPUSLOT hi is window-relative, agreeing on all five cross-checked readings; SpringBoard's 1727 MiB is a 21 MiB offset in slot 2, not an overflow; backboardd's u260 offset is 967 MiB, so a 768 MiB slot 0 is unsafe; slot 255 is the successful-close marker and the poster refusals are kIOReturnBusy at the 8-open cap; all three addon mounts reach stage 5; the posters map zero bytes before aborting.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-30-gpu-client-windows-and-wallpaper.md)
+- `device`: [GPUCCLI peak is absolute and GPUSLOT hi is window-relative, agreeing on all five cross-checked readings; SpringBoard's 1727 MiB is a 21 MiB offset in slot 2, not an overflow; backboardd's u260 offset is 967 MiB, so a 768 MiB slot 0 is unsafe; slot 255 is the successful-close marker and the poster refusals are kIOReturnBusy at the 8-open cap; all three addon mounts reach stage 5; the posters map zero bytes before aborting.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-30-gpu-client-windows-and-wallpaper.md)
   Command: <code>read GPUCCLI, GPUSLOT, GPUSWAP, GPUFB, WALLPAPER and the persistent log's A row from a captured boot, then replay the arithmetic with scripts/check-gpu-client-windows.py</code>. Revision: `2af006db44f11e10ebdff213e7017a3ea02c3887`.
-- `device`: [Writes to SMR slot 5 \(0x8000007f\) and sCR0 \(0x0026040e\) both read back the pre-existing value while IDR0 reads 0x4c017e06 through the same window.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
+- `device`: [Writes to SMR slot 5 \(0x8000007f\) and sCR0 \(0x0026040e\) both read back the pre-existing value while IDR0 reads 0x4c017e06 through the same window.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
   Command: <code>boot a pipa-gpu=7 image and read the GPUROW14 line from the console capture</code>. Revision: `e240b0e810988bf1012b2aa37bd3ae4fd6d84e67`.
-- `device`: [routes 2, phase 5 with 13 writes, rb 1, en 1; GMU firmware 16 blocks, version 20010008, cm3 1, HFI acked c6.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-29-gpu-smmu-slot.md)
+- `device`: [routes 2, phase 5 with 13 writes, rb 1, en 1; GMU firmware 16 blocks, version 20010008, cm3 1, HFI acked c6.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-29-gpu-smmu-slot.md)
   Command: <code>boot a pipa-gpu=7 image built with the slot normalisation and read GPUROW13/14/15 from the console capture</code>. Revision: `7946cba83f32b768075a071a5d47bb0a2fd3eeb2`.
-- `device`: [GX on perf 7 vote 0 oob 2 gx 000000c0&gt;00000000 gdscr f8222800 rbbm 00000001 gbif halt 0/3 rbbm halt 0/0.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-29-gpu-gx-and-context.md)
+- `device`: [GX on perf 7 vote 0 oob 2 gx 000000c0&gt;00000000 gdscr f8222800 rbbm 00000001 gbif halt 0/3 rbbm halt 0/0.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-29-gpu-gx-and-context.md)
   Command: <code>boot a pipa-gpu=8 image (usb191) and read GPUROW17 from the serial console capture</code>. Revision: `6642723982701653e2546fb4b83859bb3bf41a17`.
-- `device`: [GPUCTX step 7 status 0 routes 4; CP ok init 0 ring 0 fence 0/1 marker a6500c0d read back; rptr and wptr 0x1b, hwfault 0.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-29-gpu-gx-and-context.md)
+- `device`: [GPUCTX step 7 status 0 routes 4; CP ok init 0 ring 0 fence 0/1 marker a6500c0d read back; rptr and wptr 0x1b, hwfault 0.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-29-gpu-gx-and-context.md)
   Command: <code>boot a pipa-gpu=9 image (usb192) and read GPUROW18/19/20 from the serial console capture</code>. Revision: `ce0c65a1cbe872e44da38cbe51812cdbc775f32a`.
-- `device`: [ZAP ok step 7 init 0/0 mem 0/0 auth 0/0 secure 0; IRQ attach 0 readback a002 count 1&gt;2 nop fence 1 seen 00100000 masked 0.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-29-gpu-gx-and-context.md)
+- `device`: [ZAP ok step 7 init 0/0 mem 0/0 auth 0/0 secure 0; IRQ attach 0 readback a002 count 1&gt;2 nop fence 1 seen 00100000 masked 0.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-29-gpu-gx-and-context.md)
   Command: <code>boot a pipa-gpu=10 image with the re-laid zap image (usb194) and read GPUROW21/22 from the serial console capture</code>. Revision: `32cdcd97f19d21d8e684ca4670bf1c834d9e681d`.
-- `device`: [PUBLISH ok submit 0 timer 0 publish 0 \| uc 36/36 first 0 at 0 cpumap 0 \| rounds 4 4.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-29-gpu-gx-and-context.md)
+- `device`: [PUBLISH ok submit 0 timer 0 publish 0 \| uc 36/36 first 0 at 0 cpumap 0 \| rounds 4 4.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-29-gpu-gx-and-context.md)
   Command: <code>boot a pipa-gpu=11 image (usb195) and read GPUROW23 from the serial console capture</code>. Revision: `1d954032604c986bd98de483447cb06ab8896cff`.
-- `device`: [METAL ok: accelerator registered \(IOGPUFamily loaded, class size 136\); LIVE moved from sub 2/2 uc 2/2 to sub 7/7 uc 4/4 with pool 128/128/768.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-29-gpu-gx-and-context.md)
+- `device`: [METAL ok: accelerator registered \(IOGPUFamily loaded, class size 136\); LIVE moved from sub 2/2 uc 2/2 to sub 7/7 uc 4/4 with pool 128/128/768.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-29-gpu-gx-and-context.md)
   Command: <code>boot a pipa-gpu=12 image (usb199) carrying the staged Data seed and read GPUROW24/25 from the serial console capture</code>. Revision: `fe2e366add2343efa48f8fe0cb01ff99ffa598d6`.
-- `device`: [The plugin takes clients and the ring runs: askers=3..11 naming mediaserverd, backboardd, SpringBoard, WidgetRenderer and poster extensions, GPUHANG h=0 f=0 with no faults, and 12..874 submissions. A boot that presents nothing still reads sw=0 own=0, so the client rendered and never called the display.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-per-core-interrupts-and-touch-wakeup.md)
+- `device`: [The plugin takes clients and the ring runs: askers=3..11 naming mediaserverd, backboardd, SpringBoard, WidgetRenderer and poster extensions, GPUHANG h=0 f=0 with no faults, and 12..874 submissions. A boot that presents nothing still reads sw=0 own=0, so the client rendered and never called the display.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-per-core-interrupts-and-touch-wakeup.md)
   Command: <code>boot tmp/boot-s12.img and tmp/boot-s13.img and read GPUCLI askers, GPUHANG, GPUROW25 LIVE and the SUPER swap and own fields from the console capture</code>. Revision: `ab53842422feadf058a0575b6e5a968623c6c052`.
-- `device`: [The desktop appeared and the owner confirmed it; the 240 s screen export showed the home screen. GPUROW19 CP ok with marker a6500c0d, GPUROW25 sub 729/729 bo 316/316 busy 0 roqavail 0/0/0, GPUROW24 METAL ok, \[metal askers\] named ten processes, \[gpu clients\] carried slots s0..s4, \[gpu objects\] showed s0 w485M subs=682 and s4 w21M subs=19, and prime.log compiled the CoreImage pipelines. The known-image render is still outstanding. Wallpaper is absent: UnityPosterExtension reported no-device Vulkan\(-3\) and crashed in DecodeRow/Write\_BGRA8\_vec; the other poster extensions reached s4 and submitted.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-07-align1-round.md)
+- `device`: [The desktop appeared and the owner confirmed it; the 240 s screen export showed the home screen. GPUROW19 CP ok with marker a6500c0d, GPUROW25 sub 729/729 bo 316/316 busy 0 roqavail 0/0/0, GPUROW24 METAL ok, \[metal askers\] named ten processes, \[gpu clients\] carried slots s0..s4, \[gpu objects\] showed s0 w485M subs=682 and s4 w21M subs=19, and prime.log compiled the CoreImage pipelines. The known-image render is still outstanding. Wallpaper is absent: UnityPosterExtension reported no-device Vulkan\(-3\) and crashed in DecodeRow/Write\_BGRA8\_vec; the other poster extensions reached s4 and submitted.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-07-align1-round.md)
   Command: <code>fastboot boot tmp/boot-align1.img (sha256 d6f2d41a496fbcd6255132cbe84d717ee8916a1cfe0683763b486b90ebd6180e), then sh tmp/read-log.sh --diag and read build/sheng-logs/align1-0000002291370ffa</code>. Revision: `bdff7cd239a2bd1fcf2478d75e5d9d224ed15639`.
-- `device`: [The GMEM colour-order test reports the declared bytes for all four transport kinds on one healthy boot: devs/devg/hosts/hostg each read A3366cc B0a141e C1e1e1e Dcccccc with p12288 e0, while the compositor accepted 241 swaps \(own=1\) and presented 84 frames. The known image renders with correct geometry and colours through the same Turnip path the desktop uses.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-09-gpu-known-image.md)
+- `device`: [The GMEM colour-order test reports the declared bytes for all four transport kinds on one healthy boot: devs/devg/hosts/hostg each read A3366cc B0a141e C1e1e1e Dcccccc with p12288 e0, while the compositor accepted 241 swaps \(own=1\) and presented 84 frames. The known image renders with correct geometry and colours through the same Turnip path the desktop uses.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-09-gpu-known-image.md)
   Command: <code>sh tmp/rounds-count2.sh tmp/boot-in22.img in22 1 220 with sheng-swaptest=1 and sheng-gpu-trace=1, then read GTPROB2</code>. Revision: `f571906aee3d86c6ad8f1ffe207b8c18a04cd989`.
 
 ## Network {#network}
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - QCA6390 at 17cb:1101 behind qcom,pcie@1c00000; parf 0x01c00000+0x3000, phy 0x01c06000+0x1000, dm\_core 0x60000000+0xf1d, ELBI 0x60000f20+0xa8, IATU 0x60001000+0x1000, conf 0x60100000+0x100000.
 - package/alioth\_pcie.c is this board's diagnostic bring-up. Step 11 now follows pci-msm.c:4374-4409: after PERST is released it writes the seven DBI training words, sets PARF\_LTSSM bit 8, then polls ELBI XMLH\_LINK\_UP \(0x08 bit 10\), DLLLA \(DBI 0x80 bit 29\) and a real vendor/device ID \(DBI 0x00\) for 20 rounds at 5 ms. Steps 12-15 remain separate read-only or opt-in diagnostics. The PHY reset is only GCC\_PCIE\_0\_PHY\_BCR \(0x6c01c\) before the 99-pair sequence; the later-generation 0x6f000/0x6f010 resets after the sequence were removed. The 100 MHz refgen CFG\_RCGR is 0x105 \(parent 1, divider 6\), not 0x501. PARF\_DBI\_BASE is written only at the 2.7.0 offset 0x350; 0x168 is read-only here. WLAN\_EN and PERST\# use the NORTH TLMM tile at 0x0f900000 and set the level before output enable. These constants were verified against reference/k40-kernel f3d39dae and the board-validated MrMoxing/ios-alioth commit 6a5a2d56be33; that repository is iOS 16.5 / xnu-8796, so only its hardware sequence was used, not its Linux compatibility layer or userland.
@@ -589,18 +610,18 @@ Components: `Adreno650`, `AdrenoMetal`, `ArmSmmu4K`, `AdrenoPM4`, `AdrenoFirmwar
 - The link-training sequence, from drivers/pci/controller/pci-msm.c:4407-4440. Enable training by writing PCIE20\_PARF\_LTSSM \(parf + 0x1b0\) bit 8 to 0. Then poll ELBI + PCIE20\_ELBI\_SYS\_STTS \(0x08\): bit 10 \(0x400, XMLH\_LINK\_UP\) is link up, and bits \[17:12\] are the LTSSM state. Each check sleeps 5000-5100 us and the default cap is 20 checks, so the whole wait is about 100 ms; a debugfs vote in bits \[31:4\] of a module parameter can shorten it. A set bit alone is not enough: msm\_pcie\_confirm\_linkup also requires dm\_core + 0x80 bit 29 to be set and dm\_core + 0x00 \(vendor and device id\) to differ from the link-down value, and on failure the driver reasserts PERST and returns an error \(pci-msm.c:1242-1250\).
 - The PHY is not a handful of writes: kona-pcie.dtsi carries qcom,phy-sequence as 99 register/value/delay triples \(297 numbers\) that the driver replays from phy power-down at 0x840, with phy version 1102, link status at 0x814 bit 6, and L1 substate settings of a 10 ms timeout, no L0s, th-scale 2 \(1 us\) and th-value 70. A port that does not replay all 99 writes is not doing the same bring-up as the vendor kernel.
 
-### Configuration
+### Configuration {#network-configuration}
 
 - board.toml passes pcie=&lt;steps&gt;; pcie\_skip=&lt;mask&gt; skips a step, and pcie\_skip=32 skips the PHY sequence.
 - The file was wrapped in \#if defined\(ARM64\_BOARD\_CONFIG\_SWEET\) and compiled to an empty object under this board; the guard now accepts BCM2837 as well.
 - The kernel's C record carries -Werror and the driver leaves struct fields implicit, so the recipe passes -Wno-missing-field-initializers; sweet\_log\_flush is shimmed because that log belongs to the ios-sweet tree.
 - printf does not reach this board's console, so the driver's line\(\) tees to qcom\_usb\_debug\_write and the rows appear as PCIE &lt;step&gt;: &lt;text&gt;.
 
-### Procedure
+### Procedure {#network-procedure}
 
 - Build with the archive entry and call alioth\_pcie\_init\(\) from the late display probe; a run is pcie=&lt;n&gt; on the kernel command line.
 
-### Development findings
+### Development findings {#network-findings}
 
 - The PCIe probe's thread is named alioth-pcie so a stopped core's thread is identifiable. 2026-11-08: the hardware sequence was corrected to the vendor clock/DBI/PERST order. This is a source-verified board-probe change, not a claim that Wi-Fi works; no link-up reading exists on the UniXNU 4 KiB line yet.
 - Step 9 now reads the clock vote register once more after the PHY reference generator is running, and changes nothing. Step 3 now votes all six branches \(CLOCK\_VOTES=0x3f\), including pipe bit 4. The earlier 0x2f left it out; the external same-board success records that DBI, IATU and link-block reads never return with bit 4 out while PARF reads work, and pc3 measured exactly that. The read remains as the check that bit 4 is set before step 10 touches the IATU window.
@@ -611,17 +632,17 @@ Components: `Adreno650`, `AdrenoMetal`, `ArmSmmu4K`, `AdrenoPM4`, `AdrenoFirmwar
 - Step 4 reports phy\_status 0x68 with bit 6 set before any PHY write, so the bootloader left the PHY initialised and the sequence can be skipped.
 - Step 9 with pcie\_skip=32 reaches the PARF: parf\_mhi\_clock\_reset\_ctrl 0x3 written to 0x13, parf\_axi\_mstr\_wr\_addr\_halt\_v2 unchanged at 0x80000014, both matching the reference.
 - The firmware provenance this area required is recorded \(2026-11-09\): proprietary-files.txt pins ath11k/QCA6390/hw2.0/&\#123;amss.bin,m3.bin,board-2.bin&\#125; from linux-firmware under an @fetch base with SHA-256 digests, and scripts/extract-files.py fills .cache/firmware for every build tree \(--check verifies without writing\). The images are the generic QCA6390 hw2.0 set used by mainline Linux on this part; the phone's own BDF in a vendor partition is a later substitution, not a prerequisite for MHI start. The MSI routing is recorded above \(SPI 768, doorbell 0x17a10000, endpoint data 768\) and the SMMU stream IDs are in inputs \(sid base 0x1c00\).
-- 2026-11-09: the board layer now runs inside the kernel and reaches ath11k's PCI claim. in28 \(image 7269fda4...\) read, in one healthy boot with the desktop up \(own=1 sw=20\): link up at 15 ms \(endpoint 17cb:10b\), outbound window conf bar0 readback 0x60300004 and mem+0x8 0xdeadbeef, inbound window ctrl2 0x80000000 target 0x17a10000, MSI control 0x10b address 0x60400040 data 0x300, TCSR\_SOC\_HW\_VERSION major 2, config id 0x110117cb, SMMU SID 0x1c01 claimed at SMR slot 7 with S2CR bypass, a 32 MiB physically contiguous DMA arena, four WLAN rails voted, 'ath11k: MSI vectors: 32', 'qca6390 hw2.0'. The start then failed at 'firmware .../amss.bin open 2' because that round's addon did not carry the firmware; the addon with firmware/qca6390/&\#123;amss.bin,m3.bin,board-2.bin&\#125; is built and the next round uses it. Two source defects were found and fixed on the way: cfgRead refused every width but 4 while ath11k claims the device with a 16-bit read, and the firmware lookup used the driver's full 'ath11k/QCA6390/hw2.0/&lt;file&gt;' name against this board's flat directory. Still no MHI start, no firmware download, no QMI/QRTR, no WMI, no scan, no association, no traffic.
+- 2026-11-09: the board layer runs inside the kernel and reaches ath11k's PCI claim. in28 \(image 7269fda4...\) read, in one healthy boot with the desktop up \(own=1 sw=20\): link up at 15 ms \(endpoint 17cb:10b\), outbound window conf bar0 readback 0x60300004 and mem+0x8 0xdeadbeef, inbound window ctrl2 0x80000000 target 0x17a10000, MSI control 0x10b address 0x60400040 data 0x300, TCSR\_SOC\_HW\_VERSION major 2, config id 0x110117cb, a 32 MiB physically contiguous DMA arena, four WLAN rails voted, 'ath11k: MSI vectors: 32', 'qca6390 hw2.0'. The start then failed at 'firmware .../amss.bin open 2' because that round's addon did not carry the firmware; the addon with firmware/qca6390/&\#123;amss.bin,m3.bin,board-2.bin&\#125; is built and the next round uses it. Two source defects were found and fixed on the way: cfgRead refused every width but 4 while ath11k claims the device with a 16-bit read, and the firmware lookup used the driver's full 'ath11k/QCA6390/hw2.0/&lt;file&gt;' name against this board's flat directory. Current platform source claims SIDs 0x1c01 and 0x1c00 into a pass-through context bank with S2CR TYPE=TRANSLATE; this corrects the old S2CR bypass wording. Setup-only wifi8s reached the desktop, full wifi8f wedged after the BHI doorbell, and no full Wi-Fi stack is verified. The 2026-11-17 c1 short round also reached PCIE 19: step 19: done, WIFI windows open with rails voted, SID claimed and arena up, and WIFI setup only \(alioth-wifi=2\); the runtime is not started. It verifies only the setup-only endpoint, not full QCA6390 MHI runtime.
 - The PCIe bring-up runs only when the command line carries pcie=N; alioth\_pcie\_init returns at once otherwise. in24 and in25 omitted it, so the board layer read an unprogrammed BAR0 and the CPU hung until a power cycle. alioth\_pcie.c now exports how far the steps got and the board layer refuses to map or read the endpoint below step 19 \(17 is the outbound window, 19 the inbound window and the MSI capability\), naming the argument to add instead of hanging. A round therefore needs 'pcie=19 pp=1 alioth-wifi=1'; pt=1 must not be used with it, because it runs the steps on a thread and lets the boot continue before step 19 finishes.
-- The driver cannot come from the catalog component. Ath12kWifi implements ath12k for WCN7850/QCC2072/QCN9274 \(components.toml:495-513, tools/sources.txt builds only ath12k\), and QCA6390 is ath11k: PCI 17cb:1101, ATH11K\_HW\_QCA6390\_HW20, firmware directory QCA6390/hw2.0 \(reference/repo/linux-mainline ath11k/pci.c:30, core.c:220-232, hw.h:74-81\). The same stack exists on a sibling device: qiumochen/UniXNU-zizhan drives QCA6490 \(17cb:1103\) with Linux v7.0.14 ath11k built against the Ath12kWifi shim and reached scan, WPA2, DHCP and HTTPS \(docs/devices/zizhan.md g275-g337\). Its 149-line ath11k glue and shim headers are imported under drivers/AliothWifi and adapted to 0x1101; the platform, network layer and build recipe are next. No Wi-Fi code is in the image yet.
-- 2026-11-09: the endpoint's stream was claimed as TRANSLATE, not BYPASS, and that is what stopped MHI. claimStream wrote S2CR = 0 with a comment calling it bypass; the vendor register header \(reference/k40-kernel/drivers/iommu/arm-smmu-regs.h:119-128\) encodes the type in bits \[17:16\] as TRANS 0, BYPASS 1, FAULT 2, and the shared kit repeats it \(ArmSmmu4KStreams.c:3\). Zero sends every transaction from SID 0x1c01 to context bank 0, which this layer never configured, so all of it faults; a non-posted read from the endpoint then never completes and the host's next register read blocks behind it, which is exactly in32's shape \(doorbell rung, then the CPU stops on BHI\_STATUS\). The same rule is already in this record for the GPU SMMU: clearing a slot to zero turns FAULT into TRANSLATE. The claim now writes BYPASS with EXIDVALID when ID0 reports EXIDS, writes S2CR and reads it back before publishing the SMR, refuses a slot whose S2CR still names an enabled context bank \(the UFS takeover writes S2CR before SMR\), and logs ID0, sCR0, GFSR before and after and both readbacks. Not yet measured on the board.
-- 2026-11-09, in30 and in31: the AMSS file is read into the kernel and MHI's power-up completes, then the CPU stops inside the SBL load. in30 \(sha256 580057a4...\) and in31 \(c96b121d...\) both print 'Requested to power ON' and 'Power on setup success' \(both from mhi\_async\_power\_up\), then the firmware line for amss.bin \(3,628,672 bytes, first word 0x464c457f\), and nothing more; the console freezes at t=13 s and the watchdog resets the board, so no desktop appears either. in31 also ruled out the BAR0 window: MHICFG reports BHI at 0x100 and BHIe at 0x224 and the window register reads 0x40000000 before the driver touches it, so every MHI register access is below the 0x80000 window start. The MHI register hooks now go through the window anyway \(they are correct for any offset\), but that was not the cause. What remains is the SBL transfer: mhi\_fw\_load\_handler reads BHI\_SERIALNU, requests amss.bin, takes sbl\_size bytes, gives the endpoint a DMA buffer and rings BHI\_IMGTXDB, then polls BHI\_STATUS. A wedged MMIO read and a transfer the endpoint never completes look identical from the console, so the next round logs each step \(exec env, buffer address and length, each doorbell, the load result\).
+- The driver cannot come from the catalog component. Ath12kWifi implements ath12k for WCN7850/QCC2072/QCN9274 \(components.toml:495-513, tools/sources.txt builds only ath12k\), and QCA6390 is ath11k: PCI 17cb:1101, ATH11K\_HW\_QCA6390\_HW20, firmware directory QCA6390/hw2.0 \(reference/repo/linux-mainline ath11k/pci.c:30, core.c:220-232, hw.h:74-81\). The ath11k glue and shim headers are local under drivers/AliothWifi and adapted to 0x1101; the platform, network layer and build recipe are present. The local qiumochen/UniXNU-zizhan checkout was opened, but docs/devices/zizhan.md g275-g337 was not found, so that external scan/WPA2/DHCP/HTTPS claim is not cited as evidence. Wi-Fi source is in round images; no full Wi-Fi stack is verified.
+- 2026-11-09 source review found the endpoint stream routing was wrong. AliothWifiPlatform.cpp now claims SIDs 0x1c01 and 0x1c00 through one pass-through context bank: S2CR TYPE=TRANSLATE with stage 1 disabled, CBA2R.VA64=1, S2CR written and read back before SMR publishes the match. reference/k40-kernel/drivers/iommu/arm-smmu-regs.h:119-128 encodes TRANS 0, BYPASS 1, FAULT 2, so the older 'S2CR=BYPASS' and 'S2CR=0 with type 0 bypass' wording is stale; type 0 is TRANSLATE. This source correction is not a board measurement.
+- 2026-11-09, in30 and in31: the AMSS file is read into the kernel and MHI's power-up completes, then the CPU stops inside the SBL load. in30 \(sha256 580057a4...\) and in31 \(c96b121d...\) both print 'Requested to power ON' and 'Power on setup success' \(both from mhi\_async\_power\_up\), then the firmware line for amss.bin \(3,628,672 bytes, first word 0x464c457f\), and nothing more; the console freezes at t=13 s and the watchdog resets the board, so no desktop appears either. in31 also ruled out the BAR0 window: MHICFG reports BHI at 0x100 and BHIe at 0x224 and the window register reads 0x40000000 before the driver touches it, so every MHI register access is below the 0x80000 window start. The MHI register hooks now go through the window anyway \(they are correct for any offset\), but that was not the cause. What remains is the SBL transfer: mhi\_fw\_load\_handler reads BHI\_SERIALNU, requests amss.bin, takes sbl\_size bytes, gives the endpoint a DMA buffer and rings BHI\_IMGTXDB, then polls BHI\_STATUS. Mainline MHI FBC uses BHI for the first SBL image and BHIE later, and reference/repo/linux-mainline/drivers/bus/mhi/host/boot.c:429-432 checks fbc\_download before seg\_len. wifi8f then printed 'mhi bhi: doorbell rung, waiting for BHI\_STATUS' at tmp/console-wifi8f0236451.txt:979 and reset at t=10 s with no desktop. A wedged MMIO read and a transfer the endpoint never completes still look identical from the console; no full Wi-Fi stack is verified.
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware.
 
-### Current limits
+### Current limits {#network-limits}
 
 - Step 10 stops at its first access, and the window addresses are not the reason. Every one of parf, phy, dm\_core, elbi and iatu matches the vendor DTS byte for byte \(kona-pcie.dtsi:7-13\); only the conf window differs, 0x100000 there against 0x1000 here, and that is not the access that hangs. What differs is the clock vote set: step\_clocks votes slv\_axi, mstr\_axi, cfg\_ahb, aux and slv\_q2a, while the vendor clock-names also carries pcie\_0\_ldo, pcie\_phy\_refgen\_clk, pcie\_0\_ref\_clk\_src, pcie\_tbu\_clk and pcie\_ddrss\_sf\_tbu\_clk. The LDO and the PHY reference generator decide whether the core and the PHY are powered and clocked at all, so a bus that never returns is what their absence predicts. Next: vote those two only and run to step 9 without touching DBI, then retry step 10.
 - No link has trained on the UniXNU 4 KiB line and no endpoint has been enumerated there; MHI, QMI and ath11k do not exist in this tree, and the local reference Ath12kWifi is ath12k, a different driver for a different part. pc2 \(boot image sha256 1d3b01eb..., console tmp/console-pc22308321.txt, source revision 1ba611e\) ran pcie=11 pp=1 pt=1 once. Step 2 voted ldoa9 1.2 V, ldoa5 0.88 V and cx.lvl 0x30000 level 256 before it powered the controller; the command database resolved cx.lvl, the RSC read 0x800c8104 \(8 TCS, 16 commands each\), TCS 0 was idle, and the vote completed after one poll with command status 0x10101 and irq 0x1. That 0x10101 is CMD\_STATUS\_ISSUED \(bit 8\) plus CMD\_STATUS\_COMPL \(bit 16\), the vendor completion criterion \(rpmh-rsc.c:283-290\); the earlier rail2 line that called it DID NOT COMPLETE used the TCS IRQ status instead and is corrected in docs/evidence/2026-10-31-rail-vote.md. The link still did not train: parf\_ltssm stayed 0 after step 10, the PCIE 11 announce reached the console, but no 'about to read dbi' line, THE LINK IS UP or link row followed; the persistent writer stopped at BOOTLOG beat 2 phase 7 and the boot showed CORES deaf=9e. The missing first DBI line is not proof that the DBI read hung: pc2's line\_persist waited for the writer before its USB write, and that wait used a timer. pc3 \(revision 822f7a4, image b4e5a5b9...\) writes USB first and spins on cntpct\_el0 so the next run separates the log wait from the first register access. The iOS 16.5 / xnu-8796 commit 6a5a2d56 reports parf\_ltssm 0x111 and an open-network join on the same board; it establishes the hardware sequence, not compatibility with this kernel or OS. This early vote is a verified hardware action, not a link or Wi-Fi result. pc3 then printed 'PCIE 11: about to read dbi ... 0x080c' and never returned; the TWRP read shows slots\_written=2 and no step 11. The local CLOCK\_VOTES was 0x2f and omitted pipe bit 4; the external same-board success uses 0x3f and records that DBI/IATU/link-block reads never return with bit 4 out while PARF reads work. The fix is CLOCK\_VOTES=0x3f plus the DT qcom,ep-latency=10 ms before PERST release \(source 73a0080\); docs/evidence/2026-11-08-pc3-pipe-clock.md records the round. pc4 \(image 900494a9..., console tmp/console-pc42331111.txt, source 73a0080/c93f12f\) then ran once: the first DBI read returned 0x20190 and the link came up at 5 ms with ELBI 0x11401, DLLLA bit 29 and endpoint 17cb:10b; step 11 and the step table completed. That is link/endpoint evidence, not Wi-Fi: no BAR, DMA, MSI, firmware, MHI, QMI, QRTR, scan or join. The same boot still did not reach the desktop: DATAMOUNT stage=0, \[addon\] 0/-1, SUPER own=0, and CORES moved from deaf=00 at t=10 s to deaf=1e at t=30 s as c4 froze after link-up. The probe has no PCIe interrupt owner; source e3d5a6f now masks PARF\_INT\_ALL before link training \(pci-msm.c:4537-4552\), and pc5 image f6226e27... is built. A normal control image without pcie= \(tmp/boot-norm1.img, e4fa67c2...\) is also built to separate a probe-induced stall from the known random one. Neither pc5 nor norm1 has a board result yet.
@@ -630,28 +651,30 @@ Components: `Adreno650`, `AdrenoMetal`, `ArmSmmu4K`, `AdrenoPM4`, `AdrenoFirmwar
 - Step 1 never reads the PARF, the PHY or ELBI: gdscr is 0x22f001 \(PWR\_ON clear\) and axi\_misc is 0x4100040 \(low six bits zero, not 0x3f\), so step\_look returns at alioth\_pcie.c:272 before those reads. The earlier statement that step 1 read elbi\_sys\_ctrl was wrong -- elbi has a value line in zero console captures -- so the overlapping elbi/dbi mapping has no evidence behind it either way.
 - The GPIO write this limit used to say was missing now exists and the limit is not that it is absent. step\_endpoint\(\) in package/alioth\_pcie.c \(from :812\) reads both pads first, writes gpio20 as function gpio with pull-up, drive 16 mA and output high, waits the vendor's 1000 us WLAN\_ENABLE\_DELAY, then writes gpio79 as pull-down, drive 2 mA, output high \(which releases the active-low PERST\#\), waits perst\_delay and reads both back, printing HIGH or STILL LOW and RELEASED or STILL ASSERTED. It then reads PARF\_LTSSM without writing it, so that a change in link state is attributable to the pads alone. That step has not been run on the board: reference.md:660 still says not to write LTSSM, PERST or WLAN\_EN until the read/write path is proven, and the earliest open question is still whether a write inside the controller's windows returns at all. Until step 10 runs, the link has never been asked to train: parf\_ltssm reads 0 \(LTSSM\_DETECT\_QUIET\) at steps 8, 9 and 10 because nothing ever set the enable bit, not because training was attempted and failed. step\_train\(\) at :884 does write that bit, as a read-modify-write that ORs bit 8 in and preserves the state field the way the vendor's msm\_pcie\_write\_mask call does, and it then waits 100 ms and reads PARF back; so the file now carries the write, and what is missing is a run, not the code.
 
-### Next action
+### Next action {#network-next_action}
 
-- Bring up the QCA6390 MHI boot, then QMI/QRTR and the station path. Order and evidence: first the board platform \(reuse the trained link, BAR and MSI of package/alioth\_pcie.c; own one SMMU context for the endpoint with the recorded sid base 0x1c00, a DMA window and the WLAN rails\), then the build recipe that compiles Linux v7.0.14 ath11k against the Ath12kWifi shim the way zizhan's build-pong-ath11k.py does, then the Darwin 23 network layer. Firmware is already pinned; the addon carries it to /private/var/ngpu/firmware/qca6390. Record firmware start, QMI, WMI\_INIT, scan, association, address configuration and traffic as separate results; a link or MHI start is not Wi-Fi.
+- Bring up the QCA6390 MHI boot, then QMI/QRTR and the station path. Current source state: wifi8s \(setup-only alioth-wifi=2, pcie=19, alioth-build-tag=wifi8s\) reached the desktop; wifi8f \(full alioth-wifi=1, pp=1, pcie=19\) reached 'mhi bhi: doorbell rung, waiting for BHI\_STATUS' and reset at t=10 s with no desktop. MHI FBC uses BHI for the first SBL image and BHIE later; mainline checks fbc\_download before seg\_len. Keep endpoint setup, firmware download, QMI, WMI\_INIT, scan, association, address configuration and traffic as separate results. The 2026-11-17 c1 round repeated the setup-only endpoint; preserve tmp/needs-power-cycle and do not schedule another boot without a manual power cycle and a source-backed BHI\_STATUS question. No full Wi-Fi stack is verified.
 
-### Evidence
+### Evidence {#network-evidence}
 
-- `device`: [The read-only stage ran and the controller is still fully collapsed after the bootloader: gcc pcie\_0\_gdscr 0x22f001, pcie\_0\_axi\_misc 0x4100040, slv\_axi\_halt 0x80000220, mstr\_axi\_halt 0x80000220, cfg\_ahb\_halt 0x80000000, aux\_halt 0x80000000, pipe\_halt 0x80000000, slv\_q2a\_halt 0x80000000. The halt registers carry bit 31 with only the acknowledge bits set, which is the held-in-reset shape, and the desktop was unaffected \(sw=71/71/0\).](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-pcie-controller-stage1.md)
+- `device`: [PCIE 19: step 19: done, WIFI windows open with rails voted, SID claimed and arena up, and WIFI setup only \(alioth-wifi=2\); the runtime is not started all appeared in one c1 round. This verifies the setup-only endpoint path, not full QCA6390 MHI runtime; network remains planned.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-17-c1-short-round.md)
+  Command: <code>sh tmp/rounds-count2.sh tmp/boot-c1.img c1comb 1 200 with pcie=19 alioth-wifi=2; read PCIE 19 and WIFI rows on tmp/console-c1comb0114181.txt</code>. Revision: `930207661ede3033603b064c2c062574c322946c`.
+- `device`: [The read-only stage ran and the controller is still fully collapsed after the bootloader: gcc pcie\_0\_gdscr 0x22f001, pcie\_0\_axi\_misc 0x4100040, slv\_axi\_halt 0x80000220, mstr\_axi\_halt 0x80000220, cfg\_ahb\_halt 0x80000000, aux\_halt 0x80000000, pipe\_halt 0x80000000, slv\_q2a\_halt 0x80000000. The halt registers carry bit 31 with only the acknowledge bits set, which is the held-in-reset shape, and the desktop was unaffected \(sw=71/71/0\).](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-pcie-controller-stage1.md)
   Command: <code>fastboot boot tmp/boot-p2.img (kernel argument pcie=1) and read the PCIE 1 lines on the USB console</code>. Revision: `c9285a9780b36402771943d289216fdc93d3ecbc`.
-- `device`: [gcc pcie\_0\_gdscr reads 0x22f001, the value the ios-sweet series recorded for a fully collapsed controller.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
+- `device`: [gcc pcie\_0\_gdscr reads 0x22f001, the value the ios-sweet series recorded for a fully collapsed controller.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
   Command: <code>boot a pcie=1 image and read the PCIE 1 lines from the console capture</code>. Revision: `dc3ab04aa4b05d38a1c372fa2ec257b3ae8547ce`.
-- `device`: [Writing 0x22f000 reads back 0xf822f000 within a millisecond: the controller has power.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
+- `device`: [Writing 0x22f000 reads back 0xf822f000 within a millisecond: the controller has power.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
   Command: <code>boot a pcie=2 image and read the PCIE 2 lines from the console capture</code>. Revision: `28be364f4dc9223a006770635dbc0f352d230401`.
-- `device`: [With pcie\_skip=32 the PARF setup completes and parf\_mhi\_clock\_reset\_ctrl 0x3 becomes 0x13, matching the reference.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
+- `device`: [With pcie\_skip=32 the PARF setup completes and parf\_mhi\_clock\_reset\_ctrl 0x3 becomes 0x13, matching the reference.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
   Command: <code>boot a pcie=9 pcie_skip=32 image and read the PCIE 9 lines from the console capture</code>. Revision: `eeda5a8139786ca8029044708679c40e7382eb1e`.
-- `device`: [pcie\_wifi\_clkref reads 0x80000000 at step 1 and 0x1 after step 3's vote, so the device tree's pcie\_0\_ldo was off and voting it works; pcie0\_phy\_refgen reads 0x1 at step 1 already, so it was never missing; parf\_dbi\_base is 0 at both 0x168 and 0x350; parf\_ltssm is 0 before and after the init.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
+- `device`: [pcie\_wifi\_clkref reads 0x80000000 at step 1 and 0x1 after step 3's vote, so the device tree's pcie\_0\_ldo was off and voting it works; pcie0\_phy\_refgen reads 0x1 at step 1 already, so it was never missing; parf\_dbi\_base is 0 at both 0x168 and 0x350; parf\_ltssm is 0 before and after the init.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-28-gpu-wifi-bringup.md)
   Command: <code>boot a pcie=9 pcie_skip=32 image tagged wifi1 and read the PCIE 1/3/8/9 lines from the console capture; the persistent log header confirms tag=wifi1</code>. Revision: `db6747c7f97f78b8d445e1c524c40b5ca9ce250b`.
 
 ## Audio {#audio}
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - Collected from the vendor device tree \(reference/k40-kernel/arch/arm64/boot/dts/vendor/qcom\) on 2026-11-06, which is the inventory porting/power asks for before implementation. Codec: WCD938x, referenced as &amp;wcd938x\_codec from alioth-audio-overlay.dtsi. Amplifiers: two Cirrus CS35L41 on I2C, cs35l41@40 \(speaker\) and cs35l41@41 \(speaker and receiver\), each with its own interrupt GPIO through pinctrl.
 - SoundWire and macros, kona-audio.dtsi:36-60: wsa-macro@3240000 carries swr0 \(wsa\_swr\_master\), rx-macro@3200000 carries swr1 \(rx\_swr\_master\), tx-macro@3220000 carries swr2 \(tx\_swr\_master\), and bolero-clk-rsc-mngr owns the codec clock. The microphone path therefore runs through the TX macro and swr2, not through a separate SoundWire controller.
@@ -670,15 +693,15 @@ Components: `Adreno650`, `AdrenoMetal`, `ArmSmmu4K`, `AdrenoPM4`, `AdrenoFirmwar
 - I tried that this round and it does not link, which is the most useful thing known about this area. Adding com.apple.driver.AppleEmbeddedAudio to the \[kernel.prelink\] roots makes the prelink stop at: Kernel target 0xfffffff0078a5c30 has 0 native address candidates: \['\_tb\_message\_complete'\]. That symbol is Tightbeam, Apple's Exclaves message layer: Apple's own kernelcache exports \_tb\_message\_complete and this kernel exports nothing by that name, so the audio kext cannot bind. Its OSBundleLibraries also name com.apple.driver.AppleEmbeddedAudioLibs and com.apple.iokit.AppleARMIISAudio, and the kernelcache carries com.apple.driver.ExclavesAudioKext beside them. So the Exclaves layer is not an alternative to IOAudio2 that might be bypassed; it is on the dependency path of the audio kext, and the choice for this board is to implement Tightbeam or to write an audio stack that does not use Apple's kexts at all.
 - The DSP firmware path already exists in this tree and is not what a reader would guess. package/AdspFirmware.c is a loader, not a blob: it reads adsp.mbn and adsp\_dtb.mbn from /private/var/firmware on the mounted Data volume at runtime, and its own header says they are never part of the build, on the caller's thread with plain VFS reads. So an ADSP-side audio provider has a firmware source already wired, and what it does not have is a reader for the image contents, a verification step, or any statement of which adsp.mbn build the board carries. That is the audio area's remaining firmware-service input.
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - board.toml carries no audio field yet. porting/power names sheng-audio=4 as the boot-time switch; it is not on this board's command line.
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - Collect the inputs listed above from the vendor device tree, the firmware manifest and the vendor audio driver, record each binary's source and version in the firmware inventory, then select the DSP and audio components and run defconfig, status, kernel, payload and bootimg.
 
-### Development findings
+### Development findings {#audio-findings}
 
 - No audio code has been written for this board, but the hardware inventory porting/power asks for first is now collected from the vendor device tree and recorded in inputs: codec, amplifiers, the three SoundWire masters and their macros, the GLINK transport to the ADSP with its intents and channels, the two reserved regions, and the headset switch GPIO. What is still missing is the protocol side, which lives in the vendor driver and the kernelcache rather than in a device tree.
 - The vendor tree also settles two questions the reference board's record could not answer for this board: the microphone path is the TX macro's swr2 with the WCD938x rather than a separate capture controller, and the speaker amplifiers are I2C parts \(CS35L41\) rather than SoundWire ones, so they are configured over a different bus than the codec.
@@ -690,29 +713,29 @@ Components: `Adreno650`, `AdrenoMetal`, `ArmSmmu4K`, `AdrenoPM4`, `AdrenoFirmwar
 - The APR header now exists as code and is checked without a device. package/AprCore.h holds the 20-byte layout as byte offsets rather than a struct, the hdr\_field packing of message type, header words and version, and the receive-side validation in the vendor receiver's own order: version above APR\_PKT\_VER + 1, header shorter than one header, packet size below a header, below the declared header, or above what arrived, then a domain at or above APR\_DOMAIN\_MAX and a service at or above APR\_SVC\_MAX. It also carries the two-word &\#123;command, status&\#125; basic result and the 512-byte limit. package/tests/apr\_host.c builds it with -Wall -Wextra -Werror and checks the packing against apr.h's own macro over all 1024 combinations, the offset of every field, each rejection path, the basic result and the buffer edge.
 - The transport is adopted and runs both ends without a device. package/QcomGlink.c/.h comes verbatim from \`UniXNU-sheng\` at commit 552b67499135bae191f415f444d782a6942c252e: it is the native GLINK protocol -- version handshake, channel open and close, receive intents, data with continuation, done -- on a pair of SMEM FIFOs, event driven and allocation free, with the doorbell left to the owner as a callback. It carries no board constant, so it needed no edit for this board: the FIFOs, the remote pid and the doorbell are the caller's, and those come from kona.dtsi. package/tests/glink\_host.c links the two directions through one process so each end's transmit is the other's receive, and checks the handshake, the channel open in both roles, the intent exchange, a byte-exact message each way, twenty sends through a FIFO that wraps, the refusal of a payload one byte over the remote intent, the refusal of anything above half the ring, and a corrupt command stopping the link rather than being skipped. A mutation that breaks either the version handshake or the payload copy fails it.
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### Current limits
+### Current limits {#audio-limits}
 
 - The APR header codec is written and host-tested; nothing else is. The transport, the DSP session, the codec, the amplifiers, SoundWire and the audio service are all outstanding, and the device tree has no node for any of them.
 - The microphone route inputs porting/power lists \(codec reset and supply, SoundWire device and TX master, micbias, ADC, decimator, DMA channel, sample rate\) are the reference board's; this board's equivalents have to be established from its own vendor tree before they are copied.
 
-### Next action
+### Next action {#audio-next_action}
 
 - Adopt the transport next. package/QcomGlink.c/.h in \`UniXNU-sheng\` at commit 552b67499135bae191f415f444d782a6942c252e is the GLINK layer the findings say transfers: read it against this board's numbers before copying, because the addresses in sheng's AdspProbe.cpp are sheng's SoC and this board's are in kona.dtsi:3691-3758 -- remote pid 2, transport smem, IPCC\_CLIENT\_LPASS signal IPCC\_MPROC\_SIGNAL\_GLINK\_QMP, and the two FIFO items AdspProbe names. Register the channel apr\_audio\_svc, not adsp\_apps, with 512-byte intents and 20 of them. Then the first message is against ADSP\_CORE, not a readiness query: this firmware reports readiness through the PIL/SSR subsystem state, so the port waits for that state rather than asking the DSP.
 
-### Evidence
+### Evidence {#audio-evidence}
 
-- `host`: [apr\_host: all assertions passed, exit 0. The test checks apr\_hdr\_field against apr.h's macro over every message type, header size and version, then encodes a real packet and asserts each byte offset, decodes it back field for field, and drives every rejection path in the vendor receiver's order.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/package/tests/apr_host.c)
+- `host`: [apr\_host: all assertions passed, exit 0. The test checks apr\_hdr\_field against apr.h's macro over every message type, header size and version, then encodes a real packet and asserts each byte offset, decodes it back field for field, and drives every rejection path in the vendor receiver's order.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/package/tests/apr_host.c)
   Command: <code>cc -std=c11 -Wall -Wextra -Werror -o apr_host package/tests/apr_host.c &amp;&amp; ./apr_host</code>. Revision: `aaadf8b5b4e0ab28863844efeec7751694b9291f`.
 
 ## Power {#power}
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - Already in the tree: the EPSS clock domains and their per-domain CPU counts \(four, three and one on kona\), voted through the qcom-cpufreq-hw-epss register interface that the reference board also uses; the RPMH communication path through AliothRpmhPort; and the platform power service built by build-platform-power.py.
 - Battery side, collected from the vendor device tree on 2026-11-06: the charger is pm8150b\_charger with qcom,usbpd-phandle = &lt;&amp;pm8150b\_pdphy&gt; and qcom,battery-data = &lt;&amp;umi\_batterydata&gt; \(alioth-sm8250.dtsi:519-536\); the profile label umi\_batterydata is defined in the sibling board file thyme-sm8250.dtsi:580, and this board also ships three fg-gen4 battery-data files of its own \(FMT and GY at 4520 mAh, sun at 5000 mAh\), so the gauge is fg-gen4 and the profile in use is the shared one. Two pm8150b GPIOs describe wireless charging: idt,wpc-det and rx,power\_good on pm8150b\_gpios 7. Charger current readings come from the pm8150b\_vadc channels ADC\_USB\_IN\_V\_16, ADC\_MID\_CHG\_DIV6 and ADC\_USB\_IN\_I.
@@ -721,15 +744,15 @@ Components: `Adreno650`, `AdrenoMetal`, `ArmSmmu4K`, `AdrenoPM4`, `AdrenoFirmwar
 - Outstanding for thermal and interconnect: the OPP table, regulators, firmware votes and thermal limits, and the peripheral vote ownership and reference counting that must stop dependent DMA and interrupts before a vote is released.
 - dts/alioth.dts itself carries only the compatible, memory, the splash region, the eight CPUs and UFS; every battery, charger, gauge and regulator node above is in the vendor tree and has not been carried into this port.
 
-### Configuration
+### Configuration {#power-configuration}
 
 - board.toml: sheng-cpufreq=3 votes every EPSS domain that reads enabled, sheng-pmgr=2 selects the PMGR path. The ADT carries sleep-disabled=1, which porting/power names as required for the watchdog not to trap.
 
-### Procedure
+### Procedure {#power-procedure}
 
 - Boot the image and read the CPU frequency row \(panel row 39, native\_cpufreq\_row\) together with the CLK row, which converts the same counter through the device-tree timebase and through CNTFRQ\_EL0 and prints both; they agree only if the timebase is right.
 
-### Development findings
+### Development findings {#power-findings}
 
 - CPU frequency and PMGR are implemented and reporting; battery, charging, thermal and interconnect are not. The area therefore stays planned even though part of it works, because the record's completion condition covers battery readings and sleep/resume restoration, neither of which has been measured.
 - porting/power's policy inputs are the reference board's \(16 ms scheduler sampling, GMU XO busy voting, touch keeping the P domain and GPU at maximum, the GPU resume boost\). They are policy for SM8550 with that board's GPU and touch stack and are not transferable verbatim; this board has no GMU HFI vote path and no battery service.
@@ -737,22 +760,22 @@ Components: `Adreno650`, `AdrenoMetal`, `ArmSmmu4K`, `AdrenoPM4`, `AdrenoFirmwar
 - The paired read is now written and host-tested too, and the vendor implementation it was copied from is wrong in both directions. Every measurement must be read as a value plus its shadow copy six bytes later, retried until the two agree \(fg-util.c:1014-1050\), because the gauge updates between the two bus accesses. The vendor loop -- \`while \(tries++ &lt; MAX\_READ\_TRIES\) &\#123; ...; if \(match\) break; &\#125;\` then \`if \(tries == MAX\_READ\_TRIES\) return -EINVAL;\` -- leaves tries at 6 when the copies never agree, so a torn pair falls out of the loop and is returned as a good value, and leaves tries at 5 when the fifth and last try matches, so a good read is reported as -EINVAL. package/BatteryCore.h implements the intent instead: a counted loop of BG\_PAIR\_TRIES \(the driver's own 5\) that fails when no try agrees. package/tests/battery\_host.c reproduces the vendor loop and asserts both defects, then drives the port's own loop through a scripted bus: a clean first try, a torn first try, a match only on the last allowed try, copies that never agree, and a bus error that must abort without spending the remaining tries.
 - 2026-11-08: scripts/build-platform-power.py replaces the kernelcache symlink instead of creating it twice. A broken link made exists\(\) false and the second build raised FileExistsError. The generated PMGR contract is unchanged.
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### Current limits
+### Current limits {#power-limits}
 
 - Battery, charging, thermal and interconnect are unimplemented. The gauge's decoder is the exception: it is written and host-tested, but no code reads the gauge on the device yet, so there is no reading of this board's battery, and none of the battery, charger or thermal nodes is in this board's own device tree.
 - Sleep and resume are not claimed: the ADT sets sleep-disabled=1 and no round has exercised a sleep transition, so the completion condition's second half has no evidence either way.
 
-### Next action
+### Next action {#power-next_action}
 
 - Read the gauge once on the device and print what came back, which is the smallest step that tests everything in BatteryCore.h at once: find the APID for PPID 0x241, read 0xA0, 0xA1 and their copies 0xA6, 0xA7 until the pair agrees, decode, and print the raw bytes beside the decoded microvolts. A plausible voltage settles the byte order, the scaling and the APID rule together; an implausible one says which of the three is wrong, because the raw bytes are printed next to it. The IOPMPowerSource service comes after that reading, not before.
 
-### Evidence
+### Evidence {#power-evidence}
 
-- `host`: [battery\_host: all assertions passed, exit 0. The test derives the PPIDs from the devicetree's own interrupt specifiers rather than from the header it checks, and pins the two decode paths apart: raw 0x4000 decodes to 4000006 uV through the SRAM and 1999994 uV through the registers. It also reproduces the vendor retry loop and asserts its two defects, and drives the port's own paired read through a scripted bus: a clean read, a torn read that the second try fixes, a match on the last allowed try, copies that never agree, and a bus error that aborts after one read.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/package/tests/battery_host.c)
+- `host`: [battery\_host: all assertions passed, exit 0. The test derives the PPIDs from the devicetree's own interrupt specifiers rather than from the header it checks, and pins the two decode paths apart: raw 0x4000 decodes to 4000006 uV through the SRAM and 1999994 uV through the registers. It also reproduces the vendor retry loop and asserts its two defects, and drives the port's own paired read through a scripted bus: a clean read, a torn read that the second try fixes, a match on the last allowed try, copies that never agree, and a bus error that aborts after one read.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/package/tests/battery_host.c)
   Command: <code>cc -std=c11 -Wall -Wextra -Werror -o battery_host package/tests/battery_host.c &amp;&amp; ./battery_host</code>. Revision: `fe3b945239e466ca42d265afdeaa54599577ae13`.
 
 ## Image assembly {#packaging}
@@ -761,29 +784,29 @@ Components: `Adreno650`, `AdrenoMetal`, `ArmSmmu4K`, `AdrenoPM4`, `AdrenoFirmwar
 
 Components: `DarwinBoot`, `XnuPrelink`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - The prelinked kernel from build kernel, the firmware volume from build firmware, the device tree the bootloader reads \(uefi-alioth/Resources/DTBs/alioth.dtb, 933,795 bytes, not the 3 KB hardware DTB the ADT is built from\), and the target IPSW's trust cache.
 - Inputs that are not in any repository: the Data seed \(--data-ramdisk\), the platform seed \(--unique-chip-id, board.toml marks it required\), and optionally a GPU addon \(--gpu-addon\).
-- The board's own inputs: 3 MiB firmware volume at 0x9FC00000, 180 MiB payload volume, boot\_a and boot\_b at 192 MiB each, and a kernel command line of 952 bytes on 2026-11-06 against unixnu's 1023-byte limit. The limit is enforced by the payload step, which prints the measured length; the build script appends sheng-build-tag, so the script's own count is 19 bytes short.
+- The board's own inputs: 3 MiB firmware volume at 0x9FC00000, 180 MiB payload volume, boot\_a and boot\_b at 192 MiB each, and a kernel command line of 51 arguments / 888 bytes in board.toml. payload.py's bound is 1023 bytes \(the upstream page says 1000; DarwinBoot's copy buffer is 1024\). The exact c1 payload-only round line has 52 arguments / 924 bytes / 99 bytes of headroom; it was built after temporarily splicing tmp/args-c1-180.txt into board.toml, and board.toml was restored.
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - \[payload\]: volume ALIOTHESP, size\_mib 180, loader firmware, title Boot, dram\_size 0x200000000, skip\_setup\_tool scripts/seed-data-skip-setup.py. payload.py refuses content above 95 percent of size\_mib, which is 171 MiB.
 - size\_mib history: 192 does not fit with the shim, the FD and the appended device tree; 184 leaves less than the 8 MiB margin; 176 is what the archived port booted; 180 since the Metal staging took the payload files to 168 MiB.
-- \[payload\] trust\_cache\_sha256 names one accepted bundle, the three-module owner bundle make-owner-trust-bundle.py builds from the two original 21H461 modules plus the Metal plugin's CDHash. payload.py refuses any other --trust-cache. The value changes on every plugin rebuild and must be rewritten from 'shasum -a 256 build/adreno-metal-plugin/owner-trust.bundle' after make-owner-trust-bundle.py; it was 35684e79c41f8e76 on 2026-11-06.
+- \[payload\] trust\_cache\_sha256 names one accepted bundle, the three-module owner bundle make-owner-trust-bundle.py builds from the two original 21H461 modules plus the Metal plugin's CDHash. payload.py refuses any other --trust-cache. Rebuilds must update both the hash and the corresponding finding. Keep the existing hash pins in this record; do not name a new current pin until the source and rebuilt bundle are verified.
 - \[payload\] panic\_screen true patches the panic screen into a copy of the kernel. It shares the zero padding after \_start with one stage-4 probe cave, and a third cave pushes the screen past PANIC\_CAVE\_END, which scripts/patch-xnu-entry-probe.py then refuses.
 - boot image geometry comes from uefi-alioth/Resources/Configs/alioth.toml, not board.toml: header\_version 1, base 0x10000000, kernel\_offset 0x8000, ramdisk\_offset 0x16000000, tags\_offset 0x100, pagesize 2048. scripts/check-alioth.py refuses any other value.
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - ./unixnu defconfig alioth\_defconfig -D ../UniXNU-alioth, then ./unixnu build kernel -D ../UniXNU-alioth --local-module driver:ShengUfs=../NativeUfs-alioth --local-module driver:ArmCpu=../ArmCpu-alioth.
-- ./unixnu build payload -D ../UniXNU-alioth --uefi ../uefi-alioth --unique-chip-id 0xe835c44a614a1914 --trust-cache &lt;owner bundle&gt; --data-ramdisk &lt;seed&gt; --gpu-addon &lt;addon&gt; --kernel-arg sheng-build-tag=uNNN.
+- ./unixnu build payload -D ../UniXNU-alioth --uefi ../uefi-alioth --unique-chip-id 0xe835c44a614a1914 --trust-cache &lt;owner bundle&gt; --data-ramdisk &lt;seed&gt; --gpu-addon &lt;addon&gt; --kernel-arg alioth-build-tag=uNNN.
 - ./unixnu bootimg -D ../UniXNU-alioth --uefi ../uefi-alioth --dtb ../uefi-alioth/Resources/DTBs/alioth.dtb -o tmp/boot-uNNN.img.
 - python3 scripts/check-payload-kernel.py --kernel out/DEVICE/OS/CONFIG/kernel/kernel.macho --image tmp/boot-uNNN.img, which must exit 0 before the image is flashed.
 - fastboot boot tmp/boot-uNNN.img, which loads the image into RAM and writes no slot; a flash goes to boot\_b. Read boot/boot.json and payload/payload.json for the hashes of the parts actually packed.
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - patches/xnu/series carries one board patch, thread-creation-trail.patch, which records every kernel thread's tid and creation continuation in a 256-entry table that the boot package reads. It is how a stopped core's thread is named when the thread has no name of its own. The patch touches only osfmk/kern/thread.c and adds no behaviour when the table is unread.
 - 2026-11-08: the round build moved from tmp/build-parity.sh into scripts/build-round.sh, and scripts/build-alioth-usb.py names the base catalog without a workspace prefix. The kernel, payload and boot image keep the same inputs and steps.
@@ -791,32 +814,35 @@ Components: `DarwinBoot`, `XnuPrelink`.
 - The XNU kernel does not live in boot.img's kernel section. That section is the boot shim plus the UEFI firmware volume, gzipped, followed by the device tree; the kernel travels inside the payload ramdisk at EFI/UniXNU/Payloads/kernel.macho. Running build kernel and then bootimg without build payload therefore packs the previous kernel, and the device boots and looks healthy on stale code. That is what boot-usb65 did.
 - check-payload-kernel.py closes that hole by checking both links: payload.json kernel\_sha256 against the built kernel, and the kernel inside the image against payload.json payload\_kernel\_sha256. The two payload hashes differ from each other because build payload patches a staged copy of the kernel. Measured 2026-10-30: the check refuses boot-u269, whose payload carries a kernel the current payload record does not name, which is exactly the staleness it exists to catch.
 - The two reports name different things under the same key. boot.json kernel\_sha256 \(bootimg.py:134\) is the hash of the gzip kernel section, which is the boot shim plus the firmware volume plus the appended device tree; payload.json kernel\_sha256 is the prelinked XNU Mach-O. Comparing them across files says nothing. Read payload.json for the kernel, the ADT, the trust cache and the seed, and boot.json only for the header geometry, the FD and the ramdisk size.
-- The kernel command line is 987 bytes against a 1000-byte limit, so adding an argument means removing one. payload.py refuses a longer line before it writes the volume, and --kernel-arg NAME=VALUE replaces the board's argument of the same name instead of appending a second copy.
+- The board.toml command line is 51 arguments / 888 bytes; the exact c1 payload-only line is 52 arguments / 924 bytes against payload.py's 1023-byte bound \(the project keeps 1000 as a budget\), with 99 bytes of headroom. payload.py refuses a longer line before it writes the volume, and --kernel-arg NAME=VALUE replaces the board's argument of the same name instead of appending a second copy. The older 55/999-byte candidate is superseded.
 - The device tree that bootimg packs must be uefi-alioth/Resources/DTBs/alioth.dtb \(933,795 bytes\), not the dtc output of dts/alioth.dts \(3,218 bytes\). The small tree is the hardware input the ADT is generated from; the bootloader needs the firmware tree, which is the phone's own. Passing the small one produced an image that never reached the kernel.
 - bootimg verifies its own output: it unpacks the image and compares the gzip stream, the firmware volume, the appended device tree and the ramdisk bytes with their inputs, and refuses a firmware volume whose size differs from \[uefi\_fd\]. The output is deterministic apart from the ADT's random seed.
+- 2026-11-20: the QcomXnuUsbDebug catalog entry now runs scripts/build-qcom-usb-debug.py, which resolves the feed checkout and calls its own scripts/build.py. The catalog entry previously named an unresolved &\#123;component&\#125; token and the kernel build stopped at its input preflight. The wrapper lives in this repository because the catalog belongs to the base repository.
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - The kernel and prelink succeed, the payload contains all declared inputs, and the boot image matches the bootloader format and the 192 MiB partition limit.
 - Measured on the device: the image booted from fastboot, reached the lock screen at about 104 s, and the same build path has produced every image since, through the one that first published the GPU accelerator.
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - The build inputs that no repository carries are passed on the command line every time: --unique-chip-id, --trust-cache, --data-ramdisk and --gpu-addon. A checkout alone cannot rebuild a given image byte for byte.
-- The payload volume is 180 MiB against a 192 MiB partition and the kernel command line has 13 bytes of head room, so the next added argument or asset needs something removed first.
+- The payload volume is 180 MiB against a 192 MiB partition. board.toml has 73 bytes of command-line headroom, but the exact c1 round line has 40 bytes, so the next added argument or asset needs a replacement or removal first.
 - The images at the end of the run have not all been booted: four in a row \(u268, u269 twice, u271\) failed to reach the kernel through fastboot boot while the same u269 image reached the GPU after a manual power cycle, and that load path is not yet attributed.
 
-### Next action
+### Next action {#packaging-next_action}
 
-- Boot the next image and read the BUILD row to confirm the console now carries the image's own tag; that closes the identity half of the fastboot question, which until 2026-11-06 could not be answered from a console capture at all.
+- Preserve tmp/needs-power-cycle. Do not boot the next image until a complete manual power cycle and sh tmp/power-cycle-done.sh; when a source-backed question justifies a future round, read the BUILD row to confirm the image's own tag.
 - Attribute the remaining fastboot boot failures: with the tag on the console, a boot that dies before the kernel still has no tag, so the four-in-a-row u268/u269/u271 case needs the firmware side rather than the kernel side.
 
-### Evidence
+### Evidence {#packaging-evidence}
 
-- `source`: [Refuses a boot image whose payload was not rebuilt from the kernel just built, by checking the record against the build and the image against the record; it refused boot-u269 on 2026-10-30.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/scripts/check-payload-kernel.py)
-- `device`: [boot-usb34 reached a stable lock screen: the date and time stayed drawn, SWAP calls=7 ok=7 rej=0, and backboardd created its resources with kret=0 -- the image assembly path produced a bootable image.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-27-boot-diagnostics.md)
+- `device`: [The exact 52-argument / 959-byte / 40-byte-headroom payload-only build passed BUILD\_EXIT=0, CHECK\_OK, LINK\_OK and EXACT\_BUILD\_OK and restored board.toml. tmp/boot-c1.img SHA-256 2ed0bff0ee969fdf1f3d1dbcf2b3ee2dde1c560ffea4570771d0a54118f02e08 ran one 180 s no-desktop round with ROUND\_EXIT=0. payload.json hardware\_tested remains false and no packaging status is promoted.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-17-c1-short-round.md)
+  Command: <code>sh tmp/build-c1-180-exact.sh; sh tmp/rounds-count2.sh tmp/boot-c1.img c1comb 1 200</code>. Revision: `930207661ede3033603b064c2c062574c322946c`.
+- `source`: [Refuses a boot image whose payload was not rebuilt from the kernel just built, by checking the record against the build and the image against the record; it refused boot-u269 on 2026-10-30.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/scripts/check-payload-kernel.py)
+- `device`: [boot-usb34 reached a stable lock screen: the date and time stayed drawn, SWAP calls=7 ok=7 rej=0, and backboardd created its resources with kret=0 -- the image assembly path produced a bootable image.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-27-boot-diagnostics.md)
   Command: <code>./unixnu build kernel; ./unixnu build payload; ./unixnu bootimg; fastboot boot the image; photograph the panel and read the console</code>. Revision: `c207f91df6000038aac1b91f002a857c07de3b40`.
-- `device`: [BUILD tag=s14 on the console within the first second, at t=1 s of the boot supervisor. Until this row existed no console capture could say which image it came from: the tag reached only the persistent-log header and the boot page.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-11-06-per-core-interrupts-and-touch-wakeup.md)
+- `device`: [BUILD tag=s14 on the console within the first second, at t=1 s of the boot supervisor. Until this row existed no console capture could say which image it came from: the tag reached only the persistent-log header and the boot page.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-06-per-core-interrupts-and-touch-wakeup.md)
   Command: <code>fastboot boot tmp/boot-s14.img and read the USB console for the first seconds</code>. Revision: `ab53842422feadf058a0575b6e5a968623c6c052`.
 
 ## Diagnostics {#diagnostics}
@@ -825,25 +851,25 @@ Components: `DarwinBoot`, `XnuPrelink`.
 
 Components: `QcomXnuUsbDebug`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - The board's DWC3 controller, its apps SMMU stream, and the boot arguments qcom-usb-debug=1 and qcom-usb-ctl=1 in board.toml.
 - The diagnostic page is boot-progress=2 with boot-diag-resume=10, so it returns after scanout stops.
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - board.toml selects the QcomXnuUsbDebug component and passes qcom-usb-debug=1 and qcom-usb-ctl=1.
 - configs/alioth\_defconfig sets CONFIG\_XNU\_BOOT\_PROGRESS=y and CONFIG\_XNU\_QCOM\_USB\_DEBUG=y.
 - The apps SMMU is iommu@15000000 with qcom,skip-init; the USB node's iommus = &lt;0x47 0x00 0x00&gt; gives SID 0.
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - ./unixnu build kernel, then build payload and bootimg, then fastboot flash boot\_b.
 - Read the console at /dev/tty.usbmodem&lt;N&gt; with a raw 115200 8N1 tty; the dock's SN234567892 node is not the phone.
 - Control frames are SXNU1 &lt;16 hex session&gt; &lt;8 hex seq&gt; &lt;VERB&gt; &lt;8 hex crc32&gt;, HELLO first to learn the session.
-- One unattended round is scripts/run-sheng-unattended.sh &lt;image&gt; \[timeout\]: fastboot boot the image, wait for the board's own return, boot the reader from slot a, read and decode into build/sheng-logs/&lt;tag&gt;-&lt;boot id&gt;/, then restore the slot. Fail-closed, and the timeout must exceed sheng-autoreset by 60 s.
+- One unattended round is scripts/run-sheng-unattended.sh &lt;image&gt; \[timeout\]: fastboot boot the image, wait for the board's own return, boot the reader from slot a, read and decode into build/sheng-logs/&lt;tag&gt;-&lt;boot id&gt;/, then restore the slot. Fail-closed, and the timeout must exceed alioth-autoreset by 60 s.
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - A stopped core is now named from the console without a debugger. The GICR row carries the trapped user PC and CPSR of the thread that core holds, the group and priority of every core's SGIs and PPIs, and a GICRKT line with that thread's creation continuation from patches/xnu/thread-creation-trail.patch; armcpu\_ipi\_probe\_core samples a core that takes no interrupts of its own. Two readings settled the question this was built for: the deaf core's thread has pr=31 and no name \(the init thread inside its first exec of launchd, not a kernel probe\), and its IGROUPR0/IPRIORITYR0 match every healthy core, so a masked section rather than the GIC withholds the interrupt.
 - package/tests/adt\_properties\_host.py covers scripts/check-adt-properties.py: one fixture node carrying a non-writable key must fail with that key named, one carrying only writable keys must pass. The checker runs the real read\_fdt and hardware\_properties path, so the test exercises the omission rather than a mock of it.
@@ -857,77 +883,85 @@ Components: `QcomXnuUsbDebug`.
 - Exit records measured over 420 s: 180 xpcproxy exits with status=0 \(normal fork and exit\), 13 cryptexd SIGABRT with ns=18 code=2 \(OS\_REASON\_LIBSYSTEM\_CODE\_FAULT\), 11 liveactivitiesd SIGTRAP, 2 lsd SIGSEGV. Each process crashes at one fixed PC repeated, so the fault is deterministic rather than a race.
 - A software REBOOT via the control channel is acknowledged \(state=queued\) but does not reach fastboot: the worker calls reboot\_kernel\(0, NULL\), an orderly restart that unmounts every filesystem and returns through UEFI. Entering fastboot needs the ABL IMEM handshake, whose address is not measured here.
 - The persistent log writer runs: boot-usb101 recorded 273 rounds over 546 s with zero write errors after the console had already stopped, so the medium is the only record past the link's death.
-- Returning to fastboot works with sheng-log=1 and sheng-autoreset=&lt;seconds&gt; together: boot-usb102 rebooted at 153 s and boot-usb103 at 120 s, both landing in the board's own bootloader with the PON spare cell written \('pon: subtype 04 shift 1 spare 00 -&gt; 04 want 04 rc=0 ok pon\_rc=0'\) and IMEM reading the reason back \(known=1\). PSCI alone cannot do it: SYSTEM\_RESET, SYSTEM\_RESET2\(32\) and SYSTEM\_RESET2\(64\) all report NOT\_SUPPORTED, so PS\_HOLD is the path that works.
+- Returning to fastboot works with sheng-log=1 and alioth-autoreset=&lt;seconds&gt; together: boot-usb102 rebooted at 153 s and boot-usb103 at 120 s, both landing in the board's own bootloader with the PON spare cell written \('pon: subtype 04 shift 1 spare 00 -&gt; 04 want 04 rc=0 ok pon\_rc=0'\) and IMEM reading the reason back \(known=1\). PSCI alone cannot do it: SYSTEM\_RESET, SYSTEM\_RESET2\(32\) and SYSTEM\_RESET2\(64\) all report NOT\_SUPPORTED, so PS\_HOLD is the path that works.
 - The reader must seek relative to the partition: /dev/block/by-name/userdata starts at LBA 0x2a8000, so the window's last 8192 blocks are skip=59086843, not the absolute LBA 61872123 the header records. Passing the absolute value reads nothing at all and looks like a hung read.
 - The console's death is a latch, not a transient: dwc3\_poll\(\) returns -1 forever once d-&gt;failed is set \(Dwc3.c:570/581/584\), and nothing in the driver clears it, so the worker's retry path cannot revive the link.
 - The takeover pixel probe is opt-in through alioth-pixel-check=1 and runs on the published backboardd device with owned private, RGBA/BGRA IOSurface, composition and 1080x2400 BGRA fixtures. CPU and GPU readback are checked independently against exact expected pixels. Reserved Metal rows 46/47 are printed explicitly. The older two-word surface mutation is disabled unless alioth-surface-magic is requested; surviving words never prove an untouched whole frame.
 - cpx2 \(2026-11-05\) fails ordinary owned-buffer fill, creation-upload copy and contents-written copy as well as private clear, compute and render. Destinations retain A5/5A sentinels despite Completed status. Actual TU\_DEBUG is sysmem,nocb; A650 APRIV reads 0x6e and CPU table mode is 1. This is a generic effective-write failure, not proof of a CA, host-import, format or cache cause. No desktop status is promoted. The exact artifact hashes and raw console are recorded in the workspace takeover progress.
 - The row sender previously skipped the terminator after an odd-length character pair, leaking stale suffix bytes into diagnostics. NativeAdrenoUserTest.h now stops after that pair; tests/test\_marker\_stream.py compiles the actual sender and verifies 96 text lengths plus an invalid row. The red run failed at length 1 \(48 markers instead of 2\); the fixed run passes. This is separate from the unresolved GPU pixel failure.
 - 2026-11-08: the poster-store listing and first-page SQLite text runs now fire once at the 200-exec cadence without sheng-wallpaper-db=1 or sheng-wp=1, and BootLog prints \[wallpaper list\] and \[wallpaper db\] on the 10-tick console channel. This measures whether PosterBoard has a stored selection on a boot that never reaches the desktop. The widget host is already running on the iPadOS 17 line: align1 unified logs contain com.apple.chronod.timeline-host entries for Maps, Stocks, Calendar, Batteries, ScreenTime, News, Notes and Tips widgets. The iOS 16.5 port's missing com.apple.chronod finding is therefore not a current-line diagnosis. Both rows are diagnostic code; no visual wallpaper/widget result is promoted.
+- 2026-11-17 c1: sh tmp/read-log.sh --diag pulled 32 MiB of log and 128 MiB of diagnostics, extracted 156 stream entries into 154 regular files plus screen.bmp, and restored slot b with READ\_LOG\_EXIT=0. diag.bin carries SHEXR001 and M2VCACH1 in its container header; screen.bmp is 540x1200 with 916/1000 non-black pixels and mean luma 41, which is a pixel statistic, not a desktop verdict. Eight LSINITLOG rows and one WIDGET row reached lsinit.log; 39 LSPKD rows from launchd.log show two pkd spawn cycles with OS\_REASON\_CODESIGNING \| Launch Constraint Violation and a 2026-11-15 timestamp, so they do not prove c1 trampoline causation or a single widget root cause. sh tmp/decode-oslog.sh returned DECODE\_EXIT=0 and compose failures: 0 but produced only the log show header row; raw byte-hit counts \(ATXWidgetDescriptorCache 19, pkd Candidate plugin count 0, BatteriesAvocadoWidgetExtension 7\) are not decoded events. The script set tmp/needs-power-cycle, so a complete manual power cycle and sh tmp/power-cycle-done.sh are required before any further fastboot boot. See docs/evidence/2026-11-17-c1-short-round.md.
+- 2026-11-17 c1 host-side readback, verified by /opt/homebrew/bin/python3.13 -I tmp/verify-c1-log-agent.py \(script SHA-256 e79cd9bab2bee24c6213aaa35161783a57c7c924eab9d87ee1f07416f6516f74, log SHA-256 f978abe7065bc4269ccecc8f52a6c08b3cba1d979c9e4fddb4993369788f50d9\): log show produced 44 bytes / 1 header line and no event rows; .err was 0 bytes and DECODE\_EXIT=0 means command success, not decoded events. The assembled .logarchive had two .tracev3 files with SHA-256 matching the export, one dsc, one timesync and Info.plist, but no two-hex uuidtext directories at its root; the cause of the header-only output is not established. The dsc has one static ATXWidgetDescriptorCache init - descriptor count: %ld format string and zero numeric descriptor counts. In the persistent text set without the serial console, pkd occurs 75 times across 39 lines, Launch Constraint Violation 18 times, L st= and L path 67 times each, \[diag\] status 25 times, IOMFBBrightnessLevelProto sandbox denials twice, and ATXWidgetDescriptorCache, descriptor count, pkd Candidate plugin count, WidgetRenderer, PKDSHIM, DCS 0x51, DCS 0x52, desktop, exact uppercase FRAME and SURFACEL zero times. log.bin has 507 slots: c1 66, wifi8s 27, seed501 27 and prime2 387. msgbuf.txt and frozen.txt share 107 lines and contain no PREVLOG, LSPKD or 2026-11-15; the console has one PREVLOG and 39 LSPKD rows with 2026-11-15 timestamps. diag-skipped.txt has 401 non-NUL records, not the 605 skipped items named in the status line. Raw diag.bin byte hits remain static strings, not decoded events; no root cause or completion-level change is claimed. See docs/evidence/2026-11-17-c1-short-round.md.
+- 2026-11-20 rename1: the persistent export ran \(sh tmp/read-log.sh --diag, rc=0\) into build/sheng-logs/rename1-00000003c23169e3. LSPKD carries 13 rows and PKDSHIM none, against 39 LSPKD rows with Launch Constraint Violation in the c1 alioth-init=2 boot. The export sets the active slot to b, so the next fastboot boot needs a manual power cycle and sh tmp/power-cycle-done.sh. mountfail=1/e00002d5/2 is the kernel-client two-open self-test and appears on healthy boots.
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - The console enumerates and answers HELLO and STATUS on the board; STATUS reports usb=3 er=0.
 - Every process exit and crash reaches the host console, which is what the exit-loop investigation needs.
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
-- cryptexd's fault is not yet attributed: OWNER\_CRYPTEX\_FILES is 0 by design because UNION\_SYSTEMOS requires it off, so cryptexd's expected paths do not exist. Its crash PC is captured but not symbolicated.
+- The early cryptexd mkdirat ENOSPC belonged to the retired 32 MiB Data fixture; current round images use the restored original Data seed in scratch-data-3g.dbr. Later cryptexd SIGABRT, intermittent MAC exec refusal, installd absence and missing userspace os\_log export are separate unresolved faults. cryptexd's crash PC is captured but not symbolicated.
 - The MAC exec refusal is intermittent. One boot showed backboardd, imagent, lockdownd, cfprefsd, sharingd and nfcd exiting with status=9 ns=9 code=8; the next showed none of them, so the errno the patch now reports has not been observed yet.
 - Symbolication of the crash PCs against the extracted dyld shared cache was attempted and produced implausible image names, so it is not reported as a result.
-- The iOS USB device stack is not in this kernel: the prelinked component list carries no USB kext \(IOUSBDeviceFamily, AppleUSBDeviceMux, AppleEmbeddedUSB, AppleSynopsysOTGDevice all count 0 in out/&lt;device&gt;/kernel/kernel.macho\), and the ADT has no usb-complex, usb-device or otgphyctrl node. The board's only USB path is QcomXnuUsbDebug, a self-written CDC-ACM console that owns the DWC3 controller. docs/evidence/2026-10-30-usb-stack-architecture.md records the chain and the two implementation constraints: devicetree.py emits platform nodes only for a fixed name list, so \[adt.\*\] cannot add a usb node \(it needs a DTS node with unixnu,adt-name\), and IONameMatch is exact string equality against the node name, not a compatible-list match. An offline prelink with four USB roots added resolves and links \(components 30 to 42, exit 0, AppleNubSynopsysOTGDevice present\); runtime behaviour is unverified, and t7000 versus SM8250 register offsets and PHY topology have not been compared.
+- Reconcile USB configuration with the built artifact: the current \[kernel.prelink\] root list, the built kernelcache and the offline prelink experiment are different objects. The record can say the four roots were absent from the cited kernelcache and that an offline prelink linked them; it cannot claim a runtime USB stack or a shipped configuration. Rebuild and compare the artifact before changing the claim.
 - usbmuxd is a host-side daemon, not a device component. macOS runs it at /var/run/usbmuxd from MobileDevice.framework, and the device-side peer is lockdownd, which listens on TCP 62078 \(com.apple.mobile.lockdown.plist Sockets\). The kernel AppleUSBDeviceMux is a client: sock\_connect appears twice in its code and sock\_bind, sock\_listen and sock\_accept appear zero times. An earlier analysis treated the absence of usbmuxd from the root volume as a hard blocker; that conclusion is withdrawn.
 - installd is not running on the board, and the usual count of processes is wrong. EXITLOG records only process exits \(BootProgress.c boot\_progress\_exit\), so it cannot enumerate running daemons: u266's EXITLOG yields 37 distinct names while its \[spawn\] census reports names=233. That census lists containermanagerd, misagent, appstored and lockdownd but not installd or afcd. com.apple.mobile.installd.plist carries MachServices and no RunAtLoad, so the job starts on demand; the board has not asked for it. Diagnosing why needs userspace os\_log, which has no channel today.
 - The Device documentation workflow fails on every push with 'unknown component QcomXnuUsbDebug'. The workflow reuses UniXNU/UniXNU's checker at main, whose catalog lists 25 components, all from the UniXNU organisation; QcomXnuUsbDebug is this port's own CDC-ACM console and exists only in the FFT-infra fork of the base repository. The checker tests 'component in catalog or allow\_custom\_components' and never passes the second argument. Locally the check passes because the fork's components.toml carries the entry. Resolving it needs a decision: contribute the component upstream, move the repository into the UniXNU organisation, or accept the red check. The record itself is not wrong; only the component's absence from the upstream catalog is.
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - Make the console survive its first error: clear d-&gt;failed and re-initialise the controller from the worker, with backoff, and draw the worker's retry and error counters on the diagnostic page so the failure is readable without the link it is about.
-- Attribute cryptexd's fault, then decide whether the fix is a stub, a mount change, or accepting the crash.
+- If cryptexd is revisited, collect its failing path, symbolicated crash PC and mount identity from a restored-seed round; do not attribute the retired 32 MiB ENOSPC fixture to later faults.
 - Wait for the MAC refusal to reproduce and read the ip\_mac\_return value it now prints.
+- Preserve tmp/needs-power-cycle and use host-side log analysis before any further boot. Keep the 39 LSPKD launchd.log rows with 2026-11-15 timestamps and the c1/prime2/seed501/wifi8s slot tags separate. Inspect the assembled .logarchive composition and timesync/uuidtext mapping before trying another decode; do not treat raw byte hits or header-only log show as decoded events.
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
-- `device`: [Console enumerated as 1209:316d named QcomXnuUsbDebug; STATUS returned usb=3 er=0 with the worker polling, so the port is live in both directions.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-27-boot-diagnostics.md)
+- `host`: [Independent read-only recount confirmed 0 decoded log show event rows, two matching .tracev3 files, 507 mixed-generation slots with 66 c1 slots, 39 historical LSPKD console rows, two brightness sandbox denials, and no DCS 0x51/0x52 text rows. The header-only decode cause remains unknown and no diagnostics status is promoted.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-17-c1-short-round.md)
+  Command: <code>/opt/homebrew/bin/python3.13 -I tmp/verify-c1-log-agent.py; shasum -a 256 tmp/verify-c1-log-agent.log</code>. Revision: `930207661ede3033603b064c2c062574c322946c`.
+- `device`: [Persistent diagnostics exported 156 stream entries into 154 regular files plus screen.bmp with 0 dropped, uptime 178s, 66/507 slots and 0 write errors; slot b was restored and READ\_LOG\_EXIT=0. Host log show returned DECODE\_EXIT=0 and compose failures: 0 but produced only its header row, so raw byte hits are not decoded events. The script set tmp/needs-power-cycle; no further boot is authorized.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-11-17-c1-short-round.md)
+  Command: <code>sh tmp/read-log.sh --diag; sh tmp/decode-oslog.sh build/sheng-logs/c1-00000153fbf21b88</code>. Revision: `930207661ede3033603b064c2c062574c322946c`.
+- `device`: [Console enumerated as 1209:316d named QcomXnuUsbDebug; STATUS returned usb=3 er=0 with the worker polling, so the port is live in both directions.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-27-boot-diagnostics.md)
   Command: <code>read /dev/tty.usbmodem&lt;N&gt; at 115200 8N1 and send SXNU1 ... HELLO / STATUS</code>. Revision: `15a15d7cc526262a64531ff56b3a33bdbc46379c`.
-- `device`: [215 exit records captured. 180 xpcproxy status=0 \(normal\), 13 cryptexd ns=18 code=2, 11 liveactivitiesd sig5, 2 lsd sig11; each process repeats one fixed crash PC, so the faults are deterministic.](https://github.com/FFT-infra/UniXNU-alioth/blob/e4f9243be178bb6af46feef63e8b05019cefb65b/docs/evidence/2026-10-27-serial-exit-records.log)
+- `device`: [215 exit records captured. 180 xpcproxy status=0 \(normal\), 13 cryptexd ns=18 code=2, 11 liveactivitiesd sig5, 2 lsd sig11; each process repeats one fixed crash PC, so the faults are deterministic.](https://github.com/FFT-infra/UniXNU-alioth/blob/8540a2638aeb768567cc25f478572b7225be0a7d/docs/evidence/2026-10-27-serial-exit-records.log)
   Command: <code>./unixnu build kernel; ./unixnu bootimg; fastboot flash boot_b; read the CDC-ACM console for 420 s</code>. Revision: `15a15d7cc526262a64531ff56b3a33bdbc46379c`.
 
 ## baseband {#baseband}
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#baseband-inputs}
 
 - porting/baseband asks for these before implementation and none of them is in the tree: the modem model and its control transport, data engine, firmware, SIM interface and EFS/NV storage, after platform memory and DMA work.
 - What the vendor tree does and does not describe, checked across the whole qcom directory on 2026-11-06. Every other SoC in this tree carries a modem: bengal, khaje, lagoon, lito and msm8917 each declare qcom,firmware-name = "modem" and a GLINK edge qcom,glink-label = "mpss". kona declares neither, and its GLINK edges are cdsp, dsps, lpass, npu and spss only, so on this SoC the AP does not load the modem and has no mpss GLINK edge to it. What kona does describe is the packet path: qcom,ipa@1e00000 with IPA core version 17 \(IPAv4.5\), reg-names ipa-base 0x1e00000 length 0x84000 and gsi-base 0x1e04000 length 0x23000, interrupts 311 and 432, qcom,use-ipa-tethering-bridge, qcom,mhi-event-ring-id-limits = &lt;9 11&gt;, qcom,modem-cfg-emb-pipe-flt, qcom,arm-smmu and qcom,smmu-fast-map, with qcom,ipa\_fws and qcom,ipa\_uc as pil-tz-generic loaders over their own memory regions and qcom,ipa-mpm holding the modem MHI doorbell bases 0x64300300 and 0x64300700 \(kona.dtsi:3557-3600\). IPA is therefore the only recorded AP-to-modem interface on this board, and it is a data path rather than a control one. The earlier note that alioth-sm8250.dtsi and alioth-sm8250-overlay.dts carry no modem node was true of those two files and misleading as a conclusion, because they inherit kona.dtsi, which does carry the IPA; dts/alioth.dts declares only the compatible, memory, the splash region, the eight CPUs and UFS, with no /chosen baseband node, no /baseband node, no baseband-chipset property and no cellular ADT product attribute. So there is nothing for launchd to select a cellular CommCenter with, and the vendor tree does not supply the description either.
 - Firmware provenance has no entry, and the manifest is emptier than that sentence suggested: proprietary-files.txt is 32 comment lines and not one entry, so it records no firmware of any kind, not merely no modem image. What the board does carry follows two other paths, both worth naming before a modem is planned. GpuFirmwareA650.c compiles 262795 bytes of A650 firmware into the kernel, generated from the archive's redwood\_fw\_a650.c. AdspFirmware.c is not a blob at all: it reads adsp.mbn and adsp\_dtb.mbn from /private/var/firmware on the mounted Data volume at runtime, and its header says they are never part of the build. So this board's firmware story is compile-in plus runtime-read-from-Data, and a modem image would have to pick one of those two, with its source and hash recorded, before the page's provenance requirement is met.
 
-### Configuration
+### Configuration {#baseband-configuration}
 
 - No board.toml field, DTS property or defconfig value is set for baseband.
 
-### Procedure
+### Procedure {#baseband-procedure}
 
 - Establish the modem's power, reset, clock, interconnect request, interrupt, firmware memory and SMMU stream, then bring up the transport, confirm the modem boot and the SMP2P ready signal, and only then add the cellular ADT nodes and product attributes.
 
-### Development findings
+### Development findings {#baseband-findings}
 
 - Nothing has been started, and the record did not previously carry this area at all: porting/baseband is on the site's navigation and the port is of a phone, so the omission was a coverage gap rather than a decision. Recording it as planned makes the gap visible to the checker and to the catalog.
 
-### Completion criteria
+### Completion criteria {#baseband-completion}
 
 - Modem boot, QMI, SIM identity, network registration, data, reset and eSIM are each recorded separately, and the data path passes send, receive, disconnect, aeroplane mode and modem reset in order.
 
-### Current limits
+### Current limits {#baseband-limits}
 
 - No modem firmware, no ADT node, and no control transport: the AP-side data path is IPA and nothing in the vendor tree gives the AP a GLINK edge or a loader for the modem itself. The board is a phone, so this is pending work rather than something outside the device's scope.
 
-### Next action
+### Next action {#baseband-next_action}
 
 - Get the modem firmware off the stock firmware and record its source and hash. The tree has now given what it can: the AP-side transport is IPA v4.5 with the modem's MHI doorbells, there is no modem PIL node and no mpss GLINK edge on kona, and the firmware manifest is empty, so the image itself is the one input no source in this workspace holds. Reading it from NON-HLOS.bin on a stock device is a read, not a port, and it is the gate for everything after it.
 
-### Evidence
+### Evidence {#baseband-evidence}
 
 Collect evidence using the next action.
 
@@ -935,7 +969,7 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#bluetooth-inputs}
 
 - The controller is the same QCA6390 as the Wi-Fi: the SoC board device trees declare a bluetooth label over a bt\_qca6390 node \(kona-mtp.dtsi:154 and the other kona board files\), and alioth-sm8250.dtsi:1110 only overrides its supply, qca,bt-vdd-dig-supply = &lt;&amp;pm8150\_s6&gt; at 950 mV, which is the same rail the WLAN node uses. So one part provides both radios, and the network area's 17cb:1101 endpoint is the same silicon.
 - Not yet recorded: which transport carries the host-controller interface on this board, the firmware and .nvm/.hcd files, and whether the same PCIe link is shared. The board device tree does not add a transport node of its own beyond the supply override.
@@ -943,33 +977,144 @@ Collect evidence using the next action.
 - The transport is settled, and the property that settles it is one no other UART carries. qupv3\_se6\_4uart is compatible qcom,msm-geni-serial-hs at 0x998000 length 0x4000, fed by GCC\_QUPV3\_WRAP0\_S6\_CLK with the wrap-0 master and slave AHB clocks, taking GIC SPI 607 plus a tlmm 19 wake line on four pins \(gpio16 sleep, gpio17 and gpio19, gpio18 flow control\), and it is the only serial engine in the tree with qcom,wakeup-byte = &lt;0xFD&gt; \(kona-qupv3.dtsi:85-105\). That byte is the Bluetooth HCI wakeup, and the board enables this engine and no other four-wire one \(xiaomi-sm8250-common.dtsi:16-18\). The other enabled UART, qupv3\_se12\_2uart, is two-wire and stays the console candidate.
 - The qca,qca6390 node is the power driver's, not the host-controller node, and that is why it has no UART phandle: drivers/bluetooth/bluetooth-power.c lists that compatible at :48 and reads bt-reset-gpio, wl-reset-gpio and bt-sw-ctrl-gpio. Its rails and levels are exact \(kona-mtp.dtsi:154-174\): BT\_EN on tlmm 21, WL\_EN on tlmm 20 which is the same pad the Wi-Fi bring-up drives, SW\_CTRL on tlmm 124, vdd-aon pm8150\_s6 at 950 mV, vdd-dig pm8009\_s2 at 950-952 mV, vdd-rfa1 pm8150\_s5 at 1.9 V, vdd-rfa2 pm8150a\_s8 at 1.35 V and vdd-asd pm8150\_l16 at 3.024-3.304 V drawing 10 mA. The firmware names come from the driver's own format strings \(btqca.c:354-376\): qca/crbtfw%02x.tlv and qca/crnv%02x.bin keyed on the ROM version, with qca/rampatch\_%08x.bin and qca/nvm\_%08x.bin keyed on the SoC version as the fallback. What the ROM version of this particular chip is, and whether either file exists on the stock firmware, is not recorded here.
 
-### Configuration
+### Configuration {#bluetooth-configuration}
 
 - board.toml: alioth-bt=1 selects the button probe, which belongs to the input area.
 
-### Procedure
+### Procedure {#bluetooth-procedure}
 
 - Identify the controller and its transport first, then record the firmware and the OS Bluetooth ABI before selecting a component.
 
-### Development findings
+### Development findings {#bluetooth-findings}
 
 - The area was missing from the record although the site's navigation carries Bluetooth, and the one argument whose name suggests it is a button probe. Both facts are recorded here so a later reader does not mistake the existing argument for partial Bluetooth support.
 - The controller turned out to be the Wi-Fi part rather than an unknown: QCA6390 provides both radios, so this area cannot be brought up before the PCIe link in the network area trains, and the two share the pm8150\_s6 rail. That ordering is the useful conclusion of the inventory.
 - 2026-11-08: the bt1 and btn6 round scripts moved to scripts/archive/ as history; they are not part of the maintained build. Bluetooth state is unchanged.
 
-### Completion criteria
+### Completion criteria {#bluetooth-completion}
 
 - The controller is enumerated, its firmware loads, and the OS Bluetooth service sees an adapter that can complete a scan.
 
-### Current limits
+### Current limits {#bluetooth-limits}
 
 - Nothing implemented. The controller, transport, pads, rails and firmware naming rule are recorded above; what is missing is the ROM and SoC versions that select the two firmware files, and the files themselves, none of which the tree holds.
 
-### Next action
+### Next action {#bluetooth-next_action}
 
 - Get the ROM and SoC versions this chip reports, because they are what turn the driver's format strings into the two file names the board actually needs, and then check whether those files exist on the stock firmware. That is a read of the running radio's own version response, so it needs the board or a stock image, not another pass over the tree. Everything the tree can give is now in inputs: the controller, its transport, its pads, its five rails, its firmware naming rule and the driver that owns each node.
 
-### Evidence
+### Evidence {#bluetooth-evidence}
+
+Collect evidence using the next action.
+
+## camera {#camera}
+
+`planned`
+
+### Hardware and dependencies {#camera-inputs}
+
+- Vendor board DTS names camera sensors, actuators, EEPROMs, flashes, CCI masters, regulators, reset GPIOs and clocks in reference/k40-kernel/arch/arm64/boot/dts/vendor/qcom/alioth-sm8250-camera-sensor-mtp.dtsi and its included alioth camera board file. Dependency chain: SoC clock and power owner, CCI bus and GPIOs, sensor module and EEPROM or actuator, ISP path, then the OS-facing service. No camera firmware path or SHA-256 is recorded in src/UniXNU-alioth/proprietary-files.txt.
+- Firmware provenance is a gate: read the stock firmware or vendor partition, identify the exact image for each sensor, actuator, EEPROM, flash and ISP stage, and record source, hash, target device and load owner before selecting a component.
+
+### Configuration {#camera-configuration}
+
+- No board.toml field, DTS property, defconfig value or component is selected for camera.
+
+### Procedure {#camera-procedure}
+
+- Inventory the vendor DTS chain and stock firmware images first; then assign one owner for clocks, regulators, resets and SMMU streams; then establish the CCI transaction path; then publish the sensor identity to the OS-facing service before requesting any frame.
+
+### Development findings {#camera-findings}
+
+- No camera work is implemented or measured. The local vendor DTS supplies only the hardware dependency inventory; it does not prove an OS service, firmware image or runtime result.
+
+### Completion criteria {#camera-completion}
+
+- Each selected sensor identifies over its bus, its firmware source and hash are recorded, one frame reaches the OS-facing service with correct geometry and colour, and reset or power-cycle recovery is captured with a device command and log.
+
+### Current limits {#camera-limits}
+
+- No sensor firmware, no board component, no ADT node and no OS-facing service interface are selected. The exact camera module variants and ISP firmware provenance are not recorded.
+
+### Next action {#camera-next_action}
+
+- Read the stock camera firmware and vendor DTS together; record file names, SHA-256 digests, power and clock owners, bus addresses, reset GPIOs and SMMU streams in one host evidence entry before any board test.
+
+### Evidence {#camera-evidence}
+
+Collect evidence using the next action.
+
+## sensors {#sensors}
+
+`planned`
+
+### Hardware and dependencies {#sensors-inputs}
+
+- The local vendor DTS describes kona's sensor DSP: reference/k40-kernel/arch/arm64/boot/dts/vendor/qcom/kona.dtsi:3777 names the dsps GLINK edge, :4716 names qcom,ssc@5c00000, and :4735 names qcom,firmware-name = slpi. Dependency chain: regulator and clock owner, SLPI firmware and its memory region, GLINK or QRTR transport, sensor enumeration, then the OS-facing service.
+- Firmware provenance is missing: the local manifest records no SLPI image source or SHA-256. Read the stock firmware or vendor partition and record the exact image, hash, loader owner and target memory region before implementation.
+
+### Configuration {#sensors-configuration}
+
+- No board.toml field, DTS property, defconfig value or component is selected for sensors.
+
+### Procedure {#sensors-procedure}
+
+- Record the SLPI firmware provenance first; then assign power, clock, reset and memory owners; then establish the GLINK or QRTR transport and its ready signal; then enumerate one sensor and publish one sample to the OS-facing service.
+
+### Development findings {#sensors-findings}
+
+- The vendor DTS supplies the DSP and transport names only. No sensor HAL, firmware loader, transport owner or sample has been verified on this UniXNU line.
+
+### Completion criteria {#sensors-completion}
+
+- The SLPI image and hash are recorded, the DSP reaches its ready state, one sensor enumerates, one sample reaches the OS-facing service, and the round log identifies the image and firmware revision.
+
+### Current limits {#sensors-limits}
+
+- No SLPI firmware image, no board component, no ADT node and no OS-facing service interface are selected. Sensor calibration data and interrupt ownership are unrecorded.
+
+### Next action {#sensors-next_action}
+
+- Read the stock SLPI image and record its source, SHA-256, target memory region, loader owner and the dsps transport ready signal in one host evidence entry before a board test.
+
+### Evidence {#sensors-evidence}
+
+Collect evidence using the next action.
+
+## gnss {#gnss}
+
+`planned`
+
+### Hardware and dependencies {#gnss-inputs}
+
+- No GNSS node or firmware source was found in the local kona or alioth DTS inventory. Dependency chain: GNSS engine firmware and its memory region, modem or DSP dependencies if the stock image requires them, IPA or QRTR transport as applicable, antenna and clock ownership, then the OS-facing location service.
+- Firmware provenance is a gate: read the stock NON-HLOS.bin or vendor partition, identify the GNSS image and any configuration or calibration files, and record source, SHA-256 and load owner before selecting a component.
+
+### Configuration {#gnss-configuration}
+
+- No board.toml field, DTS property, defconfig value or component is selected for GNSS.
+
+### Procedure {#gnss-procedure}
+
+- Inventory the stock GNSS firmware and configuration first; then assign memory, clock and transport owners; then establish the engine ready signal; then pass one position or time result to the OS-facing location service only after the dependencies are recorded.
+
+### Development findings {#gnss-findings}
+
+- No GNSS implementation or measurement exists. The absence of a local vendor DTS node is an inventory limit, not proof that the function is out of scope.
+
+### Completion criteria {#gnss-completion}
+
+- The GNSS firmware source and hash are recorded, the engine reaches its ready state, one position or time result reaches the OS-facing location service, and reset recovery is captured with a device command and log.
+
+### Current limits {#gnss-limits}
+
+- No GNSS firmware, no ADT node, no component, no transport owner and no OS-facing service interface are selected. Whether the stock design depends on the modem or ADSP is unresolved.
+
+### Next action {#gnss-next_action}
+
+- Read the stock GNSS firmware and configuration files, then record source, SHA-256, transport dependency and memory owner in one host evidence entry before any board test.
+
+### Evidence {#gnss-evidence}
 
 Collect evidence using the next action.
 

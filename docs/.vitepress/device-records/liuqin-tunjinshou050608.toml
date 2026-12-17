@@ -1,0 +1,387 @@
+schema_version = 1
+
+[device]
+name = "liuqin"
+soc = "SM8475"
+os_profile = "macos-27.3-26C5035r"
+summary = "Xiaomi Pad 6 Pro (liuqin, SM8475, 8 GB / 256 GB, HyperOS 3.0.7 stock baseline) Format 2 port targeting native macOS 27.3 (26C5035r)."
+
+[[area]]
+id = "configuration"
+status = "planned"
+components = ["ArmDTPlatform"]
+paths = ["board.toml", "feeds.toml", "configs/*", "proprietary-files.txt", ".github/workflows/*"]
+inputs = [
+  "UniXNU upstream Format 2 specification and profiles/os/macos-27.3-26C5035r.",
+  "Pinned shared SM8475 SoC repository TunJinshou050608/UniXNU-sm8475-common.",
+  "Reference baselines: QPRS-6/iPadOS18-liuqin, UniXNU-sheng, UniXNU-xiaomipad8pro, and yzddmr6/linux-sm8450-liuqin."
+]
+configuration = [
+  "board.toml selects soc = SM8475, soc_source = sm8475, os_profile = macos-27.3-26C5035r, and Slice 1 minimal components.",
+  "configs/liuqin_macos_defconfig merges arch, sm8475, and macos fragments."
+]
+procedure = [
+  "Run unixnu status --json -D . with UniXNU-sm8475-common resolved.",
+  "Run scripts/porting-record.py check --device . in CI or Linux VM on every change."
+]
+findings = [
+  "Target unit is 8 GB RAM / 256 GB UFS currently running stock HyperOS 3.0.7; panel vendor (CSOT vs TM) will be confirmed via /proc/cmdline once hardware is in hand.",
+  "All OS-independent verification (Format 2 resolution, dtc compilation, porting-record check) runs in CI/Linux VM to avoid metered host traffic."
+]
+completion = [
+  "unixnu status --json and porting-record.py check pass cleanly.",
+  "All Phase 1-5 component selections and dependencies are declared and mapped to areas."
+]
+limits = [
+  "Slice 1 minimal configuration only; storage, GPU, input, wireless, audio, and power components are staged for Phases 3-5."
+]
+next_action = [
+  "Keep configuration and porting.toml validated automatically as Phase 2 patches land."
+]
+evidence = []
+
+[[area]]
+id = "firmware"
+status = "planned"
+components = []
+paths = ["board.toml", "proprietary-files.txt"]
+inputs = [
+  "Project-Silicium/Mu-Silicium UEFI framework.",
+  "1696108518/UniXNU-liuqin docs/vendor-inputs.md (154 stock UEFI inputs and uefiplat.cfg) and UniXNU-xiaomipad8pro pianoPkg reference."
+]
+configuration = [
+  "board.toml [firmware] declares Mu-Silicium target Platforms/Xiaomi/liuqinPkg/liuqin.dsc with UNIXNU=1."
+]
+procedure = [
+  "Author liuqinPkg for Mu-Silicium using stock HyperOS 3.0.7 UEFI inputs and DarwinBoot modules.",
+  "Build SILICIUM_UEFI.fd and verify EL1 handoff via fastboot boot."
+]
+findings = [
+  "Target device is on stock HyperOS 3.0.7 with no pre-existing UniXNU UEFI image, so a repeatable Mu-Silicium liuqinPkg build path is required."
+]
+completion = [
+  "Mu-Silicium builds SILICIUM_UEFI.fd for liuqin with DarwinBoot and hands off to xnu-12377."
+]
+limits = [
+  "liuqinPkg DSC/FDF/memory map has not yet been authored or built."
+]
+next_action = [
+  "Start Phase 2A: draft Mu-Silicium liuqinPkg configuration from 1696108518/UniXNU-liuqin uefiplat.cfg and UniXNU-xiaomipad8pro pianoPkg."
+]
+evidence = []
+
+[[area]]
+id = "cpu"
+status = "planned"
+components = ["ArmCpu"]
+paths = ["dts/liuqin.dts", "patches/xnu-12377/*"]
+inputs = [
+  "SM8475 1x Cortex-X2 + 3x Cortex-A710 + 4x Cortex-A510 topology, GICv3 (0x17100000/0x17180000), 19.2 MHz arch timer, PSCI 1.0 SMC."
+]
+configuration = [
+  "Shared CPU/GIC/timer nodes live in UniXNU-sm8475-common dts/sm8475.dtsi.",
+  "board.toml [payload] sets cpus=1 for initial Slice 1 bring-up."
+]
+procedure = [
+  "Port minimal SM8475 CPU/SMP patches for xnu-12377 into UniXNU-sm8475-common patches/xnu-12377/series.",
+  "Boot with cpus=1 first, then enable full 8-core PSCI CPU_ON."
+]
+findings = [
+  "QPRS-6/iPadOS18-liuqin verified 8-core SM8475 and PSCI SYSTEM_OFF on Darwin 24; xnu-12377 alignment is required for macOS 27.3."
+]
+completion = [
+  "All 8 CPU cores online under xnu-12377 macos-27.3-26C5035r with stable timer and interrupts."
+]
+limits = [
+  "No xnu-12377 boot test performed on hardware yet."
+]
+next_action = [
+  "Compare UniXNU-sm8550-common patches/xnu-12377/native-smp-secondary.patch with SM8475 requirements."
+]
+evidence = []
+
+[[area]]
+id = "memory"
+status = "planned"
+components = ["RamBlock", "AppleKeyStoreState", "SoftwareAES"]
+paths = ["dts/liuqin.dts", "board.toml"]
+inputs = [
+  "8 GB Xiaomi Pad 6 Pro stock ABL /memory layout and 62 reserved-memory regions from QPRS-6/iPadOS18-liuqin and mainline sm8475-xiaomi-liuqin.dts."
+]
+configuration = [
+  "dts/liuqin.dts exposes single contiguous 5 GiB DRAM Bank 4 (memory@840000000, size 0x140000000) and marks all other banks and firmware regions no-map.",
+  "board.toml [payload] sets dram_size = 0x140000000."
+]
+procedure = [
+  "Compile dts/liuqin.dts with dtc including UniXNU-sm8475-common/dts.",
+  "Verify XNU VM initialization and pmap bootstrap on 5 GiB window under xnu-12377."
+]
+findings = [
+  "dtc compiles dts/liuqin.dts into an 8.7 KiB DTB; 8 duplicate unit-address warnings in reserved-memory inherited from QPRS-6/iPadOS18-liuqin should be deduplicated cleanly."
+]
+completion = [
+  "xnu-12377 completes arm_vm_init and pmap_bootstrap without memory corruption or reserved-region overlap."
+]
+limits = [
+  "Only 5 GiB contiguous Bank 4 is exposed on the 8 GB unit."
+]
+next_action = [
+  "Clean up duplicate reserved-memory unit-address warnings in dts/liuqin.dts and verify ADT generation."
+]
+evidence = []
+
+[[area]]
+id = "storage"
+status = "planned"
+components = []
+paths = ["dts/liuqin.dts"]
+inputs = [
+  "SM8475 UFS host controller at 0x1d84000 (stream-id 0xe0, SPI 265) and 256 GB UFS GPT layout."
+]
+configuration = [
+  "dts/liuqin.dts enables &ufs with SM8475 GCC/SMMU/IRQ properties."
+]
+procedure = [
+  "Integrate SM8475 UFS storage driver for xnu-12377 in Phase 3.",
+  "Verify APFS macOS 27.3 OS/SystemOS/Data volume mount without corrupting stock Android partitions."
+]
+findings = [
+  "QPRS-6/iPadOS18-liuqin verified APFS boot on liuqin UFS under Darwin 24."
+]
+completion = [
+  "macOS 27.3 boots from internal UFS APFS volumes and survives reboot."
+]
+limits = [
+  "Not yet enabled in Slice 1 kernel defconfig."
+]
+next_action = [
+  "Defer until Phase 2 Slice 1 GOP console boot succeeds."
+]
+evidence = []
+
+[[area]]
+id = "display"
+status = "planned"
+components = []
+paths = ["dts/liuqin.dts", "board.toml"]
+inputs = [
+  "Novatek NT36532 2880x1800@120Hz dual-DSI + DSC panel and Kinetic KTZ8866 backlight on i2c1 (yzddmr6/linux-sm8450-liuqin)."
+]
+configuration = [
+  "Phase 2 uses UEFI GOP framebuffer console (0xb8000000, 1800x2880) with -v serial=0."
+]
+procedure = [
+  "Verify GOP verbose console output in Phase 2.",
+  "Wire native display timing and KTZ8866 brightness slider into macOS Display services in Phases 4-5."
+]
+findings = [
+  "QPRS-6/iPadOS18-liuqin confirmed KTZ8866 responds on i2c1, while system brightness slider integration remains open."
+]
+completion = [
+  "120 Hz desktop scanout and working macOS brightness control."
+]
+limits = [
+  "GOP framebuffer only in Slice 1; native DSI/DSC and brightness slider pending."
+]
+next_action = [
+  "Validate GOP handoff in Phase 2."
+]
+evidence = []
+
+[[area]]
+id = "input"
+status = "planned"
+components = []
+paths = ["dts/liuqin.dts"]
+inputs = [
+  "Novatek NT36532 SPI touch (QUP0 SE4 0x990000, IRQ gpio21, CSOT/TM firmware variants), PM8350 keys, and Nanosic WN8030 magnetic keyboard/trackpad (yzddmr6/linux-sm8450-liuqin)."
+]
+configuration = [
+  "dts/liuqin.dts carries liuqin-touch (disabled for Slice 1) and pong-buttons nodes."
+]
+procedure = [
+  "Confirm panel vendor (CSOT vs TM) from /proc/cmdline when hardware is available.",
+  "Port NT36532 touch and Nanosic WN8030 keyboard/trackpad HID drivers in Phases 3 and 5."
+]
+findings = [
+  "persist.img screenColorCal_panelInfo.txt contains calibration ID 89907d rather than explicit CSOT/TM label; panel vendor check is deferred to /proc/cmdline on device."
+]
+completion = [
+  "Touchscreen, Nanosic WN8030 magnetic keyboard/trackpad, and hardware buttons work in macOS."
+]
+limits = [
+  "All input drivers disabled in Slice 1."
+]
+next_action = [
+  "Bring up USB Host input and NT36532 touch in Phase 3, then Nanosic WN8030 in Phase 5."
+]
+evidence = []
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = []
+paths = ["board.toml"]
+inputs = [
+  "Adreno 730 GPU, QPRS-6/iPadOS18-liuqin Turnip Darwin backend and Mesa 26.2.6 delta, and upstream UniXNU/AdrenoMetal."
+]
+configuration = [
+  "GPU acceleration is omitted from Slice 1 archives and scheduled for Phase 4."
+]
+procedure = [
+  "Port Adreno 730 kernel user client and Turnip Darwin backend to xnu-12377 and UniXNU/AdrenoMetal.",
+  "Verify macOS WindowServer Metal compositing and WebGL rendering."
+]
+findings = [
+  "Adreno 730 Metal rendering is proven on liuqin under Darwin 24 (QPRS-6/iPadOS18-liuqin); ABI alignment with xnu-12377 and macOS Metal is the main Phase 4 task."
+]
+completion = [
+  "Hardware-accelerated Metal desktop compositing on macOS 27.3 without GPU hang."
+]
+limits = [
+  "Not yet integrated in Slice 1."
+]
+next_action = [
+  "Begin Phase 4 once Phase 3 boots macOS desktop over GOP."
+]
+evidence = []
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["dts/liuqin.dts"]
+inputs = [
+  "QCA6490 Wi-Fi (PCIe0, gpio80/204, perst/clkreq/wake 94/95/96, ath11k) and QCA Bluetooth."
+]
+configuration = [
+  "dts/liuqin.dts enables &pcie0 with verified SM8475 PHY initialization sequence and QCA6490 GPIOs."
+]
+procedure = [
+  "Port QCA6490 ath11k PCIe/SMMU driver and QCA Bluetooth transport in Phase 5."
+]
+findings = [
+  "QPRS-6/iPadOS18-liuqin and UniXNU-pong share the same QCA6490 PCIe0/SMMU bring-up path."
+]
+completion = [
+  "Wi-Fi associates and transfers data reliably under macOS 27.3; Bluetooth HID connects."
+]
+limits = [
+  "Disabled in Slice 1."
+]
+next_action = [
+  "Defer to Phase 5 after desktop and GPU bring-up."
+]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["dts/liuqin.dts"]
+inputs = [
+  "SM8475 ADSP / AudioReach, CS35L41/CS35L63 quad speakers, single microphone, and mainline Xiaomi-Pad-6-Pro-tplg.bin."
+]
+configuration = [
+  "Not yet configured in Slice 1."
+]
+procedure = [
+  "Adapt ADSP/AudioReach and speaker amp initialization to macOS CoreAudio in Phase 5."
+]
+findings = [
+  "yzddmr6/xiaomipad-6pro-mainline confirms quad speakers and single mic firmware/topology."
+]
+completion = [
+  "Audible PCM output on speakers and working microphone capture in macOS."
+]
+limits = [
+  "Not yet implemented."
+]
+next_action = [
+  "Defer to Phase 5."
+]
+evidence = []
+
+[[area]]
+id = "power"
+status = "planned"
+components = []
+paths = ["dts/liuqin.dts"]
+inputs = [
+  "PSCI SYSTEM_OFF, PMIC/ADSP-GLINK battery reporting, and USB-PD charging."
+]
+configuration = [
+  "Not yet enabled in Slice 1 defconfig."
+]
+procedure = [
+  "Port PSCI SYSTEM_OFF clean shutdown in Phase 3, then battery and charging telemetry in Phase 5."
+]
+findings = [
+  "QPRS-6/iPadOS18-liuqin verified clean PSCI SYSTEM_OFF shutdown on liuqin."
+]
+completion = [
+  "Clean macOS shutdown, accurate battery percentage, and USB-PD charging status."
+]
+limits = [
+  "Pending Phases 3 and 5."
+]
+next_action = [
+  "Port PSCI shutdown patch alongside Phase 3 storage bring-up."
+]
+evidence = []
+
+[[area]]
+id = "packaging"
+status = "planned"
+components = []
+paths = ["board.toml"]
+inputs = [
+  "UniXNU payload/bootimg packaging pipeline and macos-27.3-26C5035r IPSW components."
+]
+configuration = [
+  "board.toml [payload] configures 160 MiB LIUQINESP volume for RAM boot testing."
+]
+procedure = [
+  "Assemble Slice 1 RAM boot image once Phase 2 kernel and Mu-Silicium UEFI build succeed."
+]
+findings = [
+  "Using fastboot boot RAM images in Phase 2 avoids repartitioning stock HyperOS 3.0.7 during early bring-up."
+]
+completion = [
+  "Repeatable boot image assembly producing a fastboot-bootable image."
+]
+limits = [
+  "No boot image built yet."
+]
+next_action = [
+  "Complete Phase 2 kernel and UEFI firmware build definitions."
+]
+evidence = []
+
+[[area]]
+id = "diagnostics"
+status = "planned"
+components = []
+paths = ["docs/*"]
+inputs = [
+  "GOP verbose console (-v serial=0 debug=0x14e) and 1696108518/UniXNU-liuqin USB CDC-ACM debug port reference."
+]
+configuration = [
+  "board.toml [payload].kernel_args enables verbose GOP console diagnostics."
+]
+procedure = [
+  "Capture GOP boot logs first; port USB CDC-ACM debug patch to xnu-12377 if early-boot hangs occur before console output."
+]
+findings = [
+  "1696108518/UniXNU-liuqin provides a verified host-side USB CDC-ACM capture design if GOP output is unavailable."
+]
+completion = [
+  "Repeatable kernel boot log capture on liuqin."
+]
+limits = [
+  "USB CDC-ACM debug patch not yet ported to xnu-12377."
+]
+next_action = [
+  "Use GOP verbose console for Phase 2 initial boot test."
+]
+evidence = []

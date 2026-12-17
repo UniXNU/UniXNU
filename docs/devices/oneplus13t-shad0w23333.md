@@ -34,19 +34,19 @@ This page is generated from the device record.
 
 Components: `PaganiArmDTPlatform`, `NativeAES`, `NativeKeyStoreEvents`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - Four layers: ARM64, pinned sm8750, ipados-17.7.11-21H461, OnePlus 13T. Arrays are complete replacements.
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - schema\_version=2; soc\_source=sm8750; complete component/fragment/archive arrays; configs/oneplus13t\_defconfig.
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - From UniXNU: defconfig oneplus13t\_defconfig -D ../UniXNU-Pagani\_SM8750; fetch; status --json; tree; run scripts/test-format2.py with the main scripts on PYTHONPATH.
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - Four profiles select 18 components. PaganiInput and PaganiPanel are embedded in the ABI-qualified display archive and depend on QcomGeniSpi plus Sm8750Platform. Build 48 passed the complete configuration checks, driver compilation, final kernel link and prelink. Its source pins are device e6435b2bda6e91431f3bc0c442d1ff9c47be1451, main 42ffa07e9b82f7ffc37499392b2751e146647a6a, drivers 143e958bea8ae8ad7f47723cd105a589084f913d and SoC 9e90b16861612c0251c453ccbf6cf10592ea87e2.
 - The documentation workflow checks out pinned driver submodules so repository-relative evidence links resolve during validation. Current pins include the UFS completion recheck. Build 49 passed cloud regressions, full kernel link and prelink; its matching boot image passed local assembly and readback. Build-49 hardware feedback is recorded below.
@@ -84,19 +84,19 @@ Components: `PaganiArmDTPlatform`, `NativeAES`, `NativeKeyStoreEvents`.
 - The matching build-63 image passed assembly/readback and fastboot accepted the user-authorized temporary launch in 2.791s without flashing. System startup and CPU/RAM observations await feedback.
 - Build-63 user feedback confirms system startup and normal touch with CPU reg=8 online=8 T=ff I=ff and RAM MiB=4096. This is tied to the recorded image and exact build-source pins; no runtime code or configuration changed after the test.
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - All source pins resolve; every selected component has a record; status shows the intended overrides and patch order.
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - The main fork carries community catalog entries; stock upstream alone cannot resolve this selection.
 
-### Next action
+### Next action {#configuration-next_action}
 
 - Keep build 63 as the verified eight-core baseline and validate further platform changes independently.
 
-### Evidence
+### Evidence {#configuration-evidence}
 
 - `host`: [The device feed and lock pin SoC b79d675, and upstream.rev pins main b962645 with the matching Sm8750Platform catalog revision. Local profile resolution found 18 selected components; a clean remote fetch remains for cloud CI.](https://github.com/Shad0w23333/UniXNU-Pagani_SM8750/blob/25b110978fec628cc29bf5bd1b5b5ce830156bfd/feeds.toml)
   Command: <code>./unixnu status -D ../UniXNU-Pagani_SM8750 --local-module soc:sm8750=../UniXNU-sm8750-common</code>. Revision: `830e21446dd45a1b8c0c7b350221ce60e87c2379`.
@@ -171,20 +171,20 @@ Components: `PaganiArmDTPlatform`, `NativeAES`, `NativeKeyStoreEvents`.
 
 Components: `PaganiDarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - PKX110 ABL uses init\_boot ramdisk during fastboot boot; embedded payload plus the BootPayload HOB remains necessary.
 - Private firmware checkout: IssacL04/UEFI-Pagani\_SM8750 at 50b7313f40684aa25481cd109d7f48b9a50663fa.
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - firmware.config=oneplus13t; firmware.packages points to PaganiDarwinBoot; bootimg.embed\_payload=true.
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - From UniXNU after kernel inputs pass: build package; firmware; payload; bootimg using ignored local input paths.
 
-### Development findings
+### Development findings {#firmware-findings}
 
 - PKX110 ABL uses init\_boot ramdisk during fastboot boot; embedded payload plus the BootPayload HOB remains necessary.
 - UniXNURamDiskDxe, DiskIoDxe and FAT support the standard FDT handoff; the rebuilt FD contains both paths.
@@ -204,19 +204,19 @@ Components: `PaganiDarwinBoot`.
 - The build-63 Android v4 image embeds the unchanged 3 MiB UEFI and a 160 MiB FAT containing the matching kernel, trust cache and RAM Data. Readback passed and fastboot accepted temporary launch; no firmware or partition was flashed.
 - The user-confirmed build-63 system startup verifies the existing embedded-payload boot route with the recorded unchanged 3 MiB UEFI and matching payload. The standard initrd route was not separately exercised and no partition was flashed.
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### Current limits
+### Current limits {#firmware-limits}
 
 - Build 48 reached the UI through the existing embedded-payload path. The standard initrd driver was not separately exercised.
 
-### Next action
+### Next action {#firmware-next_action}
 
 - Retain this verified embedded-payload baseline; collect UEFI allocation evidence before enlarging the XNU memory window.
 
-### Evidence
+### Evidence {#firmware-evidence}
 
 - `device`: [The user-confirmed build-63 system startup verifies the existing embedded-payload boot route with the recorded unchanged 3 MiB UEFI and matching payload. The standard initrd route was not separately exercised and no partition was flashed.](https://github.com/Shad0w23333/UniXNU-Pagani_SM8750/blob/25b110978fec628cc29bf5bd1b5b5ce830156bfd/STAGE6.md)
   Command: <code>fastboot boot stage7-run-63/boot.img; user-observed system, touch and CPU/RAM overlay</code>. Revision: `3c39bafed673ce1233f533e5b8193a1436d894a3`.
@@ -263,19 +263,19 @@ Components: `PaganiDarwinBoot`.
 
 Components: `PaganiArmCpu`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - Captured MPIDR affinities: 0, 0x100, 0x200, 0x300, 0x400, 0x500, 0x10000, 0x10100; PSCI SMC. GICD=0x16000000, GICR=0x16080000, stride=0x40000, CNTFRQ=19200000.
 
-### Configuration
+### Configuration {#cpu-configuration}
 
 - Eight board CPU nodes enabled; cpus=8, sheng-smp=1, sheng-smp-gic=1, armcpu-self-ipi=1; XNU\_NATIVE\_ARCH\_TIMER and XNU\_NATIVE\_PAN enabled.
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - Run test-format2.py against the selected patched XNU source, test-kernel-source.py and production assembly/console checks; build the exact pinned kernel before a separately authorized temporary boot.
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - The build-57 baseline enabled only MPIDR affinity 0. GICD=0x16000000/0x10000, GICR=0x16080000/0x200000, stride=0x40000, CNTFRQ=19200000.
 - The counter conversion uses the firmware CNTFRQ; the shared ARM64 patch preserves the Stage-6 timer correction. The source-kernel suite also executes the real RAMBlock link section with an alternate archive directory.
@@ -294,19 +294,19 @@ Components: `PaganiArmCpu`.
 - The actual build-63 image retains eight CPU affinities, both hardware clusters, PSCI SMC and SMP/GIC/self-IPI arguments, with the binary-verified Clutch single-pset kernel. Fastboot Sending and Booting succeeded; registered/online counts and timer/IPI masks remain unobserved.
 - The user reported CPU reg=8 online=8 T=ff I=ff after the build-63 temporary boot. All eight CPUs are registered and online, and every per-core timer and SGI/IPI counter is nonzero. IPI coverage may include the enabled self-test; cross-core stress, sustained interrupt progress, CPU frequency control and long-term stability remain unqualified. Clutch still uses one pset.
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - Build 63 confirms eight-core registration/online state and historical timer/IPI coverage. IPI self-test is enabled; directed cross-core stress, long-term stability, CPU frequency control and cluster-aware scheduling remain unqualified.
 
-### Next action
+### Next action {#cpu-next_action}
 
 - Measure per-core counter progress and directed cross-core IPIs under sustained load; separately qualify idle/sleep behavior, CPU frequency control and cluster-aware scheduling.
 
-### Evidence
+### Evidence {#cpu-evidence}
 
 - `host`: [The resource-only DTS candidate retains all eight CPU affinities in ADT and the verified build-63 kernel. This boot confirmed system UI and touch, but supplied no new CPU counters or directed cross-core stress result.](https://github.com/Shad0w23333/UniXNU-Pagani_SM8750/blob/25b110978fec628cc29bf5bd1b5b5ce830156bfd/STAGE6.md)
   Command: <code>Android/FAT/ADT readback of stage7-gpu-resources/boot.img</code>. Revision: `830e21446dd45a1b8c0c7b350221ce60e87c2379`.
@@ -347,19 +347,19 @@ Components: `PaganiArmCpu`.
 
 Components: `Sm8750Platform`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - The captured live DT has contiguous RAM at 0x980000000 of size 0x180000000. DarwinBoot requests 0x100000000 and rewrites chosen dram-base/size to its actual allocation.
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - payload.dram\_size=0x180000000; payload.adt.owned\_memory\_size=0x100000000.
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - Run check-memory-map.py against the captured live.dtb and current UEFI map; inspect actual DarwinBoot allocation before allowing more RAM or DMA.
 
-### Development findings
+### Development findings {#memory-findings}
 
 - The captured live DT has contiguous RAM at 0x980000000 of size 0x180000000. DarwinBoot requests 0x100000000 and rewrites chosen dram-base/size to its actual allocation.
 - GIC register offsets remain unchanged; the common ADT converter rounds the arm-io window to 16 MiB. UFS uses the extracted SM8750 SMMU operations.
@@ -374,19 +374,19 @@ Components: `Sm8750Platform`.
 - The actual build-63 ADT requests 4 GiB and its packed RAM Data matches UUID 1726EAC0-2168-4118-AFD6-19E12FE306E7. Same-build payload checks pass. Temporary launch was accepted; live RAM counters and larger allocations remain unobserved.
 - The user reported RAM MiB=4096 free=24 avail=2368; free and available values change dynamically. This confirms the current 4 GiB XNU window, not full use of the reported 12 GB physical RAM or any larger UEFI allocation. The free-page snapshot alone does not establish memory pressure.
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### Current limits
+### Current limits {#memory-limits}
 
 - Build 63 reports a 4096 MiB XNU window. Larger allocations, full physical RAM exposure and each DMA engine still need their own allocation/reservation evidence and targeted validation.
 
-### Next action
+### Next action {#memory-next_action}
 
 - Eight-core startup is confirmed. For a later 5 GiB trial, first collect the actual UEFI free/allocation map and align the owned-window and DRAM declarations; this observation does not change memory policy.
 
-### Evidence
+### Evidence {#memory-evidence}
 
 - `host`: [The GPU resource DTS nodes remain disabled and are omitted from ADT. The image retains the eight CPU affinities, 4 GiB owned window, root volume and matching RAM Data; no larger allocation or new DMA mapping was tested.](https://github.com/Shad0w23333/UniXNU-Pagani_SM8750/blob/25b110978fec628cc29bf5bd1b5b5ce830156bfd/STAGE6.md)
   Command: <code>Android/FAT/ADT readback of stage7-gpu-resources/boot.img</code>. Revision: `830e21446dd45a1b8c0c7b350221ce60e87c2379`.
@@ -420,19 +420,19 @@ Components: `Sm8750Platform`.
 
 Components: `NativeUfs`, `NativeVirtioBlock`, `NativeRamBlock`, `PaganiVerifiedRoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - The physical root is unixnu on LUN 0, 4096-byte LBAs 44928768..61705983; runtime UFS writes are disabled.
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - userdata.partition=unixnu; XNU\_NATIVE\_UFS, OWNER\_ROOT\_AUDIT, TRUST\_CACHE\_RUNTIME, OWNER\_UNION\_SYSTEMOS, NATIVE\_RAM\_BLOCK enabled.
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - Prepare UFS policy archives and original trust; prepare RAM Data on macOS; run test-stage6.py and test-root-audit.py; build the kernel.
 
-### Development findings
+### Development findings {#storage-findings}
 
 - The physical root is unixnu on LUN 0, 4096-byte LBAs 44928768..61705983; runtime UFS writes are disabled.
 - Read-only OS/SystemOS windows use the original APFS/AMFI path. Data is a 1 GiB RAM seed and loses changes on reboot. Virtio is an ABI dependency, not tested 13T hardware. The RAMBlock addon query is synchronized with upstream RamBlock 25c57e0e9b68bf452dd1986914525edc9d2320bc for the shared kernel ABI; missing and invalid handoff ranges are checked on the host. No GPU addon is packaged. Build 48 reached the UI before a read timeout: one busy sample consumed about 1.54 seconds against a 1-second deadline; the subsequent snapshot had DB=0, OCS=0 and a response UPIU. The poller now samples completion once more after expiry. Regression tests reproduce the old false timeout and pass with the fix; Build-49 hardware feedback is recorded below.
@@ -441,21 +441,21 @@ Components: `NativeUfs`, `NativeVirtioBlock`, `NativeRamBlock`, `PaganiVerifiedR
 - The shared SMMU planner accepts an explicit mapped extent for the QUP caller. UFS defaults and takeover policy are unchanged. Portable checks cover both build variants and preserve the UFS stream/context while allocating a separate QUP bypass bank.
 - Build 54 passed UFS and SMMU regressions with the shared explicit-extent API, then compiled and linked the existing storage driver. No new hardware storage qualification is claimed.
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory.
 - Reads: SCSI capacity, GPT and known blocks are correct; OS/SystemOS windows stay within the allocated unixnu partition.
 - Root: the configured volume mounts and launchd starts. Persistence: writes survive reboot within the allocated Data region.
 
-### Current limits
+### Current limits {#storage-limits}
 
 - Physical writes and persistent Data are unsupported. Never deploy the historical userdata-root.img filename to Android userdata.
 
-### Next action
+### Next action {#storage-next_action}
 
 - Keep the verified skip-Setup seed preparation and observe continued root reads during the touch retest.
 
-### Evidence
+### Evidence {#storage-evidence}
 
 - `host`: [Build 54 passed UFS and SMMU regressions with the shared explicit-extent API, then compiled and linked the existing storage driver. No new hardware storage qualification is claimed.](https://github.com/IssacL04/UniXNU-Pagani_SM8750/actions/runs/40369222494)
   Command: <code>Actions build 54; ./unixnu payload; ./unixnu bootimg; APFS/FAT readback; fastboot boot</code>. Revision: `fba147283bead8e3e9f7c3ce9edc36f012bb1ec9`.
@@ -482,19 +482,19 @@ Components: `NativeUfs`, `NativeVirtioBlock`, `NativeRamBlock`, `PaganiVerifiedR
 
 Components: `NativeMobileDisplay`, `PaganiPanel`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - Firmware GOP: 1216x2640, 32 bpp, stride 4864. The active AA594\_P\_7\_A0020 command-mode panel uses DSI0 at 0xae94000 and 12-bit DCS brightness, high byte first \(51 0d bb in its own tables, qcom,mdss-dsi-bl-inverted-dbv, the vendor UEFI\); level 1 to normal max 0xdbb \(hardware max 0xffe for HBM\), initial level 0x599.
 
-### Configuration
+### Configuration {#display-configuration}
 
 - Native Legacy CPU framebuffer, sheng-vsync=60 and pagani-panel=1. Board constants are in PaganiPeripherals.h.
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Run test-stage7.py and test-peripherals.py against the resolved tree; run build-pagani-peripherals.py --audit-only against the pinned kernelcache, then build the full display archive with XNU compiler records. After a separately authorized temporary boot, verify first brightness completion before testing slider and power transitions.
 
-### Development findings
+### Development findings {#display-findings}
 
 - PaganiPanel derives from the genuine original AppleARMBacklight class with qualified 0x370 storage and 169 virtual entries. It sends DCS 0x51/0x28/0x29 through the command FIFO and stops after a transport failure. The controller setup, DSC and panel timing stay as handed off by firmware.
 - Corrected 2026-10-31, host only: the driver sent 51 low high, which the panel reads as 0x9905; brightness now goes out high byte first and high speed as the DT says, the first DCS decides whether backlight-control is published \(with a forced retry when the enable-bit read refuses it, as Build 50 saw\), NativeSandboxGrantProcess=backboardd lets CoreBrightness set FadePeriod \(no literal in any profile of the 21H461 kernelcache; sheng int-276 needed the grant with the same ancestry\), and the driver fades itself. boot-arg pagani-panel is now a bit mask \(drivers/PaganiPanel/README.md\); leaving it out, or bit 4, leaves the system without a backlight as before, and bit 6 keeps the black-frame display off without real 0x28/0x29.
@@ -528,19 +528,19 @@ Components: `NativeMobileDisplay`, `PaganiPanel`.
 - The verified build-63 image includes the logical slot-345 query and console-contention handoff retry. Fastboot accepted its temporary launch. Resolution of the prior swap timeout and sustained UI interaction await hardware observation.
 - The user confirmed entry into the system after the build-63 display handoff and timing-query fixes. The prior display panic did not prevent this observed startup. This does not isolate contention as its sole cause or establish long-term swap reliability, physical vblank timing or brightness behavior.
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### Current limits
+### Current limits {#display-limits}
 
 - The DSI brightness/blanking command path has not passed hardware testing. Physical refresh measurement, TE/vblank synchronization, high-refresh switching, brightness calibration and full panel suspend/resume remain incomplete. CoreBrightness property access and coexistence with firmware scanout remain unverified.
 
-### Next action
+### Next action {#display-next_action}
 
 - Observe repeated swaps and sustained UI use; separately qualify brightness, physical timing and suspend/resume.
 
-### Evidence
+### Evidence {#display-evidence}
 
 - `device`: [The user confirmed entry into the system after the build-63 display handoff and timing-query fixes. The prior display panic did not prevent this observed startup. This does not isolate contention as its sole cause or establish long-term swap reliability, physical vblank timing or brightness behavior.](https://github.com/Shad0w23333/UniXNU-Pagani_SM8750/blob/25b110978fec628cc29bf5bd1b5b5ce830156bfd/STAGE6.md)
   Command: <code>fastboot boot stage7-run-63/boot.img; user-observed system, touch and CPU/RAM overlay</code>. Revision: `3c39bafed673ce1233f533e5b8193a1436d894a3`.
@@ -608,21 +608,21 @@ Components: `NativeMobileDisplay`, `PaganiPanel`.
 
 Components: `PaganiInput`, `QcomGeniSpi`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - S3910 HBP on GENI SPI QUP1 S4 at 0xa90000, wrapper 0xac0000, mode 0, maximum 19 MHz. GPIOs 48..51 carry SPI; reset 161 and ATTN 162 are active low. TLMM GPIO windows include the SM8750 0x100000 offset.
 - SPMI v7 observer: PON SID 0 peripheral 0x13, bits 7/6 = Power/Volume Up; GPIO SID 1 peripheral 0x8d bit 0 active low = Volume Down.
 - Live DTB: apps-smmu at 0x15000000, size 0x100000; QUP wrapper stream 0xa3 for SE DMA. GPI uses a different stream and is not selected.
 
-### Configuration
+### Configuration {#input-configuration}
 
 - pagani-touch=1 and pagani-buttons=1 select two original-ABI HID devices. Board wiring and timing are defined in PaganiPeripherals.h.
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Run test-peripherals.py --tree &lt;resolved-tree&gt; and the original HID ABI audit; build the full archive. On hardware first check SPI protocol, ID/application status and LBP/configuration acknowledgements, then single contacts, coordinate orientation, simultaneous contacts, releases and physical key holds.
 
-### Development findings
+### Development findings {#input-findings}
 
 - The stock HBP driver exposes an LBP fallback through dynamic config 0x11=2. The new transport drains queued raw frames, installs and reads back a custom report format, filters palms and emits explicit releases with stable IDs. TouchComm CRC command suffixes are detected from identification.
 - PMIC reads are bounded and keys use 32 ms debounce. Failed key reads release all keys; touch transport failure releases held contacts and disables further touch reads. ATTN is polled at 8 ms, keys at 16 ms. Build 48 passed portable tests, the original 207-slot HID and compiled-object ABI audits, C/C++ compilation, final link and prelink. Input, S3910 and GENI SPI symbols are present in the downloaded kernel; build-48 hardware testing found touch and volume/power keys unresponsive. Initialization status and event routing still need runtime evidence.
@@ -655,19 +655,19 @@ Components: `PaganiInput`, `QcomGeniSpi`.
 - The build-63 temporary launch was accepted with unchanged touch implementation and touch diagnostic rows disabled. Touch under SMP awaits observation; build 57 remains the confirmed basic-touch baseline.
 - The user confirmed normal touch after the build-63 eight-core temporary boot. Basic UI touch now has device evidence under SMP, in addition to build 57. Detailed multi-touch, coordinate calibration, edge gestures, sleep/wake and long-term stability still require focused validation.
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### Current limits
+### Current limits {#input-limits}
 
 - GENI firmware is retained. Basic touch response is user-confirmed; physical rail voltage has not been measured. No GIC IRQ path, GPI DMA, v1 command fragmentation, firmware recovery or system-sleep wake. Existing translated QUP mappings are refused. The exposed 8 KiB DMA buffer and any timed-out TCS remain reserved until reboot pending reset qualification. Multi-touch, full-screen coordinate calibration, system edge gestures and long-term stability remain unqualified.
 
-### Next action
+### Next action {#input-next_action}
 
 - Test multi-touch, full-screen coordinates, edge gestures and sleep/wake on the eight-core baseline.
 
-### Evidence
+### Evidence {#input-evidence}
 
 - `device`: [The user confirmed system UI and normal basic touch with the resource-only GPU candidate. The DTS changes were committed after this test; multi-touch, edge gestures and sleep/wake were not tested.](https://github.com/Shad0w23333/UniXNU-Pagani_SM8750/blob/25b110978fec628cc29bf5bd1b5b5ce830156bfd/STAGE6.md)
   Command: <code>fastboot boot out/oneplus13t/boot/stage7-gpu-resources/boot.img; user observed UI and touch</code>. Revision: `830e21446dd45a1b8c0c7b350221ce60e87c2379`.
@@ -740,28 +740,28 @@ Components: `PaganiInput`, `QcomGeniSpi`.
 
 Components: `Adreno830`, `AdrenoMetal`, `AdrenoPM4`, `ArmSmmu4K`, `Adreno740`, `AdrenoFirmware`, `Sm8550Platform`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - PKX110 Android runtime DTB 运行中设备树.dtb \(1427077 bytes, SHA-256 13b8b74a8dba343b96fd34910858f66501ce7ab4eb9ce2eec1787f55fc2ffe60, pinned in scripts/data/sm8750-gpu-inputs.json\). It is not the author's capture d00767f2 in proprietary-files.txt. Its GPU values the UniXNU DTS does not carry \(six qcom,gpu-pwrlevel-bins, the DDR/CNOC bus tables, the GMU frequency table, apps DRV-2, AOSS QMP, IPCC and TSENS windows, the SCM wait-queue interrupt, ACTLR, UBWC, the SoC ids\) are normalised into scripts/data/sm8750-gpu-inputs.json runtime\_dt with their SHA-256 52899bfa…6cd1; windows, interrupts, SIDs \(0 user, 1 LPAC, 5 GMU\), the SMMU interrupts \(global SPI 674, 25 context banks\), the qfprom speed-bin cell \(0x138, 9 bits\) and the LLCC windows now come from soc:dts/sm8750.dtsi and dts/oneplus13t.dts and are checked against the runtime DTB.
 - GPU firmware from the PKX110 vendor backup, local only in .cache/firmware/pkx110-gpu: gen80000\_gmu.bin 88896 bytes 1ad8175e…63a5, gen80000\_sqe.fw 111892 bytes 9c8f009b…6b5, gen80000\_aqe.fw 25340 bytes f04cb97e…ed20, gen80000\_zap.mbn 12088 bytes 1aa7af12…3c43 \(full pins in scripts/data/sm8750-gpu-inputs.json\).
 - Measured on PKX110: SMEM 0x81D00000 is readable only in the global partition \[0x1000,0x9E000\) and the partition table \[0x1FF000,0x200000\); SoC id 618; the gpucc-sm8750 power-up, SCM GPU\_INIT\_REGS and apps DRV-2 votes worked; the GPU SMMU global space is hypervisor-emulated \(S2CR boot value 0x03000018, only ACTLR 0x303 sticks, CB registers random at boot\).
 - Adreno 830/SM8750 needs the Gen8 backend: catalog Adreno740 stays scoped to A740/SM8550; the source driver is the local Adreno830 component \(Adreno830 docs/ARCHITECTURE.md, docs/IMPLEMENTATION\_PLAN.md\).
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - board.toml selects Adreno830 \(with AdrenoPM4, ArmSmmu4K, Sm8750Platform\) and AdrenoMetal; \[kernel\] archives add component:Adreno830 and build-pagani-gpu.py; CONFIG\_XNU\_NATIVE\_ADRENO=y force-loads build/adreno830/libAdreno830.a through CONFIG\_XNU\_NATIVE\_ADRENO\_ARCHIVE; \[kernel.prelink\] roots add com.apple.iokit.IOGPUFamily \(S9 loads it for the staged AGXAccelerator\).
 - \[payload\] \(M7-M9\): size\_mib 192 for the Data seed with the plugin and Turnip; kernel\_args drop pagani-platform-status=1 and add pagani-gpu=1, sheng-gpu-addon=1, sheng-gpu-metal-opens=0 and sheng-fb-gpu=1. Per-milestone arguments \(pagani-gpu-stop=N, pagani-gpu-status=2, pagani-gpu-perf=7, the M11 experiments\) go on the payload command line with --kernel-arg, never into board.toml; --kernel-arg pagani-gpu=0 gives the CPU-composited image of before.
 - dts/oneplus13t.dts adds the cmd-db, SMEM and GPU microcode reserved regions and enables the GPU, GMU, GPUCC, GPU SMMU, qfprom and LLCC nodes as generator inputs only; none carries unixnu,adt-name, so the ADT and arm-io are unchanged. soc:dts/sm8750.dtsi carries the GPU/GMU iommus, the SMMU interrupts, the qfprom speed-bin cell and the LLCC windows \(disabled by default\).
 - Development sources: the ignored local.toml points sm8750 to ../UniXNU-sm8750-common, Adreno830 to ../Adreno830 and drivers/kits to the UniXNU-Pagani-Drivers fast-display work tree \(Stage7Probe and BootProgress GPU hooks\).
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - C1: in Adreno830, python3 tests/run-host-tests.py --unixnu ../UniXNU --firmware ../UniXNU-Pagani\_SM8750-gpu/.cache/firmware/pkx110-gpu.
 - C2: python3 scripts/prepare-pagani-gpu-inputs.py --check \(DTS plus the recorded runtime DT values; add --live-dtb &lt;runtime DTB&gt; to re-extract them, --record to pin a new capture\); python3 scripts/test-gpu-inputs.py \[--live-dtb &lt;runtime DTB&gt;\].
 - C3: from UniXNU, defconfig oneplus13t\_defconfig -D ../UniXNU-Pagani\_SM8750-gpu --out out-gpu \(append the Data seed's CONFIG\_XNU\_OWNER\_DATA\_VOLUME\_UUID\), then kernel with --local-module driver:Adreno830=../Adreno830; check libAdreno830.a and kernel.macho with llvm-nm.
 - C4: payload and bootimg with --kernel &lt;out-gpu kernel.macho&gt; and the milestone's --kernel-arg values \(pagani-gpu-stop=N pagani-gpu-status=2 while bringing the stages up\); temporary boot only after the user approves it.
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - The UniXNU catalog resolves AdrenoMetal's dependencies to Adreno740, AdrenoFirmware and Sm8550Platform; this board builds Adreno830, Sm8750Platform and the gen80000 firmware in their place.
 - The stock DTB names the GPU Adreno830v2 but advertises qcom,adreno-gpu-gen8-0-1; the two strings are preserved as observed, without inferring a different GPU revision.
@@ -771,19 +771,19 @@ Components: `Adreno830`, `AdrenoMetal`, `AdrenoPM4`, `ArmSmmu4K`, `Adreno740`, `
 - The overlay rows are drawn by BootProgress on text rows 10-13 when they change. Until NativeLegacyDisplay skips boot\_progress\_gpu\_band\(\), the first system frame overwrites them.
 - Source \(2026-10-29\): adreno830\_start runs S0..S10 of ARCHITECTURE 3.4 against the Gen8 modules \(cmd-db, SMEM socinfo, speed-bin fuse and level table in S0; host votes and Sm8750GpuPowerOn in S1; GPU\_INIT\_REGS, CN0 and DDR in S2; the SMMU survey, bank resets, BO pool and the CB2/CB0 contexts with LPAC in S3; CX timer and firmware memory in S4; the GMU cold boot with up to three attempts, HFI, OOB and GX check in S5; CP, ZAP, self-test, publication and DCVS in S6-S10\). Host doubles cover every stage, every injected module failure and the pagani-gpu-stop points; no stage has run on the phone yet.
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - Pipelines still compile on first use inside the render server commit \(about 1 s once per boot\); single-buffer copy can tear; first runs after each boot are slower until the shader cache is harvested.
 
-### Next action
+### Next action {#gpu-next_action}
 
 - Harvest the pipeline cache on hardware, confirm the surface maintenance rule \(no stale tiles\), then measure the 8 GiB window and the compressor.
 
-### Evidence
+### Evidence {#gpu-evidence}
 
 - `device`: [2026-10-30 to 11-01, PKX110: the Adreno830 driver runs the iPadOS 17.7.11 desktop through Metal \(metal2vulkan, Turnip\); system apps, widgets and Control Center render, the user reports it near native. Run 20261101-110201: 16 GiB aperture, IOVA past 4 GiB, no GPU fault. Booted from the working tree just before this revision.](https://github.com/Shad0w23333/Adreno830/blob/1a1321056ffc5428ae925f4680093718b46ca7c2/docs/PROGRESS.md)
   Command: <code>python3 tools/gpu-test-loop/gpu-loop.py --image &lt;stage image&gt; --serial &lt;device&gt; --android-timeout 1200 --yes (UniXNU-OnePlus13T)</code>. Revision: `870457ebc0a5eb79cd4b0511c57c71b5489183f7`.
@@ -801,36 +801,36 @@ Components: `Adreno830`, `AdrenoMetal`, `AdrenoPM4`, `ArmSmmu4K`, `Adreno740`, `
 
 Components: `PaganiWifi`, `PaganiBt`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - Wi-Fi: peach \(17cb:110e\) on PCIe0, firmware read in place from modem\_a; Bluetooth: peach BT on QUP2 SE6 UART, firmware read in place from bluetooth\_a.
 
-### Configuration
+### Configuration {#network-configuration}
 
 - pagani-wifi=1..6 \(6 runs the Ath12kWifi stack and the network service\); pagani-bt=N \(40 stand-in, 48 real controller to bluetoothd\). Both absent: nothing runs.
 
-### Procedure
+### Procedure {#network-procedure}
 
 - Wi-Fi rounds A, B, C, D with tools/gpu-test-loop/wifi-rounds.py of UniXNU-OnePlus13T; Bluetooth rounds in drivers/PaganiBt/README.md.
 
-### Development findings
+### Development findings {#network-findings}
 
 - Rails touch S7I, which also feeds UFS vccq: both drivers only raise it, never switch it off, and hold the UFS log writer around first accesses.
 - wifid already runs on this system without a wlan node; the settings page path was checked against 21H461 statically.
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware.
 
-### Current limits
+### Current limits {#network-limits}
 
 - Off by default; no boot argument for it has run on PKX110 yet, so every result is host-only.
 
-### Next action
+### Next action {#network-next_action}
 
 - Run Wi-Fi rounds A and B, then the stack rounds with a test network; Bluetooth with the stand-in first.
 
-### Evidence
+### Evidence {#network-evidence}
 
 - `host`: [Host model of bring-up, MHI, firmware, RDDM and the apple80211 service passes; 72 mutants caught.](https://github.com/Shad0w23333/UniXNU-Pagani-Drivers/tree/3d570b7653bf9831def8fe49b339b42990508d83/drivers/PaganiWifi)
   Command: <code>python3 drivers/PaganiWifi/Test/check-pagani-wifi-host.py</code>. Revision: `3d570b7653bf9831def8fe49b339b42990508d83`.
@@ -843,35 +843,35 @@ Components: `PaganiWifi`, `PaganiBt`.
 
 Components: `PaganiAdsp`, `PaganiAudio`, `PaganiSpeaker`, `PaganiHaptics`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - ADSP from modem\_a through PAS, SMP2P, GLINK and QRTR; two TFA9873 amplifiers; the PMIH010x haptics; the PaganiAudio HAL plug-in in the Data seed.
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - pagani-adsp=1, pagani-speaker=1, pagani-audio=1, pagani-haptics=1, pagani-audio-srzl=7 \(VirtualAudio haptics settings for J120\).
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - ADSP rounds with tools/gpu-test-loop/adsp-rounds.py of UniXNU-OnePlus13T; drivers/PaganiAudio/scripts/sound-verdict.py reads a run.
 
-### Development findings
+### Development findings {#audio-findings}
 
 - On hardware the volume bar works but routing never initialised: VirtualAudio throws Invalid Product Type for J120 under the haptics node; pagani-audio-srzl bit 1 supplies the settings \(host-tested only\).
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### Current limits
+### Current limits {#audio-limits}
 
 - The ADSP has never been started on PKX110; nothing has played yet.
 
-### Next action
+### Next action {#audio-next_action}
 
 - Run the audio route round, then the ADSP rounds A1-B2, then the tone rounds with someone listening.
 
-### Evidence
+### Evidence {#audio-evidence}
 
 - `host`: [Host model of the ADSP bring-up passes.](https://github.com/Shad0w23333/UniXNU-Pagani-Drivers/tree/3d570b7653bf9831def8fe49b339b42990508d83/drivers/PaganiAdsp)
   Command: <code>python3 -B drivers/PaganiAdsp/Test/check-pagani-adsp-host.py</code>. Revision: `3d570b7653bf9831def8fe49b339b42990508d83`.
@@ -884,19 +884,19 @@ Components: `PaganiAdsp`, `PaganiAudio`, `PaganiSpeaker`, `PaganiHaptics`.
 
 Components: `ShengPlatformPower`, `PaganiBattery`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - The component preserves the original Apple PMGR ABI and restricted boot-time operations.
 
-### Configuration
+### Configuration {#power-configuration}
 
 - XNU\_SHENG\_PMGR=y; sheng-pmgr=2; sleep-disabled=1.
 
-### Procedure
+### Procedure {#power-procedure}
 
 - Build the compatibility PMGR archive against the exact kernelcache; observe boot transitions before changing any firmware-owned vote.
 
-### Development findings
+### Development findings {#power-findings}
 
 - The existing PMGR compatibility behavior is unchanged. PaganiInput adds QUP1 S4 clock votes and GPIO reset while retaining firmware regulator state. PaganiPanel requests display blanking without turning off rails or replacing full suspend/resume.
 - Battery, charging, suspend and frequency scaling remain unverified.
@@ -908,19 +908,19 @@ Components: `ShengPlatformPower`, `PaganiBattery`.
 - Build 57 retains the checked build-56 touch power and SPI timing. Host power fault regressions and production compilation pass; this round adds no hardware power observation.
 - The build-57 image was temporarily booted with the retained build-56 touch power sequence. New hardware power or runtime acknowledgement values have not been observed.
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### Current limits
+### Current limits {#power-limits}
 
 - Battery, charging, sleep and full regulator/clock control are unsupported.
 
-### Next action
+### Next action {#power-next_action}
 
 - Record any power failure values from this boot; distinguish successful request flow from measured physical voltage.
 
-### Evidence
+### Evidence {#power-evidence}
 
 - `host`: [The build-57 image was temporarily booted with the retained build-56 touch power sequence. New hardware power or runtime acknowledgement values have not been observed.](https://github.com/Shad0w23333/UniXNU-Pagani_SM8750/blob/25b110978fec628cc29bf5bd1b5b5ce830156bfd/STAGE6.md)
   Command: <code>./unixnu payload; ./unixnu bootimg; Android/FAT readback; fastboot boot</code>. Revision: `ad6ed2d5dcb0a12e7d0b24108440b265df33a477`.
@@ -945,19 +945,19 @@ Components: `ShengPlatformPower`, `PaganiBattery`.
 
 Components: `NativePrelink`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - Kernel ABI and IPSW stay at 21H461. NativePrelink stays pinned in the community bundle; the OS series selects its matching patches.
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - kernel.prelink roots preserve the previously qualified subset; payload.adt.root\_match\_volume\_uuid=04769D26-2CA0-4825-B443-E2E5F88300F2.
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - Run ipsw fetch, kernel, build package, firmware, payload, bootimg in order; inspect payload.json and the ADT in FAT.
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - Kernel ABI and IPSW stay at 21H461. NativePrelink stays pinned in the community bundle; the OS series selects its matching patches.
 - Four byte-qualified userspace fixups now come from the shared OS profile and common validated-page implementation. Board root UUID and PackedRAMDisk/TrustCache placeholders are preserved.
@@ -977,19 +977,19 @@ Components: `NativePrelink`.
 - Build-63 boot.img is 87957504 bytes with SHA-256 af6090c46e4b56a5d83d201273a2bb67466bd13457c44921a3d9e56cd7b41149 at out/oneplus13t/boot/stage7-run-63/boot.img. Android v4, unchanged UEFI, actual FAT inputs, eight-affinity ADT and boot arguments passed readback. Fastboot accepted temporary launch in 2.791s without flashing a partition.
 - The user-confirmed build-63 system startup used boot.img SHA-256 af6090c46e4b56a5d83d201273a2bb67466bd13457c44921a3d9e56cd7b41149, 87957504 bytes, with the recorded same-build kernel/trust/Data and unchanged UEFI. The temporary boot route is device-observed; no partition was flashed.
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit.
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - Build 63 and the resource-only GPU candidate are device-observed through temporary boot. This does not qualify partition flashing, persistence or later images.
 
-### Next action
+### Next action {#packaging-next_action}
 
 - Retain the verified build-63 image and its matching inputs as the baseline for later independently checked images.
 
-### Evidence
+### Evidence {#packaging-evidence}
 
 - `device`: [The resource-only image is 87957504 bytes, SHA-256 34b8738bf6ad044df6045039971936644d32690fa354c524478aed51719e0a22. Fastboot Sending and Booting returned OKAY in 2.656s without partition flash; the user confirmed system UI and normal touch. The DTS additions were committed after this test.](https://github.com/Shad0w23333/UniXNU-Pagani_SM8750/blob/25b110978fec628cc29bf5bd1b5b5ce830156bfd/STAGE6.md)
   Command: <code>fastboot boot out/oneplus13t/boot/stage7-gpu-resources/boot.img; user observed UI and touch</code>. Revision: `830e21446dd45a1b8c0c7b350221ce60e87c2379`.
@@ -1035,19 +1035,19 @@ Components: `NativePrelink`.
 
 Components: `BootProgress`, `Stage7Probe`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - Early framebuffer, root checkpoints and panic rendering remain enabled. Source-only diagnostics are separate from the prelinked userspace kernel.
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - XNU\_BOOT\_PROGRESS=y; XNU\_EARLY\_BOOT\_PROGRESS=y; optional native-root-audit triggers the binding report.
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - Run the panic/ADT/boot container checks; preserve old run artifacts; capture the last completed checkpoint in a future explicitly authorized temporary boot.
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - Early framebuffer, root checkpoints and panic rendering remain enabled. Source-only diagnostics are separate from the prelinked userspace kernel.
 - Build 39 reached the iPadOS UI; see STAGE6.md. The complete driver archive plan passes on macOS. The early boot-logo builder now reads the IPSW from the format-2 output root and compiles successfully. A host regression checks that the final link selects the RAMBlock object beside the configured archive; the final kernel/prelink and local firmware, payload and boot-image assembly have now passed; build 48 subsequently reached the UI and captured the UFS timeout panic. Its screenshot distinguishes the earlier busy sample from the later completed DMA snapshot; see STAGE6.md.
@@ -1074,19 +1074,19 @@ Components: `BootProgress`, `Stage7Probe`.
 - The build-63 image retains CPU/RAM status rows and the bounded ticket-lock trace while disabling touch status rows. Actual CPU counts, timer/IPI masks or a new panic trace await user feedback after the accepted temporary launch.
 - The user read CPU reg=8 online=8 T=ff I=ff and RAM MiB=4096 free=24 avail=2368 from the build-63 overlay. The masks show historical nonzero per-core timer/IPI counts, not rate or cross-core stress coverage. The memory counters are dynamic snapshots.
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result.
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
 - CPU masks record historical coverage and may include self-IPIs; RAM counters are snapshots. These readings alone do not establish rates or stress-test reliability.
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - Keep snapshot values separate from rates; obtain timed per-core measurements or a matching panic trace when investigating later failures.
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
 - `device`: [The user read CPU reg=8 online=8 T=ff I=ff and RAM MiB=4096 free=24 avail=2368 from the build-63 overlay. The masks show historical nonzero per-core timer/IPI counts, not rate or cross-core stress coverage. The memory counters are dynamic snapshots.](https://github.com/Shad0w23333/UniXNU-Pagani_SM8750/blob/25b110978fec628cc29bf5bd1b5b5ce830156bfd/STAGE6.md)
   Command: <code>fastboot boot stage7-run-63/boot.img; user-observed system, touch and CPU/RAM overlay</code>. Revision: `3c39bafed673ce1233f533e5b8193a1436d894a3`.
@@ -1141,35 +1141,35 @@ Components: `BootProgress`, `Stage7Probe`.
 
 Components: `PaganiSensors`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#sensors-inputs}
 
 - The sensor hub on the ADSP \(SSC\) over QRTR.
 
-### Configuration
+### Configuration {#sensors-configuration}
 
 - pagani-sensors=1..3; 2 and 3 need pagani-adsp=1.
 
-### Procedure
+### Procedure {#sensors-procedure}
 
 - Stage rounds in drivers/PaganiSensors/README.md.
 
-### Development findings
+### Development findings {#sensors-findings}
 
 - iOS sensor services publish; data needs the ADSP.
 
-### Completion criteria
+### Completion criteria {#sensors-completion}
 
 - Accelerometer, gyroscope and ambient light reach iOS with plausible values.
 
-### Current limits
+### Current limits {#sensors-limits}
 
 - Off by default; no boot argument for it has run on PKX110 yet, so every result is host-only.
 
-### Next action
+### Next action {#sensors-next_action}
 
 - Follow the ADSP rounds.
 
-### Evidence
+### Evidence {#sensors-evidence}
 
 - `host`: [Host checks pass.](https://github.com/Shad0w23333/UniXNU-Pagani-Drivers/tree/3d570b7653bf9831def8fe49b339b42990508d83/drivers/PaganiSensors)
   Command: <code>python3 drivers/PaganiSensors/Test/check-pagani-sensors-host.py</code>. Revision: `3d570b7653bf9831def8fe49b339b42990508d83`.
@@ -1180,36 +1180,36 @@ Components: `PaganiSensors`.
 
 Components: `PaganiCamera`, `PaganiTorch`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#camera-inputs}
 
 - Telephoto S5KJN5 on CCI0, titan GDSC, camcc, MCLK0; the flash LED on PM8550.
 
-### Configuration
+### Configuration {#camera-configuration}
 
 - pagani-cam=1..4 \(survey to telephoto sensor ID\); pagani-torch=1 and pagani-torch-ios=1 for the flashlight and the test pattern camera.
 
-### Procedure
+### Procedure {#camera-procedure}
 
 - Camera levels 1-4 and the test pattern image in docs/测试清单.md of UniXNU-OnePlus13T.
 
-### Development findings
+### Development findings {#camera-findings}
 
 - Without H6ISPCaptureDeviceCreate the capture device vendor is nil on 21H461, so the plug-in carries a correction for the flashlight and external cameras.
 
-### Completion criteria
+### Completion criteria {#camera-completion}
 
 - The code scanner shows a test pattern; level 4 reads ID 0x38e5.
 
-### Current limits
+### Current limits {#camera-limits}
 
 - Off by default; no boot argument for it has run on PKX110 yet, so every result is host-only.
 - Before level 4 the parent rail of ldoi1 must be known \(it may be S7I\).
 
-### Next action
+### Next action {#camera-next_action}
 
 - Run camera levels 1-3, then the test pattern image.
 
-### Evidence
+### Evidence {#camera-evidence}
 
 - `host`: [Host checks pass; 126 mutants caught.](https://github.com/Shad0w23333/UniXNU-Pagani-Drivers/tree/3d570b7653bf9831def8fe49b339b42990508d83/drivers/PaganiCamera)
   Command: <code>python3 -B drivers/PaganiCamera/Test/check-pagani-camera-host.py --tree &lt;UniXNU tree&gt;</code>. Revision: `3d570b7653bf9831def8fe49b339b42990508d83`.

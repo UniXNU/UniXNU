@@ -32,19 +32,19 @@ This page is generated from the device record.
 
 Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - Pinned UniXNU and preliminary SM7435 sources; target OS profile.
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - Example guard remains enabled; profile 27 is unverified.
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - Resolve sources and inspect configuration after required inputs are established.
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - The SoC feed is pinned; ARM64e compatibility is not established.
 - WSL defconfig and status resolve garnet and its SM7435 feed. Empty kernel.archives selects automatic component recipes, while auxiliary archives and several components' research-profile ABI support need review.
@@ -52,19 +52,19 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - The guarded board file describes candidate UEFI package roots and submodules, not a verified build configuration.
 - The user authorized system packages and administrator access for compilation; the WSL host check reports llvm-config missing. The official installer was started as WSL root; completion is pending.
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - Configuration and all selected component dependencies resolve with reviewed inputs.
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - The board is deliberately incomplete and is not ready to build.
 
-### Next action
+### Next action {#configuration-next_action}
 
 - Verify PAC and complete the board resource inventory.
 
-### Evidence
+### Evidence {#configuration-evidence}
 
 Collect evidence using the next action.
 
@@ -72,19 +72,19 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - Garnet UEFI source, firmware files, device DTB, and redistribution terms.
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - Guarded board configuration lists candidate garnet DSC, FD, package roots and source-declared submodules; it does not apply the UEFI patch or supply the required vendor files.
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - Audit the exact UEFI revision and integrate UniXNU and DarwinBoot modules.
 
-### Development findings
+### Development findings {#firmware-findings}
 
 - The audited garnet firmware configuration does not establish UniXNU integration.
 - The user reports that HakiOS boots garnet; its source specifies boot header version 4 and a separate loader workflow that must not be assumed compatible with UniXNU.
@@ -95,20 +95,20 @@ Collect evidence using the next action.
 - A read-only inventory extracts garnet binary INF and RAW references from the pinned UEFI source without redistributing or validating their files.
 - The proposed UniXNUDxe can modify nonvolatile UEFI boot variables; the platform includes VariableRuntimeDxe but its backing store, manual-launch path and recovery remain unverified.
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - Firmware builds with required modules and boots on the target with logs.
 
-### Current limits
+### Current limits {#firmware-limits}
 
 - Firmware sources and device-specific binary inputs are not yet integrated.
 - Do not test firmware with UniXNUDxe before evaluating persistent variable writes and recovery.
 
-### Next action
+### Next action {#firmware-next_action}
 
 - Identify the firmware input list and audit provenance.
 
-### Evidence
+### Evidence {#firmware-evidence}
 
 Collect evidence using the next action.
 
@@ -116,36 +116,36 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - SM7435 CPU topology, PSCI, interrupt controller, timer, and PAC.
 
-### Configuration
+### Configuration {#cpu-configuration}
 
 - The preliminary boot arguments request one CPU.
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - Verify boot CPU and PAC, then record timer and secondary CPU checkpoints.
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - The shared SMP patch does not apply to the selected XNU 27 profile after its architecture changes; the provisional board omits that series and keeps cpus=1.
 - Android on the connected target reported eight processors and did not advertise paca or pacg in its CPU feature list; this does not establish EL1 behavior under UEFI.
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - Each enabled CPU, timer, and interprocessor interrupt works on the target.
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - No CPU or PAC behavior has been observed on the target.
 
-### Next action
+### Next action {#cpu-next_action}
 
 - Collect target CPU feature and boot CPU evidence.
 
-### Evidence
+### Evidence {#cpu-evidence}
 
 Collect evidence using the next action.
 
@@ -153,37 +153,37 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - Device RAM banks, reservations, firmware memory map, and DMA requirements.
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - The board DTS intentionally has no memory node.
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - Compare target memory descriptions with the exact UEFI memory map.
 
-### Development findings
+### Development findings {#memory-findings}
 
 - A shared SoC description cannot establish the board's usable RAM ranges.
 - A prebuilt reference DTB reports multiple memory entries, including zero-size entries; it has not been validated against the target and dtc emits warnings.
 - The JosephMontfort firmware baseline adds reservations compared with the candidate UEFI revision; the HakiOS device overlay further changes the kernel region and adds an XNU payload reservation. None is validated as a UniXNU memory map.
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - RAM and reservations match target observations and loader allocations.
 
-### Current limits
+### Current limits {#memory-limits}
 
 - RAM and reservation ranges have not been verified.
 
-### Next action
+### Next action {#memory-next_action}
 
 - Obtain target-specific memory and firmware map evidence.
 
-### Evidence
+### Evidence {#memory-evidence}
 
 Collect evidence using the next action.
 
@@ -191,35 +191,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - Garnet UFS controller, firmware block I/O, partition and root inputs.
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - Native UFS is not selected.
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - Identify the controller and verify read-only access before considering writes.
 
-### Development findings
+### Development findings {#storage-findings}
 
 - HakiOS reports storage support; this does not establish UniXNU support.
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - Storage reads, root access, and any approved persistence work on the target.
 
-### Current limits
+### Current limits {#storage-limits}
 
 - No storage path has been tested in this port.
 
-### Next action
+### Next action {#storage-next_action}
 
 - Inventory the UFS interface and compatible UniXNU components.
 
-### Evidence
+### Evidence {#storage-evidence}
 
 Collect evidence using the next action.
 
@@ -227,35 +227,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - Garnet panel, firmware framebuffer, pixel format, and backlight.
 
-### Configuration
+### Configuration {#display-configuration}
 
 - No display driver or board display wiring has been selected.
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Inspect the firmware framebuffer and validate a known frame on the target.
 
-### Development findings
+### Development findings {#display-findings}
 
 - A reference project reports display output, not a result for this port.
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - Correct display output and backlight operation are observed on the target.
 
-### Current limits
+### Current limits {#display-limits}
 
 - No display output has been tested in this port.
 
-### Next action
+### Next action {#display-next_action}
 
 - Identify the target framebuffer and display interfaces.
 
-### Evidence
+### Evidence {#display-evidence}
 
 Collect evidence using the next action.
 
@@ -263,35 +263,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - Garnet touchscreen, bus, power rails, firmware, and physical buttons.
 
-### Configuration
+### Configuration {#input-configuration}
 
 - No input driver or board wiring has been selected.
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Check target hardware and driver interfaces before implementing input.
 
-### Development findings
+### Development findings {#input-findings}
 
 - Reference touchscreen claims require target and ABI verification.
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Touch and physical buttons are observed working on the target.
 
-### Current limits
+### Current limits {#input-limits}
 
 - No input implementation has been tested in this port.
 
-### Next action
+### Next action {#input-next_action}
 
 - Verify touchscreen model and required firmware provenance.
 
-### Evidence
+### Evidence {#input-evidence}
 
 Collect evidence using the next action.
 
@@ -299,35 +299,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - Adreno 710 revision, GPU firmware, clocks, mappings, and driver ABI.
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - Native Adreno support is not selected.
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - Audit compatible drivers and firmware before enabling GPU access.
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - A separate project reports OpenGL ES; it is not evidence for this port.
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - A verified graphics workload renders correctly on garnet.
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - No GPU driver has been built or tested for this port.
 
-### Next action
+### Next action {#gpu-next_action}
 
 - Inventory the GPU interface and legally obtained firmware.
 
-### Evidence
+### Evidence {#gpu-evidence}
 
 Collect evidence using the next action.
 
@@ -335,35 +335,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - Garnet wireless hardware, firmware, transport, and compatible drivers.
 
-### Configuration
+### Configuration {#network-configuration}
 
 - No network component is selected.
 
-### Procedure
+### Procedure {#network-procedure}
 
 - Identify hardware and dependencies after core boot milestones.
 
-### Development findings
+### Development findings {#network-findings}
 
 - Network functionality remains unverified.
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - Network hardware associates and transfers traffic on the target.
 
-### Current limits
+### Current limits {#network-limits}
 
 - No network implementation has been tested.
 
-### Next action
+### Next action {#network-next_action}
 
 - Identify wireless hardware and firmware inputs.
 
-### Evidence
+### Evidence {#network-evidence}
 
 Collect evidence using the next action.
 
@@ -371,35 +371,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - Audio DSP, amplifiers, firmware, and board routing.
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - No audio component is selected.
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - Audit target audio hardware and available compatible drivers.
 
-### Development findings
+### Development findings {#audio-findings}
 
 - Reference audio support is reported as partial.
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - Basic audio playback is observed on the target.
 
-### Current limits
+### Current limits {#audio-limits}
 
 - No audio implementation has been tested.
 
-### Next action
+### Next action {#audio-next_action}
 
 - Inventory audio hardware and firmware requirements.
 
-### Evidence
+### Evidence {#audio-evidence}
 
 Collect evidence using the next action.
 
@@ -407,35 +407,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - Garnet PMIC, battery, charging, thermal limits, and power management.
 
-### Configuration
+### Configuration {#power-configuration}
 
 - No board-specific power component is selected.
 
-### Procedure
+### Procedure {#power-procedure}
 
 - Identify safe read-only measurements and compatible power interfaces.
 
-### Development findings
+### Development findings {#power-findings}
 
 - Battery status and charging behavior are not established for this port.
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - Battery reporting and charging behavior are validated on the target.
 
-### Current limits
+### Current limits {#power-limits}
 
 - No power management implementation has been tested.
 
-### Next action
+### Next action {#power-next_action}
 
 - Inventory power controllers and identify safe measurement methods.
 
-### Evidence
+### Evidence {#power-evidence}
 
 Collect evidence using the next action.
 
@@ -443,35 +443,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - Verified UEFI FD, hardware DTB, XNU payload, image format, and seed.
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - No boot image or package settings are complete.
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - Review the selected boot chain and build artifacts before packaging.
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - Reference Android and UEFI build paths use different boot header versions.
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - A reproducible image passes structural checks and an approved device test.
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - No image has been built or validated.
 
-### Next action
+### Next action {#packaging-next_action}
 
 - Establish the firmware and bootloader handoff requirements.
 
-### Evidence
+### Evidence {#packaging-evidence}
 
 Collect evidence using the next action.
 
@@ -479,37 +479,37 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - Safe device access, recovery procedure, firmware log and kernel log transport.
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - Only host scaffold checks exist.
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - Prepare log capture and obtain approval before device commands.
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - The example guard rejects the kernel build; syntax checks are not hardware evidence.
 - Host regression checks verify the candidate firmware paths and guard, and that the UEFI patch does not redeclare inherited library or disk dependencies.
 - The original XNU series failed at a board-specific boot-progress patch; a guarded research series preserves the other OS patches and omits that layer. Equivalent diagnostics remain required before a device test.
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - Logs identify each verified firmware and kernel handoff checkpoint.
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
 - No logs have been collected from the target.
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - Identify a safe log transport and recovery procedure.
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
 Collect evidence using the next action.
 

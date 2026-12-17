@@ -32,35 +32,35 @@ This page is generated from the device record.
 
 Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - UniXNU arm64 profile, stock UMI DTB and pinned SM8250 platform source.
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - Format 2 board; iPadOS 17.7.11 / Darwin 23.6; umi\_defconfig; cpus=1.
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - Run ./unixnu defconfig umi\_defconfig -D ../UniXNU-umi and ./unixnu status --json.
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - The layered arch/SoC/OS/device configuration resolves successfully with a local development SoC override. Remote feed pins the published SoC commit.
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - configuration is complete only after its hardware checkpoints are recorded with source/image identities.
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - configuration: no standalone UniXNU hardware result yet.
 
-### Next action
+### Next action {#configuration-next_action}
 
 - Resolve the pinned feed without local overrides and build the kernel after toolchain installation.
 
-### Evidence
+### Evidence {#configuration-evidence}
 
 - `source`: [Standalone board and firmware interfaces implemented; host checks documented separately.](https://github.com/JopangJovan/UniXNU-umi/blob/cc1cdff2ef87ff4d1c346f9f6eea2f4ef9b26442/BRINGUP.md)
 
@@ -70,35 +70,35 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 Components: `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - UMI firmware source 72279e8ff783bd108255097185415902d5c1f77e; 309 locally extracted UMI XBL files recorded by hash in the firmware repository.
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - FD 0x9fc00000 + 0x300000; 1080x2340 GOP; board-local SEC entry-argument HOB; UniXNU/DarwinBoot/ramdisk/FAT modules.
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - ./unixnu firmware; ./unixnu package; ./unixnu bootimg --ramdisk &lt;smoke FAT payload&gt;.
 
-### Development findings
+### Development findings {#firmware-findings}
 
 - DEBUG firmware builds. The reduced module set reaches the UniXNU menu and launches HelloPayload on UMI. RESULT PASS 0 passed 0 failed confirms basic EFI launch only.
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - firmware is complete only after its hardware checkpoints are recorded with source/image identities.
 
-### Current limits
+### Current limits {#firmware-limits}
 
 - Local vendor files are not distributed. Device menu, FAT initrd discovery, basic EFI launch, XNU entry and several early initialization checkpoints are observed; full kernel boot remains unverified.
 
-### Next action
+### Next action {#firmware-next_action}
 
 - Temporarily boot the standalone XNU diagnostic image and capture its last progress stage.
 
-### Evidence
+### Evidence {#firmware-evidence}
 
 - `source`: [Standalone board and firmware interfaces implemented; host checks documented separately.](https://github.com/JopangJovan/UniXNU-umi/blob/cc1cdff2ef87ff4d1c346f9f6eea2f4ef9b26442/BRINGUP.md)
 
@@ -108,35 +108,35 @@ Components: `DarwinBoot`.
 
 Components: `ArmCpu`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - Stock affinities 0x000 through 0x700; GICD 0x17a00000; GICR 0x17a60000; stride 0x20000; 19.2 MHz timer; PSCI SMC.
 
-### Configuration
+### Configuration {#cpu-configuration}
 
 - Enable only cpu0; retain disabled secondary topology and E/P tags for later qualification.
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - scripts/check-hardware.py --stock-dtb /path/to/umi.dtb
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - The host check confirms CPU affinities, GIC resources, timer rate and PSCI match stock; ADT conversion succeeds.
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - cpu is complete only after its hardware checkpoints are recorded with source/image identities.
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - Timer delivery, PSCI startup and IPIs have not been tested in UniXNU on this device.
 
-### Next action
+### Next action {#cpu-next_action}
 
 - Boot a source-built kernel and confirm timer ticks before enabling secondaries.
 
-### Evidence
+### Evidence {#cpu-evidence}
 
 - `source`: [Standalone board and firmware interfaces implemented; host checks documented separately.](https://github.com/JopangJovan/UniXNU-umi/blob/cc1cdff2ef87ff4d1c346f9f6eea2f4ef9b26442/BRINGUP.md)
 
@@ -144,35 +144,35 @@ Components: `ArmCpu`.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - Stock bank 0xc0000000+0xc0000000 and UMI XBL low-memory reservations.
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - Contiguous 3 GiB ADT handoff bank; DarwinBoot owned-memory request 512 MiB. Firmware reserves DDR hole and boot initrd/FDT arena.
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - Compile hardware DTS; convert ADT; inspect firmware memory map before kernel handoff.
 
-### Development findings
+### Development findings {#memory-findings}
 
 - The stock tree has discontiguous RAM and must not be passed wholesale to the common one-bank ADT generator.
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - memory is complete only after its hardware checkpoints are recorded with source/image identities.
 
-### Current limits
+### Current limits {#memory-limits}
 
 - Actual DarwinBoot window allocation and DMA mappings have not been observed on hardware.
 
-### Next action
+### Next action {#memory-next_action}
 
 - Capture firmware memory map and DarwinBoot owned-window address.
 
-### Evidence
+### Evidence {#memory-evidence}
 
 - `source`: [Standalone board and firmware interfaces implemented; host checks documented separately.](https://github.com/JopangJovan/UniXNU-umi/blob/cc1cdff2ef87ff4d1c346f9f6eea2f4ef9b26442/BRINGUP.md)
 
@@ -180,37 +180,37 @@ Components: `ArmCpu`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - Stock UMI DTB and local Xiaomi SM8250 4.19 source at ../../workspace/xiaomi\_sm8250, revision 4ae1f1e4c89ce26c09846655da746e2e7cd38901; see reports/hardware-inputs.json.
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - UFSHCI 0x1d84000/0x3000, ICE 0x1d90000/0x8000, QMP-v4 PHY 0x1d87000/0xe00, two lanes and 19.2 MHz reference clock. No XNU UFS driver is selected yet.
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - Complete storage adaptation after CPU, timer and firmware handoff are device-qualified.
 
-### Development findings
+### Development findings {#storage-findings}
 
 - The vendor 4.19 board source confirms the UMI Kona UFS register, clock, reset and rail wiring. Its UFS node does not declare SMMU stream IDs; qcom,disable-lpm is commented out. Do not reuse another board's stream IDs or SM8550 clock values.
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory.
 - Reads: SCSI capacity, GPT and known blocks are correct; OS/SystemOS windows stay within userdata.
 - Root: the configured volume mounts and launchd starts. Persistence: writes survive reboot within the allocated Data region.
 
-### Current limits
+### Current limits {#storage-limits}
 
 - No UMI runtime SMMU stream/context capture, native XNU UFS implementation, block read or root mount has been verified.
 
-### Next action
+### Next action {#storage-next_action}
 
 - Continue XNU entry diagnosis; then implement UmiUfs in the device-owned source tree using the recorded 4.19 hardware facts.
 
-### Evidence
+### Evidence {#storage-evidence}
 
 Collect evidence using the next action.
 
@@ -218,35 +218,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - UMI display hardware information from the stock DTB and extracted firmware; UniXNU OS ABI adaptation remains required.
 
-### Configuration
+### Configuration {#display-configuration}
 
 - display: no peripheral driver enabled in the initial single-core bring-up.
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Complete display adaptation after CPU, timer and firmware handoff are device-qualified.
 
-### Development findings
+### Development findings {#display-findings}
 
 - display: HakiOS hardware behavior is reference evidence only; no binary ABI compatibility assumed.
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### Current limits
+### Current limits {#display-limits}
 
 - display: no standalone UniXNU hardware result yet.
 
-### Next action
+### Next action {#display-next_action}
 
 - Inspect the UniXNU display interface and build a UMI-specific implementation without editing shared templates.
 
-### Evidence
+### Evidence {#display-evidence}
 
 Collect evidence using the next action.
 
@@ -254,35 +254,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - UMI input hardware information from the stock DTB and extracted firmware; UniXNU OS ABI adaptation remains required.
 
-### Configuration
+### Configuration {#input-configuration}
 
 - input: no peripheral driver enabled in the initial single-core bring-up.
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Complete input adaptation after CPU, timer and firmware handoff are device-qualified.
 
-### Development findings
+### Development findings {#input-findings}
 
 - input: HakiOS hardware behavior is reference evidence only; no binary ABI compatibility assumed.
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### Current limits
+### Current limits {#input-limits}
 
 - input: no standalone UniXNU hardware result yet.
 
-### Next action
+### Next action {#input-next_action}
 
 - Inspect the UniXNU input interface and build a UMI-specific implementation without editing shared templates.
 
-### Evidence
+### Evidence {#input-evidence}
 
 Collect evidence using the next action.
 
@@ -290,35 +290,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - UMI gpu hardware information from the stock DTB and extracted firmware; UniXNU OS ABI adaptation remains required.
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - gpu: no peripheral driver enabled in the initial single-core bring-up.
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - Complete gpu adaptation after CPU, timer and firmware handoff are device-qualified.
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - gpu: HakiOS hardware behavior is reference evidence only; no binary ABI compatibility assumed.
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - gpu: no standalone UniXNU hardware result yet.
 
-### Next action
+### Next action {#gpu-next_action}
 
 - Inspect the UniXNU gpu interface and build a UMI-specific implementation without editing shared templates.
 
-### Evidence
+### Evidence {#gpu-evidence}
 
 Collect evidence using the next action.
 
@@ -326,35 +326,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - UMI network hardware information from the stock DTB and extracted firmware; UniXNU OS ABI adaptation remains required.
 
-### Configuration
+### Configuration {#network-configuration}
 
 - network: no peripheral driver enabled in the initial single-core bring-up.
 
-### Procedure
+### Procedure {#network-procedure}
 
 - Complete network adaptation after CPU, timer and firmware handoff are device-qualified.
 
-### Development findings
+### Development findings {#network-findings}
 
 - network: HakiOS hardware behavior is reference evidence only; no binary ABI compatibility assumed.
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware.
 
-### Current limits
+### Current limits {#network-limits}
 
 - network: no standalone UniXNU hardware result yet.
 
-### Next action
+### Next action {#network-next_action}
 
 - Inspect the UniXNU network interface and build a UMI-specific implementation without editing shared templates.
 
-### Evidence
+### Evidence {#network-evidence}
 
 Collect evidence using the next action.
 
@@ -362,35 +362,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - UMI audio hardware information from the stock DTB and extracted firmware; UniXNU OS ABI adaptation remains required.
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - audio: no peripheral driver enabled in the initial single-core bring-up.
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - Complete audio adaptation after CPU, timer and firmware handoff are device-qualified.
 
-### Development findings
+### Development findings {#audio-findings}
 
 - audio: HakiOS hardware behavior is reference evidence only; no binary ABI compatibility assumed.
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### Current limits
+### Current limits {#audio-limits}
 
 - audio: no standalone UniXNU hardware result yet.
 
-### Next action
+### Next action {#audio-next_action}
 
 - Inspect the UniXNU audio interface and build a UMI-specific implementation without editing shared templates.
 
-### Evidence
+### Evidence {#audio-evidence}
 
 Collect evidence using the next action.
 
@@ -398,35 +398,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - UMI power hardware information from the stock DTB and extracted firmware; UniXNU OS ABI adaptation remains required.
 
-### Configuration
+### Configuration {#power-configuration}
 
 - power: no peripheral driver enabled in the initial single-core bring-up.
 
-### Procedure
+### Procedure {#power-procedure}
 
 - Complete power adaptation after CPU, timer and firmware handoff are device-qualified.
 
-### Development findings
+### Development findings {#power-findings}
 
 - power: HakiOS hardware behavior is reference evidence only; no binary ABI compatibility assumed.
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### Current limits
+### Current limits {#power-limits}
 
 - power: no standalone UniXNU hardware result yet.
 
-### Next action
+### Next action {#power-next_action}
 
 - Inspect the UniXNU power interface and build a UMI-specific implementation without editing shared templates.
 
-### Evidence
+### Evidence {#power-evidence}
 
 Collect evidence using the next action.
 
@@ -434,35 +434,35 @@ Collect evidence using the next action.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - UniXNU package, UMI FD, stock DTB and a 32 MiB FAT smoke payload.
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - Android boot header v1; gzip firmware with appended UMI DTB; no HakiOS XNUP payload.
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - ./unixnu package; ./unixnu bootimg --ramdisk &lt;smoke FAT payload&gt;.
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - The package and Android boot image build; the boot packer checks firmware, shim, DTB and ramdisk bytes.
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - packaging is complete only after its hardware checkpoints are recorded with source/image identities.
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - Smoke payload tests EFI execution only; OS root and persistent Data are not implemented.
 
-### Next action
+### Next action {#packaging-next_action}
 
 - Test the smoke image, then package a source-built XNU when its ABI inputs are available.
 
-### Evidence
+### Evidence {#packaging-evidence}
 
 - `source`: [Standalone board and firmware interfaces implemented; host checks documented separately.](https://github.com/JopangJovan/UniXNU-umi/blob/cc1cdff2ef87ff4d1c346f9f6eea2f4ef9b26442/BRINGUP.md)
 
@@ -470,35 +470,35 @@ Collect evidence using the next action.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - Stock fastboot and user-observed UEFI screen output.
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - -v serial=3 debug=0x14e cpus=1 for initial XNU test.
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - Use adb reboot bootloader; use fastboot boot for temporary images.
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - Firmware menu and basic EFI payload launch were observed on UMI. Timed source-built XNU probes reached MMU enable, initial platform setup, kernel startup, VM setup, serial initialization and KPRINTF startup. No device partitions were flashed.
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - diagnostics is complete only after its hardware checkpoints are recorded with source/image identities.
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
 - A later early-platform checkpoint did not return; the full kernel and userspace remain unverified. See reports/kernel-bringup.json.
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - Verify the physical GOP framebuffer handoff and continue early XNU startup.
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
 - `source`: [Standalone board and firmware interfaces implemented; host checks documented separately.](https://github.com/JopangJovan/UniXNU-umi/blob/cc1cdff2ef87ff4d1c346f9f6eea2f4ef9b26442/BRINGUP.md)
 

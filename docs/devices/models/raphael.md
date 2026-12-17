@@ -10,3 +10,4 @@ Browse device documentation and porting records from each repository.
 | [jackyhowh/UniXNU-raphael](https://github.com/jackyhowh/UniXNU-raphael) | [Redmi K20 Pro / Mi 9T Pro \(raphael\) \(jackyhowh\)](/devices/raphael-jackyhowh) | Repository link | SM8150 |
 | [JohnLeeeeeee678/UniXNU-raphael](https://github.com/JohnLeeeeeee678/UniXNU-raphael) | [Redmi K20 Pro / Mi 9T Pro \(raphael\) \(JohnLeeeeeee678\)](/devices/raphael-johnleeeeeee678) | Repository link | SM8150 |
 | [penYo22/UniXNU-raphael](https://github.com/penYo22/UniXNU-raphael) | [Redmi K20 Pro / Mi 9T Pro \(raphael\)](/devices/raphael) | Device notes | SM8150 |
+| [wazihenduan/UniXNU-raphael](https://github.com/wazihenduan/UniXNU-raphael) | [Redmi K20 Pro / Mi 9T Pro \(raphael\) \(wazihenduan\)](/devices/raphael-wazihenduan) | Repository link | SM8150 |

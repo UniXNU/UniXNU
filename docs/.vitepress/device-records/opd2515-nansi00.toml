@@ -1,0 +1,443 @@
+schema_version = 1
+
+[device]
+name = "opd2515"
+soc = "SM8845"
+os_profile = "ipados-27.0.1-24A446"
+summary = "OPPO Pad mini (OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB) Format-2 UniXNU port targeting arm64e iPadOS 27.0.1 (XNU 12377.121.6). Device-verified through BDS Fastboot, DarwinBoot handoff, EL1 PAC, 6 GiB DRAM MMU, single-core ArmCpu/GICv3, CoreCrypto POST, AMFI/IOKit/APFS, and bsd_init to the expected Stage 6 root-device boundary (IOFindBSDRoot). Next: framebuffer text console, 8-core SMP (Aff2 fix), and SM8845 UFS storage."
+
+[[area]]
+id = "configuration"
+status = "device-verified"
+components = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot"]
+paths = ["board.toml", "feeds.toml", "configs/**", "local.toml.example", ".github/**", ".gitignore", "porting.toml"]
+inputs = [
+  "Live hardware facts from OPD2515 / OP6548L1 (SM8845P / Alor, soc_id 727, 12 GiB RAM, 256 GiB UFS, Android 17 kernel 6.12.69-4k).",
+  "Shared Format-2 SoC repository https://github.com/nansi00/UniXNU-sm8845-common pinned at commit 1e153f4ef5392b70c1c6ee37502b7d165a6b702d in feeds.toml.",
+]
+configuration = [
+  "board.toml sets schema_version = 2, soc = SM8845, soc_source = sm8845, os_profile = ipados-27.0.1-24A446, and defines an optional ipados-17.7.11-21H461 arm64 fallback override.",
+  "kernel_args sets -v serial=3 debug=0x14e use_contiguous_hint=0 kt_fixed_zones=120 -no_slto_panic disable-watchdogd=1; [adt.defaults.u32] sets vmm-present = 1 and [adt.chosen.u32] sets kernel-ctrr-to-be-enabled = 0.",
+  "UNIXNU_UNIQUE_CHIP_ID stays outside Git and is supplied only via local environment or GitHub Actions repository secret.",
+]
+procedure = [
+  "Resolve configuration with ./unixnu defconfig opd2515_ipados27_defconfig -D ../UniXNU-opd2515 and ./unixnu status --json.",
+  "Validate porting.toml with python3 ../UniXNU/scripts/porting-record.py check --device .",
+]
+findings = [
+  "Live ADB inspection confirmed the unit reports model OPD2515 / device OP6548L1 with 12 GiB RAM and 256 GiB UFS (different userdata LBA range than 512 GiB units).",
+  "CONFIG_XNU_CRYPTO_BOOTSTRAP=\"source\", CONFIG_XNU_KERNEL_CHAINED_FIXUPS=y, CONFIG_XNU_DT_PANIC_REGION=y, and [kernel.prelink] regression_policy = \"\" produced a clean prelinked arm64e kernel.macho (95,764,480 B) on GitHub Actions macos-26.",
+  "use_contiguous_hint=0 is required with 4 KiB kernel pages and native-4k-block-split.patch to pass arm_vm_prot_finalize(); without it the kernel asserts at arm_vm_init.c:1107 on va=0xfffffff007190000.",
+]
+completion = [
+  "board.toml, feeds.toml, and porting.toml parse cleanly and pass unixnu status --json and porting-record.py check.",
+  "UniXNU-sm8845-common is published to GitHub and its remote URL + reviewed commit SHA are pinned in feeds.toml.",
+]
+limits = [
+  "Storage, display, input, GPU, Wi-Fi, audio, and power components remain intentionally omitted while moving from Stage 5 to Stage 6.",
+]
+next_action = [
+  "Add framebuffer text console and SM8845 MPIDR Aff2 patches, then begin Stage 6 UFS storage bring-up.",
+]
+evidence = [
+  { kind = "source", reference = "docs/evidence/live-hardware-inventory.txt", result = "Documents live OPD2515/OP6548L1 hardware identity, CPU topology, PAC flags, memory map, and peripheral addresses." },
+  { kind = "device", reference = "docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "1c6f081ea88e7d662833c1c491cffc00d8fb7a29", result = "Resolved Format-2 configuration booted iPadOS 27 (arm64e) XNU 12377.121.6 on OPD2515 all the way through bsd_init to IOFindBSDRoot (`Failed to mount root device @IOKitBSDInit.cpp:1001`)." },
+]
+
+[[area]]
+id = "firmware"
+status = "device-verified"
+components = ["XnuPrelink", "DarwinBoot"]
+paths = ["board.toml", "proprietary-files.txt", "package/**", "patches/unixnu/**", "tools/pack-bds-bootimg.py", "tools/build-bds-efi.sh", "tools/pack-ipados27-bootimg.sh", "docs/evidence/bds-unixnu-menu-smoke.jpg", "docs/evidence/bds-darwinboot-loaded.jpg", "docs/evidence/xnu-darwinboot-handoff-3squares.jpg"]
+inputs = [
+  "Unlocked stock GBL/BDS fastboot environment (serial 0000000000000000) supporting memory-only `fastboot boot` of AArch64 PE/COFF EFI binaries.",
+  "UniXNU-bds.efi (111,616 B, built with Mu_Basecore + CLANGPDB + BDS ramdisk/Security2 patch) and DarwinBoot.efi (48,128 B).",
+]
+configuration = [
+  "bootimg.image sets header_version = 0, base = 0x10000000, kernel_offset = 0x8000, tags_offset = 0x100, pagesize = 4096.",
+  "tools/build-bds-efi.sh applies patches/unixnu/0001-bds-ramdisk-and-security2-driver-load.patch (208 MiB safe descriptor threshold, zero userdata writes) and packs a 208 MiB FAT payload with unixnu.toml and DarwinBoot.efi.",
+]
+procedure = [
+  "Enter BDS Fastboot (hold Volume Down at white boot text; serial 0000000000000000), never flash or erase any partition.",
+  "Run `fastboot boot out/boot-darwinboot-test.img` and confirm config:\\EFI\\UniXNU\\unixnu.toml loads, the xnu boot entry appears, and `drivers 1 loaded / 0 failed` is displayed.",
+]
+findings = [
+  "Stock OPPO ABL fastboot (serial 7b94398a) prints `Booting Normal Boot` and safely returns to fastboot when given a raw PE/COFF UniXNU.efi.",
+  "BDS Fastboot (serial 0000000000000000) executes UniXNU.efi directly. Lowering the BootRamDisk descriptor scan minimum to 1 MiB hit a Gunyah/TZ-protected low descriptor and tripped Qualcomm 900E; keeping the scan threshold at >= 208 MiB cleanly matched the 208 MiB fastboot buffer.",
+  "Always enter a fresh BDS Fastboot session before sending a 208 MiB image; reusing a long-idle BDS session after a prior 208 MiB boot dropped USB mid-transfer into 900E.",
+  "With 208 MiB boot-ipados27.img, UniXNU v0.1.0 mounted the FAT payload, loaded DarwinBoot.efi (`drivers 1 loaded / 0 failed`), validated kernel.macho (95.7 MB) + ADT + v2 TrustCache, exited boot services at CurrentEL 1 (pa=0x9C0004000, owned=0x180000000, video=0xFC800000 1680x2520), and handed off cleanly to XNU.",
+]
+completion = [
+  "BDS executes UniXNU.efi, mounts the FAT payload ramdisk, loads DarwinBoot.efi, validates trust cache, and hands off to XNU.",
+]
+limits = [
+  "Memory-only `fastboot boot` via fresh BDS Fastboot is verified with zero userdata writes and zero partition flashes.",
+]
+next_action = [
+  "Maintain the 208 MiB BDS ramdisk contract as kernel and driver components expand.",
+]
+evidence = [
+  { kind = "device", reference = "docs/evidence/bds-unixnu-menu-smoke.jpg", command = "fastboot boot out/boot-smoke.img", revision = "861c3829815fd1ec89e09a725d33c0c28abff491", result = "BDS Fastboot (0000000000000000) booted boot-smoke.img (sha256=080c98b4...) in 0.006s; UniXNU v0.1.0 menu rendered clearly on screen and returned cleanly to BDS Fastboot on key press." },
+  { kind = "device", reference = "docs/evidence/bds-darwinboot-loaded.jpg", command = "fastboot boot out/boot-darwinboot-test.img", revision = "3317f56e186e3b90daf87edf88d02e1f2b14bfaf", result = "BDS Fastboot booted 208 MiB boot-darwinboot-test.img (sha256=794e5fc0...) in 4.654s; mounted FAT payload, read \\EFI\\UniXNU\\unixnu.toml, loaded DarwinBoot.efi (`drivers 1 loaded / 0 failed`), and dispatched the iPadOS 27 (arm64e) XNU entry." },
+  { kind = "device", reference = "docs/evidence/xnu-darwinboot-handoff-3squares.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "1c6f081ea88e7d662833c1c491cffc00d8fb7a29", result = "DarwinBoot validated kernel.macho + ADT + trustcache, exited boot services (CurrentEL 1, SCTLR_EL1=0x30D0190D, TCR_EL1=0x80803514, pa=0x9C0004000, owned=0x180000000, video=0xFC800000 1680x2520), and all three early stage squares (green/blue/magenta) illuminated." },
+]
+
+[[area]]
+id = "cpu"
+status = "device-verified"
+components = ["ArmCpu"]
+paths = ["dts/opd2515.dts", "configs/opd2515_ipados27_defconfig", "configs/opd2515_ipados17_defconfig", "patches/**"]
+inputs = [
+  "8x Qualcomm Oryon cores (implementer 0x51, part 0x002): 6x cluster0 (0x0..0x500) + 2x cluster1 (0x10000..0x10100).",
+  "GICv3 at 0x17000000 (GICD) and 0x17080000 (GICR, stride 0x40000, #interrupt-cells = 3), PSCI 1.0 (smc), 19.2 MHz generic timer.",
+  "All 8 cores report paca and pacg in Linux /proc/cpuinfo under Gunyah EL2.",
+]
+configuration = [
+  "dts/sm8845.dtsi defines all 8 Oryon MPIDRs (6x cluster0 0x0..0x500 + 2x cluster1 0x10000..0x10100), cluster-type E/P, PSCI smc, 19.2 MHz timer, and GICv3.",
+  "sm8845-mpidr-aff2.patch preserves MPIDR_AFF2_MASK in ml_get_cpu_number() and #0xFFFFFF in start.s; kernel_args enables smp=1 armcpu-self-ipi=1.",
+]
+procedure = [
+  "Compile dts/opd2515.dts with dtc (all 8 CPUs enabled) and generate ADT via make-adt.py for ipados-27.0.1-24A446.",
+  "Boot with smp=1 armcpu-self-ipi=1 and verify all 8 cores register, come online via PSCI CPU_ON, and take live GICv3 SGI IPIs and timer interrupts.",
+]
+findings = [
+  "SM8845 GICv3 base (0x17000000 / 0x17080000) and #interrupt-cells (3) differ from SM8550 (0x17100000 / 0x17180000, 4 cells).",
+  "Device-verified: arm64e EL1 PAC key registers and pointer authentication do NOT trap under Gunyah EL2 on SM8845P Oryon; XNU 12377.121.6 boots cleanly through ArmCpu, GICv3, CoreCrypto POST, AMFI, IOKit, APFS, and bsd_init to IOFindBSDRoot.",
+  "When smp=0 and secondary CPU nodes are present in ADT, ArmCpu::probe() declines cpu1..cpu5 and prelinked AppleARMCPU (IOProbeScore 100) claims them, consuming ml_processor_register slots and causing `ArmCpu: CPU 0 registration failed: 5 @ArmCpu.cpp:662`.",
+  "Device-verified 8/8 SMP: with sm8845-mpidr-aff2.patch + `smp=1 armcpu-self-ipi=1`, OPD2515 reported `topo=8 real=8 online=8/8` across both clusters (`cl=0` 0x0..0x500 and `cl=1` 0x10000..0x10100), with live architectural timer interrupts (`timer=10, 4`) and GICv3 SGI IPIs delivered on all 8 cores (`ipi=2, 6, 7, 8, 1, 1, 1, 1`).",
+]
+completion = [
+  "EL1 PAC key registers and PACIA/AUTIA are verified non-trapping on every enabled core.",
+  "Boot CPU completes MMU enable and reaches XNU C startup; secondary cores come online via PSCI CPU_ON with working timer and IPIs.",
+]
+limits = [
+  "All 8 Oryon cores, EL1 PAC, GICv3, PSCI CPU_ON, timers, and SGI IPIs are device-verified; cluster Edge migration tuning (armcpu-edge=1) and CPUFreq scaling remain for later stages.",
+]
+next_action = [
+  "Proceed with Stage 6 UFS storage and display bring-up on the verified 8-core arm64e baseline.",
+]
+evidence = [
+  { kind = "source", reference = "docs/evidence/live-hardware-inventory.txt", result = "Records verified Oryon MPIDR affinities, GICv3 0x17000000/0x17080000, PSCI smc, and Linux paca/pacg flags." },
+  { kind = "device", reference = "docs/evidence/xnu-armcpu-reg-failed-5.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "1c6f081ea88e7d662833c1c491cffc00d8fb7a29", result = "Captured `ArmCpu: CPU 0 registration failed: 5 @ArmCpu.cpp:662`, identifying prelinked AppleARMCPU claiming declined secondary CPU nubs under smp=0." },
+  { kind = "device", reference = "docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "1c6f081ea88e7d662833c1c491cffc00d8fb7a29", result = "With single-core cpu0 ADT, arm64e EL1 PAC + ArmCpu + GICv3 + timer passed cleanly and booted through _kernel_bootstrap_thread -> _bsd_init -> _IOFindBSDRoot (`Failed to mount root device @IOKitBSDInit.cpp:1001`)." },
+  { kind = "device", reference = "docs/evidence/xnu-ipados27-smp8-online-all8-cores.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "d0bc56676deb229928931fbaa9f84226420d38db", result = "Device-verified 8/8 Oryon cores online (`OPD2515 SMP: topo=8 real=8 online=8/8`), cl=0 (0x0..0x500) + cl=1 (0x10000..0x10100), live timers and GICv3 SGI IPIs on every core." },
+]
+
+[[area]]
+id = "memory"
+status = "device-verified"
+components = ["ArmDTPlatform"]
+paths = ["dts/opd2515.dts", "board.toml", "docs/evidence/live-hardware-inventory.txt", "docs/evidence/xnu-arm64e-first-post-mmu-panic.jpg", "docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg"]
+inputs = [
+  "12 GiB LPDDR5X RAM from live /memory and /proc/iomem.",
+  "69 fixed /reserved-memory nodes from live /sys/firmware/fdt.",
+]
+configuration = [
+  "dts/opd2515.dts and board.toml select the 6 GiB contiguous bring-up DRAM window 0x980000000..0xB00000000.",
+  "reserved-memory declares splash_region at 0xFC800000 + 0x2B00000 (no-map); kernel_args pass use_contiguous_hint=0 kt_fixed_zones=120.",
+]
+procedure = [
+  "Audit the selected DRAM window against all /reserved-memory regions and /proc/iomem before every memory-window expansion.",
+  "Compile hardware.dtb with dtc, generate ADT, and verify XNU pmap/MMU initialization through Stage 5 on hardware.",
+]
+findings = [
+  "The 0x980000000..0xB00000000 window has zero overlap with all 69 fixed /reserved-memory regions in live FDT.",
+  "Device-verified: DarwinBoot placed XNU at pa=0x9C0004000 (owned=0x180000000); XNU enabled MMU (4 KiB granule) and managed pages=0x17447e (free=0x1734bf) cleanly through arm_vm_init, arm_vm_prot_finalize, IOKit, APFS, and bsd_init without faulting on Gunyah or firmware reserved memory.",
+  "First post-MMU boot hit arm_vm_init.c:1107 ARM_PTE_HINT assertion in arm_vm_prot_finalize on va=0xfffffff007190000; passing use_contiguous_hint=0 resolved it cleanly.",
+]
+completion = [
+  "XNU completes pmap/MMU initialization using the declared memory window without faulting on Gunyah or firmware reserved memory.",
+]
+limits = [
+  "Only the 6 GiB contiguous window (0x980000000..0xB00000000) of the tablet's 12 GiB RAM is adopted so far; DMA/SMMU windows for UFS remain to be configured in Stage 6.",
+]
+next_action = [
+  "Audit APPS SMMU (0x15000000) and DMA buffers for UFS bring-up, and evaluate adopting additional DRAM ranges later if needed.",
+]
+evidence = [
+  { kind = "source", reference = "docs/evidence/live-hardware-inventory.txt", result = "Audited 12 GiB RAM ranges and 69 reserved-memory nodes against the 6 GiB bring-up window." },
+  { kind = "device", reference = "docs/evidence/xnu-arm64e-first-post-mmu-panic.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "1c6f081ea88e7d662833c1c491cffc00d8fb7a29", result = "First post-MMU XNU boot verified 6 GiB DRAM (pages=0x17447c) and captured arm_vm_init.c:1107 ARM_PTE_HINT assert inside _arm_vm_prot_finalize." },
+  { kind = "device", reference = "docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "1c6f081ea88e7d662833c1c491cffc00d8fb7a29", result = "With use_contiguous_hint=0 kt_fixed_zones=120, XNU completed MMU/pmap/lockdown/IOKit/bsd_init cleanly with pages=0x17447e free=0x1734bf." },
+]
+
+[[area]]
+id = "storage"
+status = "implemented"
+components = ["ShengUfs", "RamBlock", "VirtioMmioBlock", "VerifiedRoot"]
+paths = ["board.toml", "drivers/ShengUfs/**", "package/SourceStorage.cpp", "package/SourceRootPolicies.cpp", "package/SourceRootBinding.cpp", "scripts/build-sheng-source-storage.py", "scripts/policies/ipados-27.0.1-24A446/**", "patches/xnu-12377/opd2515-smp-report.patch", "docs/evidence/live-hardware-inventory.txt", "docs/evidence/xnu-ipados27-ufs-smmu-probe-live.jpg", "docs/evidence/xnu-ipados27-ufs-gpt-readonly-pass.jpg"]
+inputs = [
+  "UFS host controller /soc/ufshc@1d84000 (UFSHCI 4.0, ICE 0x1d88000, MCQ 0x1da0000, SPI 265), PHY /soc/ufsphy_mem@1d80000 (qcom,ufs-phy-qmp-v4-canoe), APPS SMMU 0x15000000 (SID 0x60, 36-bit IOVA, dma-coherent).",
+  "Dedicated Triple-Boot iPadOS partition p18 unixnu_ipados (/dev/block/sda18): 4096-byte sectors, first_lba = 51302912, last_lba = 61853439 (40.25 GiB).",
+  "Owner-signed VerifiedRoot headers and SHNGROOT v2 image for iPadOS 27.0.1 (24A446) OS + SystemOS.",
+]
+configuration = [
+  "drivers/ShengUfs adapts ShengUfs for SM8845P: RootLayout.h locks exclusively to GPT partition unixnu_ipados, SmmuTakeover.h adopts firmware VA64 bypass on SMR[0]->cb0 without triggering SBFES, and NativeUfs.cpp issues DME_HIBER_EXIT (0x18) + IS.UHXS wait before starting UTP transfers.",
+  "board.toml [userdata] records p18 unixnu_ipados 4K LBA bounds (51302912..61853439) and enables native-source-storage=1 native-ufs-root=1 data-persist=2.",
+]
+procedure = [
+  "Verify read-only UFS 4.0 Hibern8 exit, NOP OUT, START STOP UNIT wake, INQUIRY, READ CAPACITY (16), LBA 1 GPT read, and 36-bit HLOS DMA on hardware.",
+  "Build arm64e XNU with SM8845P ShengUfs + SourceStorage + RamBlock + VerifiedRoot policies and verify APFS OS/SystemOS/Data mount from p18 unixnu_ipados.",
+]
+findings = [
+  "Device-verified UFS 4.0 HS-G5 handoff (commit 3672243): UEFI leaves UFSHCI 4.0 in Legacy SDB mode with UniPro Hibern8 active and APPS SMMU SMR[0]=0x80000060 -> cb0 (CBAR=0x1f000, CBA2R=1 VA64, SCTLR=0x0a9f00e0 M=0 bypass).",
+  "Device-verified read-only SCSI & 36-bit HLOS DMA (commit 3672243): DME_HIBER_EXIT (0x18) + IS.UHXS (0x20) cleanly woke HS-G5 (`h8exit=0x0(uhxs=1) g=5/5`), START STOP UNIT woke SAMSUNG KLUEG4RHKF-F0H1 from mode=0x33 to 0x11, CAP16 returned last_lba=61853695 blk=4096, LBA 1 read `EFI PART`, and 36-bit HLOS DRAM DMA at pa=0x8c4969000 succeeded with ocs=0x0, is=0x0, gfsr=0x0.",
+  "Moving SMR[0] from cb0 to cb79 without global SMMU TLBIALLNSNH caused SBFES (0x20000); adopting firmware's clean VA64 bypass cb0 avoids SBFES entirely.",
+]
+completion = [
+  "XNU UFS driver initializes ufshc@1d84000, reads GPT cleanly, and mounts the configured iPadOS root volume from p18 unixnu_ipados without touching Android or macOS partitions.",
+]
+limits = [
+  "Read-only UFS 4.0 HS-G5 SCSI/GPT/36-bit HLOS DMA is device-verified; full ShengUfs + SourceStorage APFS root/SystemOS/Data mount is built and awaiting first hardware boot test.",
+]
+next_action = [
+  "Boot the Stage 6b/7 kernel with root-policies.bin and the 22 GiB iPadOS Data seed to verify APFS root mount and launchd startup.",
+]
+evidence = [
+  { kind = "device", reference = "docs/evidence/xnu-ipados27-ufs-smmu-probe-live.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "d0bc56676deb229928931fbaa9f84226420d38db", result = "Read-only probe confirmed UFSHCI 4.0 Legacy SDB handoff (ver=0x400, hce=1, hcs=0x10f, cfg=0, utrlba=0xd48d7000) and APPS SMMU 0x15000000 geometry (idr1=0x60000050, idr2=0x5211, SMR[0]=0x80000060)." },
+  { kind = "device", reference = "docs/evidence/xnu-ipados27-ufs-gpt-readonly-pass.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "36722434f41eb2743e2c70c44cf8d009905d7543", result = "Device-verified UFSHCI 4.0 HS-G5 Hibern8 exit, NOP OUT, SSU wake (0x33->0x11), INQUIRY (SAMSUNG KLUEG4RHKF-F0H1), CAP16 (last_lba=61853695, blk=4096), LBA 1 GPT read (EFI PART), and 36-bit HLOS DRAM DMA (pa=0x8c4969000, ocs=0x0, gfsr=0x0)." },
+]
+
+[[area]]
+id = "display"
+status = "implemented"
+components = ["GopFramebuffer"]
+paths = ["dts/opd2515.dts", "board.toml", "package/LegacyDisplayProbe.cpp", "scripts/build-opd2515-legacy-display-27.py", "scripts/legacy-display-24A446.json", "docs/evidence/live-hardware-inventory.txt"]
+inputs = [
+  "BOE XN254_P_D_A0040 DSC command-mode panel (1680x2520, 420 dpi).",
+  "cont_splash_region framebuffer at 0xFC800000 + 0x2B00000 (32 bpp, 6720-byte stride); MDSS MDP @ 0x9800000, DSI ctrl0 @ 0x9ac0000, ctrl1 @ 0x9ac3000.",
+]
+configuration = [
+  "dts/opd2515.dts and bootimg.dtb_node publish cont_splash_region at 0xFC800000; board.toml enables GopFramebuffer via build-opd2515-legacy-display-27.py and offline-legacy-phase=4.",
+]
+procedure = [
+  "Build NativeLegacyDisplay + NativeGOPPresenter bound against legacy-display-24A446.json and verify IOMobileFramebufferLegacy scanout on the 1680x2520 GOP framebuffer.",
+]
+findings = [
+  "Live bootargs and FDT confirm BOE XN254_P_D_A0040 DSC command-mode panel with continuous splash at 0xFC800000; UEFI, DarwinBoot, panic_screen, and XNU scrolling framebuffer text console are already verified on hardware.",
+]
+completion = [
+  "UEFI/DarwinBoot and XNU panic screen render cleanly on the 1680x2520 framebuffer, followed by GopFramebuffer scanout and backlight control.",
+]
+limits = [
+  "GopFramebuffer / NativeLegacyDisplay is integrated for CPU-presented GOP scanout; hardware testing with iPadOS userland and backlight/DPU scanout remain in progress.",
+]
+next_action = [
+  "Boot iPadOS 27 userland with GopFramebuffer enabled and verify BackBoardd/SpringBoard presentation on the 1680x2520 framebuffer.",
+]
+evidence = [
+  { kind = "source", reference = "docs/evidence/live-hardware-inventory.txt", result = "Documents BOE XN254_P_D_A0040 1680x2520 panel and cont_splash_region at 0xFC800000 + 0x2B00000." },
+  { kind = "device", reference = "docs/evidence/xnu-ipados27-fbconsole-verbose-log.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "0ec6ad31004a63a6b01919f7c99aeba116bde4b0", result = "Verified continuous GOP framebuffer handoff and live scrolling XNU text console on the 1680x2520 display; GopFramebuffer LegacyDisplay integration is prepared for userland presentation." },
+]
+
+[[area]]
+id = "input"
+status = "planned"
+components = []
+paths = ["board.toml", "docs/evidence/live-hardware-inventory.txt"]
+inputs = [
+  "Touch controller: Goodix GT9966 (/soc/goodix_gt9966@0, SPI hbp_spi) with OPPO Pencil 3 stylus support.",
+  "Physical keys: pmic_pwrkey, pmic_resin, gpio-keys.",
+]
+configuration = [
+  "board.toml [adt.buttons] declares hold, voldown, and volup button names; XNU touch/HID components remain disabled for initial bring-up.",
+]
+procedure = [
+  "Use firmware ConIn volume/power keys for UniXNU menu navigation during bring-up; develop or adapt a Goodix GT9966 SPI driver after userland boots.",
+]
+findings = [
+  "OPD2515 uses Goodix GT9966 over SPI (not Novatek NT36532E), so ShengNovatekTouch is not applicable.",
+]
+completion = [
+  "Firmware keys navigate the UniXNU menu, and XNU HID delivers calibrated multitouch and button events to iPadOS.",
+]
+limits = [
+  "No XNU Goodix GT9966 touch or button driver is implemented yet.",
+]
+next_action = [
+  "Defer XNU touch/HID work until display and rootfs bring-up are underway.",
+]
+evidence = []
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = []
+paths = ["configs/opd2515_ipados27_defconfig", "docs/evidence/live-hardware-inventory.txt"]
+inputs = [
+  "Adreno 829 (Gen8: qcom,adreno-gpu-gen8-9-0 @ 0x3d00000), GMU (qcom,gen8-gmu @ 0x3d37000), GPU SMMU (qcom,qsmmu-v500 @ 0x3da0000).",
+]
+configuration = [
+  "CONFIG_XNU_NATIVE_ADRENO is disabled; Adreno740/AdrenoMetal are not selected because SM8845 uses Adreno Gen8 (A829), not A740.",
+]
+procedure = [
+  "Keep software/GOP framebuffer rendering during initial bring-up; evaluate Gen8 Adreno / Turnip support after userland boots.",
+]
+findings = [
+  "SM8845 GPU is Adreno Gen8 (829) with a different GMU register layout (0x3d37000) than SM8550 Adreno 740 (0x3d6a000).",
+]
+completion = [
+  "Gen8 Adreno kernel driver and Metal presentation render and present frames reliably.",
+]
+limits = [
+  "No Adreno Gen8 XNU driver exists in UniXNU upstream yet.",
+]
+next_action = [
+  "Keep GPU disabled until userland boots on GOP framebuffer.",
+]
+evidence = []
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["docs/evidence/live-hardware-inventory.txt"]
+inputs = [
+  "Qualcomm WCN7750 Wi-Fi/BT subsystem (qca_cld3_wcn7750, ICNSS direct-link / QRTR, BT UART @ 0x898000).",
+]
+configuration = [
+  "No network component is selected during initial bring-up.",
+]
+procedure = [
+  "Collect WCN7750 firmware and ICNSS/QRTR interface requirements after userland and storage are operational.",
+]
+findings = [
+  "Live dmesg confirms WCN7750 using ICNSS direct-link (not discrete PCIe WCN7850), so Ath12kWifi/PCIe cannot be reused directly.",
+]
+completion = [
+  "Wi-Fi scan, association, IP traffic, and Bluetooth pairing pass with pinned board firmware.",
+]
+limits = [
+  "Network and Bluetooth bring-up are not started.",
+]
+next_action = [
+  "Defer Wi-Fi/BT work until iPadOS userland boots.",
+]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["docs/evidence/live-hardware-inventory.txt"]
+inputs = [
+  "WCD9378 audio codec (alor-mtp-wcd9378-snd-card) and Qualcomm ADSP.",
+]
+configuration = [
+  "No audio component is configured.",
+]
+procedure = [
+  "Defer ADSP/GLINK/GPR and WCD9378 codec bring-up until userland is running.",
+]
+findings = [
+  "Live input/audio enumeration identifies WCD9378 on alor-mtp-wcd9378-snd-card.",
+]
+completion = [
+  "Speaker playback and route switching work in iPadOS.",
+]
+limits = [
+  "Audio is not started.",
+]
+next_action = [
+  "Defer audio until after storage, display, and input.",
+]
+evidence = []
+
+[[area]]
+id = "power"
+status = "planned"
+components = ["AppleKeyStoreState"]
+paths = ["board.toml", "package/KeyStoreProbe.cpp", "docs/evidence/live-hardware-inventory.txt"]
+inputs = [
+  "PSCI 1.0 (smc) under Gunyah EL2; Qualcomm PMIC/RPMh/ADSP battery manager.",
+]
+configuration = [
+  "adt.defaults sets sleep-disabled = 1 and vmm-present = 1 for bring-up stability.",
+]
+procedure = [
+  "Keep sleep disabled during bring-up; verify PSCI reset/shutdown first, then add RPMh/battery telemetry.",
+]
+findings = [
+  "PSCI uses smc; Gunyah owns EL2 power management.",
+]
+completion = [
+  "Clean shutdown/reboot via PSCI, battery telemetry, and stable power management.",
+]
+limits = [
+  "Sleep, CPUFreq scaling, and battery reporting are not implemented.",
+]
+next_action = [
+  "Verify PSCI reset/poweroff during kernel entry testing.",
+]
+evidence = []
+
+[[area]]
+id = "packaging"
+status = "device-verified"
+components = []
+paths = ["scripts/package.sh", "tools/pack-ipados27-bootimg.sh", ".github/workflows/macos-build.yml", "board.toml", "patches/**"]
+inputs = [
+  "UniXNU upstream repository, UniXNU-sm8845-common (1e153f4), iPadOS 27.0.1 (24A446) IPSW, v2 trust cache bundle (88,308 B), and local UNIXNU_UNIQUE_CHIP_ID.",
+]
+configuration = [
+  ".github/workflows/macos-build.yml builds and caches arm64e XNU 12377.121.6 kernel.macho on GitHub Actions macos-26.",
+  "tools/pack-ipados27-bootimg.sh compiles hardware.dtb and ADT in WSL2, injects entry probes + panic_screen with Linux clang 18 (-fomit-frame-pointer -fno-unwind-tables), re-seals source corecrypto POST HMAC, packs a 208 MiB FAT32 payload, and wraps UniXNU-bds.efi into out/boot-ipados27.img.",
+]
+procedure = [
+  "Run macos-build.yml on GitHub Actions, download kernel.macho to out/kernel.macho, run tools/pack-ipados27-bootimg.sh in WSL2 with local UNIXNU_UNIQUE_CHIP_ID, and boot memory-only with `fastboot boot out/boot-ipados27.img` in fresh BDS Fastboot.",
+]
+findings = [
+  "GitHub Actions run 49742207542 completed green in 22m37s, producing kernel.macho (95,764,480 B, sha256=4a7cc00c...) and populating the CI build cache.",
+  "Ubuntu clang 18 emits 0xa37 B for xnu-panic-screen.c (7 B past PANIC_CAVE_END); passing CCC_OVERRIDE_OPTIONS=\"# +-fomit-frame-pointer +-fno-unwind-tables +-fno-asynchronous-unwind-tables\" shrinks it to 0xa27 B with zero upstream script edits.",
+  "seal-source-crypto-kernel.py must run after patch-xnu-entry-probe.py with UNIXNU_XNU_ARCH=arm64e UNIXNU_IOS_VERSION=27.0 so source corecrypto POST passes on the patched __text.",
+]
+completion = [
+  "macOS CI produces kernel.macho, hardware.dtb, payload.img, and a verified fastboot-bootable boot.img.",
+]
+limits = [
+  "Kernel compilation uses GitHub Actions macos-26 while DTS/ADT/EFI/boot.img assembly runs locally in WSL2.",
+]
+next_action = [
+  "Keep tools/pack-ipados27-bootimg.sh synced with board.toml as framebuffer console, SMP, and UFS storage inputs are added.",
+]
+evidence = [
+  { kind = "host", reference = "https://github.com/nansi00/UniXNU-opd2515/actions/runs/49742207542", command = "gh workflow run macos-build.yml -R nansi00/UniXNU-opd2515 -f os=27 -f build_payload=false", revision = "1c6f081ea88e7d662833c1c491cffc00d8fb7a29", result = "Built and prelinked arm64e iPadOS 27.0.1 kernel.macho (95,764,480 B, sha256=4a7cc00c61fbf5d479e4fe9033ef3a13ba9837b51f330dc38f7d2f1ec7aac512) and populated CI cache." },
+  { kind = "device", reference = "docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "1c6f081ea88e7d662833c1c491cffc00d8fb7a29", result = "218,222,592 B boot-ipados27.img (sha256=2e039341...) booted on BDS Fastboot in 4.650s and ran XNU through CoreCrypto POST and bsd_init to IOFindBSDRoot." },
+]
+
+[[area]]
+id = "diagnostics"
+status = "device-verified"
+components = []
+paths = ["docs/evidence/**", "tools/pack-ipados27-bootimg.sh", "porting.toml"]
+inputs = [
+  "Live ADB/KernelSU inspection output and /sys/firmware/fdt from OPD2515 / OP6548L1.",
+  "UniXNU entry stage probes (green/blue/magenta squares) and freestanding framebuffer panic_screen (xnu-panic-screen.c + Mu-Silicium Font.h).",
+]
+configuration = [
+  "payload.panic_screen = true and kernel_args include -v serial=3 debug=0x14e.",
+  "tools/pack-ipados27-bootimg.sh injects patch-xnu-entry-probe.py --panic-screen --no-reset on a working copy before corecrypto POST re-sealing.",
+]
+procedure = [
+  "Record every build command, commit SHA, artifact hash, symbolized backtrace, and device photo in docs/evidence/ and porting.toml.",
+]
+findings = [
+  "Entry stage squares (green = DarwinBoot ExitBootServices, blue = XNU entry, magenta = MMU enable) and framebuffer panic_screen rendered legibly on the 1680x2520 display across hardware runs with full register dumps, backtraces, and page counters.",
+  "Symbolizing the Stage 5 panic backtrace via llvm-nm on kernel.macho decoded _IOFindBSDRoot.cold.6+0x68 <- _IOFindBSDRoot+0xfa0 <- _bsd_init+0x714 <- _kernel_bootstrap_thread+0x3ec <- _Call_continuation+0x70.",
+  "opd2515-framebuffer-console.patch (switch_to_video_console + initialize_screen(NULL, kPETextScreen)) enabled live scrolling verbose boot output on the 1680x2520 display, showing AppleImage4, AMFI (`Booted in a VM`), Sandbox, vnguard, both external trust cache modules (0 & 1), MAC, dlil/lo0, APFS v3288.2.1, AppleFSCompressionTypeZlib, and `Waiting on IOMedia UUID 2F8E6EED-68D5-4261-B8A3-12571BAA2DD4`.",
+]
+completion = [
+  "Every milestone has reproducible host commands, commit SHAs, and device-observed log or photo evidence.",
+]
+limits = [
+  "Logs are currently read visually from the 1680x2520 framebuffer console; persistent RAM ramoops capture for direct `adb` text retrieval is planned next.",
+]
+next_action = [
+  "Inspect OPD2515 Android pstore/ramoops physical address via read-only ADB and add a RAM-only console tee for direct text log extraction.",
+]
+evidence = [
+  { kind = "source", reference = "docs/evidence/live-hardware-inventory.txt", result = "Baseline hardware inventory captured directly from the target tablet." },
+  { kind = "device", reference = "docs/evidence/xnu-arm64e-first-post-mmu-panic.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "1c6f081ea88e7d662833c1c491cffc00d8fb7a29", result = "First framebuffer panic_screen capture showing arm_vm_init.c:1107 assert with full register dump and symbolized backtrace." },
+  { kind = "device", reference = "docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "1c6f081ea88e7d662833c1c491cffc00d8fb7a29", result = "Stage 5 completion capture showing `Failed to mount root device @IOKitBSDInit.cpp:1001` and symbolized _IOFindBSDRoot <- _bsd_init <- _kernel_bootstrap_thread stack." },
+  { kind = "device", reference = "docs/evidence/xnu-ipados27-fbconsole-verbose-log.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "0ec6ad31004a63a6b01919f7c99aeba116bde4b0", result = "Verified live scrolling framebuffer console showing AppleImage4, AMFI, Sandbox, vnguard, both external trust caches, APFS v3288.2.1, AppleFSCompressionTypeZlib, and Waiting on IOMedia." },
+  { kind = "device", reference = "docs/evidence/xnu-ipados27-smp8-fbconsole.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "0ec6ad31004a63a6b01919f7c99aeba116bde4b0", result = "Verified live scrolling framebuffer console under 8-core SMP (`smp=1 armcpu-self-ipi=1`)." },
+]

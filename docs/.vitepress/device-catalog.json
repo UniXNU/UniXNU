@@ -10,9 +10,19 @@
     "title_zh": "a04br3"
   },
   {
+    "name": "models/a31pro",
+    "title": "a31pro",
+    "title_zh": "a31pro"
+  },
+  {
     "name": "models/ace6",
     "title": "ace6",
     "title_zh": "ace6"
+  },
+  {
+    "name": "models/ace6t",
+    "title": "ace6t",
+    "title_zh": "ace6t"
   },
   {
     "name": "models/alioth",
@@ -60,9 +70,24 @@
     "title_zh": "bbk-a2"
   },
   {
+    "name": "models/beryl",
+    "title": "beryl",
+    "title_zh": "beryl"
+  },
+  {
+    "name": "models/bitra",
+    "title": "bitra",
+    "title_zh": "bitra"
+  },
+  {
     "name": "models/bluejay",
     "title": "bluejay",
     "title_zh": "bluejay"
+  },
+  {
+    "name": "models/blueline",
+    "title": "blueline",
+    "title_zh": "blueline"
   },
   {
     "name": "models/braveark",
@@ -260,6 +285,11 @@
     "title_zh": "gauguin"
   },
   {
+    "name": "models/ginkgo",
+    "title": "ginkgo",
+    "title_zh": "ginkgo"
+  },
+  {
     "name": "models/giulia",
     "title": "giulia",
     "title_zh": "giulia"
@@ -288,6 +318,11 @@
     "name": "models/gts7xlwifi",
     "title": "gts7xlwifi",
     "title_zh": "gts7xlwifi"
+  },
+  {
+    "name": "models/gts8wifi",
+    "title": "gts8wifi",
+    "title_zh": "gts8wifi"
   },
   {
     "name": "models/gts9u",
@@ -340,6 +375,11 @@
     "title_zh": "hummer"
   },
   {
+    "name": "models/iceland",
+    "title": "iceland",
+    "title_zh": "iceland"
+  },
+  {
     "name": "models/instantnoodlep",
     "title": "instantnoodlep",
     "title_zh": "instantnoodlep"
@@ -375,9 +415,19 @@
     "title_zh": "komodo"
   },
   {
+    "name": "models/ktm",
+    "title": "ktm",
+    "title_zh": "ktm"
+  },
+  {
     "name": "models/lafa",
     "title": "lafa",
     "title_zh": "lafa"
+  },
+  {
+    "name": "models/latitude-7455",
+    "title": "latitude-7455",
+    "title_zh": "latitude-7455"
   },
   {
     "name": "models/lavender",
@@ -413,6 +463,16 @@
     "name": "models/m2381",
     "title": "m2381",
     "title_zh": "m2381"
+  },
+  {
+    "name": "models/m2582",
+    "title": "m2582",
+    "title_zh": "m2582"
+  },
+  {
+    "name": "models/madrid",
+    "title": "madrid",
+    "title_zh": "madrid"
   },
   {
     "name": "models/malachite",
@@ -540,6 +600,16 @@
     "title_zh": "onyx"
   },
   {
+    "name": "models/opd2404",
+    "title": "opd2404",
+    "title_zh": "opd2404"
+  },
+  {
+    "name": "models/opd2511",
+    "title": "opd2511",
+    "title_zh": "opd2511"
+  },
+  {
     "name": "models/opd2515",
     "title": "opd2515",
     "title_zh": "opd2515"
@@ -580,14 +650,39 @@
     "title_zh": "pd2049"
   },
   {
+    "name": "models/pd2301",
+    "title": "pd2301",
+    "title_zh": "pd2301"
+  },
+  {
     "name": "models/pdx203",
     "title": "pdx203",
     "title_zh": "pdx203"
   },
   {
+    "name": "models/pdx234",
+    "title": "pdx234",
+    "title_zh": "pdx234"
+  },
+  {
+    "name": "models/penang",
+    "title": "penang",
+    "title_zh": "penang"
+  },
+  {
     "name": "models/peridot",
     "title": "peridot",
     "title_zh": "peridot"
+  },
+  {
+    "name": "models/perseus",
+    "title": "perseus",
+    "title_zh": "perseus"
+  },
+  {
+    "name": "models/pgp110",
+    "title": "pgp110",
+    "title_zh": "pgp110"
   },
   {
     "name": "models/phy120",
@@ -615,6 +710,11 @@
     "title_zh": "pje110"
   },
   {
+    "name": "models/planck",
+    "title": "planck",
+    "title_zh": "planck"
+  },
+  {
     "name": "models/pma120",
     "title": "pma120",
     "title_zh": "pma120"
@@ -628,6 +728,11 @@
     "name": "models/pong",
     "title": "pong",
     "title_zh": "pong"
+  },
+  {
+    "name": "models/psyche",
+    "title": "psyche",
+    "title_zh": "psyche"
   },
   {
     "name": "models/pudding",
@@ -705,6 +810,11 @@
     "title_zh": "sagit"
   },
   {
+    "name": "models/salami",
+    "title": "salami",
+    "title_zh": "salami"
+  },
+  {
     "name": "models/sheng",
     "title": "sheng (community)",
     "title_zh": "sheng（社区）"
@@ -735,6 +845,11 @@
     "title_zh": "songyuan"
   },
   {
+    "name": "models/star",
+    "title": "star",
+    "title_zh": "star"
+  },
+  {
     "name": "models/starlte",
     "title": "starlte",
     "title_zh": "starlte"
@@ -753,6 +868,11 @@
     "name": "models/tb128fu",
     "title": "tb128fu",
     "title_zh": "tb128fu"
+  },
+  {
+    "name": "models/tb322fc",
+    "title": "tb322fc",
+    "title_zh": "tb322fc"
   },
   {
     "name": "models/tb365fc",
@@ -840,6 +960,11 @@
     "title_zh": "vince"
   },
   {
+    "name": "models/violin",
+    "title": "violin",
+    "title_zh": "violin"
+  },
+  {
     "name": "models/wayne",
     "title": "wayne",
     "title_zh": "wayne"
@@ -850,6 +975,11 @@
     "title_zh": "whyred"
   },
   {
+    "name": "models/wuji",
+    "title": "wuji",
+    "title_zh": "wuji"
+  },
+  {
     "name": "models/x9",
     "title": "x9",
     "title_zh": "x9"
@@ -858,6 +988,11 @@
     "name": "models/xun",
     "title": "xun",
     "title_zh": "xun"
+  },
+  {
+    "name": "models/yoga-slim7x",
+    "title": "yoga-slim7x",
+    "title_zh": "yoga-slim7x"
   },
   {
     "name": "models/yunluo",

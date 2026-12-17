@@ -4,4 +4,4 @@
 
 | 仓库 | 设备页面 | 文档 | SoC |
 | --- | --- | --- | --- |
-| [Matthew7577/UniXNU-vili](https://github.com/Matthew7577/UniXNU-vili) | [Xiaomi 11T Pro \(vili, 2107113SG\), SM8350 / Snapdragon 888](/zh/devices/vili) | 记录待补齐 | SM8350 |
+| [LittleBlue7577/UniXNU-vili](https://github.com/LittleBlue7577/UniXNU-vili) | [Xiaomi 11T Pro \(vili, 2107113SG\), SM8350 / Snapdragon 888](/zh/devices/vili) | 记录待补齐 | SM8350 |

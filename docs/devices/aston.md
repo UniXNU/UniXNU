@@ -33,37 +33,37 @@ This page is generated from the device record.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - UniXNU 5dc00d201496a1e7a72d1f5db23f041eb94ace1c, SM8550 97665e28578483082b674e8375a8fa65f4cf49cf, XNU ac9718fb1af618d5ce8678d0dc6e8a58f252216f.
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - board.name=aston, kit=sheng, os\_profile=ios-27.0.1-24A446, kernel.defconfig=aston\_ios27\_defconfig \(branch ios27\).
 - The first archive stages the pinned RamBlock publication patch before either source-storage or RamBlock compilation.
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - Run the package workflow with the original installation seed, then inspect effective source pins and patch order.
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - ArmCpu 93a5030 defaults armcpu-edge to zero, skipping ml\_cpu\_init\_completed. Aston now selects armcpu-edge=1 after fixing the board Edge matrix.
 - The RamBlock fix is applied to an isolated build-tree copy; revision and normalized source SHA-256 are checked and source.json records the patched input. Shared checkouts and source pins are unchanged.
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - All source pins resolve; every selected component has a record; status shows the intended overrides and patch order.
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - No local.toml or unixnu.lock was present during this change. Full macOS kernel compilation and device results remain pending.
 
-### Next action
+### Next action {#configuration-next_action}
 
 - Build the branch on the pinned macOS runner using the existing Data seed.
 
-### Evidence
+### Evidence {#configuration-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/MoyuZJ912/UniXNU-aston/blob/b8832d72e731349c948e82f68c8fbdfc9501ae1d/board.toml)
 - `source`: [The sheng-lite=2 profile disables com.apple.iconservices.iconservicesagent in addition to the sheng-lite=1 jobs.](https://github.com/MoyuZJ912/UniXNU-aston/blob/b8832d72e731349c948e82f68c8fbdfc9501ae1d/scripts/check-boot-watchdog-policy.py)
@@ -82,23 +82,23 @@ This page is generated from the device record.
 
 Components: `ShengPreflight`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - uefi-sheng firmware, stock firmware DTB, GOP handoff, PSCI SMC interface and vendor firmware inventory.
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - firmware.dsc = Platforms/Xiaomi/shengPkg/sheng.dsc; firmware.config = sheng.
 - proprietary-files.txt records input paths and provenance.
 - The firmware DSC and FDF embed UniXNU, UniXNUDxe, DarwinBoot, UniXNURamDiskDxe, DiskIoDxe and FAT support.
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - Run ./unixnu build firmware -D ../UniXNU-sheng --uefi ../uefi-sheng.
 - Record the firmware commit, output FD and handoff memory map before a boot attempt.
 - Build the payload, then run ./unixnu bootimg with the firmware DTB. Inspect boot.json ramdisk\_bytes and the required firmware modules.
 
-### Development findings
+### Development findings {#firmware-findings}
 
 - The firmware DTB is an input to boot-image assembly. XNU consumes the separately generated ADT.
 - The sheng preflight component belongs with board integration and its firmware requirements.
@@ -113,20 +113,20 @@ Components: `ShengPreflight`.
 - Wi-Fi firmware files are pinned by firmware/wcn7850/manifest.json and packaged under the shared Data directory; VFS loading waits for addon installation.
 - Bluetooth firmware and NVM files are pinned by firmware/bluetooth/manifest.json and staged by scripts/stage-bluetooth-firmware.py under firmware/qca in the Data addon.
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### Current limits
+### Current limits {#firmware-limits}
 
 - Inherited sheng implementation notes below are reference material, not an aston hardware qualification.
 - Boot-image assembly requires the selected firmware DTB and proprietary input files.
 
-### Next action
+### Next action {#firmware-next_action}
 
 - Capture firmware revision and memory reservations with the next image verification.
 
-### Evidence
+### Evidence {#firmware-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/MoyuZJ912/UniXNU-aston/blob/b8832d72e731349c948e82f68c8fbdfc9501ae1d/proprietary-files.txt)
 - `source`: [Shared FDT initrd block-device publication; board memory policy remains in uefi-sheng.](https://github.com/UniXNU/UniXNU/blob/8d157ee18ae9c4d518aba28cb3040a84e860dcd1/package/UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.c)
@@ -139,20 +139,20 @@ Components: `ShengPreflight`.
 
 Components: `ArmCpu`, `ArmDTPlatform`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - Eight SM8550 CPUs: cpu0-2 A510, cpu3-6 A715/A710, cpu7 X3. EPSS frequency domains contain 3, 4 and 1 CPUs.
 
-### Configuration
+### Configuration {#cpu-configuration}
 
 - dts/aston.dts exports E/P cluster types. armcpu-edge=1 enables cross-cluster scheduler initialization. sheng-cpufreq=4 uses the governor.
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - Apply the complete selected patch series and run scripts/check-aston-cpu-storage.py against the patched XNU and pinned RamBlock.
 - On the phone, record per-CPU startup, idle counts, busy share, frequency votes, frame latency and battery current.
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - The former policy forbids P-to-E migration for high QoS but allows it for lower QoS, violating the XNU non-decreasing-strictness invariant used by early-exit searches.
 - The replacement preserves P preference for foreground work, permits weighted P-to-E spill at all QoS levels, and since iOS boot 7 the mirrored weighted E-to-P spill. The XNU matrix assertion is restored.
@@ -163,19 +163,19 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 - unixnu-patches/ArmCpu/0001-psci-cpu-suspend-idle.patch registers a processor\_idle hook: XNU calls it before its WFI and again from cpu\_idle\_exit. With armcpu-idle=2 \(all but the boot core\) or 3 \(all, plus the cluster state for long idle\) it asks CPU\_SUSPEND with the kernel reset vector as entry when the virtual timer is at least 10 ms away, with the timer armcpu-idle-early-us \(2 ms\) early. A powered-down core returns through resume\_idle\_cpu and arm\_init\_idle\_cpu \(XNU sets every booted core's reset handler to it\); the hook then restores the GIC CPU interface and the timer's compare value. Three wake-ups more than 50 ms late, or a refused CPU state, turn it off. The default \(armcpu-idle=1\) only reads PSCI\_VERSION and PSCI\_FEATURES\(CPU\_SUSPEND\). BootLog \[idle\].
 - iOS boot 9 \(armcpu-idle=3, 318 s\): PSCI\_VERSION 1.1 \(0x10001\) and PSCI\_FEATURES\(CPU\_SUSPEND\) 3 \(extended state IDs, OS-initiated mode supported\), stop=0, but no core made a single request. The kernel's idle loop ran 0.7 to 1.7 million times per core \(2,300 to 5,400 entries per second\), the cores were 49 to 87 % busy and Preferences alone woke the CPU 7354 times per second for 6 s. Either XNU never called the hook or every wake-up was nearer than 10 ms. Android's idle states \(live devicetree\): silver-c4 entry 550 us, exit 750 us, min residency 6700 us; gold-c4 600/1300/8136; gold-plus-c4 500/1350/7480; cluster-d4 0x41000044 750/2350/9144; cluster-e3 0x4100c344 2800/4400/10150. The hook now counts its entries, entries with the timer off or masked, and entries whose deadline was under 1 ms, 1 to 4 ms and 4 ms to the threshold away, and the farthest deadline; BootLog prints them as n&lt;entries&gt;/&lt;off&gt;/&lt;1ms&gt;/&lt;4ms&gt;/&lt;threshold&gt; f&lt;ms&gt;.
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - The ordered patch series applies, native policy fixtures pass, all enabled CPUs start, and measured UI latency and power improve without scheduler warnings.
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - The E-to-P spill has no device result yet. Boot 7 drew up to 2.7 A from the 2S pack with every domain at its top level; the mid domain was throttled in 1799 of 16113 busy windows \(lowest 499 MHz\). L3 remains at the inherited maximum vote; deep idle and thermal feedback are not implemented by this change.
 
-### Next action
+### Next action {#cpu-next_action}
 
 - Compare the same workload on this branch and the previous image; retain the CPU and battery logs.
 
-### Evidence
+### Evidence {#cpu-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/dts/sheng.dts)
 - `device`: [Reference sheng observation, not aston verification: Boot da1dbd496 recorded 6,680 exact SpringBoard samples with CPU IDs, 6,679 ready Arm PMU readings, 8,485 DVFS windows and main-thread Mach wait durations. The five busy long flips had maximum votes in all 82 governor windows. A synchronous XPC wait involving iconservicesagent overlapped 4.444 seconds of a flip gap.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-touch-frame-gaps.md)
@@ -188,22 +188,22 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - Handoff DRAM at 0x80000000 with size 0x80000000; splash reservation at 0xb8000000 with size 0x2b00000.
 - Payload owned-memory request is 0x130000000. Device DMA requires controller stream IDs, address widths and ownership.
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - device\_tree.source = device:dts/sheng.dts; include\_dirs = \[soc:dts\].
 - payload.adt.owned\_memory\_size and firmware reservations describe separate allocations.
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - Compare firmware RAM ranges, reserved regions, DTS ranges and ADT memory-map entries.
 - Check DMA buffers against controller address width, cache policy and SMMU mapping before submitting work.
 
-### Development findings
+### Development findings {#memory-findings}
 
 - The sheng WLAN node exports the wlan ADT name used by wifid matching. It adds service-discovery metadata to the shared DTS; DRAM reservations and DMA resource ownership continue to use the existing board and controller descriptions.
 - Physical register translation and CPU virtual mappings have different purposes. Preserve physical resource ranges in hardware descriptions.
@@ -212,20 +212,20 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 - The GPU memory host fixture uses the current trace and task-role interfaces. Image backing reuse and deferred physical release are bounded by the Metal runtime; foreground placement and room-worker allocations can still overlap.
 - The exported Bluetooth node carries transport encoding and baud as little-endian u32 properties; its runtime MAC address is derived from the chosen platform identity.
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### Current limits
+### Current limits {#memory-limits}
 
 - Inherited sheng implementation notes below are reference material, not an aston hardware qualification.
 - The DTS declares the current handoff window and splash region; memory sizing requires the selected firmware map.
 
-### Next action
+### Next action {#memory-next_action}
 
 - Record the firmware memory map and each DMA consumer when changing reserved memory.
 
-### Evidence
+### Evidence {#memory-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/dts/sheng.dts)
 
@@ -235,21 +235,21 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 Components: `ShengUfs`, `VirtioMmioBlock`, `RamBlock`, `VerifiedRoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - The unixnu GPT partition spans LBA 115424000..123812607 at 4096 bytes per block. The Data seed is 8 GiB.
 - RamBlock 4be2d7eb05ef5a98126c91e0302c149140c0e3e1 and the existing installation seed.
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - native-source-storage=1 native-ufs-root=1 sheng-data-persist=2. Android userdata is not the root partition.
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - Preserve the existing Data seed. Stage the RamBlock patch before compiling either storage archive.
 - Record the data persistence row, the Data mount capacity checkpoint and Files crash reason; verify a file survives reboot.
 
-### Development findings
+### Development findings {#storage-findings}
 
 - The pinned RamBlock publishes its seed before selectVolumeSeed attaches persistent pages. APFS can cache seed checkpoint metadata before the block backend changes.
 - Aston starts UFS before RamBlock, so the persistent window is available before RamBlock registerService. The patch attaches it before publication and removes late attachment from volume lookup.
@@ -265,19 +265,19 @@ Components: `ShengUfs`, `VirtioMmioBlock`, `RamBlock`, `VerifiedRoot`.
 - The unified log can be read off the Data store: its tracev3 chunksets are LZBITMAP with version byte 0x0c \(bit 3 always set, bit 2: one 4-bit token per 8 bytes without run-length escapes and token 15 a table entry, bit 0: 32 KiB blocks\); inline string arguments are then readable without the uuidtext format strings.
 - Boot 10/11 \(root 67282aed\): launchd now loads spaceattributiond \(the merged cache has no device-tree gate for it\), but it exits at once, 38 times a boot \(exit\(0\) after 20 ms to 1.5 s\). Its executable \(SpaceAttribution.framework/spaceattributiond, decmpfs type 4, read with tools/logtools/apfs-decmpfs.py\) logs 'Space Attribution Framework is NOT supported' when +\[SAHelper isSAFSupported\] fails, which asks every path of a list \(/private/var/mobile, /private/var\) for VOL\_CAP\_FMT\_CLONE\_MAPPING \('full clone tracking', bsd/sys/attr.h\) and logs "%s: Volume \(%@\) doesn't support clone mapping". The Data volume \(the CI-made seed\) has role 0, features 0x2, incompatible features 0x1 \(case insensitive\); the APFS kext keeps clone mapping, dir-stats for SAF and attribution tags with its Enhanced APFS mode \(/filesystems e-apfs, '=== enhanced apfs is enabled ==='\) and refuses attribution tags for some volume roles.
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - The first APFS probe reads the persisted checkpoint, Data reports nonzero capacity, Files opens and can save a file, and the same file survives reboot without persistence errors.
 
-### Current limits
+### Current limits {#storage-limits}
 
 - Native fixtures use API stand-ins. They do not mount APFS or establish that existing on-device Data is undamaged. The reported storage symptoms are not yet confirmed resolved.
 
-### Next action
+### Next action {#storage-next_action}
 
 - Find how the APFS kext turns clone mapping on for a volume \(feature bit, role, Enhanced APFS at mount or format\) before choosing between a new Data seed with that feature and role Data, and e-apfs with its mount-time fixups.
 
-### Evidence
+### Evidence {#storage-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/UniXNU/ShengUfs/blob/e2b32cc429e8cf1501161c1d8c517f8994ceb9b2/NativeUfs.cpp)
 - `host`: [Reference sheng observation, not aston verification: Source-interface compile audit with uncommitted workspace changes; source and object hashes are recorded. Link/runtime/edge qualification remain false. Historical device results in this area apply to iOS 17.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados26-source-drivers.json)
@@ -292,23 +292,23 @@ Components: `ShengUfs`, `VirtioMmioBlock`, `RamBlock`, `VerifiedRoot`.
 
 Components: `GopFramebuffer`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - UEFI GOP framebuffer, stride, pixel format, splash reservation and board panel/backlight controls.
 
-### Configuration
+### Configuration {#display-configuration}
 
 - Select GopFramebuffer; CONFIG\_XNU\_NATIVE\_LEGACY\_DISPLAY=y; artwork-display-gamut = sRGB.
 - sheng-vsync=120 requests board display timing.
 - sheng-dpu-scanout=2 lets the display pipes fetch the compositor surface through a stage 1 window of the display bank \(TCR2 SEP 7\); off by default. The flip waits for the GPU fence of the frame \(always on\).
 - sheng-backlight=1 starts the backlight driver; sheng-backlight-control=0 leaves out backlight-control and the AppleARMBacklight metaclass answer.
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Verify GOP address, dimensions, stride and pixel layout before enabling presentation.
 - Build the late display archive with the selected OS ABI records, then check display publication and frame presentation.
 
-### Development findings
+### Development findings {#display-findings}
 
 - iPadOS 27 reads the nits range from IODisplayParameters.BrightnessMilliNits and sets brightness-nits as signed 16.16. CoreBrightness needs backlight-marketing-table and backlight-calibration-parameters to create the display. BrightnessControl reads LmaxProduct as 4 bytes of 16.16 and LmidProduct and LminProduct as numbers; a zero LmaxProduct makes every slider position the maximum. iPadOS 17 uses brightness and FadePeriod; the service accepts both.
 - ADT vmm-present makes MobileGestalt answer IsVirtualDevice, and iPadOS 27 CoreBrightness then selects VMBLControl, which drops every brightness request. AMFI and many frameworks need the answer, so UniXNU scripts/appsync/BacklightMode.m changes only backboardd: initBLControl: gets mode 1 instead of 3.
@@ -334,22 +334,22 @@ Components: `GopFramebuffer`.
 - iOS boot 10 \("iOS display survey", all reads at once\): the boot log stopped after its first write at 26.9 s, before any board probe ran, with no panic and a black screen: the survey stopped the phone, as UniXNU-Pagani's probe did the 13T. The survey now waits 15 s and takes paced steps 3 s apart \(stage 100 + n in \[dpu\] st=\): the two GDSCR words first, then the five branches, the rest of the clock controller, the MDSS top, the MDP top, CTL 0, INTF\_1, the pipes, mixers, DSC and merge blocks CTL 0 names, DSI0, its PHY and the refresh.
 - Android's view \(2026-11-14, root, debugfs mounted at /data/local/tmp/dbg and unmounted after, aston-android/display-regs\): the SDE resource manager gives the primary display one CTL, two mixers, two DSPPs, two pingpongs, two DSC encoders and one interface, no merge 3D; 1264x2780 at 120 Hz, DSC 10 bpc 8 bpp. The Iris7P is in analog bypass \(abyp mode 1, display mode SLEEP-ABYPASS\): DSI0 reaches the panel through the bypass switches and the bridge sleeps. The SDE debug window for MDSS \(sde\_off/sde\_reg\) takes offsets below 0x100 only \(MDSS\_HW\_VERSION 0x90000001\); DSI0's controller and PHY windows take 0x1000, and both were read \(dsi-android.txt; DSI\_CTRL 0x1f5, as iOS sees it\).
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### Current limits
+### Current limits {#display-limits}
 
 - Inherited sheng implementation notes below are reference material, not an aston hardware qualification.
 - The late display builder needs qualified prelink candidates and ABI records. A timing request requires a measured presentation result. The 24A446 default-surface adapter still requires a hardware boot result.
 - On iPadOS 27 backlight off on sleep is not verified. The range of 2, 140 and 500 nits is not measured and only sets the slider's scale.
 
-### Next action
+### Next action {#display-next_action}
 
 - Record frame timing, pixel format and presentation evidence for each image used to qualify display.
 - On iPadOS 27, verify that sleep turns the backlight off.
 
-### Evidence
+### Evidence {#display-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/MoyuZJ912/UniXNU-aston/blob/b8832d72e731349c948e82f68c8fbdfc9501ae1d/package/LegacyDisplayProbe.cpp)
 - `source`: [The diagnostic ring timestamps VSync timer arms, sends, idle stops, late ticks, starts and refresh-rate reports.](https://github.com/MoyuZJ912/UniXNU-aston/blob/b8832d72e731349c948e82f68c8fbdfc9501ae1d/package/LegacyDisplayProbe.cpp)
@@ -360,20 +360,20 @@ Components: `GopFramebuffer`.
 
 Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - Novatek NT36532 sensor, GENI SPI controller, pin configuration, reset/interrupt lines, firmware and touch coordinate geometry.
 
-### Configuration
+### Configuration {#input-configuration}
 
 - Select ShengHidInput, ShengNovatekTouch and QcomGeniSpi; sheng-touch=4 and sheng-touch-hid=1 select board integration.
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Read TouchBoard.h and verify the SPI clock and mode against the controller setup.
 - Validate protocol reports, contact tracking and coordinate orientation before publishing HID events.
 
-### Development findings
+### Development findings {#input-findings}
 
 - backboardd caches the event service's usage pair when it first sees the service, and drops every touch if that pair is not 0x0d/4. The DriverKit driver writes 1/6 and registers the service, so HidInputProbe checks every 2 ms until the service has been registered for 10 s.
 - The shared SMMU fixture adds UART14 stream 0x423 beside touch without modifying its route and accepts a 64-bit DMA buffer address.
@@ -385,21 +385,21 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 - On arm64e the event driver's vtable is copied and every slot is re-signed with the 220 discriminators read from the 24A446 kernelcache; each slot is checked against the original table first, and AppleUserHIDEventService, this device's event driver, takes the copy as well. A search over 16-bit values can accept a second discriminator with the same 24-bit signature and stops touch events.
 - With latency capture enabled, the HID input path records the time of each touch report handed to the event driver; these times bound the analysed touch windows. Contact IDs and coordinates are not recorded.
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### Current limits
+### Current limits {#input-limits}
 
 - Inherited sheng implementation notes below are reference material, not an aston hardware qualification.
 - Sensor firmware and board dimensions remain sheng inputs.
 - 23F84 HID linking/startup and edge gestures remain unqualified. Apple IOHIDFamily 2238.120.5 omits event-type/struct headers and the complete device build needs private reporting/analytics dependencies.
 
-### Next action
+### Next action {#input-next_action}
 
 - Attach contact and orientation observations when firmware or geometry changes.
 
-### Evidence
+### Evidence {#input-evidence}
 
 - `source`: [The joint latency capture exports vsync tick events and CPU frequency windows alongside HID report times. Exact user-stack samples are marked with peer -2.](https://github.com/MoyuZJ912/UniXNU-aston/blob/b8832d72e731349c948e82f68c8fbdfc9501ae1d/package/BootDiagExport.c)
 - `host`: [Reference sheng observation, not aston verification: Host replays cover adjacent-key taps, bottom-edge tip-down coordinates and four- and five-finger pinches with stable IDs.](https://github.com/UniXNU/ShengNovatekTouch/blob/3b44b1b7603eaadae942ea44ddc51bdcc48ad060/Test/touch-core.c)
@@ -418,23 +418,23 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 Components: `Adreno740`, `AdrenoMetal`, `AirNir`, `Sm8550Platform`, `AdrenoPM4`, `AdrenoFirmware`, `ArmSmmu4K`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - A740 GPU/GMU registers, GPU SMMU streams 0/1 and GMU stream 5, signed ZAP firmware and board power votes.
 - Turnip, metal2vulkan, AIR translation and the selected OS GPU/Metal ABI.
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - Select Adreno740, AdrenoMetal and AirNir; shared SM8550 operations arrive through component dependencies.
 - Board scripts combine shared GMU code with package/ShengGmuVotes.c.
 - sheng-gpu-preempt defaults to 2: requested high priorities use ring 0, normal/low work uses ring 1. Mode 1 sends only low/background to ring 1; mode 0 selects one ring.
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - Qualify power, firmware, SMMU and GMU startup before command submission.
 - Check memory mapping, command completion and a known rendered image before staging the Metal plugin.
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - Each ring restores its executed page-table snapshot, saves GMEM and runs the SRAM postamble. GMU keepalive covers restore-register writes through the incoming WPTR update; board writes retry AHB-fence drops.
 - The shared process queue keeps FIFO across priority changes. Current live Metal requests determine priority, with task GPU role selecting foreground or background.
@@ -449,21 +449,21 @@ Components: `Adreno740`, `AdrenoMetal`, `AirNir`, `Sm8550Platform`, `AdrenoPM4`,
 - The Metal plugin writes QuartzCore options at fixed addresses of the iPad 24A446 shared cache \(CE33B2BA\). The iPhone17,2 cache \(1892D244\) has the same QuartzCore code at the same addresses, and its \_\_DATA\_DIRTY, \_\_AUTH and \_\_AUTH\_CONST 0x4000 higher. Every ADRP reference of QuartzCore's \_\_text into those segments \(7978 and 6450\) differs by exactly 0x4000 at the same instruction, those into \_\_DATA \(7027\) by 0. unixnu-patches/AdrenoMetal keys the addresses by the cache UUID read from the mapped cache header, after UniXNU-asteroids 5650eda. An unknown cache gets only the environment \(marker 0x6EF0\). The caches were read from the IPSWs' sealed SystemOS images with scripts/apfs-read.py, which now follows sealed trees \(hashed nodes, child ids relative to the tree root, fext extents\).
 - iOS boot 8: the GPU spent 72-88 % of each 10 s at 680 MHz while 27-32 % busy \(a touch held the top level 1 s\); Android idles the A740 at 220 MHz \(kgsl min\_pwrlevel 7\). The DCVS floor default is now level 1 \(220 MHz\) and the touch boost 300 ms.
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - Inherited sheng implementation notes below are reference material, not an aston hardware qualification.
 - A740 coverage depends on the selected firmware and OS ABI; board qualification requires its own memory and power evidence.
 
-### Next action
+### Next action {#gpu-next_action}
 
 - Qualify concurrent Metal clients, repeated preemption, rendered pixels and frame pacing on sheng with iPadOS 27.
 - Run third-party Metal applications with cryptid 0 on the metal2vulkan 963f0e64 build. Find why backboardd stopped presenting with sheng-metal-flow=1 before enabling any of its three paths.
 
-### Evidence
+### Evidence {#gpu-evidence}
 
 - `host`: [Reference sheng observation, not aston verification: Address/undefined-behavior checks pass for ring packets, preemption power sequencing, per-ring tables, queue FIFO, fence-history rollover and CPU-table fallback. Kernel, board, Turnip and Metal bridge builds target arm64e iPadOS 27. Hardware qualification of these changes is pending.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-gpu.md)
   Command: <code>python3 scripts/check-native-adreno-scheduling.py</code>. Revision: `509bd695c4f58dab8d2d005d1b92f5ba85312595`.
@@ -482,27 +482,27 @@ Components: `Adreno740`, `AdrenoMetal`, `AirNir`, `Sm8550Platform`, `AdrenoPM4`,
 
 Components: `QcaBluetooth`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#bluetooth-inputs}
 
 - WCN7850 firmware and NVM pinned by firmware/bluetooth/manifest.json.
 - Linux reference https://github.com/ianchb/sm8550-mainline at 1fb56e66091e71160d7c7f8e13b065d5b6ab8b8c and https://github.com/ianchb/debian-sheng.
 - Original iPadOS 27 build 24A446 bluetoothd and BlueTool for native ABI adaptation.
 
-### Configuration
+### Configuration {#bluetooth-configuration}
 
 - UART14 is QUP2 SE6 at 0x898000, GIC INTID 493, wrapper 0x8c0000 and apps-SMMU stream 0x423; CTS/RTS/TX/RX use GPIO 76/77/78/79 and BT\_EN uses GPIO 81.
 - The board's 3.2 Mbaud operating rate uses a 51.2 MHz serial source and 16x oversampling.
 - package/BluetoothFirmware.h and stage-bluetooth-firmware.py share firmware/qca under the Data addon.
 - sheng-bluetooth=1 starts the bound UART14 worker after Data addon installation; log-bluetooth=1 enables initialization messages. The drivers/QcaBluetooth submodule or an explicit --local-module checkout supplies kernel and runtime sources.
 
-### Procedure
+### Procedure {#bluetooth-procedure}
 
 - Stage firmware with scripts/stage-bluetooth-firmware.py OUTPUT --source FIRMWARE\_QCA\_DIRECTORY.
 - Run scripts/check-wcn-power.py and scripts/check-bluetooth-board.py ASSEMBLED\_TREE after changing shared power.
 - Build the protocol, GENI DMA and Skywalk sources with the selected arm64e kernel command, then package BlueTool and the native controller adapter.
 - Boot the integrated image with log-bluetooth=1, then check pairing, reconnection, audio, sleep and recovery.
 
-### Development findings
+### Development findings {#bluetooth-findings}
 
 - On iPadOS 27.0.1 \(24A446\) the device pairs AirPods Pro, reconnects after reboot without pairing again, toggles power, plays A2DP at normal volume and quality, and shows noise control and battery. Music over Bluetooth during 2.4 and 5 GHz speed tests stays normal.
 - WcnPower records independent WLAN and Bluetooth ownership of the six shared supplies; the last owner releases them. Bluetooth-only startup omits the PCIe NoC vote. Wi-Fi startup uses this ownership interface.
@@ -519,24 +519,24 @@ Components: `QcaBluetooth`.
 - A random address \(0x2005\) is queued before a scan can be enabled, and starting an advertising set always sends its address \(0x2035\). When no resolvable address can be generated, the refresh uses a non-resolvable address and completes, so the daemon does not restart on the busy flag.
 - Pairing keys need the keychain, which needs AppleKeyStoreState software key wrapping. The board returns /chosen/unique-chip-id through native\_aks\_device\_id.
 
-### Completion criteria
+### Completion criteria {#bluetooth-completion}
 
 - The integrated kernel and payload boot with independent Bluetooth power and live UART DMA/IRQ.
 - The native stack scans, pairs, reconnects, stores keys, supports BLE and plays Bluetooth audio.
 - Idle power, audio continuity, recovery and Wi-Fi coexistence have device measurements tied to the image revision.
 
-### Current limits
+### Current limits {#bluetooth-limits}
 
 - Inherited sheng implementation notes below are reference material, not an aston hardware qualification.
 - Calls and microphone \(HFP/SCO\), sleep and wake, idle power and recovery are not tested.
 - The kern.qbt\_\* sysctl names compile but have not run on the device; the device results use the earlier names. A build that resolves the driver from the submodule has not been run.
 - Features that need Apple vendor commands are unavailable. Non-connectable advertising uses a non-resolvable address because the secondary IRK is zero.
 
-### Next action
+### Next action {#bluetooth-next_action}
 
 - Boot an image built from the submodule to confirm the kern.qbt\_\* sysctls, then test calls and microphone, sleep and wake, idle power and recovery.
 
-### Evidence
+### Evidence {#bluetooth-evidence}
 
 - `host`: [Reference sheng observation, not aston verification: Production ownership code passes ASan/UBSan for both startup orders, idempotent votes, independent release, Bluetooth-only PCIe exclusion and failed transitions. The power operations are simulated.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/scripts/check-wcn-power.py)
   Command: <code>python3 scripts/check-wcn-power.py</code>. Revision: `bea420e4520654670b95549fb4d3ecb6511ae8e1`.
@@ -564,12 +564,12 @@ Components: `QcaBluetooth`.
 
 Components: `QcomDwc3`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#usb-inputs}
 
 - AppleUSBXDCI, AppleUSBXHCI, IOUSBDeviceFamily, IOUSBHostFamily and AppleUSBDeviceMux from the 24A446 kernelcache.
 - Linux reference https://github.com/ianchb/sm8550-mainline for the SoC sequences and sm8550-xiaomi-sheng.dts for the board.
 
-### Configuration
+### Configuration {#usb-configuration}
 
 - drivers/QcomDwc3 is a submodule of https://github.com/UniXNU/QcomDwc3.
 - sheng-usb=1 runs the driver; 2 adds register sampling; 3 also takes the controller off the bus and back once.
@@ -579,13 +579,13 @@ Components: `QcomDwc3`.
 - chip\_id 0x8142 comes from board.toml; board-id 0xc and security-domain 1 come from the OS profile.
 - The provider's configuration-string is standardMuxOnly.
 
-### Procedure
+### Procedure {#usb-procedure}
 
 - Generate the class layouts again after the kernelcache changes.
 - Boot and connect to a Mac: the device lists as 05ac:12ab and lockdownd answers QueryType.
 - Unlock the tablet and tap Trust: the Mac reports the device as paired and starts a lockdown session.
 
-### Development findings
+### Development findings {#usb-findings}
 
 - This CPU/storage change does not enable USB on aston. Existing sheng USB observations below are retained only as reference.
 - payload.runtime.appsync and appsync=1 in board.toml do not change the USB stacks.
@@ -600,13 +600,13 @@ Components: `QcomDwc3`.
 - SpringBoard accepts a CFUserNotification from a process on the system partition: it compares statfs f\_fsid of the executable with /System. The SystemOS union layer has its own number, so native-union-statfs-fsid reports the root volume's number for that layer.
 - lockdownd completes Trust directly only in lock state 3. Any other state asks for a passcode.
 
-### Completion criteria
+### Completion criteria {#usb-completion}
 
 - A Mac enumerates the device, usbmuxd lists it and lockdownd answers, at 10 Gbps on a USB 3 cable and 480 Mbps on a USB 2 cable.
 - A physical reconnect re-enumerates.
 - Trust appears on the panel, the Mac pairs and starts a session, and lockdownd starts installation\_proxy, afc, atc and diagnostics\_relay.
 
-### Current limits
+### Current limits {#usb-limits}
 
 - Inherited sheng implementation notes below are reference material, not an aston hardware qualification.
 - Sustained transfers and app installation have not run.
@@ -615,13 +615,13 @@ Components: `QcomDwc3`.
 - MobileDeviceMinimumVersion has no answer; a Mac treats that as no update needed.
 - fairplayd.A2 and adid stay disabled: with both enabled, SpringBoard does not finish starting.
 
-### Next action
+### Next action {#usb-next_action}
 
 - Run a sustained transfer and an app installation.
 - Test the reverse cable orientation on USB 3.
 - Verify peripheral enumeration in host mode.
 
-### Evidence
+### Evidence {#usb-evidence}
 
 - `device`: [Reference sheng observation, not aston verification: 05ac:12ab at Device Speed 4 with a USB 3 cable; Trust accepted on the panel; a Mac reported Device Paired, then AMDeviceValidatePairing and AMDeviceStartSession succeeded.](https://github.com/UniXNU/QcomDwc3/blob/e4efe95c903a737e0f5955e5b50a8fb4d2a7d718/README.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `1edc1ca7fc87defa8b2231254667ad4085320706`.
@@ -632,22 +632,22 @@ Components: `QcomDwc3`.
 
 Components: `Ath12kWifi`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - WCN7850 PCIe endpoint, MSI routing, DMA callbacks and hash-pinned amss.bin, m3.bin and board-2.bin.
 
-### Configuration
+### Configuration {#network-configuration}
 
 - sheng-wifi=5 selects the mainline cfg80211/mac80211/ath12k runtime; wpa\_supplicant 2.12 owns userspace authentication.
 - WifiProbe supplies power/PCIe/MSI and the 128 MiB DMA window; WifiNet exposes en0/Apple80211. The DTS exports /arm-io/wlan for wifid.
 - The signed service runs at /usr/libexec/unixnu-wpa\_supplicant. package/WifiFirmware.h defines the shared loader/packer directory /private/var/ngpu/firmware/ath12k/WCN7850/hw2.0/.
 
-### Procedure
+### Procedure {#network-procedure}
 
 - Run host checks affected by source changes, build the kernel/payload/boot image and verify packed inputs.
 - Check scanning, association, DHCP, traffic, cancellation and signal display on the device; measure throughput, jitter and heat.
 
-### Development findings
+### Development findings {#network-findings}
 
 - Device verification covers Wi-Fi toggling, SSID scanning, WPA2 association, DHCP, traffic and join-result delivery.
 - Accepted joins complete after port authorization, cancel once and time out after 30 seconds. Association and cached peer RSSI supply signal updates.
@@ -664,20 +664,20 @@ Components: `Ath12kWifi`.
 - The RAM dump reader in WifiProbe.cpp \(rddmScan: firmware error texts, crash record, export to the boot log's export area\) was keyed to the MHI\_CB\_EE\_RDDM status line, which ath12k prints only at debug level; with ath12k\_debug\_mask 0 it never ran in boot 9. It now also starts on ath12k's 'ignore reset dev flags' and 'firmware crashed' warnings.
 - iOS boot 11 \(root 67282aed, iOS diag\): with linux-firmware's board element for this card the board data downloaded, m3.bin followed and the firmware came up; ath12k then failed in core start: 'dma window full: want 69632 free 439424 largest 61440', 'failed to setup reo\_dst\_ring', 'failed to start core: -12'. The firmware's target memory took about 22 MiB in seven segments and the arena peaked at 49.9 MB of ShengUfs' 48 MiB window. The window is now 32 blocks of 2 MiB \(64 MiB, kExtraBlocks in drivers/ShengUfs/NativeUfs.cpp\).
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - Scanning, association, address configuration and sustained bidirectional traffic pass with the selected firmware.
 
-### Current limits
+### Current limits {#network-limits}
 
 - Inherited sheng implementation notes below are reference material, not an aston hardware qualification.
 - Current-image device checks pending: cancellation/timeout completion, runtime signal display, Data firmware startup, throughput, jitter and heat.
 
-### Next action
+### Next action {#network-next_action}
 
 - Boot the image with the 64 MiB window and check the wifi-log rows past core start: WMI ready, mac80211 registration, scanning, association, DHCP and traffic.
 
-### Evidence
+### Evidence {#network-evidence}
 
 - `host`: [Reference sheng observation, not aston verification: ASan/UBSan fixtures pass with simulated radio operations; the lifecycle releases 287 tracked allocations. Production audit: 125 objects, 13 XNU imports, zero missing imports and zero duplicate definitions. Kernel, payload and packed-image checks pass.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-wifi-mainline-migration.md)
   Command: <code>python3 scripts/check-wifi-association.py</code>. Revision: `fa9af675a5c56e27e1aaf0693c77939a4641a3ef`.
@@ -689,25 +689,25 @@ Components: `Ath12kWifi`.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - ADSP firmware from modem\_a, SMEM, SMP2P, GLINK, the GPR channel adsp\_apps.
 - Speakers: six CS35L43 amplifiers on QUP1 SE5 and QUP2 SE0 \(I2C 0x40 to 0x42\), shared reset gpio90, secondary MI2S \(gpio121 to 124\).
 - Microphones: WCD938x codec on the TX SoundWire master \(0x6d30000\), reset gpio108, supply ldob15; TX and VA macros.
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - sheng-audio takes bits \(sheng-adsp=2 is required\): any nonzero value serves the audio service, 2 plays a 1.5 s 750 Hz test tone at boot, 4 brings up the microphone path and reads two seconds of capture, 8 runs the lock sound test.
 - sheng-audio-pa moves the DSP period buffer \(default 0xd0000000\); sheng-audio-tone-ms and sheng-audio-atten set the tone.
 - The payload addon carries hal/ShengAudio.driver under audio/; patches/xnu/zzyd-sheng-audio-addon-mount.patch mounts it over /System/Library/Audio/Plug-Ins/HAL. Its CDHash joins the owner trust cache.
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - Read the \[audio\], \[amps\], \[audio-glink\], \[audio-buffer\], \[mic\], \[mic regs\] and \[mic capture\] log lines with scripts/read-sheng-log.py.
 - Read \[audio-props\], \[audio-service\], \[audio-io\], \[audio-thread\], \[audio-clock\], \[audio-requests\] and \[audio-sync\] for the iOS path: the plug-in's volume and peak, late and silent periods, write-ahead and read-behind, IO cycle intervals, clock skew, the audio server's IO thread scheduling and host clock, and the plug-in's last start and stop requests.
 - Run scripts/check-audioreach-host.py, scripts/check-cs35l43-host.py and scripts/check-geni-i2c-host.py after changing the codecs.
 
-### Development findings
+### Development findings {#audio-findings}
 
 - The ADSP image loads in place from the split adsp and adsp\_dtb files in /image of the modem\_a FAT volume.
 - The DSP offers 24 intents of 128 bytes on adsp\_apps and grants a 4 KiB one on request; the GLINK remote intent table keeps it.
@@ -729,20 +729,20 @@ Components: `Ath12kWifi`.
 - Audio takes AppsSmmuLock and uses sm8550\_gcc\_update32 for its GCC clock vote when present, so the vote and shared SMMU setup do not race Bluetooth and touch.
 - The microphone rail request holds AppsSmmuLock because TCS 2 is shared with the USB rails. ADSP messages reach 560 bytes to fit UCSI.
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### Current limits
+### Current limits {#audio-limits}
 
 - Inherited sheng implementation notes below are reference material, not an aston hardware qualification.
 - Playback sounds harsh in places; no speaker equalization or protection runs.
 
-### Next action
+### Next action {#audio-next_action}
 
 - Qualify iOS playback and capture across apps and routes, then add speaker equalization and protection.
 
-### Evidence
+### Evidence {#audio-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/MoyuZJ912/UniXNU-aston/blob/b8832d72e731349c948e82f68c8fbdfc9501ae1d/package/AudioProbe.cpp)
 - `host`: [Reference sheng observation, not aston verification: PASS audioreach: 182 checks; PASS cs35l43: 225 checks; PASS GENI I2C: 2169 checks](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/scripts/check-audioreach-host.py)
@@ -758,19 +758,19 @@ Components: `Ath12kWifi`.
 
 Components: `AppleKeyStoreState`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - The existing EPSS governor and bq28z610 read-only battery telemetry.
 
-### Configuration
+### Configuration {#power-configuration}
 
 - sheng-cpufreq-boost-ms=80; sheng-cpufreq-frame-ms=0; sheng-battery=2.
 
-### Procedure
+### Procedure {#power-procedure}
 
 - Compare idle, touch scrolling and sustained work with battery current and per-domain frequency logs.
 
-### Development findings
+### Development findings {#power-findings}
 
 - Aston previously inherited a 1000 ms maximum-frequency touch hold and a 300 ms GPU frame floor. The phone now requests an 80 ms hold and disables the frame floor.
 - These are board policy choices, not measured energy savings. The load governor and its existing downscale hysteresis remain active.
@@ -779,19 +779,19 @@ Components: `AppleKeyStoreState`.
 - No driver of the fileset sets PE\_halt\_restart, so restart and power off spun until PEHaltRestart's 30 s timer panicked "Halt/Restart Timed Out" \(boots 6 and 7; shutdown notifications finished in under 1 s\). package/AstonHaltRestart.c issues PSCI SYSTEM\_RESET or SYSTEM\_OFF \(the firmware reports PSCI 1.1 with both\); a panic's own restart still stops on the panic screen. Charging \(sheng-adsp=2\) has no \[adsp\] row yet: that row is in the audio log group, now in the diag menu entry.
 - iOS showed 20 %, Android then 33 %: OPLUS restores the level it last showed from PMK8550 register 0x8250 \(SDAM 0x82 + 0x50; observed under Android to follow the shown level\) when it is within 20 of the gauge \(oplus\_chg\_comm.c shutdown\_soc\). The iOS level was the gauge's own \(bq28z610 RelativeStateOfCharge, the register Android reads as chip\_soc\). AstonSocBackup.c writes each change of the iOS level to that byte when the SPMI arbiter gives the apps EE write ownership and the byte already reads 0..100.
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - Measured idle current and temperature stabilize, with no new frame stalls under the same workload.
 
-### Current limits
+### Current limits {#power-limits}
 
 - No thermal sensor feedback or deep idle implementation is added. L3 still uses the inherited maximum vote.
 
-### Next action
+### Next action {#power-next_action}
 
 - Collect temperature, current and frequency measurements before further tuning.
 
-### Evidence
+### Evidence {#power-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/MoyuZJ912/UniXNU-aston/blob/b8832d72e731349c948e82f68c8fbdfc9501ae1d/package/ShengBattery.cpp)
 - `host`: [Reference sheng observation, not aston verification: PASS battery manager: 4074 checks](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/scripts/check-battery-host.py)
@@ -809,20 +809,20 @@ Components: `AppleKeyStoreState`.
 
 Components: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - Prelinked kernel, hardware DTB, generated ADT, trust cache, Data seed, platform identity and firmware DTB.
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - Use aston\_ipados27\_defconfig and the package workflow; Ace3-UniXNU owns firmware and boot-image assembly.
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - Build kernel and package, then payload with --unique-chip-id and the selected trust-cache/Data inputs.
 - Run ./unixnu bootimg -D ../UniXNU-sheng --uefi ../uefi-sheng --dtb &lt;firmware.dtb&gt; and inspect the assembly report.
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - The build stages a hash-checked RamBlock copy before all consumers. source.json records its source revision and patch digest.
 - Existing Data seed identity is preserved; a normal rebuild must not request init\_data or choose an erase action.
@@ -833,19 +833,19 @@ Components: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 - iOS boot 7: Settings blocked at launch in SCNetworkInterfaceCopyAll, waiting in SCDynamicStoreNotifyWait for Plugin:InterfaceNamer. The kernel has no IONetworkingFamily, so configd's InterfaceNamer published only at its 300 s WaitStackTimeout \(configd started at 55 s\). \[payload.runtime\] overlay\_tool \(unixnu-patches/0003\) writes the plugin's Info.plist with 5 s and 10 s timeouts into the GPU addon, and aston-interface-namer-overlay.patch mounts it over InterfaceNamer.bundle; BootLog's A row reports ifnamer=stage/status.
 - fairplayd.H2, the iPhone17,2 name of fairplayd.A2, relaunched every 10 s and blocked Freeform on com.apple.fairplayd.versioned; sheng-lite now disables it next to the A2 label.
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit.
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - Windows host checks do not compile the arm64e kernel. The pinned macOS/Xcode build and phone boot are pending.
 
-### Next action
+### Next action {#packaging-next_action}
 
 - Build the kernel and payload on macOS, then pack with the matching aston firmware.
 
-### Evidence
+### Evidence {#packaging-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/MoyuZJ912/UniXNU-aston/blob/b8832d72e731349c948e82f68c8fbdfc9501ae1d/patches/xnu/series)
 - `source`: [The 27 archive recipe explicitly selects --lto for the fileset reference. The common builder invalidates stale references and handles LTO link objects; XnuPrelink records the recovered 24A446 ABI identities.](https://github.com/MoyuZJ912/UniXNU-aston/blob/b8832d72e731349c948e82f68c8fbdfc9501ae1d/board.toml)
@@ -864,21 +864,21 @@ Components: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - Serial or framebuffer diagnostics, panic region, boot checkpoints and a recovery path.
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - boot-progress=2 enables checkpoints; source and image revisions accompany every log.
 - On the iPadOS 27 native source path, sheng-log=1 plus boot-ui-trace=1 starts a separate process-capture worker. boot-ui-focus3=chronod adds the display-query client to backboardd and SpringBoard. Arm64e return-address PAC is stripped for diagnostic stacks.
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - Run the existing check for the changed area and keep its command, output and input revision.
 - Record the last completed checkpoint and the first failing operation; link the captured output.
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - The boot log records APFS Data capacity at mount separately from persistence state, with a status code for missing attributes or invalid geometry. It never substitutes invented capacity.
 - Files, fileproviderd and diskspaced exit reasons join the existing exit diagnostics. A successful block read does not prove that the storage UI or application containers work.
@@ -886,19 +886,19 @@ Components: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 - Every restart panicked in vnode\_rele\_ext \(usecount -ve, v\_type VBAD\) during vfs\_unmountall's system pass on the sealed OS volume under the SystemOS union \(dounmount, vflush, vclean, vnode\_update\_identity\); sheng records the same panic on low-battery shutdown. patches/xnu-12377/aston-reboot-readonly-unmount.patch leaves read-only mounts mounted in that last pass; Data is unmounted and synced in the first pass as before.
 - scripts/pull-aston-data.py copies the changed Data pages from TWRP read only \(hashes compared on the phone\), scripts/build-aston-data-image.py lays them over the seed and scripts/apfs-read.py lists and extracts files \(unencrypted APFS, stdlib\), so iPadOS's own crash reports can be read after a test.
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result.
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
 - A Data mount capacity row is a boot-time snapshot, not live free-space accounting. No new device log is available.
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - Read \[data mount capacity\], \[data\] and sheng-exit records after testing the new image.
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/MoyuZJ912/UniXNU-aston/blob/b8832d72e731349c948e82f68c8fbdfc9501ae1d/scripts/read-sheng-log.py)
 - `source`: [CLI1 header flag 1 identifies exact user-mode samples with the interrupting CPU ID in the wait field. The target CPU records its own timestamp, PC, LR and FP. CPF1 records the policy vote and EPSS domain state per governor window.](https://github.com/MoyuZJ912/UniXNU-aston/blob/b8832d72e731349c948e82f68c8fbdfc9501ae1d/package/BootUiTraceProbe.c)
@@ -915,38 +915,38 @@ Components: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#arm64e-os-inputs}
 
 - iPadOS 26.5.2 build 23F84 IPSW for iPad17,1 to iPad17,4; target identity iPad17,3 J820AP.
 - Public XNU source xnu-12377.121.6; arm64e profile requirements in https://unixnu.com/porting/arm64e.
 
-### Configuration
+### Configuration {#arm64e-os-configuration}
 
 - iPadOS 27.0.1 \(24A446\) on XNU 12377.121.6 with the selected ordered compatibility patches.
 
-### Procedure
+### Procedure {#arm64e-os-procedure}
 
 - Check FEAT\_PAuth, EL1 key register writes and PAC instruction behavior on all eight CPUs.
 - Build the arm64e kernel from xnu-12377.121.6 with the ported 4 KiB patches, then prelink the 23F84 kexts.
 - Follow the bring-up order: arm\_init, bsd\_init, root mount, launchd, SpringBoard.
 
-### Development findings
+### Development findings {#arm64e-os-findings}
 
 - The CPU and Data diagnostic patches apply after the existing device series. They do not change the XNU source pin or claim a new OS ABI qualification.
 
-### Completion criteria
+### Completion criteria {#arm64e-os-completion}
 
 - The arm64e kernel reaches launchd on sheng from the 23F84 root volume, then SpringBoard.
 
-### Current limits
+### Current limits {#arm64e-os-limits}
 
 - Full kernel link and device ABI qualification remain pending for this branch.
 
-### Next action
+### Next action {#arm64e-os-next_action}
 
 - Build the current OS profile on the pinned Xcode runner.
 
-### Evidence
+### Evidence {#arm64e-os-evidence}
 
 - `host`: [Reference sheng observation, not aston verification: IPSW SHA-256 f7f55fa36097a0c8f8784eefcd9eabfce3a1c55ecd470f6885f4862a9446f9c3; kernel Darwin 25.5.0, xnu-12377.122.8\~1/RELEASE\_ARM64\_T8142; 317 kexts.](https://updates.cdn-apple.com/2026SpringFCS/fullrestores/140-25976/000BB0A6-045B-47FF-AE4E-D8BF722E24FD/iPad17%2C1%2CiPad17%2C2%2CiPad17%2C3%2CiPad17%2C4_26.5.2_23F84_Restore.ipsw)
   Command: <code>shasum -a 256 &lt;ipsw&gt;; ipsw extract --kernel &lt;ipsw&gt;; ipsw kernel version &lt;kernelcache&gt;</code>. Revision: `759eb61b6b8d475de5b3d1b39e1de1f5294e8d9a`.

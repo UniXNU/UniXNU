@@ -6,7 +6,7 @@
 
 Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from its UFS userdata partition to the home screen, with touch, buttons, the GPU add-on \(Turnip and Metal on the Adreno 810\), system apps, icons and the wallpaper \(2026-11-11\); iPadOS 17.7.11 \(21H461\) remains the board's default profile. Shared SM7635 support and board-owned storage, GPU, input and power integration. Wi-Fi \(WCN6750, Linux ath11k on the WPSS\) joins a WPA2 network, gets an address over DHCP and passes traffic, with interrupts, wifid and Settings \(join from the Wi-Fi page, 2026-11-13\). Bring-up runs as numbered staged tests.
 
-源记录: [porting.toml](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/porting.toml), `9f07af3b0bb431a01de12ab92f531619a7104083`.
+源记录: [porting.toml](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/porting.toml), `1913e0d160380435f443f5b37a0df9500eee35c6`.
 
 本页按设备记录自动生成。
 
@@ -33,20 +33,20 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 
 组件: `ArmDTPlatform`, `XnuPrelink`.
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - SM7635 SoC profile \(rootstockos/UniXNU-sm7635-common\), iPadOS 17.7.11 build 21H461, asteroids\_defconfig, the board's own driver forks as submodules.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - board.soc\_source = sm7635; board.os\_profile = ipados-17.7.11-21H461; schema\_version = 2.
 - drivers/Adreno740, drivers/ShengUfs, drivers/ShengHidInput, drivers/ArmDTPlatform and kits/AdrenoFirmware are this repository's submodules at their catalog paths and take precedence over UniXNU's.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - Run ./unixnu status --json -D ../UniXNU-asteroids from rootstockos/UniXNU and review profiles, components and patch order.
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - 2026-11-13 \(irq1\): the iPadOS 27 payload runs with gpu-irq=1 gpu-timeline=1 \(the GPU area\); the other OS payloads keep gpu-irq=0.
 - The Data seed workflow \(.github/workflows/data-seed.yml\) takes an os\_profile input \(2026-11-04\): ipados-17.7.11-21H461 as before, or ios-27.0.1-24A446 with the iPhone17,4 OS volume \(details in the storage area\).
@@ -74,21 +74,21 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 - Repositories \(2026-11-12\): the forks are published under github.com/filipnavara \(UniXNU, UniXNU-asteroids, uefi-asteroids, NativeAdreno, ArmDTPlatform, GopFramebuffer, NativeUfs, AdrenoFirmware\); .gitmodules points at them.
 - 2026-11-13 board.toml, iPadOS 27: wifi=5 \(Wi-Fi on by default\), text\_fixups \(QuartzCore composites in 8-bit BGRA, see display\) and dpu-scanout=2 dpu-linux=1 dpu-flush=1 \(zero-copy scanout through VIG 0, see display\); the GopFramebuffer submodule follows its asteroids-27 branch.
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - All source pins resolve; every selected component has a record; status shows the intended overrides and patch order.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - The SoC profile \(rootstockos/UniXNU-sm7635-common\) and the UEFI binaries \(rootstockos/Device-Binaries\) stay under rootstockos.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Boot the 2026-11-12 sync on the phone and record it.
 
-### 证据
+### 证据 {#configuration-evidence}
 
-- `source`: [Format 2 board configuration with the SM7635 SoC and 21H461 OS profiles.](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/board.toml)
+- `source`: [Format 2 board configuration with the SM7635 SoC and 21H461 OS profiles.](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/board.toml)
 
 ## 固件与启动 {#firmware}
 
@@ -96,39 +96,39 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 
 组件: `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - rootstockos/uefi-asteroids \(Mu-Silicium VolcanoPkg and asteroidsPkg\) with UniXNU, UniXNUDxe and DarwinBoot.
 - The 3a's ABL loads the boot image with fastboot boot; it ignores the boot image's ramdisk.
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - \[bootimg\] payload\_in\_kernel = true: the payload rides in the kernel image and ShengBootMemoryDxe finds it in the Kernel memory region.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - Build the payload and boot image with ./unixnu build payload and ./unixnu bootimg --dtb \(the phone's live DTB\), then fastboot boot the image.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - The ABL passes the vendor\_boot and init\_boot ramdisks plus bootconfig as the initrd, never the boot image's own ramdisk.
 - Proprietary files follow sheng's method: proprietary-files.txt with an @fetch source and SHA-256 per file, put in .cache/firmware by scripts/extract-files.py \(which falls back to curl when Python has no CA store\).
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - Images are booted from RAM only \(fastboot boot\); nothing is flashed.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Record the firmware revision with each boot image.
 
-### 证据
+### 证据 {#firmware-evidence}
 
-- `source`: [\[bootimg\] and \[firmware\] select uefi-asteroids and the payload in the kernel image.](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/board.toml)
+- `source`: [\[bootimg\] and \[firmware\] select uefi-asteroids and the payload in the kernel image.](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/board.toml)
 
 ## CPU 与中断 {#cpu}
 
@@ -136,20 +136,20 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 
 组件: `ArmCpu`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - Four Cortex-A520 \(cpus 0-3, EPSS domain 0\) and four Cortex-A720 \(4-6 domain 1, 7 domain 2\); EPSS domains at 17d91000/17d92000/17d93000.
 - Gunyah hypervisor: SGIs are not delivered, so IPIs use armcpu-spi-ipi=1.
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - sheng-smp=1 and armcpu-spi-ipi=1 in board.toml; unixnu,cluster-type E/P in dts/asteroids.dts; sheng-cpufreq=&lt;mode&gt; selects the CPU governor.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Boot with sheng-cpufreq=1 and the banner on, read the CPU row \(domain state and LUT\), then sheng-cpufreq=4.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - The CPU governor is sheng's CpuFreqProbe with 4/3/1 CPUs per domain and no L3 vote \(the 3a has no EPSS L3\).
 - patches/xnu-12377 \(iOS 27 profile, 2026-11-04\) takes sheng's xnu-12377 CPU idle helper and E/P Edge scheduler \(zzye, zzyf\) in place of our xnu-10063 copies; the xnu-10063 zzyf also set \_\_ARM\_AMP\_\_ and two clusters in BCM2837.h, which sheng's xnu-12377 zzyf leaves to its iPadOS 27 bring-up patch \(not yet checked on the 3a\).
@@ -159,60 +159,60 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 - T76 \(2026-10-30\): the board classes here register through OSKextRegisterBoardClasses \(zzyg-board-class-registration.patch\), under the kext lock, in place of preModLoad/postModLoad alone, which deadlocked T75f's boot \(storage area\).
 - T76's first kernel build \(run 41109301209\) failed: XNU has no kOSReturnNoMemory; OSKextRegisterBoardClasses and its callers use kOSKextReturnNoMemory \(libkern/OSKextLib.h\), and the helper has a prototype before its definition.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - The governor and the E/P scheduler are not yet verified on the phone \(T35\).
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Boot T35a \(read-only\) and T35b \(governor\) and record the clocks and frame rate.
 
-### 证据
+### 证据 {#cpu-evidence}
 
-- `source`: [EPSS CPU governor with touch boost and frame floor.](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/package/CpuFreqProbe.cpp)
+- `source`: [EPSS CPU governor with touch boost and frame floor.](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/package/CpuFreqProbe.cpp)
 
 ## 内存与 DMA {#memory}
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - DRAM high bank 0x8C0000000-0xAFFE00000 \(9 GiB less 2 MiB, one conventional run since T64\) for the XNU window; GMU pool at 0xE6440000 \(32 MiB\), reserved in the uefi-asteroids memory map. Until T63 a GPU pool sat at 0xABFE00000 \(1 GiB\).
 
-### 配置
+### 配置 {#memory-configuration}
 
 - owned\_memory\_size 0x180000000 \(6 GiB, T64; 4.75 GiB before\) and dram\_size 0x23FE00000; the DTS memory node equals dram\_size.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Check that payload.dram\_size equals the DTS memory node and that DarwinBoot places the window.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - 384 MiB of owned memory left iPadOS short; 4.75 GiB in the high bank \(uke's layout\) is enough.
 - Metal's 64 MiB blocks need a 1 GiB GPU pool outside the XNU window.
 - T62b-light \(2026-10-29\): with every app on the GPU the 1 GiB pool filled and the GPU stopped once BOs fell back to scattered pages, while XNU had 849 pages free. T64: no pool; user BOs are XNU's pageable memory \(sheng's Adreno740 882f4bf\) and the window grows from 4.75 to 7.75 GiB over the whole high bank, leaving 1.25 GiB of the run to UEFI's own allocations.
 - T64 first boot \(2026-10-29\): 7.75 GiB stopped at the kernel's entry, the green and blue bars without the magenta one: before the MMU is on, start.s maps the window twice with 1 GiB per L2 table page, and UniXNU's native-4k-bootstrap-capacity patch held 16 pages, enough for 6 GiB; the patch's own guard loops when the pool runs out. The window is 6 GiB until a kernel with UniXNU 2867796 \(22 pages, windows up to 9 GiB; staged, not built\) is built, then 7.75 GiB.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - The GMU pool is a fixed reservation in the firmware memory map. DarwinBoot gives XNU at most 8 GiB.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Record the firmware memory map with each firmware change.
 
-### 证据
+### 证据 {#memory-evidence}
 
-- `source`: [Memory node for the XNU window's DRAM bank.](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/dts/asteroids.dts)
+- `source`: [Memory node for the XNU window's DRAM bank.](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/dts/asteroids.dts)
 
 ## 存储与根卷 {#storage}
 
@@ -220,19 +220,19 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 
 组件: `ShengUfs`, `RamBlock`, `SoftwareAES`, `VirtioMmioBlock`, `VerifiedRoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - UFS host 0x1d84000 and PHY 0x1d80000 \(SM8550's windows\), apps SMMU stream 0x60; userdata LUN 0 blocks 0x256248-0x3a8bffa.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - native-ufs-root=1 and native-ufs-allow-unverified=1; sheng-data-persist=2 keeps Data at the end of userdata.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Build the userdata image, write it to userdata from recovery, boot, and pull the Data volume with scripts/pull-asteroids-data.py.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - iOS 27 storage \(2026-11-04\): drivers/ShengUfs \(rootstockos/NativeUfs asteroids 9e1cc29\) merges UniXNU/ShengUfs main: the source API, the header-only policy handoff and readPolicyTable, which reads "&lt;window&gt;.vroot" and requires its size to be the bare hash table \(block count x 32\), so the userdata objects are the tables \(OS 78938112, SystemOS 47038464 bytes\) and the image was rebuilt. Kept ours where they met: TCR2 from IDR2 and the Linux-style display bank, the counters outside the verified block guard. package/SourceStorage.cpp, SourceRootPolicies.cpp, SourceRootBinding.cpp, BootReset.c and BootProcessWorker.c are sheng's \(965460a\), unchanged, for build-sheng-source-storage.py, which now looks in kits/&lt;board kit&gt; \(UniXNU bd4766a\). The Data seed workflow takes os\_profile: for ios-27.0.1-24A446 it fetches and decrypts the iPhone17,4 OS volume \(scripts/fetch-os-volume.py; ipsw and aea on macOS\) and seeds from its var tree \(launchd c640246d..., LastSystemVersion 24A446\).
 - iOS 27 root policies \(2026-11-04\): on arm64e component:ShengUfs builds the source storage runtime \(build-sheng-source-storage.py\), which mounts only a root authenticated by a signed policy. scripts/policies/ios-27.0.1-24A446/&\#123;OS,SystemOS&\#125; hold our own policies, signed with a local owner RSA-3072 key \(local/owner-keys, never in a repository; trusted key sha256 c97a039baef14b94...\) by scripts/sign-root-policies.py over the userdata image's windows: OS 10104078336 bytes, 2466816 blocks, sha256 b73d3753...; SystemOS 6020923392 bytes, 1469952 blocks, 17ca9d50.... scripts/verify-root-policies.py authenticated each with UniXNU's VerifiedRoot C code \(built as a Linux host library with its OpenSSL provider\): the full envelope, the 544-byte header alone, every block and the whole digest. Only the headers, trusted keys and records are here: the full manifests \(79 and 47 MB\) are the userdata image's objects OS.vroot and SystemOS.vroot \(XNU\_SOURCE\_STORAGE\_TABLES=userdata\), in local/userdata-ios27 \(not written\).
@@ -244,21 +244,21 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 - iPadOS 27 \(2026-11-11\): data\_gib = 88: 90 GiB did not fit beside the 14.7 GiB 27 root image, the 1 GiB log reserve and the 4 MiB guard, and the Data store was refused \(colour bars, no boot\). A seed is only rebuilt with --init-data. SourceStorage reads the "log" partition name. owner-dataprotect=1 is needed for PosterBoard; a Data store made before it keeps no wallpaper until a data-reset boot \(boot-reset.img\).
 - 2026-11-13: drivers/ShengUfs \(our NativeUfs fork\) merged upstream ShengUfs b6fe07b \(877f9e9\): up to eight concurrent UFS commands with Linux ufshcd queueing, completion and DMA, cached store writes \(the Data overlay syncs before its bitmap; the fork's forced-unit-access stand-in is gone\), short completion waits spun through, the window devices reported as solid state, and the verified-root table cache. One boot \(logs/ufs1\): first GPU work and first frames at 52 s instead of 60-72 s; the Data volume checked clean with fsck\_apfs afterwards \(logs/data-ufs1\).
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - The root volume mounts read-only from UFS and Data persists across boots.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - Root reads are not authenticated.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Build the owner verified-root bundle.
 
-### 证据
+### 证据 {#storage-evidence}
 
-- `device`: [T29 booted iPadOS 17.7.11 from the UFS root with persistent Data to the first picture.](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/board.toml)
+- `device`: [T29 booted iPadOS 17.7.11 from the UFS root with persistent Data to the first picture.](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/board.toml)
   Command: <code>fastboot boot local/unixnu-asteroids-t29-boot.img</code>. Revision: `adf900cf453a6b318864913757f588c9f661596f`.
 
 ## 显示 {#display}
@@ -267,19 +267,19 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 
 组件: `GopFramebuffer`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - The firmware's GOP framebuffer, 1080x2392 x8r8g8b8 at stride 4320, on a 120 Hz video-mode panel.
 
-### 配置
+### 配置 {#display-configuration}
 
 - offline-legacy-\* arguments, sheng-vsync=120, sheng-fb-gpu=1 \(the GPU copies each frame to the panel\).
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Boot and watch the banner rows \(sheng-banner=1\) for swaps per second and copy times.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - 2026-11-13 \(irq1\): BootLog prints the driver's job times \(\[gpu jobs\], \[gpu long\], \[gpu slow\], from UniXNU-sheng fecc4c2\) and fence waiters \(\[fence wake\]\). The compositor's \(backboardd\) frames take about 10 ms of GPU time at 895 MHz \(34 IBs, 278 KiB\); the long ones 41-58 ms with 60-128 IBs. 2797 of 7276 jobs ran over 8 ms. The GPU itself is the frame-time limit, not queueing.
 - iOS 27 builder \(2026-11-04, not built yet\): scripts/build-native-legacy-display-27.py is sheng's build-gop-legacy-display-27.py \(UniXNU-sheng 965460a\) with the IPSW device's fixtures \(d48ap: legacy-display-24A446-d48.json, hid-device-24A446-d48.json\), IOMobileGraphicsFamily's text range from the fixture \(family\_text, the iPad range moved by its kext offset\) in place of the iPad constant, kits/asteroids, and this board's drivers from the iOS 17 builder \(CPU frequency, panel and brightness, TFA9873 speaker and audio DSP, battery, buttons, FocalTech touch over GENI SPI, GPU power with NativeAdreno's staged classes and the gen8 kits\) compiled with the 27 kernel flags. The HID event driver is compiled against the profile's pinned public IOHIDFamily \(NATIVE\_HID\_SOURCE\_API\) and bound to the original IOHIDDevice by sheng's slot and discriminator rules. Sheng's generated support file stubs boot progress \(none on 27\); our LegacyDisplayStubs.c is weak. The Metal accelerator comes from UniXNU's build-adreno740-accelerator.py \(d48ap plan\). Sheng's two-pass kernel build \(native-slide in cycle27.sh\) is not needed: the builder binds fixed collection addresses and XnuPrelink recomputes the adapter branches.
@@ -322,22 +322,22 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 - 2026-11-13: iPadOS 27 composited in half float \('RGhA', 20184K swap surfaces\) because vmm-present makes MobileGestalt answer IsVirtualDevice, on which QuartzCore's IOMFBDisplay::framebuffer\_pixel\_format keeps RGhA. board.toml's text fixup \(dyld\_shared\_cache\_arm64e.01+0x4061928, tbnz to NOP, as sheng's macOS 27.3\) makes it 8-bit BGRA: 10168K surfaces, mean GPU time per submission 9.9 to 7.8 ms, submissions over 17 ms 26 to 19 %, windows at the GPU clock ceiling 29 to 13 % \(bofix2 against bgra1\); smoother, no new artifacts. Direct scanout \(dpu-scanout=2\) can now take the frames.
 - 2026-11-13: zero-copy scanout on iPadOS 27 \(logs/zc1\). UniXNU's GopFramebuffer \(b0d812d\) hard-codes sheng's pipes \(VIG 0 and 1, flush 0x3\) and boot memory \(0xb8000000, stride 0x2fa0\); drivers/GopFramebuffer asteroids-27 \(6191d8f\) ports the asteroids fork's dpu-flush pipe choice and the GOP's boot memory onto it. With 8-bit frames: 2749 direct flips, 3 surfaces mapped, no map failures, latch 4.9 ms mean and 8.9 ms at most, no GPU copies; GPU submissions 8171 to 3592 and GPU time 64.1 to 44.7 s against the GPU copy \(bgra1\); the screen works.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - The desktop presents through the legacy display with measured frame times.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - Graphic artifacts on iPadOS 27; under 60 frames per second.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Find the source of the iPadOS 27 artifacts.
 - Measure the frame gaps with zero copy \(\[frames\] rows\) and look at what keeps the GPU busy per frame.
 
-### 证据
+### 证据 {#display-evidence}
 
-- `device`: [T34b: GPU copy to the panel, no tearing or stale patches, stable.](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/board.toml)
+- `device`: [T34b: GPU copy to the panel, no tearing or stale patches, stable.](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/board.toml)
   Command: <code>fastboot boot local/unixnu-asteroids-t34b-boot.img</code>. Revision: `e022e84a9721ea6408ea12665b5a23e9b89fc5f6`.
 
 ## 输入 {#input}
@@ -346,19 +346,19 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 
 组件: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - FocalTech FT3683G on GENI SE0 SPI; PMK8550 PON power and RESIN, PMXR2230 GPIO 6 volume up, through the SPMI arbiter and PDC pin 1 \(SPI 481\).
 
-### 配置
+### 配置 {#input-configuration}
 
 - asteroids-touch=6 \(package default\) and sheng-touch-hid=1; sheng-buttons=1 for the buttons.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Boot, touch the desktop and press each button; read the BTN banner row.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - iOS 27 input \(2026-11-04\): drivers/ShengHidInput moves to UniXNU/ShengHidInput 71a40e7 \(three commits: the arm64e event driver vtable copy re-signed with Apple's slot discriminators, which are name-derived and the same in every 24A446 IOHIDFamily-2238.120.5\) and is compiled with NATIVE\_HID\_SOURCE\_API by build-native-legacy-display-27.py.
 - Touch is polled; stage 2's RPMh votes need a completion check.
@@ -372,21 +372,21 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 - T76's second kernel build \(run 41111730079\) failed in ShengPlatformPower.cpp: BoardClasses.h had been included after the file's last \#include, which there sits inside the ShengPlatformPower class; every probe now includes it after its first \#include.
 - iPadOS 27 \(2026-11-10\): touch works after two fixes: ShengHidInput reads the touch-hid node \(not sheng-touch-hid\), and iPadOS 27's DriverKit event service rewrites the digitizer usage pair to \(1,6\), so backboardd dropped the contacts; HidInputProbe's digitizerPairGuard thread publishes \(0x0D,4\) again. Buttons work.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Contacts and buttons reach backboardd as HID events.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - ShengNovatekTouch is linked as ShengHidInput's dependency and not used.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - None for now.
 
-### 证据
+### 证据 {#input-evidence}
 
-- `device`: [Touch input works on the desktop \(stage 6\).](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/package/AsteroidsTouchProbe.cpp)
+- `device`: [Touch input works on the desktop \(stage 6\).](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/package/AsteroidsTouchProbe.cpp)
   Command: <code>fastboot boot local/unixnu-asteroids-t34b-boot.img</code>. Revision: `e022e84a9721ea6408ea12665b5a23e9b89fc5f6`.
 
 ## GPU {#gpu}
@@ -395,19 +395,19 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 
 组件: `Adreno740`, `AdrenoFirmware`, `AdrenoPM4`, `ArmSmmu4K`, `Sm7635Platform`, `Sm8550Platform`.
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - Adreno 810 \(gen8, chip 0x44010000\) at 0x3d00000 with GMU, RSCC and SMMU; firmware gen80300 from proprietary-files.txt \(scripts/extract-files.py, the pinned NullDebris vendor repository\).
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - sheng-gpu-power=19, sheng-gpu-addon=1, sheng-gpu-level=6 \(763 MHz\); the Metal plugin and Turnip are built on the Mac into the payload addon.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Build the kernel in CI, the addon with scripts/build-asteroids-metal-plugin.py --published, pack and boot.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - 2026-11-13 \(irq1\): the board's gpuIrq hands RBBM\_INT\_0\_STATUS to native\_adreno\_gpu\_interrupt \(as UniXNU-sheng 0215f34\), so the driver's fence waiters sleep until the completion pass: 7271 interrupts, 6532 sleeps, no deadline misses, no periodic wakes; pauses outside the lock 352765 \(zc1\) -&gt; 6533. The CP stamps read the generation's always-on counter \(Adreno740 816de6a; 0x0980 is another register on gen8\) and the board turns them on with gpu-timeline=1 \(or diag=1\): all 7276 jobs stamped.
 - NativeAdreno's GMU headers \(NativeAdrenoGmuConfig.h, NativeAdrenoGmuPlatform.h\) include ShengGmu.h, so the driver compiles also take kits/Sm7635Platform \(T36 run 40296339052\).
@@ -522,23 +522,23 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 - iconservicesagent ran RenderBox on the GPU and aborted in RB::Device::make\_index\_buffer\(\) once per boot; board.toml now puts the whole agent on the CPU \(FORCE\_SOFTWARE\_RENDERER=1, ef1c782\).
 - The kernel sees GPU hangs \(\[gpu recovery\] hangs N\) but never restarts the A810 \(restarts 0\), so any hang freezes the UI until a reboot.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - Core Animation renders through Metal on the GPU with measured frame times.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - Graphic artifacts on iPadOS 27 \(a green block behind the lock-screen clock's digits, stray glyphs around the date\). A GPU hang is not recovered \(no A810 restart\). Sm8550Platform is linked as Adreno740's dependency and not used.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - Watch new boots for \[gpu stall\] smmu 80000402 rows and Turnip LI notes.
 - Make the kernel's GPU recovery restart the A810 after a hang.
 - The graphic artifacts.
 
-### 证据
+### 证据 {#gpu-evidence}
 
-- `device`: [GPU compositing and the GPU panel copy run stable.](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/package/GpuPowerProbe.cpp)
+- `device`: [GPU compositing and the GPU panel copy run stable.](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/package/GpuPowerProbe.cpp)
   Command: <code>fastboot boot local/unixnu-asteroids-t34b-boot.img</code>. Revision: `e022e84a9721ea6408ea12665b5a23e9b89fc5f6`.
 
 ## clock {#clock}
@@ -547,39 +547,39 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 
 组件: `QcomPmicRtc`.
 
-### 硬件与依赖
+### 硬件与依赖 {#clock-inputs}
 
 - The PMK8550's RTC: a read-only seconds counter behind the SPMI arbiter \(v7.1, APID 94\), described in the SoC's sm7635.dtsi.
 - The Data volume for the offset file, as Android's time\_daemon keeps it under /data/vendor/time.
 
-### 配置
+### 配置 {#clock-configuration}
 
 - QcomPmicRtc \(UniXNU fork\) publishes IORTC with IORTCReadOnly; drivers/ArmDTPlatform \(rootstockos/ArmDTPlatform asteroids\) forwards the calendar to it as counter + offset; the kernel restores /private/var/db/unixnu-rtc-offset before launchd and stores it on every calendar set.
 
-### 操作步骤
+### 操作步骤 {#clock-procedure}
 
 - Boot, set the time in Settings &gt; Date &amp; Time, restart, and compare the clock; the banner's RTC row shows the counter, restores and stores.
 
-### 开发经验
+### 开发经验 {#clock-findings}
 
 - T39: the counter reads \(plat 3, pmic 5\); no set reached the kernel while timed hung.
 - T39d/T39e: timed hung in gethostuuid\(\) without a platform UUID; with the platform seed in the ADT it answers, and a time set in Settings survives a restart.
 
-### 完成条件
+### 完成条件 {#clock-completion}
 
 - The wall clock is right after every boot without a network.
 
-### 当前范围
+### 当前范围 {#clock-limits}
 
 - On iPadOS 27 the kernel has no QcomPmicRtc \(it is linked and matched only in the iPadOS 17 kernel\): network time sets the clock \(wifi90\) but is not kept across a restart.
 
-### 下一步
+### 下一步 {#clock-next_action}
 
 - Link and start QcomPmicRtc in the iPadOS 27 kernel \(the offset store is ported: patches/xnu-12377/zzzzzzzzzd-board-rtc-offset.patch\); propose the IORTC forwarding and the RTC drivers upstream once stable.
 
-### 证据
+### 证据 {#clock-evidence}
 
-- `device`: [T39e: the time set in Settings survived a restart; Settings &gt; Date &amp; Time opens.](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/board.toml)
+- `device`: [T39e: the time set in Settings survived a restart; Settings &gt; Date &amp; Time opens.](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/board.toml)
   Command: <code>fastboot boot local/unixnu-asteroids-t39e-boot.img</code>. Revision: `e4d1092cc3d051617ee88858b153ed2ba0d456fd`.
 
 ## 网络 {#network}
@@ -588,20 +588,20 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 
 组件: `Ath11kWifi`.
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - The WCN6750 behind the WPSS \(the vendor's wpss.mdt, regdb and board data from vendor\_b\), its 32 kHz sleep clock on PMK8550 GPIO5, and the network's name and key for test images \(UNIXNU\_WIFI\_JOIN, never committed\).
 
-### 配置
+### 配置 {#network-configuration}
 
 - wifi=5 starts the WPSS \(PAS, SMP2P, GLINK, QRTR\) and the module: Linux ath11k, mac80211 and cfg80211 over drivers/Ath11kWifi's runtime, wpa\_supplicant for WPA2. WifiNet \(sheng's, unchanged\) gives iOS en0 and the Apple80211 requests; the dts exports a wlan node so launchd starts wifid.
 - AsteroidsWifi.cpp enables the sleep clock \(wifi-sleepclk\), attaches the 16 MSI vectors ath11k uses as GIC SPIs \(wifi-irq=0 polls every millisecond instead\) and keeps a 20 ms backstop poll \(wifi-irq-poll\). The radio's address goes to the device tree for MobileGestalt. wifi-idle-ps \(default 1\) lets the firmware use IMPS. wifi-aj=1 \(test images\) joins the network of the Data add-on's join.txt.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Build a join image with UNIXNU\_WIFI\_JOIN and wifi-aj=1, fastboot boot it, pull the log; the wifi-net rows show the join, DHCP, en0 address and packet counts, the wifi: load row the worker's rounds and interrupts per second.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - Settings shows the Wi-Fi row and page, lists networks and joins one, and web pages load \(wifi91, 2026-11-13\): the board writes the radio's address to /chosen/mac-address-wifi0 and /arm-io/wlan local-mac-address \(as sheng 3e679fb\), where MobileGestalt reads WifiAddress and WifiAddressData; without them Settings had no Wi-Fi.
 - The firmware's scan asserts \(whalRxMpduPop, wal\_monitor, whalRecvDmaLeakRecovery\) were the missing WCN sleep clock: UEFI leaves PMK8550 GPIO5 off; with it on, IMPS works and scans complete \(wifi78\).
@@ -611,35 +611,35 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 - wifid \(wifi89/90\): with the wlan node, wifid opens en0's Apple80211 interface; iOS then sets the clock from the network about 3 minutes after boot. Settings' Wi-Fi page works since wifi91.
 - qcacld \(Qualcomm's host driver\) built on an icnss backend but did not fit the kernelcache's code window \(about 2.3 MB over\); it was removed with the other dead ends of the bring-up \(2026-11-13\): the vendor-audit switches \(wifi-wmi-vendor, wifi-dp-vendor, wifi-qmi-vendor, wifi-fse, wifi-ddr\), the translated SMMU window \(wifi-iommu\), the register snapshots against the vendor stack \(wifi-regdump\), the firmware post-mortem reader and the board's DHCP probe. The git history keeps them.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - The device joins a network and passes traffic.
 - Settings shows and controls Wi-Fi, and the status bar shows it.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - Several Apple80211 requests of wifid are answered 102 \(unsupported\). Bluetooth is not started.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Boot a regular board image \(wifi=5 is in board.toml's iOS/iPadOS 27 kernel arguments since 2026-11-13\) and check Wi-Fi comes up without the test flags.
 - Answer the Apple80211 requests wifid still gets 102 for; check that a join from Settings survives a reboot \(remembered network\) without wifi-aj; Bluetooth.
 
-### 证据
+### 证据 {#network-evidence}
 
-- `device`: [wifi91 \(2026-11-13\): Settings shows the Wi-Fi row and page, lists networks and joins one; web pages load. Log in logs/wifi91.](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/package/AsteroidsWifi.cpp)
+- `device`: [wifi91 \(2026-11-13\): Settings shows the Wi-Fi row and page, lists networks and joins one; web pages load. Log in logs/wifi91.](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/package/AsteroidsWifi.cpp)
   Command: <code>fastboot boot images/boot-wifi91.img (buildboot.sh with wifi=5, wifi-aj=1, wifi-idle-ps=1)</code>. Revision: `c6feecc86720dcd4024cfb7a3e6f07f32e60dd46`.
 
 ## 音频 {#audio}
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - The audio DSP and its firmware; sheng's ADSP, GLINK, QRTR, GPR and AudioReach stack is the reference.
 - The 3a's amplifier settings container \(vendor/firmware/tfa98xx.cnt, proprietary-files.txt\), turned into build/asteroids-tfa/AsteroidsTfaConfig.h by scripts/prepare-asteroids-tfa.py.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - sheng-audio takes bits \(sheng-adsp=2 is required, the default\): any nonzero value serves the audio service, 2 plays a 1.5 s 750 Hz test tone at boot, 8 runs the lock sound test.
 - sheng-audio-pa moves the DSP period buffer \(default 0xe6200000, the splash region's tail\); sheng-audio-tone-ms and sheng-audio-atten set the tone.
@@ -647,12 +647,12 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 - asteroids-mic=&lt;stage&gt; \(default 8 since T96n, with sheng-audio; 0 leaves the microphone off\) brings up the WCD9378 microphone path in stages: 1 rails \(ldob7, ldob8\) and codec reset \(gpio162\), 2 PRM votes and VA/TX core clocks, 3 LPI SoundWire pins and VA/TX macro clocks, 4 VA SoundWire master \(0x33b0000, v1.7\) and enumeration, 5 codec init \(SCP setup, io\_init, SDCA class load\), 6 capture path \(ports, micbias 1, SmartMIC0 sequencer, TX decimator 1 by asteroids-mic-dec\), 7 DSP capture graphs and a 2 s capture test, 8 capture for the plug-in. asteroids-mic-port = sample interval \| offset1 &lt;&lt; 8 \| lane &lt;&lt; 16 \(default 1 \| 1 &lt;&lt; 8\). asteroids-mic-mux=1 switches the VA macro to its own core clock \(0x3420000 = 1\) as the vendor clock manager does \(default off\). asteroids-mic-usage sets the SmartMIC0 ADC usage \(default 3 NORMAL; 5 ADC\_LP wants interval 3\), asteroids-mic-pageswap=0 the MIPI page order, asteroids-mic-frame=0 skips the bank switch.
 - The GPU addon carries sheng's audio server plug-in as audio/ShengAudio.driver \(scripts/build-asteroids-metal-plugin.py builds it with scripts/build-sheng-audio-hal.py unless --no-audio, and adds its CDHash to the owner trust module\); patches/xnu/zzyd-board-audio-addon-mount.patch mounts audio/ over /System/Library/Audio/Plug-Ins/HAL.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Read the \[audio\] and \[amps\] rows: stage, DSP status, amplifiers found \(amps=3: both\), clocks stable \(lock=\), errors, SMMU result, I2C engine, PRM results \(bus= second word\), I2C failures.
 - Run scripts/check-audioreach-host.py after changing the graph commands.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - T38 ports sheng's audio DSP bring-up \(AdspProbe.cpp, sheng-adsp=1 survey, 2 start\) with the 3a's IPCC \(0x405000\), carveouts \(0x99300000, 0x99280000\) and crash-reason partition; the firmware comes from modem\_a \(LUN 4\) through NativeUfs's native\_ufs\_part\_find/read \(rootstockos/NativeUfs efa8271, from UniXNU's ShengUfs\).
 - T41: speakers are two NXP TFA9873 \(P 0x34 slot 0, S 0x35 slot 1\) on QUPv3 wrapper 1 SE6 \(SE13, 0x898000, gpio59/60\), reset gpio141/142 \(active high\), fed by primary MI2S \(gpio15-18, function 2\) as two 32-bit slots at 48 kHz. The container carries no amplifier firmware \(a dummy patch\), only bitfield settings.
@@ -694,21 +694,21 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 - T96n \(2026-11-03, NORMAL usage 3, interval 1, offset 1, lane 0, decimator 1\): the microphone records. 3000 of 3000 periods, peak 991 of 32767 \(about -30 dBFS\), mean 29, 1398442 non-zero samples; per-second peaks from 33.2 s: 448 294 35 28 36 97 319 279 140 348 321 178 113 779 560 296 573 708 128 991 744 772 325 362 329 394 315 317 381 595, rising and falling with the user's noise and silence. The codec now answers: \[mic codec\] usage 3, micbias 0x05, ANA\_TX\_CH1 0x26 \(gain 6\), TX sequencer status 2; \[mic\] efuse 0x110 \(0 before\); \[mic page\] wrote 0x80/0x30 and reads back the gain 0x26 through paging. The page register order was the fault from T47 on.
 - T97 \(2026-11-03\): the microphone is on by default: asteroids-mic defaults to 8 \(capture serves the plug-in's input stream, after the 2 s boot capture test\) and the SmartMIC0 usage to 3 \(NORMAL, with the port's default interval 1, offset 1, lane 0 and decimator 1\), the T96n combination.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Playback and capture through the audio server.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - The microphone records at about -30 dBFS peak with the vendor's ADC gain 6; iOS input through the plug-in \(stage 8\) is untested since T96n \(no app on the phone to record with\).
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Check recording in iOS once an app can record, then raise the ADC gain.
 
-### 证据
+### 证据 {#audio-evidence}
 
-- `host`: [PASS: 207 AudioReach packet checks, including the 3a's primary MI2S port and the 32-bit speaker device format.](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/scripts/check-audioreach-host.py)
+- `host`: [PASS: 207 AudioReach packet checks, including the 3a's primary MI2S port and the 32-bit speaker device format.](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/scripts/check-audioreach-host.py)
   Command: <code>python3 scripts/check-audioreach-host.py</code>. Revision: `b1621b32a2513ba8e2c4c599d4f4baf602a7369a`.
 - `device`: [T40k-spk-sd1: the boot tone and iOS sounds played through both speakers; \[amps\] showed the boost converters active and \[audio-io\] 8.3 M frames without gaps in 494 s.](https://github.com/rootstockos/UniXNU-asteroids/commit/b1621b32a2513ba8e2c4c599d4f4baf602a7369a)
   Command: <code>fastboot boot with boot args sheng-audio=3 asteroids-audio-i2s=0x200200 sheng-audio-tone-ms=4000</code>. Revision: `49ec1ccb18fd6b7ddd23b25b2c4ae96cd084ad1a`.
@@ -719,19 +719,19 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 
 组件: `AppleKeyStoreState`.
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - sheng's placeholder ApplePMGR provider; the AppleKeyStore stand-in.
 
-### 配置
+### 配置 {#power-configuration}
 
 - sheng-pmgr=2 \(required in board.toml by the payload check\); sheng-aks=1 publishes the AppleKeyStore stand-in with persistent Data.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Boot and check that SpringBoard finishes booting \(AppleKeyStore opens\).
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - Without the AppleKeyStore stand-in on persistent Data, SpringBoard never finished booting \(T20-T28\).
 - T38: sheng's battery manager client and iOS power source \(ShengBattmgr.c, ShengBattery.cpp, sheng-battery\) with the 3a's standard property numbering \(temperature 12, charge counter 14, cycles 15, design 16, full 17\); sheng's board fields \(opcode 0x50, OEM\_GET\_LOG\_BUFFER on the 3a\) and charge current are skipped.
@@ -739,79 +739,79 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 - T76's first kernel build \(run 41109301209\) failed: XNU has no kOSReturnNoMemory; OSKextRegisterBoardClasses and its callers use kOSKextReturnNoMemory \(libkern/OSKextLib.h\), and the helper has a prototype before its definition.
 - T76's second kernel build \(run 41111730079\) failed in ShengPlatformPower.cpp: BoardClasses.h had been included after the file's last \#include, which there sits inside the ShengPlatformPower class; every probe now includes it after its first \#include.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - The OS boots to the desktop with the platform power and keystore services it needs.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - No battery or charging status.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Port sheng's battery manager after the ADSP start.
 
-### 证据
+### 证据 {#power-evidence}
 
-- `device`: [T29: with the stand-in, SpringBoard boots to the first picture.](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/package/KeyStoreProbe.cpp)
+- `device`: [T29: with the stand-in, SpringBoard boots to the first picture.](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/package/KeyStoreProbe.cpp)
   Command: <code>fastboot boot local/unixnu-asteroids-t29-boot.img</code>. Revision: `adf900cf453a6b318864913757f588c9f661596f`.
 
 ## 镜像组装 {#packaging}
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - The payload carries the kernel, the ADT from the shared generator, the trust caches and the GPU addon; the boot image carries the phone's live DTB.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - \[payload\] size\_mib = 80, panic\_screen = true; the device patch series lists the fork's bring-up patches and the board CPU patches.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - ./unixnu build payload, then ./unixnu bootimg --dtb with the live DTB.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - Format 2 applies only the patches its series list; the fork's bring-up patches are listed in the device series with the arch: prefix.
 - T64 \(2026-10-29\): the DTS memory node grows to the whole high bank \(0x8C0000000 + 0x23FE00000\) with board.toml dram\_size; the uefi-asteroids map declares it as one run without GPU\_Pool \(memory area\).
 - T76 \(2026-10-30\): the board classes here register through OSKextRegisterBoardClasses \(zzyg-board-class-registration.patch\), under the kext lock, in place of preModLoad/postModLoad alone, which deadlocked T75f's boot \(storage area\).
 - T76's first kernel build \(run 41109301209\) failed: XNU has no kOSReturnNoMemory; OSKextRegisterBoardClasses and its callers use kOSKextReturnNoMemory \(libkern/OSKextLib.h\), and the helper has a prototype before its definition.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - The boot image boots on the phone with the expected kernel arguments.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - The payload is built locally in the rootstock Podman machine.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Build the first format 2 kernel in CI and pack it.
 
-### 证据
+### 证据 {#packaging-evidence}
 
-- `source`: [Board patch series after the arch, SoC and OS series.](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/patches/xnu/series)
+- `source`: [Board patch series after the arch, SoC and OS series.](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/patches/xnu/series)
 
 ## 诊断 {#diagnostics}
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - sheng's boot progress kit: the live page, fault evidence, the UI trace and the banner rows.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - sheng-log=1 keeps a persistent kernel log; sheng-banner=1 draws the rows on the desktop.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - Boot with the banner on and photograph it; pull Data for the unified log.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - 2026-11-13 \(irq1\): lite=1 also disables UniXNU-sheng's coreduetd, PerfPowerServices\(Extended\), perfpowermetricd, siriinferenced, siriknowledged, siriactionsd, duetexpertd and modelcatalogd \(the policy buffer is 4096 bytes\). Big-core throttled windows: d1 1623 of 17394 \(zc1\) -&gt; 13 of 18119; no coreduetd or PerfPowerServices lines in msgbuf; first frames at 54 s \(ufs1: 52 s\).
 - iOS 27 \(2026-11-04\): package/BootProcessWorker.c and BootReset.c are sheng's, for the source storage runtime, which on 27 also runs the process capture and the watchdog launch policy \(no BootProgress on 27\); details in the storage area.
@@ -838,20 +838,20 @@ Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from it
 - T94 \(2026-11-02\): \[mic codec\] prints whenever \[mic port\] does, zeros included.
 - T95 \(2026-11-02\): the boot log adds \[mic page\] \(native\_mic\_page: whether the WCD9378's paged registers answer; audio area\).
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Each test boot shows its stage and counters on screen.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - The unified log needs a Data pull through recovery.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Keep the banner rows for each new driver.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
-- `source`: [Live page and banner rows.](https://github.com/filipnavara/UniXNU-asteroids/blob/9f07af3b0bb431a01de12ab92f531619a7104083/package/BootProgress.c)
+- `source`: [Live page and banner rows.](https://github.com/filipnavara/UniXNU-asteroids/blob/1913e0d160380435f443f5b37a0df9500eee35c6/package/BootProgress.c)
 
 </div>

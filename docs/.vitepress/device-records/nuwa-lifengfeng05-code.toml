@@ -1,0 +1,388 @@
+schema_version = 1
+
+[device]
+name = "nuwa"
+soc = "SM8550"
+os_profile = "ios-18.6.2-22G100"
+summary = "Xiaomi 13 Pro (nuwa, SM8550) Format 2 port maintained on a-track-ios18 for iOS 18.6.2 (22G100, iPhone14,3 D64AP), with iOS 27.0.1 (24A446, iPhone17,2 D94AP) retained through OS overrides and its historical source tag. Historical per-area hardware evidence remains scoped to its recorded OS and revision; it does not verify the current 22G100 zero-stub candidate."
+
+[[area]]
+id = "configuration"
+status = "implemented"
+components = []
+paths = ["README.md", "board.toml", "feeds.toml", "configs/**", "patches/**", "unixnu-patches/**", ".gitmodules", ".github/**", ".gitignore", "package/BootWatchdogPolicy.c"]
+inputs = ["SM8550; default iOS 18.6.2 (22G100, iPhone14,3 D64AP), retained iOS 27.0.1 (24A446, iPhone17,2 D94AP), and pinned UniXNU-sm8550-common feed."]
+configuration = ["board.soc_source = sm8550; board.os_profile = ios-18.6.2-22G100; schema_version = 2; explicit ios-27.0.1-24A446 overrides retain the xnu-12377 baseline."]
+procedure = [
+  "From the CI-version UniXNU checkout with unixnu-patches applied, run ./unixnu defconfig nuwa_ios27_defconfig -D ../UniXNU-nuwa --os ios-27.0.1-24A446, then ./unixnu status --json -D ../UniXNU-nuwa --os ios-27.0.1-24A446.",
+  "Run ./unixnu defconfig nuwa_ios18_defconfig -D ../UniXNU-nuwa --os ios-18.6.2-22G100, then ./unixnu status --json -D ../UniXNU-nuwa --os ios-18.6.2-22G100.",
+  "Run python3 scripts/porting-record.py check --device ../UniXNU-nuwa; on Windows invoke the available Python interpreter explicitly.",
+]
+findings = [
+  "2026-12-13 a5bf52e SHLOG follow-up (audio silence, Wi-Fi 5 GHz/11ax/Open, third-party app launch): added three #if DEVELOPMENT || DEBUG guarded xnu-11417 patches (nuwa-virtual-timebase-24m.patch for 5/4 24 MHz kernel+userspace timebase with verified 22G100 _mach_absolute_time and _mach_continuous_time in-place fixups plus RT quantum clamp; nuwa-vmm-present-proc-filter.patch hiding kern.hv_vmm_present from media/audio/AppStore/AuthKit daemons; nuwa-adhoc-appbundles.patch rescuing /var/containers/Bundle/Application signatures with XML csops entitlements fallback and adding ShengAudioUserClient to native_adreno_connect_granted), added patches/ath12kwifi/0004-open-wifi-control-port.patch gating PAE control_port on WPA/RSN/SAE and omitting 0-byte password TLV on Open joins, and updated BootWatchdogPolicy.c to enable appsync=1 via PE_builtin_boot_args (0 extra cmdline bytes) and disable crash-looping com.apple.lskdd/com.apple.airplayd. FairPlay-encrypted App Store binaries (cryptid=1) remain limited by absent SEP/FairPlay hardware; all fixes await on-device verification.",
+  "2026-12-13 package.yml runs check-audio-mix.py as part of the audio tests. This adds synthetic PCM and routing coverage on the selected runner without changing any board, boot, cache or seed parameters.",
+  "2026-12-12 enables log-wifi=1 for the audio/Wi-Fi candidate; normal/debug arguments remain 941/967 bytes. No OS switch, seed reset or cache-policy change; manual runner macos-15 ARM64 requested by user.",
+  "2026-12-09 hardware follow-up: 61f86bc reached the iOS desktop and Windows 05AC:12A8 enumeration, but host communication and audio still failed. SHLOG 0x1358d559 has USB on=1/irq>0 alongside cable PM ret=8; props=c means configuration-string/cable resource only, and evcount=0 is a pending count. Retained USB resets cluster at 120-151 s and 943 s, not continuously. Slot relative time starts at the log writer; align its absolute timebase before correlating msgbuf. No USB implementation change follows from these observations. See docs/geni-i2c-error-completion.md.",
+  "2026-12-08 follow-up: rejected 239bc84 gated-cable ABI guesses; restored all 22G100 XDCI names/signatures to db3f08d and retained original compiler diversity checks. New 0005 changes only configuration-string standardMuxOnly to standardBringup (16 bytes including NUL); PM calls/retries and all 0001-0004 patches stay unchanged for a single-variable USB comparison. Early host gate now checks all 105 private XDCI slot diversities using the builder discriminator. No 0005 device result or keyboard fix exists. See docs/usb-audio-0005-minimal.md.",
+  "2026-12-08 USB+audio follow-up: 0003 fixed to use functional-bitfield masked readback (SCTLR.M, CBAR.TYPE, TCR2.PASize, TCR fields, S2CR TYPE/CBNDX) instead of whole-word equality that falsely fails on Qualcomm firmware IMPLDEF/VMID/EAE bits; added configureDwc3Smmu failStep telemetry into native_usb_stats[7] (0xeXYY...) so failures survive msgbuf wrap. AudioProbe.setupSmmu now uses smmu_plan_bypass_scan (share existing valid bypass bank, else allocate highest unused SCTLR.M=0 bank) with per-stream diag in native_audio_smmu[16] and new [audio-smmu] BootLog row. board.toml adds log-audio=1 alongside log-sys=1, drops aks-sls=3 (995 B; default lock state becomes 0, not 3). Host tests: QcomDwc3 smmu_host (masked readback cases) and TouchBoardTests (bypass scan cases) both PASS with -Werror; CI runs both.",
+  "2026-12-08 USB preparation (host only): 0001+0002 adopt the exclusive USB SID 0x40 firmware bank; 0003 checks all persistent context registers, rejects invalid table PA and TLB sync timeout, and routes the selected stream to FAULT while reprogramming. The host suite covers fresh/adopted paths and injected write failures; package CI now runs SMMU and UCSI tests with -Werror. No nuwa/iOS 18 USB enumeration is yet verified; upstream iPadOS 27 README claims do not establish it. board.toml keeps log-sys=1 and usb=2 at 993 bytes. Run 47846428949 did not start compilation: GitHub reported unavailable hosted macOS ARM64 capacity.",
+  "Separated Route A Format 2 work onto a-track-format2 while keeping working B-track iOS 16.7.16 intact on main.",
+  "2026-12-05 host check: the legacy no-OS defconfig command selected nuwa_ios27_defconfig under the default 22G100 profile, and porting-record check rejected the stale device.os_profile. Align the record with board.toml and validate each profile explicitly; no board configuration or feed pin was changed.",
+  "2026-12-05 initial host inventory: local and GitHub refs showed eight remote branches, nine local branches and two tags. ios27-24A446-stable resolves to 7fc961c426ecf94d935e12bd2ebaa290f9fe9f4a; 5dee1c99a5f31e1469edce615141c9e341faed7b changed the default to iOS 18 while preserving iOS 27 overrides. The inventory-only ed7a6ad checkpoint did not yet create the requested maintenance branch.",
+  "2026-12-05 maintenance split: a-track-ios18 starts from ed7a6adc2172f10a172ea3fa51b7c0fb94305616, preserving the complete zero-stub history. Package and ABI-extraction push triggers now select this branch. All previous branch tips and tags, including a-track-format2 and main/B-track, are retained; shared scripts, both OS overrides, fixtures, patch series, feed pins and firmware selection are unchanged.",
+  "Package concurrency now includes OS as well as branch and runner. Missing installation seeds fail closed on push; the first iOS 18 branch build restores the original pinned CI seed artifact with a checked SHA-256 instead of initializing a new identity.",
+  "The initial branch documentation run 47533884494 compared all Format 2 history against unrelated B-track main because a branch-creation push has no before commit, reporting a historical backup path without ownership. The branch-local checker now uses the pinned package core, validates the full record structure, and compares changed-area ownership/findings against the actual push/PR base or ed7a6adc2172f10a172ea3fa51b7c0fb94305616 for branch creation. Missing or non-ancestor bases fail rather than skipping checks.",
+  "Host checks of the split passed Actionlint 1.7.12, all workflow shell syntax, 15 seed-validation cases and six init-data argument combinations, plus explicit iOS 18/27 configuration checks resolving 106/102 ordered patches and the 13-area record check. These checks do not compile XNU or validate hardware.",
+  "Retained iOS 27 USB fixtures usb-xdci-24A446.json and usb-xhci-24A446.json declare kernelcache 38e6d9fa5f789b8228f4617ef4c6d2a3fd8ab564abdc9b62920f1db53fc1780a, unlike the D94AP profile fa07057bf34f33af1ec26681ad0c87c13e5aaa548a300740eddb0e92876e5f95. This pre-existing donor mismatch needs separate review; configuration resolution alone does not qualify a current iOS 27 build.",
+  "2026-12-05 hardware observation: Fastboot/ADB were initially empty; later read-only Fastboot checks reported product nuwa, current slot a and 0xC000000 bytes for each boot partition. No 5ac4cc8 image has been flashed in this session. Flashing is paused for repository organization; the 44s display/IOReport regression remains unverified.",
+  "Added unixnu-patches/ for ios-27.0.1-24A446 (iPhone17,2 D94AP) and fileset-24A446-d94ap-symbols.json.",
+  "SoC feed pins UniXNU/UniXNU-sm8550-common at 2dc650ca76ae38715cd0712e60a44b14fe251745.",
+  "Added !scripts/policies/**/*.bin to .gitignore so root policy binary headers and trusted keys stay tracked in git.",
+  "Updated sheng-startup-failure-log.patch context and hunk count (5,7) for iOS 27 so git apply accepts all 100 patches cleanly.",
+  "Routed ShengUfs via [kernel.embedded_components] to build-sheng-source-storage.py --policy-dir scripts/policies/ios-27.0.1-24A446 to avoid ambiguous *24A446 lookup against UniXNU upstream policies.",
+  "Added patches/xnu-12377/aston-iouserserver-compact-dispatch.patch (-160 KiB __DATA_CONST) and prelink-inputs failure upload in package.yml for iPhone17,2 24A446 layout fit.",
+  "Applied patches/shengufs/*.patch to device/drivers/ShengUfs in .github/workflows/package.yml while keeping upstream ShengUfs submodule pin intact (feeds.py skips clean update on locally patched submodules).",
+  "Phase 1: added touch=4, touch-hid=1, cpufreq=4, thermal=1, thermal-ms=100, lite=1, log-display/sys/input/power=1, and [payload.install] menu entry to board.toml.",
+  "Phase 2: enabled CONFIG_XNU_NATIVE_ADRENO=y, Adreno740/AdrenoMetal components, gpu_addon=true, and GPU kernel args (gpu-power=9, gpu-metal=1, fb-gpu=1, fb-bgra=1, gpu-dcvs=1, gpu-addon=1, log-gpu=1); added Rust 1.98.0 (including /opt/homebrew/opt/rustup/bin PATH export), shader/bison toolchain dependencies, and patches/adrenometal/ios-barrier-scope-render-targets.patch in package.yml.",
+  "Phase 2 Run 2 fix: switched offline-legacy-unit-scale=3 (matching ios-27.0.1-24A446 3x profile), added gpu-owned-coherent=1, vsync=120, vsync-fixed=1, and no-lc=1 to kernel_args, set wallpapers = [] in [payload.runtime], and added AdrenoMetal QuartzCore UUID + GPU scanout scaling patches plus GopFramebuffer scaled full-frame swap patch in package.yml.",
+]
+evidence = [
+  { kind = "source", reference = "board.toml", result = "Format 2 board defaults to ios-18.6.2-22G100 and retains explicit ios-27.0.1-24A446 overrides" },
+  { kind = "source", reference = "feeds.toml", result = "Pinned SM8550 SoC feed" },
+  { kind = "source", reference = "unixnu-patches/0001-ios-27.0.1-24A446-iphone17-2.patch", result = "iOS 27.0.1 (24A446, iPhone17,2 D94AP) OS profile definition" },
+  { kind = "host", reference = "board.toml", command = "python -B unixnu defconfig nuwa_ios27_defconfig -D ../UniXNU-nuwa --os ios-27.0.1-24A446; python -B unixnu status --json -D ../UniXNU-nuwa --os ios-27.0.1-24A446; python -B unixnu defconfig nuwa_ios18_defconfig -D ../UniXNU-nuwa --os ios-18.6.2-22G100; python -B unixnu status --json -D ../UniXNU-nuwa --os ios-18.6.2-22G100; python -B scripts/porting-record.py check --device ../UniXNU-nuwa", revision = "5ac4cc89a8346bc958163b8292cbc8df729f4c76", result = "2026-12-05: all commands passed with Python 3.14.8 on Windows against isolated UniXNU 137740473de6ce9026484f69eb3c5d1703cf77ee plus all five unixnu-patches, after correcting this record header. Explicit profiles resolve to arm64e, nuwa_ios27/102 ordered patches and nuwa_ios18/106 ordered patches; 13 structured areas checked. Host-only configuration validation, not a kernel build or device test; logs retained in workspace work/UniXNU-validate-5ac4cc8/validation-logs." },
+]
+completion = ["defconfig, status, and porting-record checks pass locally and CI package workflow succeeds."]
+limits = ["Host configuration checks are not hardware validation. This record retains historical iOS 27 evidence; the current 22G100 candidate requires separate device evidence. macOS and iPadOS overrides are omitted."]
+next_action = ["Continue iOS 18 development on a-track-ios18; keep a-track-format2, main, B-track, historical probes and tags unchanged. Validate the new branch CI and its preserved installation seed. Resume the 5ac4cc8 boot-only test only after fixing the build-versus-payload kernel SHA validation and completing independent delta/HMAC verification. Do not access userdata."]
+
+[[area]]
+id = "firmware"
+status = "implemented"
+components = ["DarwinBoot"]
+paths = ["scripts/prepare-nuwa-firmware-dtb.py"]
+inputs = ["pubglite55/uefi-nuwa NuwaPkg DSC/FDF and stock ABL DTB sm8550-xiaomi-nuwa.dtb (131353 bytes)."]
+configuration = [
+  "firmware.config = nuwa; firmware.dsc = Platforms/Xiaomi/nuwaPkg/nuwa.dsc.",
+  "bootimg.image.header_version = 3 with splash_region dtb_node injection.",
+]
+procedure = ["Run scripts/prepare-nuwa-firmware-dtb.py during firmware preflight to stage build/nuwa/nuwa.dtb."]
+findings = [
+  "Verified sm8550-xiaomi-nuwa.dtb starts with FDT magic 0xd00dfeed and omits splash_region, so bootimg.dtb_node adds /reserved-memory/splash_region.",
+  "nuwa ABL rejects v0/v1 boot images; header_version = 3 is required.",
+  "Moved board.toml path ownership solely to configuration area while routing ShengUfs via [kernel.embedded_components] to build-sheng-source-storage.py --policy-dir scripts/policies/ios-27.0.1-24A446.",
+]
+evidence = [
+  { kind = "source", reference = "scripts/prepare-nuwa-firmware-dtb.py", result = "Stages and validates uefi-nuwa stock ABL DTB for bootimg" },
+]
+completion = ["SILICIUM_UEFI.fd and v3 boot.img build cleanly in CI and reach DarwinBoot on nuwa."]
+limits = ["A-track Stage 1 firmware/boot.img not yet built on macOS CI."]
+next_action = ["Build firmware and boot.img via package.yml on macos-26."]
+
+[[area]]
+id = "cpu"
+status = "device-verified"
+components = ["ArmDTPlatform", "ArmCpu"]
+paths = ["dts/nuwa.dts"]
+inputs = ["SM8550 GICv3, architectural timers, and cpu0..cpu7 topology (3 E-cores + 5 P-cores in mainline DT)."]
+configuration = ["dts/nuwa.dts includes sm8550.dtsi and sets smp=1, armcpu-spi-ipi=1, armcpu-self-ipi=1."]
+procedure = ["Include ArmDTPlatform and ArmCpu from components.toml and verify SMP bring-up in Stage 1 logs."]
+findings = [
+  "Inherited SM8550 CPU/GICv3 configuration from UniXNU-sm8550-common.",
+  "Moved board.toml path ownership solely to configuration area; ShengUfs is now bound via [kernel.embedded_components] in board.toml.",
+  "2026-11-28 hardware boot of cea9aa7 ran 8-core SMP cleanly for 284s (ios27-log-2) to iOS 27.0.1 Lock Screen with zero panics or stalls.",
+]
+evidence = [
+  { kind = "device", reference = "https://github.com/pubglite55/UniXNU-nuwa/actions/runs/46107285654", command = "fastboot flash boot_a boot.img && fastboot flash boot_b payload.img && fastboot reboot (serial 3705933)", revision = "cea9aa76d2b45778899328924c2f83a5857910c8", result = "284s uptime (rounds=143, 8 cores idle/scheduling active, write_errors=0) reaching iOS 27.0.1 Lock Screen" },
+]
+completion = ["All CPU cores initialize cleanly without early PANIC or IPI stalls on nuwa hardware."]
+limits = ["CPUFreq/Thermal enabled next in Phase 1."]
+next_action = ["Verify cpufreq=4 and thermal=1 telemetry in Phase 1 hardware boot."]
+
+[[area]]
+id = "memory"
+status = "device-verified"
+components = ["RamBlock"]
+paths = ["dts/nuwa.dts", "configs/nuwa_ios27_defconfig"]
+inputs = ["12 GiB physical DRAM, MMU-safe framebuffer region 0xb8000000+0x2b00000, and packed Data RAM disk."]
+configuration = ["memory@80000000 size 0x80000000; owned_memory_size = 0x130000000; data_gib = 180."]
+procedure = ["Build RamBlock and boot with panic_screen=true and packed Data RAM disk."]
+findings = [
+  "nuwa UEFI window leaves physical addresses above 0xBEE00000 unmapped during early boot; UEFI GOP splash sits at 0xb8000000.",
+  "Moved board.toml path ownership solely to configuration area; ShengUfs is bound via [kernel.embedded_components] to build-sheng-source-storage.py --policy-dir scripts/policies/ios-27.0.1-24A446.",
+  "2026-11-28 hardware run with data-reset=1 initialized 180 GiB SHNGDATA persistent overlay (D st=3 hdr=1 pres=275268 wr=508251 cm=71315 er=0).",
+  "Phase 2: retained owned_memory_size=0x130000000, RamBlock, and data_gib=180 configuration in configs/nuwa_ios27_defconfig across Adreno 740 integration.",
+]
+evidence = [
+  { kind = "device", reference = "https://github.com/pubglite55/UniXNU-nuwa/actions/runs/46107285654", command = "Boot cea9aa7 on 3705933 with data-reset=1 and inspect SHLOG001 slot 142 via TWRP", revision = "cea9aa76d2b45778899328924c2f83a5857910c8", result = "RamBlock SHNGDATA write-back initialized cleanly (st=3 er=0, 275268 persistent pages)" },
+]
+completion = ["arm_vm_init completes and RamBlock exposes packed Data disk cleanly."]
+limits = ["First-boot data-reset=1 migration validated; subsequent normal boots rely on matching data.dbr cache."]
+next_action = ["Confirm PersistentOverlay Resumed (st=2) on Phase 1 normal boot."]
+
+[[area]]
+id = "storage"
+status = "device-verified"
+components = ["ShengUfs", "VerifiedRoot", "VirtioMmioBlock"]
+paths = ["configs/nuwa_ios27_defconfig", "scripts/policies/**", "patches/shengufs/**"]
+inputs = ["SM8550 UFS LUN 0 userdata partition: first_lba=3110976, last_lba=61850618, lba_bytes=4096 (~224 GiB)."]
+configuration = ["CONFIG_XNU_SOURCE_STORAGE=y, CONFIG_XNU_SOURCE_STORAGE_TABLES=\"userdata\", CONFIG_XNU_OWNER_ROOT_AUDIT=y, CONFIG_XNU_OWNER_ROOT_TRUST=y."]
+procedure = ["Compile ShengUfs + SourceStorage with ios-27.0.1-24A446 policy bundle and mount verified OS/SystemOS windows."]
+findings = [
+  "userdata size (240,597,577,728 bytes) bounds data_gib=180 safely below partition capacity.",
+  "Committed iPhone17,2 OS/SystemOS manifest.header.bin and trusted-key.bin under scripts/policies/ios-27.0.1-24A446.",
+  "Removed leftover ipados/macos policy directories under scripts/policies/ so build-sheng-source-storage.py uniquely resolves *24A446 to ios-27.0.1-24A446.",
+  "Bound ShengUfs via [kernel.embedded_components] to build-sheng-source-storage.py --policy-dir scripts/policies/ios-27.0.1-24A446 so UniXNU upstream ipados-27.0.1-24A446 policy fixtures cannot cause ambiguous *24A446 lookup.",
+  "2026-11-28 hardware test of 2f264fb on nuwa (boot_a + boot_b FAT32) booted full iOS 27.0.1 arm64e kernel through VM/IOKit (pages=0x1256ff free=0x1242b5) and panicked at NativeUfs.cpp:413: conflicting UFS stream mapping slot=2 smr=80000060 s2cr=2 (XBL hands over stream 0x60 mapped exclusively to TYPE=TRANS CBNDX=2).",
+  "Added patches/shengufs/nuwa-smmu-adopt-firmware-bank.patch so SmmuTakeover.h adopts firmware-assigned exclusive TYPE=TRANS context bank 2 and reprograms it to VA64 pass-through.",
+  "2026-11-28 hardware test of cea9aa7 passed SMMU takeover, mounted SHNGROOT v2 + .vroot roots (direct=752877 poison=0/0/0), and booted iOS 27.0.1 userspace.",
+  "Phase 2: retained unchanged SourceStorage UFS/SHNGROOT/SHNGDATA config in configs/nuwa_ios27_defconfig while enabling CONFIG_XNU_NATIVE_ADRENO=y.",
+]
+evidence = [
+  { kind = "device", reference = "https://github.com/pubglite55/UniXNU-nuwa/actions/runs/46107285654", command = "Flash cea9aa7 + SHNGROOT v2 userdata and dump 32 MiB SHLOG001 from UFS tail", revision = "cea9aa76d2b45778899328924c2f83a5857910c8", result = "SMMU takeover + OS/SystemOS .vroot verification + UFS I/O (direct=752877 poison=0/0/0, write_errors=0) succeeded" },
+]
+completion = ["SourceStorage mounts OS, SystemOS, and persistent Data volumes cleanly on nuwa."]
+limits = ["userdata must be initialized once with data-reset=1 via [payload.install] on a fresh disk."]
+next_action = ["Retain SHNGDATA across Phase 1+ updates using matching GitHub Actions data.dbr cache."]
+
+[[area]]
+id = "display"
+status = "device-verified"
+components = ["GopFramebuffer"]
+paths = ["dts/nuwa.dts", "scripts/build-nuwa-legacy-display-27.py", "scripts/legacy-display-24A446-d94ap.json", "package/LegacyDisplayProbe.cpp", "package/NuwaStage1Stubs.cpp"]
+inputs = ["UEFI GOP 1440x3200x32 continuous splash framebuffer at 0xb8000000 (size 0x2b00000)."]
+configuration = ["CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y with scripts/build-nuwa-legacy-display-27.py (D94AP ABI fixture) and offline-legacy-* args (scale=3); Phase 2 adds fb-gpu=1, fb-bgra=1, vsync=120, vsync-fixed=1, and scaled scanout patches."]
+procedure = ["Build libNativeLegacyDisplay.late.a against iPhone17,2 IOMobileFramebufferLegacy ABI without unported GPU/sensor firmware blobs and test GOP scanout."]
+findings = [
+  "2026-12-13 build integration: track package/WifiProtocol.h in build-nuwa-legacy-display-27.py source_sha256 manifest; no display programming or ABI tables changed.",
+  "2026-12-08 0004 build integration: add AudioI2cDiag.h and QcomDwc3Pm.h to build-report source hashes; no display programming or ABI tables changed.",
+  "UEFI SimpleFb/DisplayDxe on nuwa runs at 1440x3200 BGRA with splash_region injected via bootimg.dtb_node.",
+  "Aligned NativeHidInput.cpp include order in build-nuwa-legacy-display-27.py (-I hid-headers/include -idirafter SDK Kernel headers before XNU flags) with build-sheng-source-drivers.py.",
+  "Emitted build/native-legacy-display/build-report.json (archive_sha256 and Stage 1 source_sha256) in build-nuwa-legacy-display-27.py to satisfy build-xnu-4k-baseline.sh link verification.",
+  "Added all 41 arm64e weak_import link fallbacks in NuwaStage1Stubs.cpp (including D94AP native_legacy_request_layout, ml_static_mfree_prepare returning false, BootLog.c multi-line counters, and deferred probe/GPU/touch hooks).",
+  "Removed duplicate boot_kthread_report_nth stub from NuwaStage1Stubs.cpp (already provided by BootUiTraceProbe.o in libShengSourceStorage.a).",
+  "Dropped __attribute__((weak)) from NuwaStage1Stubs.cpp so Apple ld -fixup_chains does not emit DYLD_CHAINED_IMPORT entries rejected by XnuPrelink/kc_image.py.",
+  "Added aston-iouserserver-compact-dispatch.patch (-160 KiB __DATA_CONST) and 1-element strong native_wifi_* overrides in NuwaStage1Stubs.cpp (-72 KiB __DATA) to fit iPhone17,2 24A446 retained segment bounds.",
+  "2026-11-28 hardware test of cea9aa7 with data-reset=1 completed 7621 GOP CPU swaps (0 failures, 11 ms copy) and rendered iOS 27.0.1 Apple boot progress bar + Lock Screen.",
+  "Phase 2: removed GPU stubs, added 4 non-conflicting guarded 1-element BootLog weak-ring overrides (-13.8 KiB __DATA; removed duplicate vfs_lookup/sleh overrides), and added iokit_physical_descriptor_close_notify fallback in NuwaStage1Stubs.cpp so Adreno740 + GpuPowerProbe link cleanly within iPhone17,2 headroom; enabled fb-gpu=1 and fb-bgra=1.",
+  "Phase 2 Run 2 (boot_id=319158897, uptime=328s): Metal/Turnip rendered 35661 GPU jobs, but NativeLegacyDisplay::validateSwap rejected 34249 frames with r=3 (rect0=0,0,1125,2436 vs rect1=0,0,1440,3200) and QuartzCore writes hit iPad17,3 offsets (6e2b); added patches/gopframebuffer/0001-scaled-fullframe-swap.patch, patches/adrenometal/0002-gpu-scanout-scale.patch, patches/adrenometal/0001-quartzcore-sites-per-dyld-shared-cache.patch, offline-legacy-unit-scale=3, and vsync=120/vsync-fixed=1.",
+]
+evidence = [
+  { kind = "device", reference = "https://github.com/pubglite55/UniXNU-nuwa/actions/runs/46107285654", command = "Boot cea9aa7 with data-reset=1 and inspect SHLOG001 slot 142 on 3705933", revision = "cea9aa76d2b45778899328924c2f83a5857910c8", result = "Rendered iOS 27.0.1 Lock Screen at 1440x3200 via CPU GOP path (7621 validated/retired swaps, 0 failures)" },
+  { kind = "device", reference = "board.toml", command = "Boot 953aaf6 + payload-coherent.img on 3705933 and decode SHLOG001 slot 164", revision = "953aaf685d63509feea2b0283c71a7763ae7c2bd", result = "Confirmed black screen caused by validateSwap r=3 (REJ2 rect0=0,0,1125,2436 rect1=0,0,1440,3200, rej=34249) and iPad17,3 QuartzCore offsets (6e2b)" },
+]
+completion = ["SpringBoard Lock Screen renders via CPU GOP swap path on nuwa."]
+limits = ["Panel brightness and DSI CMD-mode TE/VSync await Phase 3."]
+next_action = ["Verify scaled fb-gpu=1 / fb-bgra=1 Metal-accelerated GOP presentation on 3705933 after CI build completes."]
+
+[[area]]
+id = "input"
+status = "device-verified"
+components = []
+paths = ["package/ButtonProbe.cpp", "package/HidInputProbe.cpp", "package/NuwaFtm5Core.h", "package/NuwaFtm5Touch.cpp", "package/NuwaStage1Stubs.cpp", "scripts/hid-device-24A446-d94ap.json"]
+inputs = ["PMK8550 PON (PPID 0x013: Power bit 7, Vol- bit 6), PM8550 GPIO6 (PPID 0x18d: active-low Vol+ bit 0), ST FTM5 SPI touch on TLMM 24/25/44-47."]
+configuration = ["Compiles ButtonProbe.cpp for SPMI physical buttons, NuwaFtm5Touch.cpp for ST FTM5 SPI4 multitouch (touch=4, touch-hid=1), and D94AP NativeHidInput bindings."]
+procedure = ["Enable buttons=1, touch=4, touch-hid=1, and offline-hid-input=1, and verify lock screen swipe/tap on nuwa."]
+findings = [
+  "Prior B-track bring-up on nuwa verified SPMI Arbiter v7 PON+GPIO6 button mapping and ST FTM5 SPI4 initialization (ldob12/ldom6 + 0xc0 0x21 0x01 THP-off sequence).",
+  "Moved board.toml path ownership solely to configuration area; ShengUfs is now bound via [kernel.embedded_components] to build-sheng-source-storage.py --policy-dir scripts/policies/ios-27.0.1-24A446.",
+  "Removed duplicate boot_kthread_report_nth stub from NuwaStage1Stubs.cpp (already provided by BootUiTraceProbe.o).",
+  "Made all stubs in NuwaStage1Stubs.cpp strong non-weak definitions so ld -fixup_chains emits zero chained fixup imports.",
+  "Added 1-element strong native_wifi_* overrides in NuwaStage1Stubs.cpp (-72 KiB __DATA) alongside aston-iouserserver-compact-dispatch.patch (-160 KiB __DATA_CONST) to fit iPhone17,2 prelink layout.",
+  "2026-11-28 hardware run of cea9aa7 verified ButtonProbe end-to-end: B st=3 irq=11 rep=11 mask=2 apid=560/583 pdc=30000 err=0 spur=0.",
+  "Phase 1: replaced touch stubs with NuwaFtm5Core.h and NuwaFtm5Touch.cpp using narrow TLMM GPIO 24..25 / 44..47 windows and RPMh ldob12/ldom6 voting, normalized to NativeHidInput 30480x20320 space.",
+  "2026-11-28 hardware run of ff754ba (CI run 46116260120) verified ST FTM5 multitouch Lock Screen unlock and desktop navigation on 3705933.",
+  "Phase 2: removed deferred GPU stubs and duplicate vfs_lookup/sleh symbol overrides while keeping iokit_physical_descriptor_close_notify fallback and ST FTM5 touch and physical button drivers in NuwaStage1Stubs.cpp.",
+]
+evidence = [
+  { kind = "device", reference = "https://github.com/pubglite55/UniXNU-nuwa/actions/runs/46107285654", command = "Press hardware keys during cea9aa7 Lock Screen boot and inspect SHLOG001 [ext] B row", revision = "cea9aa76d2b45778899328924c2f83a5857910c8", result = "ButtonProbe verified: st=3 irq=11 rep=11 apid=560/583 err=0 spur=0" },
+  { kind = "source", reference = "package/NuwaFtm5Touch.cpp", result = "Implemented ST FTM5 SPI4 touch driver for Format 2 NativeHidInput" },
+  { kind = "device", reference = "https://github.com/pubglite55/UniXNU-nuwa/actions/runs/46116260120", command = "Boot ff754ba on 3705933 and swipe up from iOS 27.0.1 Lock Screen to Home Screen", revision = "ff754baa5e7c63b9a7d8e472438248c29230e5b5", result = "ST FTM5 touch unlocked iOS 27.0.1 Lock Screen and interacted with desktop icons" },
+]
+completion = ["Physical buttons and ST FTM5 multitouch respond in iOS 27."]
+limits = ["Keyboard cover not present on smartphone form factor."]
+next_action = ["Maintain ST FTM5 touch and physical buttons across Phase 2+ GPU builds."]
+
+[[area]]
+id = "gpu"
+status = "implemented"
+components = ["Adreno740", "AdrenoMetal", "AdrenoFirmware", "AdrenoPM4", "ArmSmmu4K", "Sm8550Platform"]
+paths = ["configs/nuwa_ios27_defconfig", "dts/nuwa.dts", "scripts/data/ioaccelerator-base-abi-24A446.json", "scripts/build-adreno740-kits.py", "package/GpuPowerProbe.cpp", "package/NuwaStage1Stubs.cpp"]
+inputs = ["SM8550 Adreno 740 (0x43050a01), GMU (gmu_gen70200.bin), SQE (a740_sqe.fw), ZAP (a740_zap.mbn @ 0x9b09a000), aop-cmd-db@81c60000, and D94AP IOAcceleratorES ABI."]
+configuration = ["CONFIG_XNU_NATIVE_ADRENO=y; Adreno740 + AdrenoMetal selected; gpu_addon=true; kernel args gpu-power=9 gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 log-gpu=1 gpu-owned-coherent=1 vsync=120 vsync-fixed=1 no-lc=1."]
+procedure = ["Build Adreno740 + GpuPowerProbe against D94AP ioaccelerator-base-abi-24A446.json, build NativeAdrenoMetal.bundle + Turnip via build-boot-runtime.py, and verify Metal acceleration on nuwa."]
+findings = [
+  "Derived exact D94AP (iPhone17,2 / 24A446, kernelcache_sha256 fa07057bf34f33af1ec26681ad0c87c13e5aaa548a300740eddb0e92876e5f95, slide 0x0) IOAcceleratorES ABI from IOGPUFamily: gMetaClass=0xfffffff00b952818, vtable=0xfffffff008298490 (+0x10), C2=0xfffffff00a04e610/0xfffffff00a04e648, D2=0xfffffff00a04e680, getMetaClass=0xfffffff00a04e6f0.",
+  "Placed embedded Adreno GMU/SQE/ZAP firmware images into __TEXT,__const (.p2align 4) in build-adreno740-kits.py because D94AP __DATA_CONST has 141 KiB headroom while __TEXT has 383 KiB headroom.",
+  "Linked GpuPowerProbe.cpp in build-nuwa-legacy-display-27.py and removed conflicting GPU stubs (sheng_gpu_power_probe, native_adreno_*, native_gpu_*) from NuwaStage1Stubs.cpp.",
+  "Added patches/adrenometal/ios-barrier-scope-render-targets.patch to guard MTLBarrierScopeRenderTargets under TARGET_OS_OSX for Xcode 26.6 iPhoneOS26.5 SDK compatibility.",
+  "Added strong non-weak iokit_physical_descriptor_close_notify stub (returning KERN_FAILURE=5) and dropped duplicate vfs_lookup/sleh symbol overrides in NuwaStage1Stubs.cpp for clean arm64e Adreno740 + XNU kernel link.",
+  "Phase 2 Run 1 (953aaf68) failed Turnip Vulkan device selection (W1 PUB no device) without gpu-owned-coherent=1.",
+  "Phase 2 Run 2 (953aaf68 + payload-coherent.img, boot_id=319158897, uptime=328s) proved Adreno 740 GMU/SMMU/SQE + IO-coherence + Turnip + metal2vulkan + NativeAdrenoMetal.bundle work end-to-end (W0 R P4 e0, X7 K21 6711..6720, 35661 timed GPU jobs at 475 MHz, 36% busy); remaining black screen came from NativeLegacyDisplay validateSwap r=3 (1125x2436 vs 1440x3200) and iPad17,3 QuartzCore write offsets (6e2b).",
+  "Added patches/adrenometal/0001-quartzcore-sites-per-dyld-shared-cache.patch (iPhone17,2 UUID 1892D244 QuartzCore offsets +0x4000) and patches/adrenometal/0002-gpu-scanout-scale.patch (scanout_convert_scale + scanout_opaque_scale AIR kernels) alongside board.toml coherent/vsync/scale=3 args.",
+]
+evidence = [
+  { kind = "source", reference = "scripts/data/ioaccelerator-base-abi-24A446.json", result = "Verified 168-slot D94AP IOAcceleratorES base class ABI (instance_bytes=136, metadata overrides [0, 1, 7] only)" },
+  { kind = "device", reference = "board.toml", command = "Boot 953aaf6 + payload-coherent.img with gpu-owned-coherent=1 vsync=120 vsync-fixed=1 no-lc=1 on 3705933 and inspect SHLOG001 slot 164", revision = "953aaf685d63509feea2b0283c71a7763ae7c2bd", result = "Adreno 740 + Turnip + metal2vulkan executed 35661 GPU jobs at 475 MHz (36% busy, IO-coherence on, W0 R P4 e0)" },
+]
+completion = ["Adreno 740 GMU/SMMU/Metal addon initialize and accelerate UI rendering."]
+limits = ["Phase 2 initially embeds sheng a740_zap.mbn; if TZ PAS 13 rejects it on nuwa, nuwa stock a740_zap.mbn will be extracted."]
+next_action = ["Build Phase 2 Run 3 in CI with QuartzCore iPhone17,2 sites + GPU/CPU scanout scaling patches and verify lit Metal UI on 3705933."]
+
+[[area]]
+id = "network"
+status = "implemented"
+components = ["Ath12kWifi"]
+paths = ["dts/nuwa.dts", "package/WifiNet.cpp", "package/WifiProtocol.h", "scripts/check-wifi-association.py", "scripts/check-country-locale.py", "scripts/check-wifi-request-dispatch.py"]
+inputs = ["Qualcomm WCN7850. Ath12kWifi pinned at 61c3fac. Apple80211 association requests of 592, 656 (24A446) and 900 (22G100) bytes."]
+configuration = ["iOS18 uses wifi=5, preserved wpa_supplicant and firmware, log-wifi=1; Bluetooth is not yet wired."]
+procedure = ["Run check-wifi-association.py and check-wifi-request-dispatch.py under C++17 and gnu++2b. macOS CI enables ASan/UBSan. Keep station authentication and NW_STA_UP checks intact."]
+findings = [
+  "2026-12-13 a5bf52e SHLOG follow-up: 2.4 GHz WPA2/WPA3 works (192.168.1.15, 151k RX / 93k TX, 0 refused), but WCN7850 emitted 'received scan start failure event' on back-to-back scans (dropping 5 GHz results), kPhyMode hardcoded 0x8 (11g) despite live 11ax HE link, and Ath12kWifi unconditionally enabled PAE control_port on Open joins. Added WifiProtocol.h and updated WifiNet.cpp with 80 ms post-hw-scan cooldown, 20 ms kEvScanDone scheduling for kScanTypeCached (type 3), no gAir poisoning on failed scans, HE/VHT/HT IE PHY detection reporting 11ax (0x40) + ifnet_set_baudrate sync, non-zero RSSI on link-down/kCurrentNetwork fallback synthesis, kCountryCode SET persistence, and SIOCDIFADDR; added patches/ath12kwifi/0004-open-wifi-control-port.patch. Hardware verification of 5 GHz scan, Wi-Fi 6 reporting, and Open join remains pending.",
+  "2026-12-13 900-byte joins validate printable ASCII, NUL and well-formed UTF-8 over the declared SSID byte length. Forward the original bytes including Chinese names and ignore unused padding. Host tests cover the 32-byte limit and malformed sequences.",
+  "2026-12-13 fa830d1 SHLOG boot 13745eb8 captured both attempts to join 902. At 277788 and 281389 ms, type 20 SET with length 900 returned EINVAL in the layout check before any station request. No locale GET appeared in the retained boot.",
+  "22G100 IO80211 e21ab28d9d7c315d94b1c1ee68119e76 builds a 900-byte request at 0x210387ad8. SSID length/data at 0x10/0x14, BSSID at 0x34 and key length/cipher/data at 0x40/0x44/0x4c match the 656-byte prefix. Decode only the verified prefix. Log a masked header on the first valid 900-byte decode and on invalid fields.",
+  "22G100 event 9 handling at 0x21037448c and 0x210394780 reads the first AP address at payload +0x10. For a non-scalar event 0x210394afc requests the result via type 21. Keep the 540-byte modern envelope, including the 24A446 result fields. Confirm this combination on hardware.",
+  "2026-12-13 revalidation: c4cb514 SHLOG retains slots 273..781 only, not the entire boot. No join line is retained; this does not prove no join occurred. SSID 902 uses 2437 MHz and 902-5G uses 5220 MHz, both already present in the original 20-channel table. Locale GET and the 26-channel table remain unqualified candidates, not an established root cause. Added full production Apple80211 dispatcher/reply host tests with station and OS substitutes, including negative missing-locale/reversed-reply regressions. Existing simulated association output no longer calls itself real joins.",
+  "2026-12-12 95e9c9d scans networks but user reports joining SSID 902 fails; generic congestion UI is not a root-cause code. Candidate fixes duplicate power-ON resetting lower join state, retains requested authentication metadata, completes interrupted joins once, suppresses nonpending failure duplicates and preserves real authorized automatic reconnect metadata. Raw NW_STA_UP remains required for success. Channel tables and credentials are unchanged; hardware verification pending.",
+  "Exporting minimal wlan/bluetooth ADT placeholders avoids early launchd evaluation failures.",
+  "Moved board.toml path ownership solely to configuration area; ShengUfs is bound via [kernel.embedded_components] to build-sheng-source-storage.py --policy-dir scripts/policies/ios-27.0.1-24A446.",
+]
+evidence = [
+  { kind = "source", reference = "package/WifiNet.cpp", result = "Duplicate power-ON guard, auth metadata retention, interrupted-join completion, and nonpending failure suppression; hardware verification pending" },
+  { kind = "source", reference = "scripts/check-wifi-association.py", result = "Fixed-offset fixtures exercise 592/656/900, WPA2 key formats, optional BSSID, invalid fields and masked logging." },
+  { kind = "source", reference = "scripts/check-wifi-request-dispatch.py", result = "52 dispatcher cases passed in C++17 and gnu++2b on Windows with GCC 16.2 without sanitizers. Covers both buffer paths, 32-bit auth, event 9 and type 21 success and bad-key results with a substituted station." },
+]
+completion = ["WCN7850 Wi-Fi and Bluetooth initialize cleanly."]
+limits = ["The 900-byte name guard still excludes non-UTF-8 binary SSIDs and control characters other than NUL. On-device association, completion delivery, DHCP and traffic on 22G100 remain unverified. Bluetooth remains pending."]
+next_action = ["On a fresh 22G100 boot join 902. Check a900, type 20 return, join auth and station result, event 9 and type 21. Verify DHCP, traffic and reconnect on the device."]
+
+[[area]]
+id = "audio"
+status = "implemented"
+components = []
+paths = ["package/NuwaStage1Stubs.cpp", "package/AudioProbe.cpp", "package/GeniI2c.c", "package/GeniI2c.h", "package/AudioI2cDiag.h", "package/AudioI2cDiagTests.c", "package/tests/geni_i2c_host.c", "package/NuwaAudioI2cClock.h", "package/NuwaAudioI2cClockTests.c", "docs/nuwa-audio-i2c-clock.md", "scripts/check-nuwa-audio-clock.py", "docs/geni-i2c-error-completion.md", "package/NuwaAudioPd.h", "scripts/check-nuwa-audio-pd.py", "scripts/check-audio-init-flow.py", "scripts/check-audio-mix.py", "hal/ShengAudioPlugIn.c", "package/ShengAudioAbi.h", "package/ShengAudioService.cpp", "docs/nuwa-audio-pd-wifi-recovery.md"]
+inputs = ["nuwa SM8550 ADSP/AudioReach, QUP2 SE0 at 0x00880000, CS35L41 at 0x40/0x42, reset GPIO183/182."]
+configuration = ["Current iOS 18 uses NUWA_AUDIO_CS35L41=1, audio=1 and log-audio=1; earlier Stage 1 stub observations below are historical."]
+procedure = ["Compile AudioI2cDiagTests.c with GeniI2c.c and -std=c11 -Wall -Wextra -Werror; retain TouchBoardTests. Build through package.yml with init_data=false; qualify playback separately on hardware."]
+findings = [
+  "2026-12-13 fa830d1 SHLOG 13745eb8 reached serving, refused 0 of 16 requests and reported 6257 writes, 6408192 frames (133.5 s), mix=0 and peak=0/0. The write cursor is an absolute frame position. The integer mix peak cannot distinguish exact silence from samples smaller than one S16 step. All eight VirtualAudio source locations matched the original 22G100 plugin (SHA-256 abcf3dd64ddb47cfd24f36665a9913c911b7b516d7bb1a482d2ffd7c59aa8999).",
+  "Each kernel connection now releases only its own directions. An idle or overlapping client close used to stop both paths globally. Host tests cover overlapping ownership, duplicate stops, failed starts, exact zero, subnormal and nonfinite samples, gain, wrap and haptic isolation. The source of silent media playback remains open.",
+  "2026-12-13 c4cb514 SHLOG shows audio stage -49 and audiopd stage -11/result 0x80000484 with all 5 service requests refused. A non-null sheng_adsp_channel is only local registration; remote UP is separate. Keep the nonfatal PD candidate but preserve the original stage/result instead of overwriting all failures with -12. Execute the production audioThread and waitUp in 25 host cases per C++ standard: PD error recovery, remote-not-ready timeout, DSP/graph failures and InitGuard. Old diagnostic overwrite and missing readiness checks are rejected by negative tests; audible speaker output remains unverified.",
+  "2026-12-12 95e9c9d user test: volume slider and buttons work but speakers remain silent. Added nuwa-only FastRPC static audiopd creation after amplifier setup; retain the existing 64KiB audio buffer and use its checked unused 0x6000 page, not an extra hardcoded PA. Validate all stream mappings, response context and real result, bound channel/reply waits; publish [audio-pd] failure stages. Publish shared service early, queue Start/Stop only after shared ABI initialization, reject after init failure, interrupt idle DSP waits with a request sequence. Correct CS35L41 error/PLL masks without changing GPIO/I2C or amplifier power programs. Wire, extracted production transport/service/receive-wait tests pass C++17 and gnu++2b; real DSP/PCM/speaker success is not yet verified.",
+  "2026-12-10 CI 48478203129 acquired runner; initial QcomDwc3, SMMU bypass, audio-I2C diagnostic host steps passed. archive-07-build-sheng-source-storage then reported 64 warnings and 5 errors generated in BootLog.c but archived no error-line details. The actual source had conflicting declarations: native_audio_clock was simultaneously uint32_t[16] I2C telemetry and the existing AudioService uint64_t[4] ABI. Renamed only the new I2C array to native_audio_i2c_clock and log tag to [audio-i2c-clock], preserving the existing AudioService native_audio_clock[4] and [audio-clock] row. Added positive coexistence and negative duplicate-ABI compiler checks. No warning suppression; rerun production CI before claiming complete compile.",
+  "2026-12-09 nuwa clock candidate: read-only TWRP evidence confirms bus 880000.i2c uses 400 kHz but its CS35L41 nodes are unbound, not a successful hardware reference. AudioProbe previously accepted any nonzero enabled clock without validating CLK_SEL/DFS. NuwaAudioI2cClock now validates 19.2 MHz from existing DFS/current RCG settings, rejects active/wrong-protocol/FIFO-disabled engines before writing, applies Linux v6.12 400 kHz counts 5/12/24 and divider2, checks readback before prepare, and publishes [audio-i2c-clock] diagnostics. Legacy sheng path and GPIO/reset/rails/USB/args unchanged. Actual setupBus regression covers both board paths and C++17/gnu++2b; old production code fails, new code passes. Not yet device-qualified and not proof that the first NACK is resolved.",
+  "2026-12-09 SHLOG 0x1358d559: amp0 status=0x40000409 has NACK+CMD_DONE, amp1 status=0x40000400 has NACK+TX_WATERMARK but NO CMD_DONE; both original phases are GeniWriteDone. Fix shared GENI software returning Idle on nonterminal errors: wait for terminal event or existing timeout ladder, preserve the first failure, do not feed FIFO or issue the read half. Baseline-negative/patched-positive host regression and diagnostic poison tests pass. This does not fix the cause of the first amplifier NACK, prove address ACK, or validate sound. Clock/reset/mux/rail/USB changes are not bundled; ASan/UBSan CI runner added but not yet executed.",
+  "2026-12-08 correction: db3f08d boot_id 0x1366ba31 has st=-40 amps=0 i2cfail=2, status 0x40000409. Linux v6.12 maps bit10 to generic NACK, NOT data-only NACK; absence of bit9 does not prove address ACK. GPIO0/1 function2 and reset182/183 16mA are observed and unchanged. Added first-failure GP_LENGTH/IOS/original phase before poll IRQ clear and timeout cancellation; native_audio_i2c_amp[6][24] retains each amp separately while the legacy 16-word last-failure view remains. Raw GP_LENGTH needs firmware-specific interpretation. Local DTS amplifier nodes have no supply phandle or rail-enable GPIO, so no undocumented power vote is added; supply voltage is unmeasured. Sound/volume remain unverified.",
+  "Stage 1 omits audio HAL and ADSP boot arguments cleanly.",
+  "Expanded NuwaStage1Stubs.cpp with weak fallbacks for all 41 remaining optional/deferred arm64e symbols reported by kernel link.",
+  "Removed duplicate boot_kthread_report_nth stub from NuwaStage1Stubs.cpp (already provided by BootUiTraceProbe.o).",
+  "Made all stubs in NuwaStage1Stubs.cpp strong non-weak definitions so ld -fixup_chains emits zero chained fixup imports.",
+  "Added 1-element strong native_wifi_* overrides in NuwaStage1Stubs.cpp (-72 KiB __DATA) alongside aston-iouserserver-compact-dispatch.patch (-160 KiB __DATA_CONST) to fit iPhone17,2 prelink layout.",
+  "Phase 2: removed GPU stubs now owned by Adreno740/GpuPowerProbe, retained 4 non-conflicting guarded 1-element BootLog weak-ring overrides (-13.8 KiB __DATA) without duplicate vfs_lookup/sleh symbols, and stubbed iokit_physical_descriptor_close_notify in NuwaStage1Stubs.cpp.",
+]
+evidence = [
+  { kind = "source", reference = "scripts/check-audio-mix.py", result = "Runs HAL output and routing helpers with synthetic PCM and substitutes for OS callbacks. Exercises both new SHLOG row formats." },
+  { kind = "source", reference = "scripts/check-nuwa-audio-pd.py", result = "Exercises production playback and input ownership under overlapping opens, stops and closes in both C++ standards." },
+  { kind = "source", reference = "package/AudioProbe.cpp", result = "nuwa 16 mA reset candidate and failure-only GENI/TLMM snapshots; no device verification" },
+  { kind = "source", reference = "package/AudioI2cDiagTests.c", result = "Read-only snapshot regression cases using the real GENI failure state machine" },
+]
+completion = ["Audio output works through native AudioHAL."]
+limits = ["fa830d1 had no audible media output with the service running. It is unknown whether overlapping connections contributed. HAL client IDs do not identify individual media apps."]
+next_action = ["During device playback compare [audio-route], [audio-mix], [audio-props], [audio-service] and [audio-io] deltas. Confirm actual audible output and volume changes."]
+
+[[area]]
+id = "power"
+status = "device-verified"
+components = []
+paths = ["package/NuwaStage1Stubs.cpp", "package/BootResetCore.h", "package/CpuFreqProbe.cpp", "package/ThermalProbe.cpp", "package/ThermalProbe.h"]
+inputs = ["SM8550 EPSS CPUFreq domains, TSENS thermal controllers, RPMh, SPMI SDAM reboot cell, and fuel gauge."]
+configuration = ["vmm-present = 1 and sleep-disabled = 1 in ADT; Phase 1 compiles CpuFreqProbe.cpp (cpufreq=4) and ThermalProbe.cpp (thermal=1, thermal-ms=100)."]
+procedure = ["Enable cpufreq=4 and thermal=1 thermal-ms=100 in Phase 1; add DSI DCS backlight and ADSP battery probes in later phases."]
+findings = [
+  "B-track verified nuwa AOP cmd-db + APPS RPMh v3 regulator control for display/touch rails.",
+  "Added weak cpufreq, thermal, sleep, and probe fallbacks in NuwaStage1Stubs.cpp for clean Stage 1 arm64e static linking.",
+  "Removed duplicate boot_kthread_report_nth stub from NuwaStage1Stubs.cpp (already provided by BootUiTraceProbe.o).",
+  "Made all stubs in NuwaStage1Stubs.cpp strong non-weak definitions so ld -fixup_chains emits zero chained fixup imports.",
+  "Added 1-element strong native_wifi_* overrides in NuwaStage1Stubs.cpp (-72 KiB __DATA) alongside aston-iouserserver-compact-dispatch.patch (-160 KiB __DATA_CONST) to fit iPhone17,2 prelink layout.",
+  "2026-11-28 hardware test verified BootReset SPMI SDAM48 cell update (ok=1) and inherited UEFI watchdog feeding (armed=1 inherited=1).",
+  "Phase 1: linked CpuFreqProbe.cpp and ThermalProbe.cpp into libNativeLegacyDisplay.late.a and verified cpufreq=4, thermal=1, thermal-ms=100 on 3705933 (CI run 46116260120).",
+  "Phase 2: updated NuwaStage1Stubs.cpp to hand GPU power/DCVS over to GpuPowerProbe, stub iokit_physical_descriptor_close_notify, and drop duplicate vfs_lookup/sleh symbols while retaining cpufreq/thermal and 4 compact BootLog weak-ring overrides.",
+]
+evidence = [
+  { kind = "device", reference = "package/BootResetCore.h", command = "Inspect SHLOG001 [reset] row on 3705933 after cea9aa7 boot", revision = "cea9aa76d2b45778899328924c2f83a5857910c8", result = "SPMI SDAM48 reboot cell ok=1 and watchdog armed=1 inherited=1 verified" },
+  { kind = "device", reference = "https://github.com/pubglite55/UniXNU-nuwa/actions/runs/46116260120", command = "Flash and boot ff754ba with cpufreq=4 thermal=1 thermal-ms=100 on 3705933", revision = "ff754baa5e7c63b9a7d8e472438248c29230e5b5", result = "Phase 1 CPUFreq + TSENS thermal + ST FTM5 touch booted cleanly to iOS 27.0.1 desktop" },
+]
+completion = ["CPUFreq/thermal telemetry, battery status, display backlight, and clean fastboot reset work under A-track."]
+limits = ["Backlight (MIPI-DSI DCS) and ADSP fuel-gauge deferred to Phase 3/4."]
+next_action = ["Verify CPUFreq/Thermal rows in Phase 1 logs, then implement MIPI-DSI DCS backlight."]
+
+[[area]]
+id = "packaging"
+status = "implemented"
+components = ["XnuPrelink", "AppleKeyStoreState"]
+paths = [".github/workflows/package.yml", "scripts/package.sh", "scripts/build-nuwa-legacy-display-27.py", "scripts/fileset-22G100-d64ap-symbols.json", "scripts/fileset-24A446-d94ap-symbols.json", "package/NuwaStage1Stubs.cpp"]
+inputs = ["Pinned UniXNU 137740473de6ce9026484f69eb3c5d1703cf77ee release pipeline, XnuPrelink, AppleKeyStoreState, OS-specific D64AP/D94AP fixtures, and matching installation seed."]
+configuration = [
+  "a-track-ios18 push builds out/nuwa/ios-18.6.2-22G100/nuwa_ios18 on macos-15; manual dispatch retains ios-27.0.1-24A446/nuwa_ios27. Both use pubglite55/uefi-nuwa and all unixnu-patches.",
+  "Concurrency separates branch, OS and runner; installation seed cache keys and artifacts remain OS-specific.",
+  "boot_partition_bytes = 201326592 matches 192 MiB boot_a and boot_b.",
+]
+procedure = ["With the original installation seed present, run scripts/package.sh --os ios-18.6.2-22G100 --uefi ../uefi-nuwa. Use --os ios-27.0.1-24A446 only with its matching installation assets. --init-data is only for an explicitly requested first installation, never routine branch migration or boot refresh."]
+findings = [
+  "2026-12-13 added package/WifiProtocol.h to build-nuwa-legacy-display-27.py build-report source hashes; no seed, cache key, or deployment profile changes.",
+  "2026-12-13 added the C11 production HAL output and log-row host test to the audio step with ASan/UBSan on macOS. The Wi-Fi tests now include 900-byte requests. No changes to deployment profile, cache keys or seed inputs.",
+  "2026-12-12 added actual audiopd transport/service C++17/gnu++2b gates and Wi-Fi association ASan/UBSan gate. Manual CI uses macos-15 ARM64 per user; architecture-keyed rustup and minimal fileset caches unchanged. New normal/debug args 941/967 bytes include log-wifi=1; no source patch series, seed identity or userdata changes.",
+  "2026-12-08 0004 adds pm_host to the existing QcomDwc3 host gate and a separate audio I2C diagnostic gate; new headers enter build-report source hashes. Dispatch one package run with runner=macos-15, os=ios-18.6.2-22G100, init_data=false; commit skip-ci prevents a duplicate push run. No image/device action is implied by host checks.",
+  "build-nuwa-legacy-display-27.py builds libNativeLegacyDisplay.late.a for D94AP without sheng-only firmware files (nanosic/MCU_Upgrade.bin or novatek_nt36532).",
+  "Aligned NativeHidInput.cpp include precedence in build-nuwa-legacy-display-27.py with build-sheng-source-drivers.py (-I hid-headers/include -idirafter SDK Kernel headers first).",
+  "payload.runtime disables gpu_addon for Stage 1 while keeping Data seed (180 GiB) and trust cache bundling active.",
+  "Routed ShengUfs via [kernel.embedded_components] to build-sheng-source-storage.py --policy-dir scripts/policies/ios-27.0.1-24A446 so component-ShengUfs does not invoke ambiguous *24A446 lookup.",
+  "Emitted build/native-legacy-display/build-report.json in build-nuwa-legacy-display-27.py so XNU final link verification accepts libNativeLegacyDisplay.late.a.",
+  "Added all 41 arm64e weak_import link fallbacks in NuwaStage1Stubs.cpp (BootLog.c multi-line counters, ml_static_mfree_prepare, D94AP native_legacy_request_layout, and deferred probes).",
+  "Removed duplicate boot_kthread_report_nth stub from NuwaStage1Stubs.cpp (already provided by BootUiTraceProbe.o in libShengSourceStorage.a).",
+  "Dropped __attribute__((weak)) from NuwaStage1Stubs.cpp so Apple ld -fixup_chains does not emit DYLD_CHAINED_IMPORT entries rejected by XnuPrelink/kc_image.py.",
+  "Added aston-iouserserver-compact-dispatch.patch (-160 KiB __DATA_CONST) and 1-element strong native_wifi_* overrides in NuwaStage1Stubs.cpp (-72 KiB __DATA) to fit iPhone17,2 24A446 retained segment bounds.",
+  "Updated .github/workflows/package.yml to apply patches/shengufs/*.patch to device/drivers/ShengUfs and verified hardware-bootable artifacts in CI run 46107285654.",
+  "Phase 1: build-nuwa-legacy-display-27.py now links NuwaFtm5Touch.o, CpuFreqProbe.o, and ThermalProbe.o into libNativeLegacyDisplay.late.a.",
+  "Phase 2: added glslang, shaderc, spirv-tools, bison, pkgconf, and rustup toolchain 1.98.0 (rust-src) to package.yml for AdrenoMetal/Turnip; linked GpuPowerProbe.o in build-nuwa-legacy-display-27.py; exported Homebrew rustup/bin alongside cargo/bison PATH and applied patches/adrenometal/*.patch in package.yml; cleaned NuwaStage1Stubs.cpp (iokit_physical_descriptor_close_notify stub, 4 BootLog weak-ring overrides, no duplicate vfs_lookup/sleh symbols) for final XNU link.",
+  "Phase 2 Run 2 fix: added patches/gopframebuffer/*.patch application loop in package.yml and set wallpapers = [] in board.toml [payload.runtime].",
+  "2026-12-05: original zero-stub package run 47524691834 succeeded at 5ac4cc89a8346bc958163b8292cbc8df729f4c76; its prelink log reports 97 reviewed anchors, zero unresolved closure references and zero stubbed functions, with runtime qualification pending. Documentation-only ed7a6ad package run 47529708078 also succeeded; artifacts from the two runs remain separate.",
+  "2026-12-05: sibling-branch Actions caches are not shared. The first a-track-ios18 push can import installation-seed artifact 15935826913 from run 47524691834, verifying data.dbr SHA-256 f4ce1659726082b5b4a3efa6bfaa99cf3f9dddf32cb031ffaca4b2ebd39bc523 and copying its inputs.json. If neither an original backup nor a cache is available, push stops rather than creating a new seed. Explicit init_data only applies when no seed already exists.",
+]
+evidence = [
+  { kind = "source", reference = "scripts/build-nuwa-legacy-display-27.py", result = "Legacy display + KeyStore + HID + button + FTM5 touch + CPUFreq + Thermal + GpuPowerProbe archive recipe for D94AP" },
+  { kind = "device", reference = "https://github.com/pubglite55/UniXNU-nuwa/actions/runs/46116260120", command = "Flash package.yml run 46116260120 boot.img + payload.img to 3705933 and boot iOS 27.0.1", revision = "ff754baa5e7c63b9a7d8e472438248c29230e5b5", result = "Phase 1 boot.img + payload.img resumed SHNGDATA and unlocked iOS 27.0.1 via touch" },
+]
+completion = ["GitHub Actions package workflow produces boot.img, payload.img, kernel.macho, and package.manifest.json."]
+limits = ["Requires UNIXNU_UNIQUE_CHIP_ID and the matching saved installation seed. Historical iOS 27 device evidence does not qualify the iOS 18 package; current display and IOReport behavior are still pending hardware tests. The pinned seed artifact expires; if both it and the branch cache are unavailable, provide the original seed URL and SHA-256 rather than selecting init_data."]
+next_action = ["Validate a-track-ios18 package CI, preserving seed identity and per-run artifacts. Independently verify the existing successful 5ac4cc8 package before resuming boot_a/boot_b-only tests; do not access userdata or use an install/reset entry."]
+
+[[area]]
+id = "diagnostics"
+status = "device-verified"
+components = []
+paths = ["configs/nuwa_ios27_defconfig", "package/NuwaStage1Stubs.cpp", "package/BootLog.c", "scripts/check-usb-audio-0004.py"]
+inputs = ["panic_screen=true framebuffer text and kernel boot-args (debug=0x14e, log=1)."]
+configuration = ["panic_screen = true, serial=3 omitted because nuwa exposes no wired UART."]
+procedure = ["Inspect on-screen panic output or persistent logs during Stage 1 bring-up."]
+findings = [
+  "2026-12-13 extended [timebase] row in BootLog.c with weak_import ml_timebase_user_fixups and native_vmm_hide_hits counters (user=%u vmm-hide=%u) to confirm 24 MHz user timebase fixups and vmm-present process filtering on device without adding extra SHLOG rows.",
+  "2026-12-13 added [audio-route] per-device HAL starts/stops and bounded distinct speaker client count, plus [audio-mix] silent, sub-LSB, nonfinite and actuator write counts. Preserve all existing control-page offsets and assert disjoint ranges. The first eight output previews use unified logging. No microphone samples are logged.",
+  "2026-12-12 added [audio-pd] under existing log-audio prefix: stage, channel up, RX, send result, actual reply status, ignored replies, mapping mask, physical page and elapsed time. log-wifi=1 enables association failure evidence. Diagnostics are host-checked, not yet device-qualified.",
+  "2026-12-08 0004 adds [usb pm] under log-sys and two [audio-i2c] rows under log-audio. PM props bits report property presence only, never assert PMinit; return 8 remains not-initialized evidence. Audio live IRQ status can be zero after poll clears it; latched error_status is retained. New rows are not yet device-verified; historical evidence below does not qualify them. Full check-boot-log-host.py remains unrun on Windows (termios).",
+  "Leaving out serial=3 avoids probing an unwired UART console during early boot.",
+  "Moved board.toml path ownership solely to configuration area; ShengUfs is now bound via [kernel.embedded_components] in board.toml.",
+  "Added BootLog.c multi-line weak_import counters (vt_paravirt_*, vt_host_*, cs_native4k_*) and BootDiagExport weak fallbacks to NuwaStage1Stubs.cpp.",
+  "Removed duplicate boot_kthread_report_nth stub from NuwaStage1Stubs.cpp (already provided by BootUiTraceProbe.o).",
+  "Made all stubs in NuwaStage1Stubs.cpp strong non-weak definitions so ld -fixup_chains emits zero chained fixup imports.",
+  "Added 1-element strong native_wifi_* overrides in NuwaStage1Stubs.cpp (-72 KiB __DATA) alongside aston-iouserserver-compact-dispatch.patch (-160 KiB __DATA_CONST) to fit iPhone17,2 prelink layout.",
+  "2026-11-28 hardware test extracted 32 MiB SHLOG001 v5 ring from userdata tail (ios27-log-2: uptime=284s, rounds=143, slots=143, msgbuf=131072 B) with log-display/sys/input active.",
+  "Phase 2: added log-gpu=1, retained 4 non-conflicting guarded 1-element overrides for unused BootLogDefaults.o weak rings (-13.8 KiB __DATA; removed duplicate vfs_lookup/sleh overrides), and stubbed iokit_physical_descriptor_close_notify in NuwaStage1Stubs.cpp while preserving all active GPU/display/input telemetry.",
+]
+evidence = [
+  { kind = "device", reference = "configs/nuwa_ios27_defconfig", command = "Dump final 8192 blocks of userdata in TWRP after booting cea9aa7 with log-display=1 log-sys=1 log-input=1", revision = "cea9aa76d2b45778899328924c2f83a5857910c8", result = "SHLOG001 v5 captured 143 slots + 128 KiB msgbuf with zero write errors" },
+]
+completion = ["Boot stages and any failure diagnostics are readable on nuwa."]
+limits = ["No wired UART; live logs require TWRP tail extraction or future USB CDC shell."]
+next_action = ["Inspect Phase 1 touch/cpufreq/thermal slots in SHLOG001 after booting."]

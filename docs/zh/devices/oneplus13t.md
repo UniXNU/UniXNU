@@ -32,19 +32,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 
 组件: `PaganiArmDTPlatform`, `NativeAES`, `NativeKeyStoreEvents`.
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - Four layers: ARM64, pinned sm8750, ipados-17.7.11-21H461, OnePlus 13T. Arrays are complete replacements.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - schema\_version=2; soc\_source=sm8750; complete component/fragment/archive arrays; configs/oneplus13t\_defconfig.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - From UniXNU: defconfig oneplus13t\_defconfig -D ../UniXNU-Pagani\_SM8750; fetch; status --json; tree; run scripts/test-format2.py with the main scripts on PYTHONPATH.
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - 2026-11-08 io7 withdraws the statfs-only SystemOS FSID rewrite after the io6 SpringBoard abort loop; original mount identities, 21H461 ADT identity, scoped signed supplicant policy and ephemeral AKS state are preserved.
 - 2026-11-08 local-io6 full Linux ARM64 kernel/prelink and paired Run 42 Data/trust, FAT files, ADT chosen 0x8011/12/1, exact arguments and Android-v4 readback pass. Boot is 102178816 bytes, SHA256 29da45b386ecbdcaeafaed835001178b0484d0f980ffa8bdd358f95b2db1491c; source-only v32. WCN7850 plus ten Peach cases and KeyStore/service policy tests pass. Existing GPU and UFS log settings preserved. Temporary boot at 04:02:19 Asia/Shanghai succeeds in 3.027 s without flashing. Windows Apple USB enumeration and USBMux discovery pass; lockdown Connect succeeds but QueryType times out. The user reports live screen logs but a persistent Apple logo. Desktop startup, pairing and radio recovery remain unverified; collect this boot log before further changes.
@@ -159,19 +159,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - Run 70 found the diagnostic profile still resolved BootProgress from the old device pin. The replacement source-only bundle explicitly selects the working BootProgress; its real resolver regression fails on the old selection and passes on the fix. Metal now waits for kernel success. Firmware ciphertext is unchanged.
 - The diagnostic workflow adds the actual console sanitizer regression and accepts a source-only bundle. It reuses the immutable, hash-verified Run 69 ciphertext and existing CI secret for the same firmware/DTB inputs.
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - All source pins resolve; every selected component has a record; status shows the intended overrides and patch order.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - The main fork carries community catalog entries; stock upstream alone cannot resolve this selection.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Keep build 63 as the verified eight-core baseline and validate further platform changes independently.
 
-### 证据
+### 证据 {#configuration-evidence}
 
 - `host`: [2026-11-08: after explicit user authorization, Run 42 image SHA-256 and sun/bootloader identity were verified. Temporary fastboot boot returned Sending OKAY \(2.300 s\), Booting OKAY \(0.337 s\), total 3.043 s, exit 0. No partition flash. The phone left fastboot; the first Windows check found no Apple/phone USB device or USB error. The user subsequently confirms Run 42 desktop startup. A second Windows check at 01:18:00 +08:00 still finds no Apple/phone USB device or USB error. GPU frequency/thermal behavior and WIFI/USB/LOG values remain unverified.](https://github.com/IssacL04/UniXNU-Pagani_SM8750/blob/a84204eccb9b183945072e1b9b63de36c8495097/STAGE6.md)
   Command: <code>fastboot getvar product/is-userspace; fastboot -s 3B15BB01BAT00000 boot out/oneplus13t/boot/metal-main-42/boot.img; Windows PnP read-only check</code>. Revision: `9528af914ecff92b61e25723bebebf40591c3401`.
@@ -278,20 +278,20 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 
 组件: `PaganiDarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - PKX110 ABL uses init\_boot ramdisk during fastboot boot; embedded payload plus the BootPayload HOB remains necessary.
 - Private firmware checkout: IssacL04/UEFI-Pagani\_SM8750 at 50b7313f40684aa25481cd109d7f48b9a50663fa.
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - firmware.config=oneplus13t; firmware.packages points to PaganiDarwinBoot; bootimg.embed\_payload=true.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - From UniXNU after kernel inputs pass: build package; firmware; payload; bootimg using ignored local input paths.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - 2026-11-07: the two owner-provided Peach ODM board/regulatory files match the phone-record hashes and are pinned in scripts/data/pkx110-wifi-firmware.json. Their bytes are held in the private Actions Secret and excluded from source bundles. The modem firmware continues to load read-only from the phone partition.
 - Published the existing local source changes separately on 2026-11-02: UniXNU 7422fe1, SM8750 669bcee, Pagani drivers d7cbac3 and private UEFI 1d3ab3bc on personal main; personal GPU forks use a830-sm8750 at Adreno740 1baf6d3, AdrenoMetal 403e69e and AdrenoFirmware 505d0a1. Parent repositories now pin these published sources. All 118 pre-existing source/documentation files matched before publication; only repository URLs/revision references and publication records were added. No new runtime change, kernel build or device test; frozen main-3 evidence is unchanged.
@@ -317,19 +317,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - The build-63 Android v4 image embeds the unchanged 3 MiB UEFI and a 160 MiB FAT containing the matching kernel, trust cache and RAM Data. Readback passed and fastboot accepted temporary launch; no firmware or partition was flashed.
 - The user-confirmed build-63 system startup verifies the existing embedded-payload boot route with the recorded unchanged 3 MiB UEFI and matching payload. The standard initrd route was not separately exercised and no partition was flashed.
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - Build 48 reached the UI through the existing embedded-payload path. The standard initrd driver was not separately exercised.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Retain this verified embedded-payload baseline; collect UEFI allocation evidence before enlarging the XNU memory window.
 
-### 证据
+### 证据 {#firmware-evidence}
 
 - `host`: [Published the existing local source changes separately on 2026-11-02: UniXNU 7422fe1, SM8750 669bcee, Pagani drivers d7cbac3 and private UEFI 1d3ab3bc on personal main; personal GPU forks use a830-sm8750 at Adreno740 1baf6d3, AdrenoMetal 403e69e and AdrenoFirmware 505d0a1. Parent repositories now pin these published sources. All 118 pre-existing source/documentation files matched before publication; only repository URLs/revision references and publication records were added. No new runtime change, kernel build or device test; frozen main-3 evidence is unchanged.](https://github.com/IssacL04/UniXNU-Pagani_SM8750/blob/a84204eccb9b183945072e1b9b63de36c8495097/STAGE6.md)
   Command: <code>Source-byte preservation check; commit and push existing worktrees; published parent/submodule revision checks</code>. Revision: `7422fe182ab0c7d540b129d32a85def16023cd6a`.
@@ -384,19 +384,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 
 组件: `PaganiArmCpu`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - Captured MPIDR affinities: 0, 0x100, 0x200, 0x300, 0x400, 0x500, 0x10000, 0x10100; PSCI SMC. GICD=0x16000000, GICR=0x16080000, stride=0x40000, CNTFRQ=19200000.
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - Eight board CPU nodes enabled; cpus=8, sheng-smp=1, sheng-smp-gic=1, armcpu-self-ipi=1; XNU\_NATIVE\_ARCH\_TIMER and XNU\_NATIVE\_PAN enabled.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Run test-format2.py against the selected patched XNU source, test-kernel-source.py and production assembly/console checks; build the exact pinned kernel before a separately authorized temporary boot.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - 2026-11-04 candidate imports the SCMI governor and thermal/touch/launch policy, selected with pagani-cpufreq=2. Device clocks and thermal behavior are unverified.
 - The build-57 baseline enabled only MPIDR affinity 0. GICD=0x16000000/0x10000, GICR=0x16080000/0x200000, stride=0x40000, CNTFRQ=19200000.
@@ -416,19 +416,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - The actual build-63 image retains eight CPU affinities, both hardware clusters, PSCI SMC and SMP/GIC/self-IPI arguments, with the binary-verified Clutch single-pset kernel. Fastboot Sending and Booting succeeded; registered/online counts and timer/IPI masks remain unobserved.
 - The user reported CPU reg=8 online=8 T=ff I=ff after the build-63 temporary boot. All eight CPUs are registered and online, and every per-core timer and SGI/IPI counter is nonzero. IPI coverage may include the enabled self-test; cross-core stress, sustained interrupt progress, CPU frequency control and long-term stability remain unqualified. Clutch still uses one pset.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - Build 63 confirms eight-core registration/online state and historical timer/IPI coverage. IPI self-test is enabled; directed cross-core stress, long-term stability, CPU frequency control and cluster-aware scheduling remain unqualified.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Measure per-core counter progress and directed cross-core IPIs under sustained load; separately qualify idle/sleep behavior, CPU frequency control and cluster-aware scheduling.
 
-### 证据
+### 证据 {#cpu-evidence}
 
 - `host`: [The resource-only DTS candidate retains all eight CPU affinities in ADT and the verified build-63 kernel. This boot confirmed system UI and touch, but supplied no new CPU counters or directed cross-core stress result.](https://github.com/IssacL04/UniXNU-Pagani_SM8750/blob/a84204eccb9b183945072e1b9b63de36c8495097/STAGE6.md)
   Command: <code>Android/FAT/ADT readback of stage7-gpu-resources/boot.img</code>. Revision: `830e21446dd45a1b8c0c7b350221ce60e87c2379`.
@@ -469,19 +469,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 
 组件: `Sm8750Platform`.
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - The captured live DT has contiguous RAM at 0x980000000 of size 0x180000000. DarwinBoot requests 0x100000000 and rewrites chosen dram-base/size to its actual allocation.
 
-### 配置
+### 配置 {#memory-configuration}
 
 - payload.dram\_size=0x180000000; payload.adt.owned\_memory\_size=0x100000000.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Run check-memory-map.py against the captured live.dtb and current UEFI map; inspect actual DarwinBoot allocation before allowing more RAM or DMA.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - 2026-11-08 USB p6/r814/v80000040/x5 identifies duplicate exact SID 0x40 entries. Third candidate detaches only exact USB entries under AppsSmmuLock after stopping the controller and preparing the new table, checks invalidation readback, then installs one mapping to an unused bank. Other streams and old banks remain intact; masked overlaps still fail. Duplicate regression fails old code and passes corrected code with ASan/UBSan; refused invalidation returns DMA detail 9.
 - 2026-11-08 local-io phone feedback: USB s-7 d3 still rejects the SMMU plan after the 36-bit correction. Candidate reports reason/register/value/related value for every existing rejection; no SMMU write on failure. Eight rejection cases and actual 36-bit IDs pass ASan/UBSan. The failing phone condition is not yet known.
@@ -501,19 +501,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - The actual build-63 ADT requests 4 GiB and its packed RAM Data matches UUID 1726EAC0-2168-4118-AFD6-19E12FE306E7. Same-build payload checks pass. Temporary launch was accepted; live RAM counters and larger allocations remain unobserved.
 - The user reported RAM MiB=4096 free=24 avail=2368; free and available values change dynamically. This confirms the current 4 GiB XNU window, not full use of the reported 12 GB physical RAM or any larger UEFI allocation. The free-page snapshot alone does not establish memory pressure.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - Build 63 reports a 4096 MiB XNU window. Larger allocations, full physical RAM exposure and each DMA engine still need their own allocation/reservation evidence and targeted validation.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Eight-core startup is confirmed. For a later 5 GiB trial, first collect the actual UEFI free/allocation map and align the owned-window and DRAM declarations; this observation does not change memory policy.
 
-### 证据
+### 证据 {#memory-evidence}
 
 - `host`: [The GPU resource DTS nodes remain disabled and are omitted from ADT. The image retains the eight CPU affinities, 4 GiB owned window, root volume and matching RAM Data; no larger allocation or new DMA mapping was tested.](https://github.com/IssacL04/UniXNU-Pagani_SM8750/blob/a84204eccb9b183945072e1b9b63de36c8495097/STAGE6.md)
   Command: <code>Android/FAT/ADT readback of stage7-gpu-resources/boot.img</code>. Revision: `830e21446dd45a1b8c0c7b350221ce60e87c2379`.
@@ -547,19 +547,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 
 组件: `NativeUfs`, `NativeVirtioBlock`, `NativeRamBlock`, `PaganiVerifiedRoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - The physical root is unixnu on LUN 0, 4096-byte LBAs 44928768..61705983; runtime UFS writes are disabled.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - userdata.partition=unixnu; XNU\_NATIVE\_UFS, OWNER\_ROOT\_AUDIT, TRUST\_CACHE\_RUNTIME, OWNER\_UNION\_SYSTEMOS, NATIVE\_RAM\_BLOCK enabled.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Prepare UFS policy archives and original trust; prepare RAM Data on macOS; run test-stage6.py and test-root-audit.py; build the kernel.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - 2026-11-08 io7 restores statfs/getattrlist/fsgetpath mount identity consistency. The io6 read-only UFS export has 5280 CRC-valid records, 148 rounds and zero write errors. Logging stays in the previously authorized 32 MiB reserve; no new device operation.
 - 2026-11-08 local-io6 full Linux ARM64 kernel/prelink and paired Run 42 Data/trust, FAT files, ADT chosen 0x8011/12/1, exact arguments and Android-v4 readback pass. Boot is 102178816 bytes, SHA256 29da45b386ecbdcaeafaed835001178b0484d0f980ffa8bdd358f95b2db1491c; source-only v32. WCN7850 plus ten Peach cases and KeyStore/service policy tests pass. Existing GPU and UFS log settings preserved. No phone launch or flash; actual pairing and radio recovery remain unverified.
@@ -578,21 +578,21 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - The shared SMMU planner accepts an explicit mapped extent for the QUP caller. UFS defaults and takeover policy are unchanged. Portable checks cover both build variants and preserve the UFS stream/context while allocating a separate QUP bypass bank.
 - Build 54 passed UFS and SMMU regressions with the shared explicit-extent API, then compiled and linked the existing storage driver. No new hardware storage qualification is claimed.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory.
 - Reads: SCSI capacity, GPT and known blocks are correct; OS/SystemOS windows stay within the allocated unixnu partition.
 - Root: the configured volume mounts and launchd starts. Persistence: writes survive reboot within the allocated Data region.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - Physical writes and persistent Data are unsupported. Never deploy the historical userdata-root.img filename to Android userdata.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Keep the verified skip-Setup seed preparation and observe continued root reads during the touch retest.
 
-### 证据
+### 证据 {#storage-evidence}
 
 - `host`: [Run 42 includes the checked UfsLog status/hold changes, with sheng-log absent from the actual packaged boot arguments. Root writes and persistence remain disabled; recovery capture and writer tests are host-only.](https://github.com/IssacL04/UniXNU-Pagani_SM8750/actions/runs/42383781767)
   Command: <code>metal.yml full build with v26; verify downloaded kernel/Data/trust; package-integrated.py 42 with FAT/Android readback</code>. Revision: `9528af914ecff92b61e25723bebebf40591c3401`.
@@ -621,19 +621,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 
 组件: `NativeMobileDisplay`, `PaganiPanel`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - Firmware GOP: 1216x2640, 32 bpp, stride 4864. The active AA594\_P\_7\_A0020 command-mode panel uses DSI0 at 0xae94000 and low-byte-first DCS brightness; normal max 0xdbb, initial level 0x599.
 
-### 配置
+### 配置 {#display-configuration}
 
 - Native Legacy CPU framebuffer, sheng-vsync=60 and pagani-panel=1. Board constants are in PaganiPeripherals.h.
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Run test-stage7.py and test-peripherals.py against the resolved tree; run build-pagani-peripherals.py --audit-only against the pinned kernelcache, then build the full display archive with XNU compiler records. After a separately authorized temporary boot, verify first brightness completion before testing slider and power transitions.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - 2026-11-07: Run 42 packages the checked WIFI/USB/LOG rows and preserves display-sleep suppression. Actual kernel diagnostic entrypoints and image readback pass; no new phone display test.
 - WIFI/USB/LOG rows follow the CPU row and shift below DPU diagnostics. Actual renderer tests cover handoff, sleep blackout, wake, bounds, truncation and panic ownership; ARM64 console component compiles. Run 41 sleep behavior remains the device-confirmed baseline.
@@ -724,19 +724,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - The next candidate retains cached Metal snapshots, pairs core method/status, labels fence poll misses, samples/rasterizes status at 4 Hz and copies cached pixels per frame. It reports requested GPU MHz, guarded Gen8 hardware busy, unknown active SP count out of 6 configured SPs, and separate GPU/CPU rates plus handoff/copy/overlay timing. Host regressions pass; full build and performance remain pending.
 - The enhanced source-only candidate follows the pinned OnePlus GPU/GMU context-bank policy, selects invalid SMMU slots while preserving live firmware routes, removes optional contiguous searches for ordinary BOs, and connects the GPU presenter after self-tests with ownership and close/error fallback. Host SMMU, presenter, fragmented allocation, GPU context mismatch, GMU/HFI and power regressions pass; cloud build and local image assembly pending; no device operation authorized for this overnight candidate.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - The DSI brightness/blanking command path has not passed hardware testing. Physical refresh measurement, TE/vblank synchronization, high-refresh switching, brightness calibration, fade interpolation and full panel suspend/resume remain incomplete. CoreBrightness property access and coexistence with firmware scanout remain unverified.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Preserve main-3 as the device baseline. After candidate CI passes and a device test is separately authorized, compare completed scanout samples and frame-stage timings; hardware latch timing remains unqualified.
 
-### 证据
+### 证据 {#display-evidence}
 
 - `host`: [Run 42 packages the checked WIFI/USB/LOG rows and preserves display-sleep suppression. Actual kernel diagnostic entrypoints and image readback pass; no new phone display test.](https://github.com/IssacL04/UniXNU-Pagani_SM8750/actions/runs/42383781767)
   Command: <code>metal.yml full build with v26; verify downloaded kernel/Data/trust; package-integrated.py 42 with FAT/Android readback</code>. Revision: `9528af914ecff92b61e25723bebebf40591c3401`.
@@ -860,21 +860,21 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 
 组件: `PaganiInput`, `QcomGeniSpi`, `PaganiHaptics`, `PaganiSensors`, `PaganiCamera`, `PaganiTorch`.
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - S3910 HBP on GENI SPI QUP1 S4 at 0xa90000, wrapper 0xac0000, mode 0, maximum 19 MHz. GPIOs 48..51 carry SPI; reset 161 and ATTN 162 are active low. TLMM GPIO windows include the SM8750 0x100000 offset.
 - SPMI v7 observer: PON SID 0 peripheral 0x13, bits 7/6 = Power/Volume Up; GPIO SID 1 peripheral 0x8d bit 0 active low = Volume Down.
 - Live DTB: apps-smmu at 0x15000000, size 0x100000; QUP wrapper stream 0xa3 for SE DMA. GPI uses a different stream and is not selected.
 
-### 配置
+### 配置 {#input-configuration}
 
 - pagani-touch=1 and pagani-buttons=1 select two original-ABI HID devices. Board wiring and timing are defined in PaganiPeripherals.h.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Run test-peripherals.py --tree &lt;resolved-tree&gt; and the original HID ABI audit; build the full archive. On hardware first check SPI protocol, ID/application status and LBP/configuration acknowledgements, then single contacts, coordinate orientation, simultaneous contacts, releases and physical key holds.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - 2026-11-07 S3910 candidate preserves controller contact IDs and the initial press coordinates across a failed HID delivery, retries releases, and releases contacts after three consecutive read errors. Tests cover initial press and release failures, crossing contacts, short read loss and the existing SPI/panel/display suite under ASan/UBSan. No new phone touch result.
 - The stock HBP driver exposes an LBP fallback through dynamic config 0x11=2. The new transport drains queued raw frames, installs and reads back a custom report format, filters palms and emits explicit releases with stable IDs. TouchComm CRC command suffixes are detected from identification.
@@ -908,19 +908,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - The build-63 temporary launch was accepted with unchanged touch implementation and touch diagnostic rows disabled. Touch under SMP awaits observation; build 57 remains the confirmed basic-touch baseline.
 - The user confirmed normal touch after the build-63 eight-core temporary boot. Basic UI touch now has device evidence under SMP, in addition to build 57. Detailed multi-touch, coordinate calibration, edge gestures, sleep/wake and long-term stability still require focused validation.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - GENI firmware is retained. Basic touch response is user-confirmed; physical rail voltage has not been measured. No GIC IRQ path, GPI DMA, v1 command fragmentation, firmware recovery or system-sleep wake. Existing translated QUP mappings are refused. The exposed 8 KiB DMA buffer and any timed-out TCS remain reserved until reboot pending reset qualification. Multi-touch, full-screen coordinate calibration, system edge gestures and long-term stability remain unqualified.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Test multi-touch, full-screen coordinates, edge gestures and sleep/wake on the eight-core baseline.
 
-### 证据
+### 证据 {#input-evidence}
 
 - `device`: [The user confirmed system UI and normal basic touch with the resource-only GPU candidate. The DTS changes were committed after this test; multi-touch, edge gestures and sleep/wake were not tested.](https://github.com/IssacL04/UniXNU-Pagani_SM8750/blob/a84204eccb9b183945072e1b9b63de36c8495097/STAGE6.md)
   Command: <code>fastboot boot out/oneplus13t/boot/stage7-gpu-resources/boot.img; user observed UI and touch</code>. Revision: `830e21446dd45a1b8c0c7b350221ce60e87c2379`.
@@ -993,7 +993,7 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 
 组件: `Sm8750Platform`, `Adreno830`, `AdrenoMetal`, `AdrenoPM4`, `ArmSmmu4K`.
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - PKX110 Android runtime DTB SHA-256 d00767f2068d0df73fc2a077de750bba66a5420c77414db1441ff09f6f3ec223, recorded in proprietary-files.txt. It reports Adreno830v2, chip ID 0x44050001, GPU registers 0x3d00000/0x40000, GMU registers 0x3d37000/0x68000, GPUCC 0x3d90000/0x9800, GPU SMMU 0x3da0000/0x40000 and ZAP reserved memory 0x9b09a000/0x2000.
 - GPU IRQs are SPI 300 and 80; GMU HFI/GMU IRQs are SPI 304 and 305. The stock GPU SMMU uses stream IDs 0 \(user\), 1 \(LPAC\), 2 \(secure\) and 5 \(GMU\).
@@ -1003,18 +1003,18 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - A related OnePlus SM8750 Android device repository lists gen80000\_gmu.bin, gen80000\_sqe.fw, gen80000\_aqe.fw and gen80000\_zap.mbn. PKX110 paths and bytes remain unverified.
 - Adreno 830/SM8750 requires a Gen8 backend; catalog Adreno740 is scoped to A740/SM8550 and cannot be selected as the 13T GPU driver.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - The shared SM8750 DTSI describes GPU, GMU, GPUCC, separate GX power controller and GPU SMMU resources with status=disabled. The board DTS supplies the observed chip ID and model. The ordinary board.toml selects no GPU or Metal component. The isolated oneplus13t\_metal profile selects Adreno740 and AdrenoMetal with the explicit A830 board entry; CPU framebuffer presentation remains active.
 - The shared SM8750 DTSI describes GPU, GMU, GPUCC and GPU SMMU resources with status=disabled. The board DTS supplies the observed chip ID and model. board.toml selects no GPU or Metal component; CPU framebuffer presentation stays active.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Validate the shared and board GPU nodes against the captured runtime DTB, including register extents, interrupts and stream IDs.
 - Extract PKX110 GMU, SQE, AQE and signed ZAP firmware from the matching stock image; record paths, sizes and SHA-256 pins in proprietary-files.txt without committing blobs.
 - Implement and qualify an A830 power/GMU/HFI backend, then SMMU mappings, CP submission and a bounded fence before selecting a Metal frontend.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - 2026-11-08 io7 I/O changes preserve A830/21H461, SYSMEM, 342-734 MHz, the 85 C target and 105 C emergency thermal limit. No GPU behavior change is claimed.
 - 2026-11-08 local-io6 full Linux ARM64 kernel/prelink and paired Run 42 Data/trust, FAT files, ADT chosen 0x8011/12/1, exact arguments and Android-v4 readback pass. Boot is 102178816 bytes, SHA256 29da45b386ecbdcaeafaed835001178b0484d0f980ffa8bdd358f95b2db1491c; source-only v32. WCN7850 plus ten Peach cases and KeyStore/service policy tests pass. Existing GPU and UFS log settings preserved. No phone launch or flash; actual pairing and radio recovery remain unverified.
@@ -1106,22 +1106,22 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - The disabled DTS nodes record four GPU windows, two GMU windows, GPUCC and the separate GPU SMMU. No clock, power, firmware, SMMU or command operation is activated.
 - The SpringBoard/input and eight-core candidates continue to use CPU framebuffer copies. Their hardware observations do not establish GPU/Metal acceleration.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - Run 78 confirms startup, completed GPU commands and GPU scanout handoff through user-transcribed counters. Full Metal support, known shader-image correctness, measured frame rate and long-duration stability remain unqualified.
 - The runtime currently retains maximum valid shared CX/MX and bus votes to avoid lowering inherited consumers. IFPC/ACD, runtime power transitions, thermal policy, GPU reset recovery, per-client SMMU spaces and persistent shader-cache export are not implemented. Run 78 user counters show 518 successful GPU scanout handoffs and zero failed ones.
 - Firmware comes from a backup base vendor partition without OTA COW overlays. Equality with the active slot is unverified. Run 78 startup and GPU presentation counters are observed, while controlled shader correctness remains untested; no partition was written.
 - The PKX110 GPU firmware files, hashes and active speed bin have not been captured. The A830 power sequence, SMMU ownership, submission ABI and Turnip/Metal integration have no 13T host or hardware qualification.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - After candidate CI passes and a device test is separately authorized, compare shared-cache reuse, rendering correctness and frame timings with main-3. Sustained FPS and thermal behavior remain unqualified.
 
-### 证据
+### 证据 {#gpu-evidence}
 
 - `host`: [Run 42 packages maxlevel=9, min342 and ttarget85. All 49 native ARM64 A830 checks pass with no failures or skips, followed by Metal production and host regressions. Actual boot arguments match; sustained device performance and thermals remain unqualified.](https://github.com/IssacL04/UniXNU-Pagani_SM8750/actions/runs/42383781767)
   Command: <code>metal.yml full build with v26; verify downloaded kernel/Data/trust; package-integrated.py 42 with FAT/Android readback</code>. Revision: `9528af914ecff92b61e25723bebebf40591c3401`.
@@ -1212,19 +1212,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 
 组件: `PaganiWifi`, `PaganiBt`.
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - No verified Wi-Fi or cellular path is selected for PKX110.
 
-### 配置
+### 配置 {#network-configuration}
 
 - No driver is enabled for this subsystem.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Follow the subsystem guide to identify hardware, firmware and ABI inputs before enabling a component.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - 2026-11-08 final io7 full-stack ASan/UBSan passes WCN7850 and 19 Peach cases including raw antenna encoding/order, host capability flags, AUX state90/error/timeout, failed calibration, late completion and repeated FW\_READY. Actual firmware calibration and networking remain pending.
 - 2026-11-08 io7 sends antenna switch and zero grant before calibration, removes the non-Qualcomm HOST\_CSTATE flag for Peach, and preserves QMI startup failure across repeated FW\_READY and late CAL\_DONE. AUX tolerates only the previously observed state 90; other failures stop startup. Actual firmware assertion and networking remain unverified.
@@ -1254,20 +1254,20 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - The SpringBoard candidate prepares an offline UI input test; the selected components contain no Wi-Fi, Bluetooth or cellular transport.
 - The eight-core candidate enables no Wi-Fi, Bluetooth or network interface; connectivity remains unimplemented.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - Off by default; no boot argument for it has run on PKX110 yet, so its results are host-only.
 - Its rails touch S7I, which also feeds UFS vccq: the drivers only raise it, never switch it off, and hold the UFS log writer around first accesses.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Run the Wi-Fi rounds \(power, link, firmware, then the Ath12kWifi stack with a test network\) and the Bluetooth stand-in before the real controller.
 
-### 证据
+### 证据 {#network-evidence}
 
 - `host`: [2026-11-08: after explicit user authorization, Run 42 image SHA-256 and sun/bootloader identity were verified. Temporary fastboot boot returned Sending OKAY \(2.300 s\), Booting OKAY \(0.337 s\), total 3.043 s, exit 0. No partition flash. The phone left fastboot; the first Windows check found no Apple/phone USB device or USB error. The user subsequently confirms Run 42 desktop startup. A second Windows check at 01:18:00 +08:00 still finds no Apple/phone USB device or USB error. GPU frequency/thermal behavior and WIFI/USB/LOG values remain unverified.](https://github.com/IssacL04/UniXNU-Pagani_SM8750/blob/a84204eccb9b183945072e1b9b63de36c8495097/STAGE6.md)
   Command: <code>fastboot getvar product/is-userspace; fastboot -s 3B15BB01BAT00000 boot out/oneplus13t/boot/metal-main-42/boot.img; Windows PnP read-only check</code>. Revision: `9528af914ecff92b61e25723bebebf40591c3401`.
@@ -1282,19 +1282,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 
 组件: `PaganiAdsp`, `PaganiAudio`, `PaganiSpeaker`.
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - DSP/codec firmware interfaces, routes and playback/capture remain unimplemented.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - No driver is enabled for this subsystem.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Follow the subsystem guide to identify hardware, firmware and ABI inputs before enabling a component.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - 2026-11-05: Run 24 passes the complete audio host suite after the DarwinBoot/PaganiDarwinBoot helper discovery fix, including the ABI, engine, plug-in, glue, barrier and trust merge checks. HAL staging and device playback/capture remain unverified.
 - 2026-11-05: Run 23 reaches the audio trust check after the earlier ABI, engine, plug-in, glue and barrier checks, then fails to import packed\_ramdisk from the resolved PaganiDarwinBoot component. Helper discovery now accepts both DarwinBoot source and PaganiDarwinBoot build layouts. Isolated subprocess checks reproduce the old failure and pass after the fix; existing trust merge/replacement/refusal checks also pass with the actual build tree. Complete audio host and kernel builds, HAL staging and device sound remain unverified.
@@ -1303,20 +1303,20 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - The merged OS identity adds the J120AP product-id and product/audio wireless-splitter metadata used by original services. No audio controller, codec or playback/capture backend is selected for this board.
 - The eight-core candidate adds no DSP/codec route or audio backend; playback and capture remain unimplemented.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - The ADSP has never been started on PKX110; nothing has played yet.
 - On Shad0w23333 builds the volume bar works but routing never initialises: VirtualAudio throws Invalid Product Type for J120 under the haptics node; pagani-audio-srzl bit 1 supplies the haptics settings \(host-tested\).
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Check the route with pagani-audio-srzl=7, then start the ADSP stage by stage and play the kernel test tone with someone listening.
 
-### 证据
+### 证据 {#audio-evidence}
 
 - `source`: [Imported ADSP bring-up through PAS, SMP2P, GLINK and QRTR, host-tested in the Shad0w23333 tree.](https://github.com/IssacL04/UniXNU-Pagani-Drivers/blob/c888efd3ce1b817d13f28783a77cf689cb2255c9/drivers/PaganiAdsp/README.md)
 - `source`: [Imported audio service and HAL plug-in with the VirtualAudio haptics settings, host-tested in the Shad0w23333 tree.](https://github.com/IssacL04/UniXNU-Pagani-Drivers/blob/c888efd3ce1b817d13f28783a77cf689cb2255c9/drivers/PaganiAudio/README.md)
@@ -1329,19 +1329,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 
 组件: `ShengPlatformPower`, `PaganiBattery`, `PaganiUsb`.
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - The component preserves the original Apple PMGR ABI and restricted boot-time operations.
 
-### 配置
+### 配置 {#power-configuration}
 
 - XNU\_SHENG\_PMGR=y; sheng-pmgr=2; sleep-disabled=1.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Build the compatibility PMGR archive against the exact kernelcache; observe boot transitions before changing any firmware-owned vote.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - 2026-11-08 local-io5: authorized temporary boot at 03:18:29 Asia/Shanghai, no flash. First Windows check at 03:19:08 had no matching USB device; at 03:19:48 both 05AC:12AB Apple Mobile Device USB Composite Device and USB Device are OK. Enumeration passes on the diagnostic image; pairing and data services remain untested.
 - 2026-11-08 local-io4: user reports USB s13 d0 irq1176 on1 dc80600000 ev0 f0. Windows at 02:59 and 03:04 Asia/Shanghai enumerates 05AC:12AB as Apple Mobile Device USB Composite Device and USB Device, both OK. Enumeration passes; pairing and data services remain unverified. The host has no Apple Mobile Device service or TCP 27015 USBMux listener. QcomDwc3 e4efe95 supplies community comparison for SID 0x40 coherence/native stack integration; retain the qualified 21H461 cable ABI and SM8750 M31 PHY.
@@ -1365,19 +1365,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - Build 57 retains the checked build-56 touch power and SPI timing. Host power fault regressions and production compilation pass; this round adds no hardware power observation.
 - The build-57 image was temporarily booted with the retained build-56 touch power sequence. New hardware power or runtime acknowledgement values have not been observed.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - Battery, charging, sleep and full regulator/clock control are unsupported.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Record any power failure values from this boot; distinguish successful request flow from measured physical voltage.
 
-### 证据
+### 证据 {#power-evidence}
 
 - `host`: [Run 42 builds the stepped 85 C GPU thermal policy, retained 105 C emergency limit and USB log quiet guards. Host checks and actual boot arguments pass; higher power/heat and USB power transitions require device validation.](https://github.com/IssacL04/UniXNU-Pagani_SM8750/actions/runs/42383781767)
   Command: <code>metal.yml full build with v26; verify downloaded kernel/Data/trust; package-integrated.py 42 with FAT/Android readback</code>. Revision: `9528af914ecff92b61e25723bebebf40591c3401`.
@@ -1406,19 +1406,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 
 组件: `NativePrelink`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - Kernel ABI and IPSW stay at 21H461. NativePrelink stays pinned in the community bundle; the OS series selects its matching patches.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - kernel.prelink roots preserve the previously qualified subset; payload.adt.root\_match\_volume\_uuid=04769D26-2CA0-4825-B443-E2E5F88300F2.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - Run ipsw fetch, kernel, build package, firmware, payload, bootimg in order; inspect payload.json and the ADT in FAT.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - 2026-11-08 final io7 boot is 102178816 bytes, SHA256 ac1785baaf119bd6b5e1a88b125566e68522295c3d7cab71b2709c1fc90af6f8; kernel SHA256 644e2b798090e9c0870f3ec3051a87fa57be313ace9b3f6b3e78519689dc4438. Full Linux ARM64/prelink and actual FAT/ADT/Android-v4 readback pass with unchanged Run42 Data/trust and UUID. No phone operation.
 - 2026-11-08 io7 builds locally with the existing six-thread guarded toolchain and pairs with unchanged Run 42 signed Data/trust. Phone testing is deferred at the user request.
@@ -1555,20 +1555,20 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - Run 70 found the diagnostic profile still resolved BootProgress from the old device pin. The replacement source-only bundle explicitly selects the working BootProgress; its real resolver regression fails on the old selection and passes on the fix. Metal now waits for kernel success. Firmware ciphertext is unchanged.
 - The diagnostic upload contains only seven source checkouts, with no firmware/DTB entries or binary patches. The existing encrypted firmware file is unchanged. The actual workflow merge self-check confirms exact new source bytes and the same five pre-existing input entries. Console and GPU snapshot regressions pass; cloud/device results are pending.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - Build 63, the resource-only candidate and Run 69 have user-confirmed system startup through temporary boot. Run 69 still updates the visible UI at roughly one frame per second; GPU acceleration, partition flashing and persistence are unqualified.
 - Build 63 and the resource-only GPU candidate are device-observed through temporary boot. This does not qualify partition flashing, persistence or later images.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Retain the verified build-63 image and its matching inputs as the baseline for later independently checked images.
 
-### 证据
+### 证据 {#packaging-evidence}
 
 - `device`: [2026-11-08: the user confirms Run 42 has reached the desktop. This establishes startup for the tested image only; GPU frequency/temperature, frame pacing and WIFI/USB/LOG values have not been observed. No partition was flashed.](https://github.com/IssacL04/UniXNU-Pagani_SM8750/blob/a84204eccb9b183945072e1b9b63de36c8495097/STAGE6.md)
   Command: <code>User observation after the authorized temporary fastboot boot of metal-main-42/boot.img</code>. Revision: `9528af914ecff92b61e25723bebebf40591c3401`.
@@ -1688,19 +1688,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 
 组件: `BootProgress`, `Stage7Probe`.
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - Early framebuffer, root checkpoints and panic rendering remain enabled. Source-only diagnostics are separate from the prelinked userspace kernel.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - XNU\_BOOT\_PROGRESS=y; XNU\_EARLY\_BOOT\_PROGRESS=y; optional native-root-audit triggers the binding report.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - Run the panic/ADT/boot container checks; preserve old run artifacts; capture the last completed checkpoint in a future explicitly authorized temporary boot.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - 2026-11-08 final io7 USB hardware/log checks, scoped service-policy/profile checks and full build/readback pass. Restored mount identity targets the io6 SpringBoard regression; phone recovery and lockdown responses remain unverified.
 - 2026-11-08 io6 has 17 repeated SpringBoard aborts at SBApplicationController application loading and the same Peach assertion. io7 USB snapshot comparison ignores only DSTS frame bits 16:3 and retains all state/fault bits. Raw logs and firmware remain local.
@@ -1807,19 +1807,19 @@ OnePlus 13T PKX110: build 63 device-confirmed system startup and normal touch, C
 - The next candidate retains cached Metal snapshots, pairs core method/status, labels fence poll misses, samples/rasterizes status at 4 Hz and copies cached pixels per frame. It reports requested GPU MHz, guarded Gen8 hardware busy, unknown active SP count out of 6 configured SPs, and separate GPU/CPU rates plus handoff/copy/overlay timing. Host regressions pass; full build and performance remain pending.
 - The enhanced source-only candidate follows the pinned OnePlus GPU/GMU context-bank policy, selects invalid SMMU slots while preserving live firmware routes, removes optional contiguous searches for ordinary BOs, and connects the GPU presenter after self-tests with ownership and close/error fallback. Host SMMU, presenter, fragmented allocation, GPU context mismatch, GMU/HFI and power regressions pass; cloud build and local image assembly pending; no device operation authorized for this overnight candidate.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - CPU masks record historical coverage and may include self-IPIs; RAM counters are snapshots. These readings alone do not establish rates or stress-test reliability.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Complete the main Metal build with the pixel-copy caller fix, download matching kernel/Data/trust and verify the assembled boot image. Device testing remains separately authorized.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
 - `device`: [2026-11-08: the user confirms Run 42 has reached the desktop. This establishes startup for the tested image only; GPU frequency/temperature, frame pacing and WIFI/USB/LOG values have not been observed. No partition was flashed.](https://github.com/IssacL04/UniXNU-Pagani_SM8750/blob/a84204eccb9b183945072e1b9b63de36c8495097/STAGE6.md)
   Command: <code>User observation after the authorized temporary fastboot boot of metal-main-42/boot.img</code>. Revision: `9528af914ecff92b61e25723bebebf40591c3401`.

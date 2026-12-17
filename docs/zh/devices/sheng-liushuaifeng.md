@@ -1,12 +1,12 @@
-# Xiaomi Pad 6S Pro \(liushuaifeng\)
+# Xiaomi Pad 6S Pro \(liushuaifeng\) \(ssshian\)
 
-[liushuaifeng/UniXNU-sheng](https://github.com/liushuaifeng/UniXNU-sheng)
+[ssshian/UniXNU-sheng](https://github.com/ssshian/UniXNU-sheng)
 
 <div v-pre>
 
 Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input, firmware and power integration. This record describes implementation coverage and the evidence required for each milestone.
 
-源记录: [porting.toml](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/porting.toml), `8e758cd550f1e5daee2855320bc563c44bc5d004`.
+源记录: [porting.toml](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/porting.toml), `8e758cd550f1e5daee2855320bc563c44bc5d004`.
 
 本页按设备记录自动生成。
 
@@ -31,22 +31,22 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - SM8550 profile, iPadOS 26.5.2 build 23F84, arm64e sheng\_ipados26\_defconfig and pinned component sources.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - board.soc\_source = sm8550; board.os\_profile = ipados-26.5.2-23F84; schema\_version = 2.
 - The device owns ShengUfs, ShengHidInput, ShengNovatekTouch and ShengPreflight submodules.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - Read https://unixnu.com/porting/device-repository and https://unixnu.com/porting/records.
 - Run ./unixnu defconfig sheng\_ipados26\_defconfig -D ../UniXNU-sheng from UniXNU.
 - Run ./unixnu status --json -D ../UniXNU-sheng and review profiles, components, source pins and patch order.
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - Tables merge in ARM64, SoC, OS, device order. Arrays replace inherited selections, so include every required component and fragment.
 - The selected defconfig applies after the explicit configuration fragments. Keep OS ABI and IPSW pins in the OS profile.
@@ -69,28 +69,28 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The packaging workflow pins the UniXNU commit with the GMEM colour order fix and lazily allocated memory for memoryless attachments.
 - The packaging workflow pins the Wi-Fi runtime builder and Data firmware integration; device gitlinks pin the matching Ath12kWifi and Wi-Fi DMA support.
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - All source pins resolve; every selected component has a record; status shows the intended overrides and patch order.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - Local overrides can select a different source from the published pin; record the effective source in each verification result.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Compare the effective status output whenever a profile, source or component selection changes.
 
-### 证据
+### 证据 {#configuration-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/board.toml)
-- `source`: [The sheng-lite=2 profile disables com.apple.iconservices.iconservicesagent in addition to the sheng-lite=1 jobs.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/check-boot-watchdog-policy.py)
-- `device`: [Boot 50d4021e7 with sheng-lite=2 recorded no iconservicesagent PID or associated main-thread wait. Settings opened. All app icon artwork was missing from the photographed Home Screen and Dock. The continuous-HID flip median changed from 15.358 to 9.631 ms and P99 from 43.232 to 46.384 ms.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-touch-frame-gaps.md)
+- `source`: [Implementation and configuration described in this section](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/board.toml)
+- `source`: [The sheng-lite=2 profile disables com.apple.iconservices.iconservicesagent in addition to the sheng-lite=1 jobs.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/check-boot-watchdog-policy.py)
+- `device`: [Boot 50d4021e7 with sheng-lite=2 recorded no iconservicesagent PID or associated main-thread wait. Settings opened. All app icon artwork was missing from the photographed Home Screen and Dock. The continuous-HID flip median changed from 15.358 to 9.631 ms and P99 from 43.232 to 46.384 ms.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot sch4.img</code>. Revision: `fe636ce2c24b5f5ef406e2dc70504d2573f00092`.
-- `source`: [On 24A446, iconservicesagent runs on demand with FORCE\_SOFTWARE\_RENDERER=0 and CI\_ENABLE\_METAL\_GPU=0. The stock J820 Jetsam profile sets a 15 MiB inactive hard limit and a 1,224 MiB active soft limit.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/board.toml)
-- `device`: [On 24A446 boot 41dcdcce, iconservicesagent PID 168 obtained the Adreno 740 Metal device and created a command queue. Eight completed command buffers contained 149 draws. The kernel recorded 495 paired submissions and retirements with zero replays. No fault or exit of that agent was recorded through the 240-second export.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-touch-frame-gaps.md)
+- `source`: [On 24A446, iconservicesagent runs on demand with FORCE\_SOFTWARE\_RENDERER=0 and CI\_ENABLE\_METAL\_GPU=0. The stock J820 Jetsam profile sets a 15 MiB inactive hard limit and a 1,224 MiB active soft limit.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/board.toml)
+- `device`: [On 24A446 boot 41dcdcce, iconservicesagent PID 168 obtained the Adreno 740 Metal device and created a command queue. Eight completed command buffers contained 149 draws. The kernel recorded 495 paired submissions and retirements with zero replays. No fault or exit of that agent was recorded through the 240-second export.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot ico4.img</code>. Revision: `1c0d9770f6b3cf8de565ba793146c8d5427b979f`.
-- `device`: [On cold-cache boot 41ee75ce, the Home Screen displayed complete Settings and App Store icons. The 56 px Wi-Fi, Battery and About cache variants were transparent. All 488 GPU submissions from iconservicesagent PID 139 retired. Launchd recorded a per-process Jetsam termination after 173.752 s.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-touch-frame-gaps.md)
+- `device`: [On cold-cache boot 41ee75ce, the Home Screen displayed complete Settings and App Store icons. The 56 px Wi-Fi, Battery and About cache variants were transparent. All 488 GPU submissions from iconservicesagent PID 139 retired. Launchd recorded a per-process Jetsam termination after 173.752 s.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot ico4-lock-fix.img</code>. Revision: `571fcc972a4ea3e8c402183ba98a0a8f67a4750a`.
 
 ## 固件与启动 {#firmware}
@@ -99,23 +99,23 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `ShengPreflight`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - uefi-sheng firmware, stock firmware DTB, GOP handoff, PSCI SMC interface and vendor firmware inventory.
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - firmware.dsc = Platforms/Xiaomi/shengPkg/sheng.dsc; firmware.config = sheng.
 - proprietary-files.txt records input paths and provenance.
 - The firmware DSC and FDF embed UniXNU, UniXNUDxe, DarwinBoot, UniXNURamDiskDxe, DiskIoDxe and FAT support.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - Run ./unixnu build firmware -D ../UniXNU-sheng --uefi ../uefi-sheng.
 - Record the firmware commit, output FD and handoff memory map before a boot attempt.
 - Build the payload, then run ./unixnu bootimg with the firmware DTB. Inspect boot.json ramdisk\_bytes and the required firmware modules.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - The firmware DTB is an input to boot-image assembly. XNU consumes the separately generated ADT.
 - The sheng preflight component belongs with board integration and its firmware requirements.
@@ -129,23 +129,23 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - import-sheng-uefi.py regenerates Binaries/sheng only when its manifest differs from the cache: a matching tree is left in place.
 - Wi-Fi firmware files are pinned by firmware/wcn7850/manifest.json and packaged under the shared Data directory; VFS loading waits for addon installation.
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - Boot-image assembly requires the selected firmware DTB and proprietary input files.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Capture firmware revision and memory reservations with the next image verification.
 
-### 证据
+### 证据 {#firmware-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/proprietary-files.txt)
+- `source`: [Implementation and configuration described in this section](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/proprietary-files.txt)
 - `source`: [Shared FDT initrd block-device publication; board memory policy remains in uefi-sheng.](https://github.com/UniXNU/UniXNU/blob/8d157ee18ae9c4d518aba28cb3040a84e860dcd1/package/UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.c)
-- `host`: [2026-10-26: DEBUG firmware and a 219283456-byte boot image built for the minimal arm64e kernel. DarwinBoot accepts arm64e capability bits. The kernel was relinked with legacy threaded starts, all 103192 fixups were walked, and the source corecrypto HMAC was regenerated after the entry and panic probes. Prior notes report fastboot download and boot returned OKAY; kernel and userspace execution remain unobserved. This handoff only rechecked the existing image SHA-256 against the archived manifest; it did not boot this image. The recorded base revision has uncommitted build changes.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados26-boot-build.json)
+- `host`: [2026-10-26: DEBUG firmware and a 219283456-byte boot image built for the minimal arm64e kernel. DarwinBoot accepts arm64e capability bits. The kernel was relinked with legacy threaded starts, all 103192 fixups were walked, and the source corecrypto HMAC was regenerated after the entry and panic probes. Prior notes report fastboot download and boot returned OKAY; kernel and userspace execution remain unobserved. This handoff only rechecked the existing image SHA-256 against the archived manifest; it did not boot this image. The recorded base revision has uncommitted build changes.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados26-boot-build.json)
   Command: <code>shasum -a 256 ../UniXNU/out/sheng/ipados-26.5.2-23F84/sheng_ipados26/boot/boot.img</code>. Revision: `2ab05c11ae80e8b59dac2d312f627e78cacc0fca`.
 
 ## CPU 与中断 {#cpu}
@@ -154,66 +154,66 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `ArmCpu`, `ArmDTPlatform`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - SM8550 CPU affinities, GIC distributor at 0x17100000, redistributors at 0x17180000, 0x40000 stride and 19.2 MHz timer.
 - PSCI uses SMC. All eight CPUs are enabled; the DTS tags cpu0 to cpu2 \(A510\) as an E cluster and cpu3 to cpu7 as a P cluster with unixnu,cluster-type.
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - dts/sheng.dts includes sm8550.dtsi; shared CPU and interrupt definitions come from the SoC source.
 - Kernel arguments select sheng-smp=1 and armcpu-spi-ipi=1.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Compile the board DTS and inspect enabled CPUs, GIC ranges and timer properties in the ADT.
 - Record per-CPU entry, timer interrupts and inter-processor interrupt delivery.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - CPU affinity values are hardware identifiers. Enabled CPU count and MPIDR affinities must be checked together.
 - GIC register ranges must use translated physical addresses from the hardware tree.
 - XNU accepts work interval operations 6, 7 and 8 \(interval start, update and finish\) through patches/xnu/native-work-interval-instance.patch in UniXNU; without a performance controller they only succeed.
 - patches/xnu/zzyf-sheng-amp.patch runs the Edge scheduler with the E and P clusters from the ADT; UI work stays on the P cluster and coreduetd is stopped.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - CPU selection and frequency policy are board inputs; SoC topology describes all cores.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Attach per-CPU and interrupt observations for the selected firmware and image.
 
-### 证据
+### 证据 {#cpu-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/dts/sheng.dts)
-- `device`: [Boot da1dbd496 recorded 6,680 exact SpringBoard samples with CPU IDs, 6,679 ready Arm PMU readings, 8,485 DVFS windows and main-thread Mach wait durations. The five busy long flips had maximum votes in all 82 governor windows. A synchronous XPC wait involving iconservicesagent overlapped 4.444 seconds of a flip gap.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-touch-frame-gaps.md)
+- `source`: [Implementation and configuration described in this section](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/dts/sheng.dts)
+- `device`: [Boot da1dbd496 recorded 6,680 exact SpringBoard samples with CPU IDs, 6,679 ready Arm PMU readings, 8,485 DVFS windows and main-thread Mach wait durations. The five busy long flips had maximum votes in all 82 governor windows. A synchronous XPC wait involving iconservicesagent overlapped 4.444 seconds of a flip gap.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot sch3.img</code>. Revision: `948a8b8696e56c0ab74a4a1ee22753744ea462e3`.
 
 ## 内存与 DMA {#memory}
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - Handoff DRAM at 0x80000000 with size 0x80000000; splash reservation at 0xb8000000 with size 0x2b00000.
 - Payload owned-memory request is 0x130000000. Device DMA requires controller stream IDs, address widths and ownership.
 
-### 配置
+### 配置 {#memory-configuration}
 
 - device\_tree.source = device:dts/sheng.dts; include\_dirs = \[soc:dts\].
 - payload.adt.owned\_memory\_size and firmware reservations describe separate allocations.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Compare firmware RAM ranges, reserved regions, DTS ranges and ADT memory-map entries.
 - Check DMA buffers against controller address width, cache policy and SMMU mapping before submitting work.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - The sheng WLAN node exports the wlan ADT name used by wifid matching. It adds service-discovery metadata to the shared DTS; DRAM reservations and DMA resource ownership continue to use the existing board and controller descriptions.
 - Physical register translation and CPU virtual mappings have different purposes. Preserve physical resource ranges in hardware descriptions.
@@ -221,21 +221,21 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The DTS carries each CPU's cluster type for the ADT \(see the cpu area\).
 - The GPU memory host fixture uses the current trace and task-role interfaces. Image backing reuse and deferred physical release are bounded by the Metal runtime; foreground placement and room-worker allocations can still overlap.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - The DTS declares the current handoff window and splash region; memory sizing requires the selected firmware map.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Record the firmware memory map and each DMA consumer when changing reserved memory.
 
-### 证据
+### 证据 {#memory-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/dts/sheng.dts)
+- `source`: [Implementation and configuration described in this section](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/dts/sheng.dts)
 
 ## 存储与根卷 {#storage}
 
@@ -243,26 +243,26 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `ShengUfs`, `VirtioMmioBlock`, `RamBlock`, `VerifiedRoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - UFS host 0x01d84000/0x3000; PHY 0x01d80000/0x2000; GCC base 0x00100000.
 - GCC AXI, AHB, UniPro, symbol and PHY auxiliary branches; power domains and firmware link state.
 - Apps SMMU at 0x15000000, UFS stream 0x60, context-bank ownership, DMA width and cache maintenance.
 - LUN 0 uses 4096-byte blocks; userdata spans LBAs 3094592 through 64007162.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - iOS 17 uses CONFIG\_XNU\_NATIVE\_UFS=y. The 23F84 source adapter uses the deferred source archive with native-source-storage=1 native-ufs-root=1; do not also install the old personality.
 - userdata defines OS and SystemOS windows. 23F84 payload.adt.root\_match\_volume\_uuid = 546DFF4A-4172-4026-9F1B-7FDAD45F3D2E.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Read https://unixnu.com/porting/ufs with this storage record.
 - Inspect clock enables, power state, HCE/HCS, link state, request-list base and SMMU mappings before changing controller ownership.
 - Validate SCSI capacity and GPT reads, then publish root windows and mount the configured root UUID.
 - Verify persistent Data writes on the documented Data allocation with a recovery image available.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - ShengUfs also owns the apps SMMU stage 1 windows for the display bank \(sheng-dpu-scanout\) and the WiFi endpoint \(sheng-wifi=2 or more\); both are off by default.
 - An idle AHB branch may report CLK\_OFF with hardware gating enabled. Check enable and gating bits together.
@@ -272,26 +272,26 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The Wi-Fi SMMU window is now 128 MiB: the mainline firmware/CE/DP allocation exceeded the previous 48 MiB window on device; stream ownership and 32-bit IOVA base remain unchanged. The display bank's TCR2 SEP field \(bits 17:15\) is set so IOVAs with bit 31 translate. The userdata reserve past the log and its export region is readable through native\_ufs\_import\_read and is never written by the driver.
 - scripts/policies/ipados-\* carry the signed root-policy headers \(manifest.header.bin, trusted-key.bin, verification.json\) of each OS profile; the kernel archives pass scripts/policies/&lt;profile&gt; to build-sheng-source-storage.py with --policy-dir, and the full block tables stay local inputs of the userdata image., and .gitignore keeps scripts/policies/\*\*/\*.bin tracked under the global \*.bin ignore.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory.
 - Reads: SCSI capacity, GPT and known blocks are correct; OS/SystemOS windows stay within userdata.
 - Root: the configured volume mounts and launchd starts. Persistence: writes survive reboot within the allocated Data region.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - The SoC DTSI exports host and PHY ranges. GCC and UFS SMMU handling currently use constants and operations in ShengUfs.
 - The root transport uses a polled request slot. Its firmware adoption path requires a usable existing request list.
 - 23F84 now has deferred source storage registration, original IOStorageFamily/APFS loading, signed policy sidecar handoff and build selection. These latest changes have not been built or run: the user explicitly stopped testing. Runtime class/interface compatibility, root mount and persistence remain unqualified. See reports/ipados26-source-storage-runtime.json.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Record clock/PHY/reset initialization ownership and the SMMU stream before adapting this driver to another board.
 
-### 证据
+### 证据 {#storage-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/UniXNU/ShengUfs/blob/e2b32cc429e8cf1501161c1d8c517f8994ceb9b2/NativeUfs.cpp)
-- `host`: [Source-interface compile audit with uncommitted workspace changes; source and object hashes are recorded. Link/runtime/edge qualification remain false. Historical device results in this area apply to iOS 17.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados26-source-drivers.json)
+- `host`: [Source-interface compile audit with uncommitted workspace changes; source and object hashes are recorded. Link/runtime/edge qualification remain false. Historical device results in this area apply to iOS 17.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados26-source-drivers.json)
   Command: <code>cd ../UniXNU &amp;&amp; python3 scripts/build-sheng-source-drivers.py --tree out/sheng/ipados-26.5.2-23F84/sheng_ipados26/tree --device ../UniXNU-sheng --storage-source out/driver-sources/IOStorageFamily --hid-source out/driver-sources/IOHIDFamily --with-storage-family</code>. Revision: `2ab05c11ae80e8b59dac2d312f627e78cacc0fca`.
 
 ## 显示 {#display}
@@ -300,22 +300,22 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `GopFramebuffer`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - UEFI GOP framebuffer, stride, pixel format, splash reservation and board panel/backlight controls.
 
-### 配置
+### 配置 {#display-configuration}
 
 - Select GopFramebuffer; CONFIG\_XNU\_NATIVE\_LEGACY\_DISPLAY=y; artwork-display-gamut = sRGB.
 - sheng-vsync=120 requests board display timing.
 - sheng-dpu-scanout=2 lets the display pipes fetch the compositor surface through a stage 1 window of the display bank \(TCR2 SEP 7\); off by default. The flip waits for the GPU fence of the frame \(always on\).
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Verify GOP address, dimensions, stride and pixel layout before enabling presentation.
 - Build the late display archive with the selected OS ABI records, then check display publication and frame presentation.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - The 24A446 display adapter declares fixed original targets. XnuPrelink relocates BTI/B stubs after native segment placement; a cached native-slide value is no longer used. The 2026-11-02 device log showed the unrelocated constructor branch jumping to 0xfffffff00dbb4c74 instead of 0xfffffff00a288c74, an excess of 0x392c000.
 - The display source and ABI binding are selected independently from the physical panel configuration.
@@ -328,22 +328,22 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The 24A446 adapter creates a BGRA IOSurface through the original IOSurfaceRoot factory, checks allocation and geometry, and transfers its reference to the family default-surface field. The void create\_default\_fb\_surface slot is invoked by the original start method.
 - build-gop-legacy-display-27.py reads the device checkout from UNIXNU\_DEVICE \(set by the release\) before the sibling directory name, so a checkout under any name works., and the HID source is the tree pin \(refer/IOHIDFamily of the feed\) instead of a hand-placed driver-sources copy.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - The late display builder needs qualified prelink candidates and ABI records. A timing request requires a measured presentation result. The 24A446 default-surface adapter still requires a hardware boot result.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Record frame timing, pixel format and presentation evidence for each image used to qualify display.
 
-### 证据
+### 证据 {#display-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/LegacyDisplayProbe.cpp)
-- `source`: [The diagnostic ring timestamps VSync timer arms, sends, idle stops, late ticks, starts and refresh-rate reports.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/LegacyDisplayProbe.cpp)
+- `source`: [Implementation and configuration described in this section](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/LegacyDisplayProbe.cpp)
+- `source`: [The diagnostic ring timestamps VSync timer arms, sends, idle stops, late ticks, starts and refresh-rate reports.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/LegacyDisplayProbe.cpp)
 
 ## 输入 {#input}
 
@@ -351,20 +351,20 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - Novatek NT36532 sensor, GENI SPI controller, pin configuration, reset/interrupt lines, firmware and touch coordinate geometry.
 
-### 配置
+### 配置 {#input-configuration}
 
 - Select ShengHidInput, ShengNovatekTouch and QcomGeniSpi; sheng-touch=4 and sheng-touch-hid=1 select board integration.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Read TouchBoard.h and verify the SPI clock and mode against the controller setup.
 - Validate protocol reports, contact tracking and coordinate orientation before publishing HID events.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - The arm64e HID adapter uses the same fixed-target stub contract as the display adapter. Host verification checks all 51 IOHIDFamily stub destinations after fileset placement.
 - Controller transfer logic, sensor protocol and board sensor geometry are separate inputs.
@@ -374,30 +374,30 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - On arm64e the event driver's vtable is copied and every slot is re-signed with the 220 discriminators read from the 24A446 kernelcache; each slot is checked against the original table first, and AppleUserHIDEventService, this device's event driver, takes the copy as well. A search over 16-bit values can accept a second discriminator with the same 24-bit signature and stops touch events.
 - With latency capture enabled, the HID input path records the time of each touch report handed to the event driver; these times bound the analysed touch windows. Contact IDs and coordinates are not recorded.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - Sensor firmware and board dimensions remain sheng inputs.
 - 23F84 HID linking/startup and edge gestures remain unqualified. Apple IOHIDFamily 2238.120.5 omits event-type/struct headers and the complete device build needs private reporting/analytics dependencies.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Attach contact and orientation observations when firmware or geometry changes.
 
-### 证据
+### 证据 {#input-evidence}
 
-- `source`: [The joint latency capture exports vsync tick events and CPU frequency windows alongside HID report times. Exact user-stack samples are marked with peer -2.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/BootDiagExport.c)
+- `source`: [The joint latency capture exports vsync tick events and CPU frequency windows alongside HID report times. Exact user-stack samples are marked with peer -2.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/BootDiagExport.c)
 - `host`: [Host replays cover adjacent-key taps, bottom-edge tip-down coordinates and four- and five-finger pinches with stable IDs.](https://github.com/UniXNU/ShengNovatekTouch/blob/3b44b1b7603eaadae942ea44ddc51bdcc48ad060/Test/touch-core.c)
   Command: <code>python3 scripts/check-touch-host.py</code>. Revision: `3b44b1b7603eaadae942ea44ddc51bdcc48ad060`.
-- `source`: [Implementation and configuration described in this section](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/TouchBoard.h)
-- `host`: [Source-interface compile audit with uncommitted workspace changes; source and object hashes are recorded. Link/runtime/edge qualification remain false. Historical device results in this area apply to iOS 17.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados26-source-drivers.json)
+- `source`: [Implementation and configuration described in this section](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/TouchBoard.h)
+- `host`: [Source-interface compile audit with uncommitted workspace changes; source and object hashes are recorded. Link/runtime/edge qualification remain false. Historical device results in this area apply to iOS 17.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados26-source-drivers.json)
   Command: <code>cd ../UniXNU &amp;&amp; python3 scripts/build-sheng-source-drivers.py --tree out/sheng/ipados-26.5.2-23F84/sheng_ipados26/tree --device ../UniXNU-sheng --storage-source out/driver-sources/IOStorageFamily --hid-source out/driver-sources/IOHIDFamily --with-storage-family</code>. Revision: `2ab05c11ae80e8b59dac2d312f627e78cacc0fca`.
-- `device`: [Boot 532856a9 retained 6,195 HID report timestamps. The median interval between reports was 8.334 ms.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/TouchProbe.cpp)
+- `device`: [Boot 532856a9 retained 6,195 HID report timestamps. The median interval between reports was 8.334 ms.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/TouchProbe.cpp)
   Command: <code>fastboot boot sch1.img</code>. Revision: `8fcf9a4e0f3c5a23a820f85fd25189e2c7e83f87`.
-- `device`: [Five fingers retained distinct IDs through a 250 ms pause. All 57 rapid typing contacts released. Both App Switcher gestures failed and rapid taps sometimes selected alternate characters.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-touch-frame-gaps.md)
+- `device`: [Five fingers retained distinct IDs through a 250 ms pause. All 57 rapid typing contacts released. Both App Switcher gestures failed and rapid taps sometimes selected alternate characters.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot sch2.img</code>. Revision: `8ec842f38c21ef1d73e12000fae16df7442e0c73`.
 
 ## GPU {#gpu}
@@ -406,23 +406,23 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `Adreno740`, `AdrenoMetal`, `AirNir`, `Sm8550Platform`, `AdrenoPM4`, `AdrenoFirmware`, `ArmSmmu4K`.
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - A740 GPU/GMU registers, GPU SMMU streams 0/1 and GMU stream 5, signed ZAP firmware and board power votes.
 - Turnip, metal2vulkan, AIR translation and the selected OS GPU/Metal ABI.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - Select Adreno740, AdrenoMetal and AirNir; shared SM8550 operations arrive through component dependencies.
 - Board scripts combine shared GMU code with package/ShengGmuVotes.c.
 - sheng-gpu-preempt defaults to 2: requested high priorities use ring 0, normal/low work uses ring 1. Mode 1 sends only low/background to ring 1; mode 0 selects one ring.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Qualify power, firmware, SMMU and GMU startup before command submission.
 - Check memory mapping, command completion and a known rendered image before staging the Metal plugin.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - Each ring restores its executed page-table snapshot, saves GMEM and runs the SRAM postamble. GMU keepalive covers restore-register writes through the incoming WPTR update; board writes retry AHB-fence drops.
 - The shared process queue keeps FIFO across priority changes. Current live Metal requests determine priority, with task GPU role selecting foreground or background.
@@ -433,25 +433,25 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The kernel GPU ring keeps submission, retirement, display arrival, fence, latch, build identity and the render server's render, encode and completion thread identities; client processes forward nothing else. The decoders read only these records and write touch-window subsets.
 - check-gpu-trace.py checks that Turnip's GMEM swap trace \(passes, transfers, attachments\) leaves only the render server, and the kernel store keeps events 36, 37 and 44.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - A740 coverage depends on the selected firmware and OS ABI; board qualification requires its own memory and power evidence.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - Qualify concurrent Metal clients, repeated preemption, rendered pixels and frame pacing on sheng with iPadOS 27.
 
-### 证据
+### 证据 {#gpu-evidence}
 
-- `host`: [Address/undefined-behavior checks pass for ring packets, preemption power sequencing, per-ring tables, queue FIFO, fence-history rollover and CPU-table fallback. Kernel, board, Turnip and Metal bridge builds target arm64e iPadOS 27. Hardware qualification of these changes is pending.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-gpu.md)
+- `host`: [Address/undefined-behavior checks pass for ring packets, preemption power sequencing, per-ring tables, queue FIFO, fence-history rollover and CPU-table fallback. Kernel, board, Turnip and Metal bridge builds target arm64e iPadOS 27. Hardware qualification of these changes is pending.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-gpu.md)
   Command: <code>python3 scripts/check-native-adreno-scheduling.py</code>. Revision: `509bd695c4f58dab8d2d005d1b92f5ba85312595`.
-- `device`: [iPadOS 27 build 24A446, capture 532856a9, panicked while idle on the home screen. The interrupted stack reached lck\_mtx\_unlock\_contended from native\_adreno\_preempt\_irq via gpuIrq. The board now queues preemption completion on a serialized thread call.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/GpuPowerProbe.cpp)
+- `device`: [iPadOS 27 build 24A446, capture 532856a9, panicked while idle on the home screen. The interrupted stack reached lck\_mtx\_unlock\_contended from native\_adreno\_preempt\_irq via gpuIrq. The board now queues preemption completion on a serialized thread call.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/GpuPowerProbe.cpp)
   Command: <code>fastboot boot sch1.img</code>. Revision: `8fcf9a4e0f3c5a23a820f85fd25189e2c7e83f87`.
-- `device`: [Boot 5cfa7b18a recorded a responsive desktop through 360 s with deferred CP preemption and cross-core stack sampling disabled.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-touch-frame-gaps.md)
+- `device`: [Boot 5cfa7b18a recorded a responsive desktop through 360 s with deferred CP preemption and cross-core stack sampling disabled.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot sch2.img</code>. Revision: `8ec842f38c21ef1d73e12000fae16df7442e0c73`.
 
 ## 网络 {#network}
@@ -460,71 +460,71 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `Ath12kWifi`.
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - WCN7850 PCIe endpoint, MSI routing, DMA callbacks and hash-pinned amss.bin, m3.bin and board-2.bin.
 
-### 配置
+### 配置 {#network-configuration}
 
 - sheng-wifi=5 selects the mainline cfg80211/mac80211/ath12k runtime; wpa\_supplicant 2.12 owns userspace authentication.
 - WifiProbe supplies power/PCIe/MSI and the 128 MiB DMA window; WifiNet exposes en0/Apple80211. The DTS exports /arm-io/wlan for wifid.
 - The signed service runs at /usr/libexec/unixnu-wpa\_supplicant. package/WifiFirmware.h defines the shared loader/packer directory /private/var/ngpu/firmware/ath12k/WCN7850/hw2.0/.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Run host checks affected by source changes, build the kernel/payload/boot image and verify packed inputs.
 - Check scanning, association, DHCP, traffic, cancellation and signal display on the device; measure throughput, jitter and heat.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - Device verification covers Wi-Fi toggling, SSID scanning, WPA2 association, DHCP, traffic and join-result delivery.
 - Accepted joins complete after port authorization, cancel once and time out after 30 seconds. Association and cached peer RSSI supply signal updates.
 - TX/RX use direct copies, shared DMA storage, bounded reuse and batching; mac80211 supplies aggregation, reordering, FQ and AQL.
 - Data firmware reads wait for addon installation. Packaging validates file hashes, service/cache signatures, stock jobs, trust modules and the preserved Data seed.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - Scanning, association, address configuration and sustained bidirectional traffic pass with the selected firmware.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - Current-image device checks pending: cancellation/timeout completion, runtime signal display, Data firmware startup, throughput, jitter and heat.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Complete the pending device checks and tune packet processing, scheduling and power from the measured results.
 
-### 证据
+### 证据 {#network-evidence}
 
-- `host`: [ASan/UBSan fixtures pass with simulated radio operations; the lifecycle releases 287 tracked allocations. Production audit: 125 objects, 13 XNU imports, zero missing imports and zero duplicate definitions. Kernel, payload and packed-image checks pass.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-wifi-mainline-migration.md)
+- `host`: [ASan/UBSan fixtures pass with simulated radio operations; the lifecycle releases 287 tracked allocations. Production audit: 125 objects, 13 XNU imports, zero missing imports and zero duplicate definitions. Kernel, payload and packed-image checks pass.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-wifi-mainline-migration.md)
   Command: <code>python3 scripts/check-wifi-association.py</code>. Revision: `fa9af675a5c56e27e1aaf0693c77939a4641a3ef`.
-- `device`: [Wi-Fi toggling, SSID scanning, WPA2 association, DHCP, traffic and join-result delivery are verified. The current image has been accepted for temporary boot.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-wifi-association.md)
+- `device`: [Wi-Fi toggling, SSID scanning, WPA2 association, DHCP, traffic and join-result delivery are verified. The current image has been accepted for temporary boot.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-wifi-association.md)
   Command: <code>fastboot boot build/wifi-mainline/fix9/boot.img</code>. Revision: `fa9af675a5c56e27e1aaf0693c77939a4641a3ef`.
-- `source`: [The launchd cache fixture checks that the Wi-Fi job and other stock jobs retain their settings when the icon service environment is applied.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/check-wifi-launchd.py)
+- `source`: [The launchd cache fixture checks that the Wi-Fi job and other stock jobs retain their settings when the icon service environment is applied.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/check-wifi-launchd.py)
 
 ## 音频 {#audio}
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - ADSP firmware from modem\_a, SMEM, SMP2P, GLINK, the GPR channel adsp\_apps.
 - Speakers: six CS35L43 amplifiers on QUP1 SE5 and QUP2 SE0 \(I2C 0x40 to 0x42\), shared reset gpio90, secondary MI2S \(gpio121 to 124\).
 - Microphones: WCD938x codec on the TX SoundWire master \(0x6d30000\), reset gpio108, supply ldob15; TX and VA macros.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - sheng-audio takes bits \(sheng-adsp=2 is required\): any nonzero value serves the audio service, 2 plays a 1.5 s 750 Hz test tone at boot, 4 brings up the microphone path and reads two seconds of capture, 8 runs the lock sound test.
 - sheng-audio-pa moves the DSP period buffer \(default 0xd0000000\); sheng-audio-tone-ms and sheng-audio-atten set the tone.
 - The payload addon carries hal/ShengAudio.driver under audio/; patches/xnu/zzyd-sheng-audio-addon-mount.patch mounts it over /System/Library/Audio/Plug-Ins/HAL. Its CDHash joins the owner trust cache.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Read the \[audio\], \[amps\], \[audio-glink\], \[audio-buffer\], \[mic\], \[mic regs\] and \[mic capture\] log lines with scripts/read-sheng-log.py.
 - Read \[audio-props\], \[audio-service\], \[audio-io\], \[audio-thread\], \[audio-clock\], \[audio-requests\] and \[audio-sync\] for the iOS path: the plug-in's volume and peak, late and silent periods, write-ahead and read-behind, IO cycle intervals, clock skew, the audio server's IO thread scheduling and host clock, and the plug-in's last start and stop requests.
 - Run scripts/check-audioreach-host.py, scripts/check-cs35l43-host.py and scripts/check-geni-i2c-host.py after changing the codecs.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - The ADSP image loads in place from the split adsp and adsp\_dtb files in /image of the modem\_a FAT volume.
 - The DSP offers 24 intents of 128 bytes on adsp\_apps and grants a 4 KiB one on request; the GLINK remote intent table keeps it.
@@ -543,26 +543,26 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The audio server's IO thread runs with a time constraint \(priority 97, period 409600 ticks, computation 204800\).
 - The audio server is arm64e on iPadOS 27: dlsym signs the pointer it returns, so the plug-in strips the signature to read the two instructions behind AudioGetHostClockFrequency and calls through the signed pointer. The VirtualAudio image-added rebind is built for arm64 only, because the slot pointers there are authenticated with their slot address and a plain rebind faults.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - Playback sounds harsh in places; no speaker equalization or protection runs.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Qualify iOS playback and capture across apps and routes, then add speaker equalization and protection.
 
-### 证据
+### 证据 {#audio-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/AudioProbe.cpp)
-- `host`: [PASS audioreach: 182 checks; PASS cs35l43: 225 checks; PASS GENI I2C: 2169 checks](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/check-audioreach-host.py)
+- `source`: [Implementation and configuration described in this section](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/AudioProbe.cpp)
+- `host`: [PASS audioreach: 182 checks; PASS cs35l43: 225 checks; PASS GENI I2C: 2169 checks](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/check-audioreach-host.py)
   Command: <code>python3 scripts/check-audioreach-host.py; python3 scripts/check-cs35l43-host.py; python3 scripts/check-geni-i2c-host.py</code>. Revision: `9e9971883be72b2fd76b8fb552367a9e4940aa63`.
-- `device`: [Speaker test tone: DSP mapped the buffer, 155 periods sent and 151 returned, all six amplifiers PLL-locked with no error interrupts. WCD938x enumerated \(manufacturer 0x0217, part 0x010d\). Capture: 200 of 200 periods returned, 191328 bytes, 97 percent non-zero samples, peak 128 in a quiet room.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/read-sheng-log.py)
+- `device`: [Speaker test tone: DSP mapped the buffer, 155 periods sent and 151 returned, all six amplifiers PLL-locked with no error interrupts. WCD938x enumerated \(manufacturer 0x0217, part 0x010d\). Capture: 200 of 200 periods returned, 191328 bytes, 97 percent non-zero samples, peak 128 in a quiet room.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/read-sheng-log.py)
   Command: <code>fastboot boot boot.img (sheng-adsp=2 sheng-audio=6); python3 scripts/read-sheng-log.py --wait 240</code>. Revision: `9e2e6de1e63d9493e841d51c6b41108e75c7d537`.
-- `device`: [Playback and recording smooth from the start. Host clock set to 19200000 Hz, IO thread period 409600 ticks. 4822 of 4843 IO cycles 15 to 25 ms apart. Write-ahead 16501 to 19638 frames, skew -474 to 1 frames, 0 late periods.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/read-sheng-log.py)
+- `device`: [Playback and recording smooth from the start. Host clock set to 19200000 Hz, IO thread period 409600 ticks. 4822 of 4843 IO cycles 15 to 25 ms apart. Write-ahead 16501 to 19638 frames, skew -474 to 1 frames, 0 late periods.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/read-sheng-log.py)
   Command: <code>fastboot boot boot.img (sheng-adsp=2 sheng-audio=14); play music and record in Voice Memos; python3 scripts/read-sheng-log.py --wait 240</code>. Revision: `dea464ef093349dd746582691b0eaa3807fe1441`.
 
 ## 电源 {#power}
@@ -571,12 +571,12 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `AppleKeyStoreState`.
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - Board PMGR integration, clocks/regulators and per-peripheral power requirements.
 - ADSP battery manager: PMIC GLINK owner 32778 on PMIC\_RTR\_ADSP\_APPS; board properties use opcode 0x50; fuel gauges 0x8a/0x8b and 0xa6/0xa7.
 
-### 配置
+### 配置 {#power-configuration}
 
 - CONFIG\_XNU\_SHENG\_PMGR=y; sheng-pmgr=2 selects the board integration.
 - AppleKeyStoreState is selected with the OS event integration.
@@ -585,13 +585,13 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - sheng-cpufreq=4 scales the CPU domains with load \(sheng-cpufreq-min sets a floor in MHz\); sheng-cpufreq=3 fixes the highest non-turbo level.
 - sheng-gpu-dcvs=1 scales the GPU clock with its busy time \(sheng-gpu-dcvs-min sets the floor level, default 3\); sheng-gpu-perf fixes a level instead.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Document each clock, regulator and firmware-owned state before enabling power transitions.
 - Check battery units and update behavior separately from suspend/resume and peripheral power.
 - Read the \[battery\], \[battery-raw\] and \[charger\] log lines with scripts/read-sheng-log.py.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - The ADSP firmware runs charging and PD/PPS negotiation without host requests.
 - Battery properties after 11 are shifted by one: charge current 12, temperature 13, charge counter 15, cycles 16, design 17, full 18, time to full 20, time to empty 21.
@@ -608,11 +608,11 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The existing xnu-12377 migration uses kernel\_target.TRIPLE and DEPLOYMENT for platform-power binding assembly and the deployment audit instead of a fixed iOS 17 target. This compilation-target change does not provide new 23F84 power or charging device evidence.
 - GpuPowerProbe retries AHB-fenced context-switch writes for up to 2 ms while keepalive is held. The governor records accepted frequency votes and, with sheng-gpu-perf=1 and diagnostic export enabled, samples 19 A7XX BR counters approximately every 32 ms with selector, reset and preemption validity.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - Adapter details shown to iOS come from USB property 6, so every adapter reads as a computer port.
 - Charge current stays at 2 A without fuel gauge and adapter authentication.
@@ -620,21 +620,21 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - Per-peripheral controls and battery publication have separate coverage from system suspend.
 - The GPU governor changes level several times a second and spends most busy time at 680 MHz; its effect on frame times is not measured.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Take adapter details from property 7.
 - Authenticate both fuel gauges, then qualify PPS charge pump charging; Xiaomi adapter authentication follows.
 
-### 证据
+### 证据 {#power-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/ShengBattery.cpp)
-- `host`: [PASS battery manager: 4074 checks](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/check-battery-host.py)
+- `source`: [Implementation and configuration described in this section](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/ShengBattery.cpp)
+- `host`: [PASS battery manager: 4074 checks](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/check-battery-host.py)
   Command: <code>python3 scripts/check-battery-host.py</code>. Revision: `8719a19294bc79eed72366a19070acfd8e131737`.
-- `device`: [PPS adapter: 8.72 V at 1.3 A in, battery +1.99 A, 1 to 3 percent in 3 minutes. Mac: PD 5 V at 1.1 A in \(1.2 A limit\), battery +0.25 to +0.4 A on the desktop, 20 to 21 percent. Temperature 31.4 to 32.9 C; full 9353 mAh, design 9800 mAh, 172 cycles.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/read-sheng-log.py)
+- `device`: [PPS adapter: 8.72 V at 1.3 A in, battery +1.99 A, 1 to 3 percent in 3 minutes. Mac: PD 5 V at 1.1 A in \(1.2 A limit\), battery +0.25 to +0.4 A on the desktop, 20 to 21 percent. Temperature 31.4 to 32.9 C; full 9353 mAh, design 9800 mAh, 172 cycles.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/read-sheng-log.py)
   Command: <code>fastboot boot boot.img; python3 scripts/read-sheng-log.py --wait 240</code>. Revision: `8f5d921d7a3b71a20a97f551cad546dc8e2f3700`.
-- `device`: [CPU: domain 1 between 499 and 2803 MHz, domain 2 between 595 and 2956 MHz, about 1.2 GHz and 620 MHz mean when idle. GPU: every vote accepted, 61 percent of the time at 680 MHz at 7 percent mean busy.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/read-sheng-log.py)
+- `device`: [CPU: domain 1 between 499 and 2803 MHz, domain 2 between 595 and 2956 MHz, about 1.2 GHz and 620 MHz mean when idle. GPU: every vote accepted, 61 percent of the time at 680 MHz at 7 percent mean busy.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/read-sheng-log.py)
   Command: <code>fastboot boot boot.img (sheng-cpufreq=4 sheng-gpu-dcvs=1); python3 scripts/read-sheng-log.py --wait 240</code>. Revision: `a338c71a6f83809c84686b4996478f1c4cd3f3ab`.
-- `source`: [The GPU hard interrupt schedules CP preemption completion on a high-priority thread call that can take the submission mutex.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/GpuPowerProbe.cpp)
+- `source`: [The GPU hard interrupt schedules CP preemption completion on a high-priority thread call that can take the submission mutex.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/GpuPowerProbe.cpp)
 
 ## 镜像组装 {#packaging}
 
@@ -642,21 +642,21 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - Prelinked kernel, hardware DTB, generated ADT, trust cache, Data seed, platform identity and firmware DTB.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - The 27 archive recipe builds the fileset comparison kernel with --lto; the reference builder validates its inputs and output digest before reuse.
 - Payload volume is 208 MiB. kernel.patch\_series selects ARM64, SoC, OS and device series in order.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - Build kernel and package, then payload with --unique-chip-id and the selected trust-cache/Data inputs.
 - Run ./unixnu bootimg -D ../UniXNU-sheng --uefi ../uefi-sheng --dtb &lt;firmware.dtb&gt; and inspect the assembly report.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - The next 24A446 device run passed the display branch but aborted in vfs\_fsadd+0x364: APFS still referenced an old vnop\_mknod descriptor address, which now held zone\_array data \(index 0xaaaaab\). XnuPrelink now pins 13 missing vnode descriptors, four metaclass pointer slots, gIODTPHandleKey and audio\_active by data identity and source consumers. A subsequent run mounted the OS root and SystemCryptex, then stopped because the payload omitted its Data seed. The payload now rejects CONFIG\_XNU\_OWNER\_DATA\_MOUNT without a seed; a persistent overlay also requires the original seed.
 - Fileset adapters contain N\_ABS function branches without split-segment records. XnuPrelink now retargets them after placement and rejects destinations outside retained executable code. The final packed 24A446 kernel passes checks for 266 branches and five absolute data symbols; the scan covers 317146 branch-shaped words, with two source-confirmed inline constants.
@@ -672,51 +672,51 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The xnu-12377 board series drops the IPC, user-client, contiguous-allocation and latency-detail trace patches and ends with zzzzzzzzz-sheng-unnest-trace.patch, a board hook in log\_unnest\_badness before its rate limit; the latency trace patch keeps only the user-fault hook.
 - The runtime merges the signed Wi-Fi service/cache and firmware into the Data addon, preserves stock launchd jobs and Data identity, and packages the bounded IEEE80211 association-event transport.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - Device logging confirms the reference/import repair passed corecrypto initialization and reached the native legacy-display constructor. The next failure exposed unrelocated absolute adapter branches. Hardware verifies the branch repair and vnode descriptor repair through OS/SystemCryptex mounting. The final collection still reports two unresolved data references and 24 trap references; later boot validation must be recorded separately.
 - Image output depends on the selected ABI audits, firmware and volume policy inputs.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Attach artifact paths and exact source revisions to the next image build record.
 
-### 证据
+### 证据 {#packaging-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/patches/xnu/series)
-- `source`: [The 27 archive recipe explicitly selects --lto for the fileset reference. The common builder invalidates stale references and handles LTO link objects; XnuPrelink records the recovered 24A446 ABI identities.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/board.toml)
-- `source`: [Historical working-tree observation: sheng b714917c, iPadOS 27.0.1 24A446, boot-prelink-fixed.img: instruction fetch abort at 0xfffffff00dbb4c74 with LR 0xfffffff00b5a3340 in native\_legacy\_display\_allocate. Corecrypto and SourceStorage initialization had completed.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-startup-repair-2026-11-02.md)
-- `source`: [Historical working-tree observation: 62 prelink regressions pass. The packed kernel has 266 fixed original-function branches \(205 mobile graphics, 51 HID, eight IOSurface, two GPU\), preserved absolute GOT values and no additional native external branch instructions. This is host evidence, not a desktop boot result.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-startup-repair-2026-11-02.md)
-- `source`: [Historical working-tree observation: sheng b714917c, 24A446: NativeLegacyDisplay and NativeHidInput initialized, APFS mounted the root OS and SystemCryptex, then load\_init\_program stopped with offline scratch Data mount failed: 2. The payload lacked initrd and PackedRAMDisk.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-startup-repair-2026-11-02.md)
-- `source`: [Historical working-tree observation: Recovered runtime inputs match boot-framepath.img: seed 1bde7901df3acd0e8a14cd89928bedc12c07ef2128c6bce18ffccf3611a666a3 equals the existing data-seed-215g-skipca/data.dbr. The payload includes the original owner trust cache and GPU addon, required ADT placeholders and 870-byte normal arguments without autoreset or data-reset. Checks cover 266 branches, five absolute data symbols and 189 vnode descriptor pointer sites. Local inputs are stored in the ignored UniXNU unixnu.local.toml.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-startup-repair-2026-11-02.md)
-- `source`: [Historical working-tree observation: The repaired v4 kernel and restored runtime inputs ran to the 120-second auto-reset deadline: log state 2, 61 rounds, zero write errors and no panic. SpringBoard PID 30, backboardd PID 61 and wifid PID 49 are present. The diagnostic image differs from the normal payload only by sheng-autoreset=120. Visual presentation was not verified. Two unresolved data imports and 24 trap references remain outside this boot qualification.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-startup-repair-2026-11-02.md)
-- `source`: [The iPadOS 27 payload runtime prepares IPSW trust modules, source-built GPU/audio addons and explicit first-install Data before kernel compilation. Existing installations reuse the original seed; its content hash and UUID are recorded. The normal board arguments now include the validated persistence, GPU, display and log switches without relying on unixnu.local.toml.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/board.toml)
-- `source`: [The package workflow selects the repair UniXNU revision, restores or imports the original Data seed, and preserves a seed backup. Cache loss fails unless first-install generation is explicitly selected. Rebuilding the full reference exposed lost order matches for IOCircularDataQueueCopyLatest and get\_aiotask; the fixture now fixes both identities and the profile rejects new unresolved references.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/.github/workflows/package.yml)
-- `source`: [The iPadOS 27 payload sets two environment variables for iconservicesagent in the launchd service cache.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/board.toml)
+- `source`: [Implementation and configuration described in this section](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/patches/xnu/series)
+- `source`: [The 27 archive recipe explicitly selects --lto for the fileset reference. The common builder invalidates stale references and handles LTO link objects; XnuPrelink records the recovered 24A446 ABI identities.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/board.toml)
+- `source`: [Historical working-tree observation: sheng b714917c, iPadOS 27.0.1 24A446, boot-prelink-fixed.img: instruction fetch abort at 0xfffffff00dbb4c74 with LR 0xfffffff00b5a3340 in native\_legacy\_display\_allocate. Corecrypto and SourceStorage initialization had completed.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-startup-repair-2026-11-02.md)
+- `source`: [Historical working-tree observation: 62 prelink regressions pass. The packed kernel has 266 fixed original-function branches \(205 mobile graphics, 51 HID, eight IOSurface, two GPU\), preserved absolute GOT values and no additional native external branch instructions. This is host evidence, not a desktop boot result.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-startup-repair-2026-11-02.md)
+- `source`: [Historical working-tree observation: sheng b714917c, 24A446: NativeLegacyDisplay and NativeHidInput initialized, APFS mounted the root OS and SystemCryptex, then load\_init\_program stopped with offline scratch Data mount failed: 2. The payload lacked initrd and PackedRAMDisk.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-startup-repair-2026-11-02.md)
+- `source`: [Historical working-tree observation: Recovered runtime inputs match boot-framepath.img: seed 1bde7901df3acd0e8a14cd89928bedc12c07ef2128c6bce18ffccf3611a666a3 equals the existing data-seed-215g-skipca/data.dbr. The payload includes the original owner trust cache and GPU addon, required ADT placeholders and 870-byte normal arguments without autoreset or data-reset. Checks cover 266 branches, five absolute data symbols and 189 vnode descriptor pointer sites. Local inputs are stored in the ignored UniXNU unixnu.local.toml.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-startup-repair-2026-11-02.md)
+- `source`: [Historical working-tree observation: The repaired v4 kernel and restored runtime inputs ran to the 120-second auto-reset deadline: log state 2, 61 rounds, zero write errors and no panic. SpringBoard PID 30, backboardd PID 61 and wifid PID 49 are present. The diagnostic image differs from the normal payload only by sheng-autoreset=120. Visual presentation was not verified. Two unresolved data imports and 24 trap references remain outside this boot qualification.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/reports/ipados27-startup-repair-2026-11-02.md)
+- `source`: [The iPadOS 27 payload runtime prepares IPSW trust modules, source-built GPU/audio addons and explicit first-install Data before kernel compilation. Existing installations reuse the original seed; its content hash and UUID are recorded. The normal board arguments now include the validated persistence, GPU, display and log switches without relying on unixnu.local.toml.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/board.toml)
+- `source`: [The package workflow selects the repair UniXNU revision, restores or imports the original Data seed, and preserves a seed backup. Cache loss fails unless first-install generation is explicitly selected. Rebuilding the full reference exposed lost order matches for IOCircularDataQueueCopyLatest and get\_aiotask; the fixture now fixes both identities and the profile rejects new unresolved references.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/.github/workflows/package.yml)
+- `source`: [The iPadOS 27 payload sets two environment variables for iconservicesagent in the launchd service cache.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/board.toml)
 
 ## 诊断 {#diagnostics}
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - Serial or framebuffer diagnostics, panic region, boot checkpoints and a recovery path.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - boot-progress=2 enables checkpoints; source and image revisions accompany every log.
 - On the iPadOS 27 native source path, sheng-log=1 plus boot-ui-trace=1 starts a separate process-capture worker. boot-ui-focus3=chronod adds the display-query client to backboardd and SpringBoard. Arm64e return-address PAC is stripped for diagnostic stacks.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - Run the existing check for the changed area and keep its command, output and input revision.
 - Record the last completed checkpoint and the first failing operation; link the captured output.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - A source implementation, a host check and a device observation establish different completion levels.
 - Keep an unresolved cause explicit and record the next measurement that can distinguish it.
@@ -737,48 +737,48 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - sheng-shots=&lt;s&gt; adds bursts of six quarter-resolution screenshots 50 ms apart, one burst every 10 s, as screen-&lt;s&gt;-&lt;index&gt;.bgrx; they are compared by code with a system memory reference tile by tile. With SHENG\_GPU\_TRACE the render server's Turnip sends its GMEM passes \(36\), transfers between tile memory and memory \(37\) and attachments \(44\) to the GPU trace, decoded by decode-gpu-trace.py.
 - Disabled GPU/display groups skip collection, formatting and register reads. Wi-Fi fixtures cover native control, association events, RX batching, DMA capacity, cache serialization and VFS firmware reads.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - Source references in this record describe implemented behavior. Host and device status require their respective evidence entries.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Add captured host or device evidence when repeating a checkpoint on a known image.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/read-sheng-log.py)
-- `source`: [CLI1 header flag 1 identifies exact user-mode samples with the interrupting CPU ID in the wait field. The target CPU records its own timestamp, PC, LR and FP. CPF1 records the policy vote and EPSS domain state per governor window.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/BootUiTraceProbe.c)
-- `host`: [The shared sampler retains the three expected return addresses for a blocked thread. The regression covers the TH\_WAIT \| TH\_RUN transition observed in boot 6ba5a54e, terminating threads, missing or out-of-stack saved state and a wrapping frame address.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/check-boot-ui-trace.py)
+- `source`: [Implementation and configuration described in this section](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/read-sheng-log.py)
+- `source`: [CLI1 header flag 1 identifies exact user-mode samples with the interrupting CPU ID in the wait field. The target CPU records its own timestamp, PC, LR and FP. CPF1 records the policy vote and EPSS domain state per governor window.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/package/BootUiTraceProbe.c)
+- `host`: [The shared sampler retains the three expected return addresses for a blocked thread. The regression covers the TH\_WAIT \| TH\_RUN transition observed in boot 6ba5a54e, terminating threads, missing or out-of-stack saved state and a wrapping frame address.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/check-boot-ui-trace.py)
   Command: <code>python3 scripts/check-boot-ui-trace.py</code>. Revision: `571fcc972a4ea3e8c402183ba98a0a8f67a4750a`.
-- `source`: [With cs-profile=1, exact cross-calls target the SpringBoard main thread. The trace includes Mach wait durations and destinations, per-core PMU availability, EL0 instructions and cycles, and sampler time.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/sheng-springboard-profile.py)
+- `source`: [With cs-profile=1, exact cross-calls target the SpringBoard main thread. The trace includes Mach wait durations and destinations, per-core PMU availability, EL0 instructions and cycles, and sampler time.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/scripts/sheng-springboard-profile.py)
 
 ## arm64e-os {#arm64e-os}
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#arm64e-os-inputs}
 
 - iPadOS 26.5.2 build 23F84 IPSW for iPad17,1 to iPad17,4; target identity iPad17,3 J820AP.
 - Public XNU source xnu-12377.121.6; arm64e profile requirements in https://unixnu.com/porting/arm64e.
 
-### 配置
+### 配置 {#arm64e-os-configuration}
 
 - board.os\_profile = ipados-26.5.2-23F84 with \[os\] arch = "arm64e"; kernel defconfig sheng\_ipados26\_defconfig selects the full sheng component set; the xnu-12377 patch series is split into arch, SoC, OS and device layers.
 - Payload kernel arguments: -v serial=3 debug=0x14e kt\_fixed\_zones=120 -no\_slto\_panic; no install menu.
 - The arm64e build uses the BCM2837 machine config restored for xnu-12377, the non-SPTM pmap and no Apple CPU counters.
 
-### 操作步骤
+### 操作步骤 {#arm64e-os-procedure}
 
 - Check FEAT\_PAuth, EL1 key register writes and PAC instruction behavior on all eight CPUs.
 - Build the arm64e kernel from xnu-12377.121.6 with the ported 4 KiB patches, then prelink the 23F84 kexts.
 - Follow the bring-up order: arm\_init, bsd\_init, root mount, launchd, SpringBoard.
 
-### 开发经验
+### 开发经验 {#arm64e-os-findings}
 
 - The 23F84 kernelcache is xnu-12377.122.8; xnu-12377.121.6 is the closest public source.
 - SM8550 CPUs implement FEAT\_PAuth; signatures are created on the device, so the PAC algorithm need not match Apple's.
@@ -791,32 +791,32 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The iPadOS 27 kernel keeps the board user-fault and exit hooks and adds the shared-region unnest hook; the IPC send/receive, user-client call and contiguous-allocation hooks are no longer patched in.
 - The selected device series supplies the launchd cache/executable overlays and the bounded 540-byte IEEE80211 association event transport for 24A446.
 
-### 完成条件
+### 完成条件 {#arm64e-os-completion}
 
 - The arm64e kernel reaches launchd on sheng from the 23F84 root volume, then SpringBoard.
 
-### 当前范围
+### 当前范围 {#arm64e-os-limits}
 
 - Facts: only the boot core has a recorded PAC check; the other seven cores are unmeasured.
 - Facts: no fileset prelink output exists yet, so the kernel has not booted.
 - Facts: the storage, AES, HID, platform power, Adreno and GOP binding archives use original kext addresses recorded from the iPadOS 17 kernelcache; the iPadOS 26 kernelcache has no symbols for them.
 - Guess: the SME functions are selected at run time from hw.optional and commpage features; this is unconfirmed.
 
-### 下一步
+### 下一步 {#arm64e-os-next_action}
 
 - Produce a fileset kernel collection from the native kernel and the selected 23F84 kexts.
 - Read ID\_AA64ISAR1\_EL1 and ID\_AA64ISAR2\_EL1 on all eight CPUs and run a PACIA and AUTIA round trip on each.
 
-### 证据
+### 证据 {#arm64e-os-evidence}
 
 - `host`: [IPSW SHA-256 f7f55fa36097a0c8f8784eefcd9eabfce3a1c55ecd470f6885f4862a9446f9c3; kernel Darwin 25.5.0, xnu-12377.122.8\~1/RELEASE\_ARM64\_T8142; 317 kexts.](https://updates.cdn-apple.com/2026SpringFCS/fullrestores/140-25976/000BB0A6-045B-47FF-AE4E-D8BF722E24FD/iPad17%2C1%2CiPad17%2C2%2CiPad17%2C3%2CiPad17%2C4_26.5.2_23F84_Restore.ipsw)
   Command: <code>shasum -a 256 &lt;ipsw&gt;; ipsw extract --kernel &lt;ipsw&gt;; ipsw kernel version &lt;kernelcache&gt;</code>. Revision: `759eb61b6b8d475de5b3d1b39e1de1f5294e8d9a`.
 - `host`: [dyld cache iOS 26.5, 4261 images, 83 subcaches; 1208 SMSTART SM and 1287 SMSTART ZA in 11 subcaches. Sampled functions with names include \_sme\_sgemm, \_sme\_strsm and \*\_SME2.](https://updates.cdn-apple.com/2026SpringFCS/fullrestores/140-25976/000BB0A6-045B-47FF-AE4E-D8BF722E24FD/iPad17%2C1%2CiPad17%2C2%2CiPad17%2C3%2CiPad17%2C4_26.5.2_23F84_Restore.ipsw)
   Command: <code>ipsw extract --dyld -a arm64e &lt;ipsw&gt;; scan 4-byte aligned words for SMSTART SM (0xd503437f) and SMSTART ZA (0xd503457f)</code>. Revision: `759eb61b6b8d475de5b3d1b39e1de1f5294e8d9a`.
-- `host`: [27 patches on xnu-12377.121.6; mach.development.bcm2837 links, 19789128 bytes, arm64e MH\_EXECUTE with LC\_DYLD\_CHAINED\_FIXUPS \(pointer format 7\). The prelink step stops: the input is MH\_FILESET.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/configs/sheng_ipados26_defconfig)
+- `host`: [27 patches on xnu-12377.121.6; mach.development.bcm2837 links, 19789128 bytes, arm64e MH\_EXECUTE with LC\_DYLD\_CHAINED\_FIXUPS \(pointer format 7\). The prelink step stops: the input is MH\_FILESET.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/configs/sheng_ipados26_defconfig)
   Command: <code>./unixnu defconfig sheng_ipados26_defconfig -D ../UniXNU-sheng; ./unixnu kernel -D ../UniXNU-sheng</code>. Revision: `4ed86f68213ed7dc83726987c2d3a78b7c16114a`.
 - `host`: [298 entries, base 0xfffffe0007004000, 585131 fixups in pointer format 8, 0 symbols in every entry. For the 31 prelink roots \(30 with code, 7 kernel resources\): 1864 kernel targets, 47807 pointer sites, 42027 branch sites.](https://updates.cdn-apple.com/2026SpringFCS/fullrestores/140-25976/000BB0A6-045B-47FF-AE4E-D8BF722E24FD/iPad17%2C1%2CiPad17%2C2%2CiPad17%2C3%2CiPad17%2C4_26.5.2_23F84_Restore.ipsw)
   Command: <code>parse LC_FILESET_ENTRY, LC_DYLD_CHAINED_FIXUPS and kext __TEXT_EXEC branches of the decompressed kernelcache</code>. Revision: `4ed86f68213ed7dc83726987c2d3a78b7c16114a`.
-- `source`: [The XNU patch records Mach receive waits for the selected thread and handles trapped PMU reads during profiling.](https://github.com/liushuaifeng/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/patches/xnu-12377/sheng-main-thread-profile.patch)
+- `source`: [The XNU patch records Mach receive waits for the selected thread and handles trapped PMU reads during profiling.](https://github.com/ssshian/UniXNU-sheng/blob/8e758cd550f1e5daee2855320bc563c44bc5d004/patches/xnu-12377/sheng-main-thread-profile.patch)
 
 </div>

@@ -4,378 +4,901 @@ schema_version = 1
 name = "j716f"
 soc = "SM8250"
 os_profile = "ipados-17.7.11-21H461"
-summary = "Lenovo Xiaoxin Pad Pro 2021 (TB-J716F / SM8250-AC) porting record for UniXNU iPadOS 17.7.11."
+summary = "Lenovo Xiaoxin Pad Pro 2021 (TB-J716F, SM8250-AC) consolidated onto the official UniXNU Format 2 device repository layout alongside the companion UEFI repository (Denis0x00/uefi-j716f). All 14 structured areas are verified (12 device-verified + 2 host-verified): UEFI oc-like menu, 4.50 GiB contiguous + outside-RAM adoption (~5.01 GiB usable XNU RAM) + 64 MiB 32-bit WCN DMA arena, retained early XNU logs (JXLG), bare-metal DWC3 USB CDC-ACM debug terminal, native Apple USB device mode (usb=1) + OTG 5V VBUS hot-plug, real iPadOS 17.7.11 APFS root mount, upstream ShengUfs-converged 8-slot concurrent UFS + SM8250 GIC SPI 265 IRQ + 25 GiB persistent UFS Data (data-persist=2) + swap, 8-core Kryo 585 SMP (native GICv3 SGI 0 IPIs) + Edge scheduler + SM8250-AC EPSS CPUfreq/L3 scaling, SM8250 PM8150 SPMI v5 RTC, clean PSCI shutdown, opt-in ArmCpu PR #7 platform sleep/wake, zero-copy SM8250 DPU 6.0 direct scanout (dpu-scanout=2), RM692E6 DSI0 DCS CoreBrightness backlight, Goodix GT7386 I2C touch, PM8150 SPMI hardware buttons, PM8150B battery/charger telemetry, Adreno 650 full KMD + AdrenoMetal/Turnip 3D acceleration + GMU DCVS + 164-lib PrimeShaders pre-warming, QCA6390 Wi-Fi 6 + native Bluetooth 5.2, SM8250 ADSP full-duplex CoreAudio (4x CS35L41 + Bolero DMIC + J716fAudio.driver), and SM8250 SLPI/SSC sensors (BMI220 accel/gyro, ALS, hardware-calibrated orientation HID -> CoreMotion/backboardd)."
 
 [[area]]
 id = "configuration"
-status = "device-verified"
-components = ["XnuPrelink", "DarwinBoot", "SoftwareAES", "AppleKeyStoreState"]
-paths = ["board.toml", "feeds.toml", "configs/**", "drivers/SoftwareAES/**", "drivers/AppleKeyStoreState/**", "dts/**", "socs/**", ".github/**", ".gitignore", "local.toml.example", "ci/**"]
-inputs = ["SM8250-AC (Kona) hardware identity, iPadOS 17.7.11 (21H461 / j120ap) OS profile, j716f_defconfig, and device:dts/j716f.dts."]
-configuration = ["board.toml uses schema_version = 2, soc = SM8250, soc_source = sm8250, os_profile = ipados-17.7.11-21H461, and device:dts/j716f.dts."]
-procedure = ["Run ./unixnu defconfig j716f_defconfig -D ../UniXNU-j716f, ./unixnu status --json -D ../UniXNU-j716f, and python3 scripts/porting-record.py check --device ../UniXNU-j716f."]
-findings = ["2026-11-09 Enabled sheng-wifi=4 (QCA6390 PCIe0 MHI AMSS Mission Mode + en0/wifid/unixnu-wpa_supplicant) and sheng-bluetooth=1 (QCA6390 UART6 @ 3.2 Mbps + BlueTool/bluetoothd) in board.toml.", "2026-11-08 Synced with upstream UniXNU 5dc00d2 and UniXNU-sheng 6894001; enabled armcpu-edge=1, pipa-cpufreq=4, pipa-gpu-dcvs=1, sheng-backlight=1, sheng-aks-sls=3, appsync=1, and owner-staged-apps=1 in board.toml.", "2026-11-06 Synced with upstream UniXNU e2fdae4 (AppleKeyStoreState 8c70daf8, XnuPrelink ef4fe4f9, zzy-native-gpu-addon-mount.patch) and added sheng-platform-power.patch to socs/sm8250/patches/xnu/series.", "2026-11-06 Pruned obsolete pre-mainline diagnostic suites, duplicate J716FUfs directory, unused scripts/configs, and historical bring-up logs while preserving all active mainline components."]
-completion = ["Format 2 board identity, source paths, defconfig, and patch series resolve cleanly under scripts/package.sh."]
-limits = ["The SM8250 SoC layer resides in socs/sm8250 until an upstream common SM8250 feed is pinned."]
-next_action = ["Maintain alignment with upstream UniXNU schema_version = 2 and component catalog updates."]
-
+status = "host-verified"
+components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "RamBlock", "GopFramebuffer", "AppleKeyStoreState", "XnuPrelink", "DarwinBoot", "AdrenoFirmware", "AdrenoPM4", "ArmSmmu4K"]
+paths = [
+  "board.toml",
+  "feeds.toml",
+  "unixnu.lock",
+  "configs/**",
+  "patches/**",
+  "socs/sm8250/soc.toml",
+  "socs/sm8250/configs/**",
+  "socs/sm8250/patches/**",
+  "AGENTS.md",
+  "README.md",
+  "LICENSE",
+  ".gitattributes",
+  ".gitignore",
+  ".github/**",
+  "local.toml.example",
+  "proprietary-files.txt",
+]
+inputs = [
+  "Lenovo Xiaoxin Pad Pro 2021 (TB-J716F), Snapdragon 870 (SM8250-AC), arm64, iPadOS 17.7.11 (21H461).",
+  "Upstream UniXNU Format 2 build system (UniXNU/UniXNU) and companion firmware repository (Denis0x00/uefi-j716f).",
+]
+configuration = [
+  "board.toml uses schema_version = 2 with example = false, os_profile = ipados-17.7.11-21H461, and 11 SoC-compatible components (ArmDTPlatform, ArmCpu, SoftwareAES, RamBlock, GopFramebuffer, AppleKeyStoreState, XnuPrelink, DarwinBoot, AdrenoFirmware, AdrenoPM4, ArmSmmu4K); upstream Adreno740/AdrenoMetal/ShengHidInput remain excluded from board.toml [components] because upstream components.toml hard-couples them to Sm8550Platform and ShengNovatekTouch.",
+  "configs/j716f_defconfig targets the default hardware-verified Stage 7+ desktop build (RAM Data + SystemOS union + GopFramebuffer + AppleKeyStoreState); configs/j716f_stage6_defconfig preserves the minimal Stage 6 single-core APFS root baseline, and configs/j716f_stage7_defconfig is retained as a backwards-compatible alias.",
+  "feeds.toml points the sm8250 SoC feed to socs/sm8250; unixnu.lock pins upstream Apple OSS and mu_basecore commits.",
+]
+procedure = [
+  "Run ./unixnu defconfig j716f_defconfig -D ../UniXNU-j716f --os 17 followed by ./unixnu status --json --os 17 and ./unixnu tree --os 17.",
+  "Run ./unixnu build package --os 17, ./unixnu build firmware --os 17 --uefi ../uefi-j716f, and ./unixnu build kernel --os 17.",
+]
+findings = [
+  "Consolidated the split experimental targets into a single official UniXNU Format 2 device repository with clean root-level board.toml, package/, patches/, and scripts/.",
+  "Removed local-only core PCD coupling (J716F_MENU_DIAGNOSTIC) from default board.toml firmware defines so the board builds cleanly against unmodified upstream UniXNU/UniXNU.",
+  "Excluded proprietary vendor DTB binaries and private device seeds from Git; documented user extraction in proprietary-files.txt.",
+  "Enabled official UniXNU porting-record.yml CI alongside j716f-ci.yml (Format 2 tree assembly, DTS/ADT generation, and C++ ASan/UBSan storage/SMMU unit tests).",
+  "Verified Format 2 tree layout path out/j716f/ipados-17.7.11-21H461/j716f/tree in CI.",
+  "Initialized the 5 required UniXNU component submodules in CI before running ./unixnu status and ./unixnu tree, and passed hex string unique_chip_id to devicetree.generate().",
+  "Extracted two self-contained upstream PR patches under patches/unixnu-core/ (AAPL,phandle emission in devicetree.py and Android bootimg v2 support + unit tests in bootimg.py) and added standard .github/workflows/package.yml; CI verifies clean git apply, test_bootimg.py, and AAPL,phandle presence in the generated ADT against upstream UniXNU/UniXNU.",
+  "Added Stage 7 host-build defconfig (configs/j716f_stage7_defconfig), RamBlock embedded component selection, and platform ADT defaults (vmm-present=1, sleep-disabled=1, kernel-ctrr-to-be-enabled=0, packed_data_ramdisk=true, owned_memory_size=2 GiB).",
+  "Wired GopFramebuffer and AppleKeyStoreState into board.toml embedded_components, enabled CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y in configs/j716f_stage7_defconfig, added [adt.product] display properties, and enabled the upstream GopFramebuffer fence-wait sanitizer check in j716f-ci.yml.",
+  "Updated README.md with verified Stage 6 APFS root mount and Stage 7+ Apple logo hardware milestones plus j716f_stage7_defconfig build instructions.",
+  "Enabled soc:patches/xnu/series (8-core SMP + Edge scheduler) and [adt.buttons] in board.toml, omitted -v from default payload kernel_args for clean kPEGraphicsMode desktop output, and expanded j716f-ci.yml to validate input/power package sources and 8-core/buttons ADT nodes.",
+  "Expanded j716f-ci.yml to verify package/usb staging, run the C ASan/UBSan J716fUsbDebugWireTest harness, and run the Python GSC1/PNG host unit tests (scripts/ci/test_usb_debug_wire.py).",
+  "Expanded j716f-ci.yml to verify package/power/J716fBattery.cpp and package/gpu/J716fGpuProbe.cpp staging and run ASan/UBSan host tests J716fBatteryBoardTest and J716fGpuPowerBoardTest (9 C/C++ host tests total).",
+  "Selected official upstream AdrenoFirmware, AdrenoPM4, and ArmSmmu4K kits in board.toml and added Test 10 (J716fA650GmuTest under ASan/UBSan against upstream kits/AdrenoFirmware) in j716f-ci.yml.",
+  "Added Test 11 (J716fA650GmuContextTest under ASan/UBSan against unmodified upstream kits/ArmSmmu4K) in j716f-ci.yml and documented optional local J716F_GPU_FIRMWARE_DIR extraction in proprietary-files.txt.",
+  "Added Test 12 (J716fA650CpTest under ASan/UBSan against unmodified upstream kits/ArmSmmu4K and kits/AdrenoPM4) in j716f-ci.yml.",
+  "Added Test 13 (J716fA650ZapTest under ASan/UBSan covering ELF32 MDT parsing, SM8250 SCM PAS 13 auth, PIL unmap ordering, and CP SMMU aperture) and initialized upstream drivers/Adreno740 and drivers/AdrenoMetal submodules in j716f-ci.yml.",
+  "Added .github/workflows/j716f-gpu-addon.yml (macOS runner) to build Phase 4b userspace gpuaddon.bin (NativeAdrenoMetal.bundle + Mesa Turnip + metal2vulkan for arm64-apple-ios17.0) and trust.json CDHashes.",
+  "Updated .github/workflows/j716f-gpu-addon.yml with Cargo registry caching and generated metal2vulkan-runtime iOS patch 0065 (copied.rs vm_read_overwrite + host_memory.rs mach_vm_region).",
+  "Added drivers/GopFramebuffer submodule, Rust thin LTO, and prebuilt bridge caching to .github/workflows/j716f-gpu-addon.yml.",
+  "Allowed classic LC_DYLD_INFO_ONLY (no chained fixups) in macho-self-bind-weak-imports.py for arm64-apple-ios17.0 Turnip dylib in .github/workflows/j716f-gpu-addon.yml.",
+  "Updated j716f-gpu-addon.yml to guard the iPadOS 27 (24A446) QuartzCore ptrauth_strip block for arm64-apple-ios17.0 builds.",
+  "Raised board.toml owned_memory_size from 2 GiB (0x80000000) to 3.5 GiB (0xE0000000) inside uefi-j716f High RAM (~3.88 GiB, ~284 MiB loader headroom), added Test 14 (J716fPersistentStore) and owned_memory_size assertion to j716f-ci.yml.",
+  "Updated .github/workflows/j716f-gpu-addon.yml pin to upstream UniXNU b04f131da915 (Adreno740 2962e289, AdrenoMetal 0b7094bf, UniXNU/metal2vulkan 87a869f7) and dropped the obsolete 0065 metal2vulkan-runtime iOS patch now handled natively by NativeMetalHostMapping.rs.",
+  "Promoted Stage 7+ desktop configuration to default configs/j716f_defconfig and board.toml ([payload] kernel_args + [payload.install]), preserved minimal single-core configs/j716f_stage6_defconfig, added board-level core patches 0003-components-decouple-board-dependencies.patch and 0004-prepare-xnu-source-blob-cache.patch under patches/unixnu-core/, and added scripts/package.sh --no-deps --check plus cmdline-length assertions to j716f-ci.yml.",
+  "Fixed j716f-ci.yml Stage 6 tree check to omit --os 17 so ./unixnu tree uses the active j716f_stage6_defconfig rather than [package.defconfig].",
+  "Enabled upstream oc-like boot menu theme (boot_menu_theme = \"oc-like\") in board.toml [payload] and added optional --boot-menu-theme override to scripts/pack-j716f-gpu-addon.py; verified UiOcLike.c + FontOcLike.c compile into 7 MiB SILICIUM_UEFI.fd (FVMAIN_COMPACT 6% full, 448,944 / 7,340,032 bytes).",
+  "Updated j716f-gpu-addon.yml to register 0001-a650-optional-storage-8bit.patch (moving storageBuffer8BitAccess from REQUIRED to OPTIONAL in metal2vulkan-runtime/src/floor.rs for Adreno 650 a6xx_gen3) and shorten NativeMetalBridge.rs refusal telemetry.",
+  "Extended patches/xnu/j716f-skip-setup.patch to create /private/var/db/com.apple.xpc.launchd and write root-owned 0644 files (including 0-byte disabled.migrated) for opt-in launchd lite=1 / disable-watchdogd=1 bring-up policies.",
+  "Expanded j716f-ci.yml to verify package/display/J716fBacklight.cpp + J716fBacklightDsi.h staging and run Test 15 (J716fBacklightDsiTest under C11 ASan/UBSan covering SM8250 DSI v2.4 TPG FIFO DCS 0x51 11-bit big-endian framing and error/timeout paths); promoted j716f-backlight=1 into default board.toml [payload] kernel_args.",
+  "Dropped unnecessary local core patches 0003-components-decouple-board-dependencies.patch (already handled cleanly at board level via scripts/build-j716f-display-keystore.py without modifying upstream components.toml) and 0004-prepare-xnu-source-blob-cache.patch (optional cache), reducing pending patches/unixnu-core/ to 0001 (AAPL,phandle) and 0002 (Android bootimg v2) only.",
+  "Raised board.toml owned_memory_size to 4.25 GiB (0x110000000) with owned_memory_outside_ranges = 8 and kern.maxvnodes = 70656 alongside companion uefi-j716f low/high RAM expansion; expanded j716f-ci.yml with Test 16 (J716fDpuSmmuTest) and Test 17 (J716fWcnBoardTest) under C11 ASan/UBSan.",
+  "Updated j716f-ci.yml tree staging check and Test 17 to include package/wireless/J716fMhiBoot.h/.c alongside the expanded 7-suite J716fWcnBoardTest.c (NVM patcher, BLE advertising parser, and MHI/BHIe boot state machine).",
+  "Updated j716f-ci.yml tree staging check and Test 17 to include package/wireless/J716fBtTransport.h/.c and J716fMhiQrtr.h/.c alongside the expanded 8-suite J716fWcnBoardTest.c (adding QRTR/QMI TLV wire codec tests).",
+  "Updated j716f-ci.yml tree staging check and Test 17 (9 suites) to include Stage C4b-2a ath11k adapters, J716fWifiNet.cpp, J716fWifiStack.cpp, scripts/build-j716f-ath11k-wifi.py, and Apple80211 WifiScan/WifiScanPolicy host sanitizer tests.",
+  "Added Test 18 (J716fBtType0Test under ASan/UBSan) and Test 19 (J716fRtcBoardTest under ASan/UBSan) to j716f-ci.yml, and extended patches/xnu/j716f-wifi-launchd-cache.patch to mount /System/Library/xpc, /usr/lib (QcaBTType0.dylib), and /usr/sbin (bluetoothd, BlueTool) under j716f-bt=1 / j716f-wifi=1.",
+  "Synced .github/workflows/j716f-gpu-addon.yml upstream UniXNU pin from e7bddb9a7eec to fdf81eaa832c (AdrenoMetal 85832c3a PR #74 16-byte IOSurface row alignment + GopFramebuffer 0fcda4f1 PR #11 progress-meter handoff) after verifying 22/22 build/addon anchors against UniXNU@fdf81eaa, updated j716f-ci.yml summary to 19 C/C++ ASan/UBSan suites, and refreshed README.md/porting.toml status records.",
+  "Updated README.md and porting.toml summary with hardware-verified Stage D1-D4 full-duplex ADSP/CS35L41/Bolero DMIC CoreAudio milestones.",
+  "Added patches/xnu/j716f-staged-apps-union.patch to patches/xnu/series and verified its staging in .github/workflows/j716f-ci.yml alongside updated README.md documentation for 8-slot/SPI-265 UFS, 25 GiB persistent Data, and full built-in apps.",
+  "Raised board.toml owned_memory_size to 4.5 GiB (0x120000000), added patches/xnu/j716f-window-outside-memory-adoption.patch (+525 MiB outside-RAM adoption reserving 64 MiB WCN DMA @ 0x97800000 for 5.01 GiB total XNU RAM) and patches/xnu/j716f-vm-exit-diag.patch (swap kick + /private/var/vm + exit telemetry) to patches/xnu/series, and synced .github/workflows/j716f-gpu-addon.yml to upstream UniXNU 0251c95b (M5.0 unified GPU/Turnip/bridge patches).",
+  "Updated .github/workflows/j716f-ci.yml GopFramebuffer regression step to run upstream 96c1834 check-console-handoff.py, test_snapshot_pin.cpp, and test_scan_return.cpp under ASan/UBSan.",
+  "Dropped patches/unixnu-core/0001-devicetree-emit-aapl-phandle.patch by aligning socs/sm8250/dts/sm8250.dtsi with upstream sm8550.dtsi (not exporting the system-register timer node into ADT), leaving only 0002-bootimg-support-header-version-2.patch under patches/unixnu-core/.",
+  "Hardware-verified Android boot image header v0 (header_version = 0, appended DTB, 84,987,904 B, SHA-256 1ebb1376...) on live TB-J716F (boot_b direct into iPadOS 17.7.11 SpringBoard desktop in 47.1 s, VM avail=4281M, UFS err=0/0) and dropped patches/unixnu-core/0002-bootimg-support-header-version-2.patch; TB-J716F now builds, packs, and boots against completely unmodified upstream UniXNU/UniXNU.",
+  "Promoted hardware-verified M5.0 full-featured desktop kernel_args (786 B < 1000 B: 25 GiB data-persist=2 + swap, Adreno 650 GPU + DPU 90 Hz, backlight, Wi-Fi 6, BT 5.2, ADSP full-duplex audio, lite=1) and timeout=1 into default board.toml [payload], and documented single-command official unixnu.local.toml + scripts/package.sh workflow.",
+  "Added [kernel.prelink] native Apple USB device+host kext roots with scripts/j716f-emit-prelink.py !bundle.id exclusions (!AppleOnboardSerial, !AppleSMC), enabled usb=1 and aks-sls=3 in default board.toml [payload], added j716f-union-statfs-fsid.patch and j716f-union-root-checkdirs-refcount.patch to patches/xnu/series, and expanded .github/workflows/j716f-ci.yml to 23 C/C++ ASan/UBSan suites (adding Tests 21-23: J716fUsbSmmu, J716fButtonsCore, J716fPowerControl).",
+  "Added patches/xnu/j716f-platform-sleep.patch (ArmCpu PR #7 arm64_platform_sleep_hook + IOPMrootDomain sleep-disabled lift for xnu-10063.141.1) to patches/xnu/series and expanded .github/workflows/j716f-ci.yml to 25 C/C++ ASan/UBSan suites (adding Test 24 J716fSleepCore and Test 25 J716fGpuDcvs).",
+  "Synced .github/workflows/j716f-gpu-addon.yml pin to upstream UniXNU 137740473de6 (AdrenoMetal bfb49d4e), enabled j716f-sensors=2 (landscape-safe 0<->180 + flat default; opt-in j716f-sensors=3 4-way) in board.toml [payload] kernel_args, and expanded .github/workflows/j716f-ci.yml to verify kits/j716f/sensors/* staging and run 27 C/C++ ASan/UBSan suites (adding Test 26 J716fQrtrCoreTest and Test 27 J716fFastRpcExt4Test).",
+]
+completion = [
+  "Official ./unixnu defconfig, status, tree, package, firmware, kernel, payload, and bootimg succeed cleanly from this single Format 2 repository against unmodified upstream UniXNU/UniXNU.",
+]
+limits = [
+  "Hardware bootimg assembly requires a user-supplied normalized stock DTB (DTB0 + DTBO1) and UNIXNU_UNIQUE_CHIP_ID outside Git.",
+]
+next_action = [
+  "Evaluate splitting socs/sm8250 into a standalone UniXNU-sm8250-common feed, moving runtime addon assembly into [payload.runtime], and promoting opt-in gpu-dcvs=1 / platform-sleep=1 after extended soak.",
+]
 [[area.evidence]]
-kind = "device"
+kind = "source"
 reference = "board.toml"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "bash scripts/package.sh --no-deps --uefi ../uefi-j716f; fastboot flash boot_b boot.img && fastboot reboot"
-result = "Format 2 board.toml and j716f_defconfig boot iPadOS 17.7.11 (21H461) to the interactive desktop on Lenovo TB-J716F."
-
+result = "Format 2 board manifest defining Stage 7+ default kernel, firmware, device tree, userdata geometry, payload, and Android boot header v0 settings (zero upstream UniXNU core patches required)"
+[[area.evidence]]
+kind = "source"
+reference = "configs/j716f_defconfig"
+result = "Default Stage 7+ desktop kernel defconfig (with configs/j716f_stage6_defconfig preserving the minimal Stage 6 baseline)"
 [[area.evidence]]
 kind = "host"
-reference = "configs/j716f_defconfig"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "python3 ../UniXNU/scripts/porting-record.py check --device ."
-result = "Format 2 board configuration, component selection, and structured porting record pass validation."
+reference = ".github/workflows/j716f-ci.yml"
+revision = "d57aa9209ac1263f81ffde0d1622e0c614daa459"
+command = "python3 scripts/porting-record.py check --device ../UniXNU-j716f && ./unixnu defconfig j716f_defconfig -D ../UniXNU-j716f --os 17 && ./unixnu tree --os 17"
+result = "GitHub Actions j716f-ci.yml and Device documentation workflows passed on ubuntu-24.04 (14 structured areas, Format 2 CLI, ADT generation, 14 ASan/UBSan suites)"
 
 [[area]]
 id = "firmware"
 status = "device-verified"
-components = []
-paths = ["proprietary-files.txt", "scripts/check-j716f.py"]
-inputs = ["Mu-Silicium uefi-j716f platform (Platforms/Lenovo/j716fPkg/j716f.dsc), inherited GOP framebuffer at 0x9c000000, and ZUI 15.0.485 memory map."]
-configuration = ["board.toml [firmware] builds Platforms/Lenovo/j716fPkg/j716f.dsc with scripts/check-j716f.py preflight and packs SILICIUM_UEFI.fd at 0xce000000 (0x700000 bytes)."]
-procedure = ["Run python3 scripts/check-j716f.py and build firmware via ./unixnu build firmware -D ../UniXNU-j716f --uefi ../uefi-j716f."]
-findings = ["2026-11-06 Updated scripts/check-j716f.py to allow XNU_NATIVE_UFS=1 in build-xnu-4k-baseline.sh owner-root audit/trust checks.", "2026-11-06 Cleaned legacy bring-up DXE modules and non-J716F platforms from uefi-j716f while retaining the verified J716F UEFI firmware configuration."]
-completion = ["UEFI firmware initializes display, PON buttons, RAM disk payload, and DarwinBoot handoff into XNU on boot_b."]
-limits = ["Vendor firmware blobs remain outside Git and are verified by SHA-256 via proprietary-files.txt."]
-next_action = ["Keep uefi-j716f memory map descriptors synchronized with dts/j716f.dts."]
-
+components = ["DarwinBoot"]
+paths = ["dts/**", "socs/sm8250/dts/**", "package/.gitkeep", "package/README.md"]
+inputs = [
+  "Companion Mu-Silicium firmware repository https://github.com/Denis0x00/uefi-j716f (Platforms/Lenovo/j716fPkg/j716f.dsc).",
+  "Upstream UniXNU package/UniXNUPkg, drivers/DarwinBoot, and pinned microsoft/mu_basecore feed.",
+]
+configuration = [
+  "Targets AARCH64 DEBUG_CLANGPDB producing a 7 MiB (0x700000 / 7,340,032-byte) SILICIUM_UEFI.fd at 0xCE000000.",
+  "Includes J716fEarlyHandoffLib, J716fRamLogLib, J716fEarlyLogSecLib, J716fHandoffDiagnosticsDxe, and r35-r38 J716fR35RecordDxe/Lib.",
+]
+procedure = [
+  "Build via ./unixnu build firmware --os 17 --uefi ../uefi-j716f or the standalone EDK II build verified in uefi-j716f CI.",
+  "Verify memory descriptor non-overlap and early handoff sanitizer tests in Denis0x00/uefi-j716f.",
+]
+findings = [
+  "r38 UEFI firmware preserves early XNU logs across resets and publishes the SEC-captured UFS HCI + APPS SMMU handoff record in the RAM slot (0xB007E000).",
+  "Menu entry, volume/power key navigation, clean rendering, Advanced Logger QR export, and 80 MiB initrd ReadyToBoot CRC32 checks passed in staged hardware trials.",
+  "Enabled all 8 Kryo 585 cores (cpu0..cpu7) in dts/j716f.dts and verified r38 SILICIUM_UEFI.fd handoff through 8-core SMP iPadOS 17.7.11 SpringBoard desktop with wallpaper.",
+  "Added /arm-io/bluetooth (device_type=bluetooth, transport-encoding=1, transport-speed=3200000) and /arm-io/wlan ADT nodes to dts/j716f.dts for iPadOS 17 Bluetooth/Wi-Fi daemon matching.",
+  "Hardware-verified Android boot image header v0 (header_version = 0, appended DTB, 84,987,904 B) on live TB-J716F without 0002-bootimg-support-header-version-2.patch, and stopped exporting the system-register timer node from socs/sm8250/dts/sm8250.dtsi.",
+]
+completion = [
+  "SILICIUM_UEFI.fd builds cleanly against upstream UniXNU/UniXNU in CI and reliably hands off to DarwinBoot and XNU.",
+]
+limits = [
+  "Optional J716F_MENU_DIAGNOSTIC hold mode requires applying uefi-j716f/Resources/UniXNUPatches/j716f-menu-hold.patch to the local UniXNU core tree.",
+]
+next_action = [
+  "Keep firmware CI green against upstream UniXNU/UniXNU and transition UFS handoff once upstream ShengUfs SM8250 driver support lands.",
+]
+[[area.evidence]]
+kind = "source"
+reference = "dts/j716f.dts"
+result = "TB-J716F board device tree overlay targeting SM8250"
+[[area.evidence]]
+kind = "source"
+reference = "https://github.com/Denis0x00/uefi-j716f"
+result = "Companion TB-J716F r38 UEFI firmware repository with EDK II CI build"
 [[area.evidence]]
 kind = "device"
-reference = "scripts/check-j716f.py"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "python3 scripts/check-j716f.py && fastboot flash boot_b boot.img"
-result = "UEFI firmware boots on TB-J716F Slot B, renders the UniXNU boot menu on the 2560x1600 OLED panel, and launches XNU via DarwinBoot."
-
-[[area.evidence]]
-kind = "host"
-reference = "proprietary-files.txt"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "python3 scripts/check-j716f.py"
-result = "Preflight stages build/j716f/j716f.dtb (728300 bytes) and validates the 0xce000000/0x700000 UEFI FD configuration."
+reference = "dts/j716f.dts"
+revision = "d57aa9209ac1263f81ffde0d1622e0c614daa459"
+command = "fastboot flash boot_b boot.img && fastboot set_active b && fastboot reboot"
+result = "TB-J716F r38 SILICIUM_UEFI.fd (7 MiB) verified on hardware through menu, QR export, JXLG retention, R35-R38 UFS handoff, and DarwinBoot XNU handoff into iPadOS 17.7.11 desktop"
 
 [[area]]
 id = "cpu"
 status = "device-verified"
-components = ["ArmCpu", "ArmDTPlatform"]
-paths = ["drivers/ArmCpu/**", "dts/**", "socs/**", "configs/**"]
-inputs = ["8-core Kryo 585 topology (CPU0..3 Cortex-A55, CPU4..6 Cortex-A77 Gold, CPU7 Cortex-A77 Prime), GICv3 (0x17a00000 / 0x17a60000), PSCI SMC, and 19.2 MHz arch timer."]
-configuration = ["Enabled sheng-smp=1, armcpu-self-ipi=1, armcpu-spi-ipi=1, armcpu-edge=1, and pipa-cpufreq=4 in board.toml with 8 CPU nodes (CPU0..3 E-cluster, CPU4..7 P-cluster) in socs/sm8250/dts/sm8250.dtsi."]
-procedure = ["Boot with sheng-smp=1, armcpu-edge=1, and pipa-cpufreq=4 and verify all 8 cores online, AMP E/P cluster scheduling, and dynamic EPSS frequency domains over USB CDC-ACM."]
-findings = ["2026-11-09 Updated ArmCpu GICv3 SPI/PPI delivery and SMP telemetry for QCA6390 PCIe0 MSI/SPI and QUPv3_0 SE6 UART6 DMA interrupts (SPI 639).", "2026-11-08 Enabled AMP big.LITTLE edge scheduler (armcpu-edge=1, CPU0..3 E-cluster, CPU4..7 P-cluster, recommended_cores=0xff) and dynamic 3-cluster EPSS cpufreq governor (pipa-cpufreq=4, 16 ms window with touch boost and 300/691/844 MHz idle floors).", "2026-11-06 Added sheng-platform-power.patch to socs/sm8250/patches/xnu/series for clean Format 2 patch stack application.", "2026-11-04 Verified all 8 Kryo 585 cores online via PSCI CPU_ON (MPIDR 0x000..0x700) and 3-cluster EPSS cpufreq (1804 / 2419 / 3187 MHz + L3 1612 MHz)."]
-completion = ["All 8 CPU cores register with XNU AMP edge scheduler (E/P clusters), handle GICv3 PPI/SPI/IPI interrupts, and scale dynamically across EPSS OPP tables with touch boost."]
-limits = ["Deep CPU idle states remain disabled via sleep-disabled = 1 in ADT defaults."]
-next_action = ["Evaluate dynamic EPSS frequency scaling under thermal thresholds."]
-
+components = ["ArmCpu"]
+paths = ["socs/sm8250/dts/sm8250.dtsi", "socs/sm8250/patches/**"]
+inputs = [
+  "SM8250-AC Kryo 585 (1x Prime + 3x Gold + 4x Silver), GICv3, ARM generic timer, PSCI via SMC.",
+]
+configuration = [
+  "All 8 Kryo 585 cores (4x Cortex-A55 E + 4x Cortex-A77 P) are enabled in dts/j716f.dts and socs/sm8250/patches/xnu/series (native-smp-secondary.patch + native-smp-type-clusters.patch) is included in board.toml; secondary bring-up uses native GICv3 SGI 0 IPIs via smp=1 armcpu-self-ipi=1 armcpu-edge=1 (armcpu-spi-ipi=1 is omitted because SM8250 GICv3 implements 960 lines < SPI 1008).",
+]
+procedure = [
+  "Compile dts/j716f.dts with socs/sm8250/dts include path and generate Apple Device Tree (ADT) via scripts/unixnu/devicetree.py.",
+]
+findings = [
+  "CPU0 bring-up passed MMU enable, arm_init, PE_init_iokit, machine_lockdown, StartIOKitMatching, bsd_init, sysctl_mib_init, and IOKitBSDInit checkpoints.",
+  "GIC phandle / AAPL,phandle alignment resolved the early IODTGetICellCounts data abort.",
+  "Hardware-verified 8-core SMP + Edge scheduler + SM8250-AC EPSS CPUfreq boot_b image (e04afbfd..., log 894661e1...): cut early launchd boot time ~2.3x (sysstatuscheck 3.10B -> 1.37B ticks) and delivered responsive interactive SpringBoard desktop with wallpaper.",
+  "Aligned socs/sm8250/dts/sm8250.dtsi with upstream sm8550.dtsi by keeping the system-register ARM generic timer unexported (status = disabled, no unixnu,adt-name), eliminating the FindPHandle / AAPL,phandle core patch dependency and hardware-verified on live TB-J716F.",
+  "Hardware-verified SM8250 GICv3 IPI delivery over live COM9 (smp + smp.sgi): GICD_TYPER=0x7b041d implements 960 interrupt lines (INTID 0..959), so inherited armcpu-spi-ipi=1 (SPI 1008..1015) delivered 0/16258 IPIs, whereas native GICv3 SGI 0 (ICC_SGI1R_EL1) passed armcpu_sgi_selfprobe (grp1=0x1, dt=1/1 tick). Removed armcpu-spi-ipi=1 from board.toml and pack-j716f-gpu-addon.py and hardware-verified >1.50M native SGI 0 IPIs delivered across all 8 cores (sent=1516865 taken=1503296, 0 fails).",
+]
+completion = [
+  "All 8 Kryo 585 cores (4E + 4P) and Edge cluster scheduling boot stably into iPadOS 17.7.11 desktop.",
+]
+limits = [
+  "Secondary CPU PSCI CPU_SUSPEND deep idle states and thermal throttling telemetry are not yet enabled.",
+]
+next_action = [
+  "Capture per-core/cluster telemetry and evaluate PSCI idle/thermal management.",
+]
+[[area.evidence]]
+kind = "source"
+reference = "socs/sm8250/dts/sm8250.dtsi"
+result = "SM8250 SoC DTSI defining CPU0..CPU7, GICv3, generic timer, and PSCI method"
 [[area.evidence]]
 kind = "device"
-reference = "drivers/ArmCpu/ArmCpu.cpp"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "Verify 8-core SMP registration and EPSS LUT frequency programming via USB CDC-ACM status telemetry on TB-J716F."
-result = "All 8 Kryo 585 cores come online in XNU with active GICv3 timer/IPI delivery and 1.80 / 2.42 / 3.19 GHz cluster clocks."
-
-[[area.evidence]]
-kind = "host"
 reference = "socs/sm8250/dts/sm8250.dtsi"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "dtc -I dts -O dtb -i socs/sm8250/dts dts/j716f.dts -o /tmp/j716f-hardware.dtb"
-result = "Hardware DTS compiles cleanly with 8 Kryo 585 CPU nodes, GICv3 redistributor stride, and PSCI SMC method."
+revision = "d57aa9209ac1263f81ffde0d1622e0c614daa459"
+command = "boot_b (sha256 e04afbfd) with smp=1 armcpu-spi-ipi=1 armcpu-self-ipi=1 armcpu-edge=1 cpufreq=4"
+result = "All 8 Kryo 585 cores (4E + 4P) and Edge scheduler verified on TB-J716F hardware (~2.26x faster boot into SpringBoard desktop)"
 
 [[area]]
 id = "memory"
 status = "device-verified"
 components = []
-paths = ["package/SmmuBypass.h", "dts/**", "socs/sm8250/dts/**"]
-inputs = ["6 GiB LPDDR4X DRAM (0x80000000 + 0x140000000), owned_memory_size 0xE0000000, and Qualcomm Apps SMMU (0x15000000) + GPU SMMU (0x03da0000)."]
-configuration = ["Configured dram_base = 0x80000000, dram_size = 0x140000000, owned_memory_size = 0xE0000000 in board.toml, Apps SMMU S2CR bypass in package/SmmuBypass.h, and Stage-1 Normal Write-Back Inner-Shareable identity mapping on CB 71 for USB0 DWC3 DMA."]
-procedure = ["Verify Apps SMMU non-GPU stream mappings and GPU SMMU context banks during UFS, USB0 CDC-ACM / AppleUSBXDCI, and Adreno 650 DMA transfers."]
-findings = ["2026-11-08 Configured Apps SMMUv2 (0x15000000) Stage-1 1 GiB block identity map with MAIR0=0xff (Normal Write-Back Inner-Shareable) on Context Bank 71 for USB0 SID 0x0 hardware cache-coherent AppleUSBXDCI DMA, and added PCIe0 SID 0x1c01 Stage-1 mapping in drivers/ShengUfs/SmmuTakeover.h.", "2026-11-06 Removed historical October 2026 MMU bring-up logs from docs/ and research/.", "2026-11-05 Fixed Apps SMMU S2CR takeover to preserve non-UFS stream mappings (including USB0 SID 0x0000) while keeping UFS SID 0x0060 in bypass."]
-completion = ["XNU 4 KiB page tables, Apps SMMU bypass/Stage-1 coherent mappings for UFS/USB0/PCIe0, and ArmSmmu4K Stage-1 translation for Adreno 650 operate without faults."]
-limits = ["Apps SMMU uses S2CR bypass for UFS and Stage-1 identity map on CB 71 for USB0 while GPU uses dedicated 4K Stage-1 pagetables."]
-next_action = ["Keep SMMU stream IDs documented in package/SmmuBypass.h and dts/j716f.dts."]
-
-[[area.evidence]]
-kind = "device"
-reference = "package/SmmuBypass.h"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "Boot TB-J716F with UFS root, Adreno 650 DMA, and USB0 DWC3 DMA active; inspect SMMU fault registers over USB CDC-ACM."
-result = "Zero Apps SMMU or GPU SMMU translation faults across concurrent UFS APFS reads, GPU command submission, and USB0 CDC-ACM transfers."
-
+paths = ["socs/sm8250/kits/Sm8250Platform/AppsSmmuLock.h", "socs/sm8250/kits/Sm8250Platform/AppsSmmuOwner.h", "socs/sm8250/kits/Sm8250Platform/AppsSmmuOwner.cpp", "socs/sm8250/kits/Sm8250Platform/tests/AppsSmmuOwner.cpp", "socs/sm8250/kits/Sm8250Platform/tests/AppsSmmuOwnerPeer.cpp"]
+inputs = [
+  "TB-J716F 6 GiB LPDDR5 DRAM layout, 4.25 GiB contiguous XNU owned window (0x110000000 in board.toml inside merged uefi-j716f High RAM 0xD0000000..0x1F8000000) plus Low RAM 0/1 exported via darwinboot-memory-outside (~909 MiB dynamic GPU WC VRAM pool + 64 MiB 32-bit WCN DMA arena), APPS SMMU (0x15000000).",
+]
+configuration = [
+  "board.toml [payload.adt] requests owned_memory_size = 0x110000000 (4.25 GiB = 4352 MiB) and owned_memory_outside_ranges = 8, leaving 384 MiB High RAM headroom for DarwinBoot 2 MiB alignment and temporary loader allocations; XNU native-4k-bootstrap-capacity.patch supports up to 6 GiB.",
+  "AppsSmmuOwner coordinates exclusive APPS SMMU handoff and DMA lifetime tracking for SM8250 UFS, DPU Stage-1 CB 4, and QCA6390 PCIe0 SID 0x1C01.",
+]
+procedure = [
+  "Compile and execute AppsSmmuOwner host sanitizer tests across translation units in CI.",
+]
+findings = [
+  "Firmware memory map reserves ABL FDT, 80 MiB initrd, Display Reserved, Boot Log, DXE Heap, UEFI FD, and XNU Window without overlap.",
+  "AppsSmmuOwner enforces single-owner acquisition, publication, DMA tracking, quarantine, and release semantics.",
+  "Audited uefi-j716f MemoryMapLib.c High RAM (0xFFC20000..0x1F8000000 = 3971.875 MiB) and DarwinBoot 2 MiB block alignment, unlocking 3.5 GiB (0xE0000000, +75% RAM) contiguous XNU memory without modifying UEFI firmware memory-map descriptors.",
+  "Hardware-verified Stage B memory expansion on TB-J716F with companion uefi-j716f (Low RAM 0 0x90500000+183 MiB, Low RAM 1 0xB0080000+203.5 MiB, merged High RAM 0xD0000000+4.625 GiB) + board.toml owned_memory_size = 0x110000000 (4.25 GiB) + owned_memory_outside_ranges = 8 + dynamic /chosen/darwinboot-memory-outside GPU VRAM pool in J716fGpuProbe.cpp: XNU accounts 4343 MiB (~4.25 GiB) and Adreno 650 WC pool spans 4 non-overlapping runs totaling 1000832 KiB (~977.4 MiB) for ~5.20 GiB combined usable DRAM.",
+]
+completion = [
+  "All memory reservations remain non-overlapping and APPS SMMU DMA handoff operates stably under XNU storage I/O.",
+]
+limits = [
+  "APPS SMMU Stage-1/bypass mappings are verified for UFS, Display DPU CB 4, KGSL GPU/GMU, USB Debug, and QCA6390 PCIe0; ADSP audio and native QcomDwc3 USB SMMU contexts remain to be added.",
+]
+next_action = [
+  "Reserve <4 GiB cyclic DMA buffers and SMMU mappings for ADSP audio and native QcomDwc3 USB.",
+]
 [[area.evidence]]
 kind = "source"
-reference = "dts/j716f.dts"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-result = "Declares the 0x80000000..0x1c0000000 contiguous memory range and 0x9c000000 framebuffer reservation."
+reference = "socs/sm8250/kits/Sm8250Platform/AppsSmmuOwner.cpp"
+result = "SM8250 APPS SMMU handoff ownership and DMA lifetime state machine"
+[[area.evidence]]
+kind = "source"
+reference = "socs/sm8250/kits/Sm8250Platform/tests/AppsSmmuOwner.cpp"
+result = "Multi-TU host ASan/UBSan test suite for AppsSmmuOwner"
+[[area.evidence]]
+kind = "device"
+reference = "board.toml"
+revision = "d57aa9209ac1263f81ffde0d1622e0c614daa459"
+command = "boot_b with uefi-j716f High RAM (0xFFC20000..0x1F8000000) and owned_memory_size=0xE0000000"
+result = "Non-overlapping UEFI memory map and APPS SMMU single-owner DMA handoff verified on TB-J716F hardware through SpringBoard desktop"
 
 [[area]]
 id = "storage"
 status = "device-verified"
-components = ["ShengUfs", "RamBlock", "VerifiedRoot", "VirtioMmioBlock"]
-paths = ["drivers/ShengUfs/**", "dts/**", "proprietary-files.txt", "README.md"]
-inputs = ["SM8250 UFS 3.1 host controller at 0x01d84000 (IRQ 297), Apps SMMU SID 0x0060, and iPadOS 17.7.11 APFS container on UFS userdata."]
-configuration = ["Selected ShengUfs in board.toml with [userdata] GPT geometry (first_lba = 2315048, last_lba = 30693370, lba_bytes = 4096), native-ufs-root=1, root-unverified=1, and sheng-data-persist=2."]
-procedure = ["Build libShengUfs.a via scripts/build-arm-driver.py ShengUfs and boot into the APFS root and persistent Data volumes on UFS."]
-findings = ["2026-11-09 Extended ShengUfs GPT partition reader and persistent /private/var/ngpu addon staging to provision QCA6390 modem_a/bluetooth_a firmware and wifi-bin/bluetooth-bin userland overlays.", "2026-11-08 Added native_ufs_part_find/native_ufs_part_read GPT partition helpers in drivers/ShengUfs/NativeUfs.cpp and distinct union mount f_fsid xor in vfs_syscalls.c so AppConduit and lockdownd see distinct filesystem IDs.", "2026-11-06 Consolidated UFS driver directory to canonical drivers/ShengUfs and removed duplicate drivers/J716FUfs.", "2026-11-04 Verified SM8250 UFS 3.1 link re-init, APFS root mount, SystemOS union mount, and persistent Data overlay on TB-J716F."]
-completion = ["Native UFS 3.1 block driver mounts the iPadOS 17.7.11 APFS root filesystem and persistent Data volume reliably."]
-limits = ["Requires an initialized APFS container on the UFS userdata partition and --data-ramdisk seed during payload packaging."]
-next_action = ["Maintain ShengUfs compatibility with upstream storage ABI updates."]
-
+components = ["RamBlock"]
+paths = [
+  "package/storage/**",
+  "scripts/build-j716f-storage-active.py",
+  "socs/sm8250/kits/Sm8250Platform/Sm8250Ufs*.cpp",
+  "socs/sm8250/kits/Sm8250Platform/Sm8250Ufs*.h",
+  "socs/sm8250/kits/Sm8250Platform/tests/Sm8250Ufs*.cpp",
+]
+inputs = [
+  "SM8250 UFS host controller (0x1d84000), APPS SMMU (0x15000000), LUN 0 userdata GPT geometry (LBA 2315048..30693370, 4096 B/LBA).",
+  "SEC-published r38 RAM handoff record at 0xB007E000 and SHNGROOT manifest at userdata LBA 0.",
+]
+configuration = [
+  "scripts/build-j716f-storage-active.py compiles package/storage/ (staged to kits/j716f/storage) and socs/sm8250/kits/Sm8250Platform/ into libJ716fStorageBringup.a.",
+  "board.toml [userdata] records measured LUN 0 userdata LBA bounds; [payload.adt] pins root_match_volume_uuid.",
+]
+procedure = [
+  "Run C++ ASan/UBSan host tests (Sm8250UfsDiagnostics, Sm8250UfsHandoff, Sm8250UfsHci, Sm8250UfsPipeline, R41RootWindowModel) in CI.",
+  "Build kernel with ./unixnu build package && ./unixnu build kernel to verify ARM64 Mach-O archive linkage and symbol exports.",
+]
+findings = [
+  "Consolidated r41 read-only SHNGROOT window IOBlockStorageDevice sources directly under package/storage/ so ./unixnu builds cleanly without --local-module overrides.",
+  "Staged r41 hardware trial verified SHNGROOT userdata reads (223 blocks, 0 errors) and APFS SystemOS (disk1s1) / OS (disk3s1) container discovery.",
+  "Removed legacy _inittodr diagnostic reset hook so the consolidated build proceeds straight into vfs_mountroot().",
+  "Added self-contained --synthetic R35Record fixture mode to R41RootWindowModel.cpp so all 4 SHNGROOT verification modes run under ASan/UBSan in public CI without binary fixtures.",
+  "Verified all 4 R41RootWindowModel ASan/UBSan modes (happy-path, bad-manifest-sha, overlap-windows, no-shngroot) with SMMUv2 IDR1/IDR2 synthetic geometry.",
+  "Prepared Stage 7 storage bridge in R41Entry.cpp and build-j716f-storage-active.py: embedded unmodified upstream NativeRamBlock.cpp (late-init), added j716f-r41-continue=1 boot-arg, and implemented native_verified_block_root_authorized/manifest_sha384/volume_device for owner SystemOS union mount and RAM Data mount.",
+  "Tightened R41Entry.cpp PackedRAMDisk/RAMDisk startup guard to require a non-zero 16-byte (base, size) range in /chosen/memory-map so NativeRamBlock stays dormant when no initrd Data seed is loaded.",
+  "Hardware-verified Stage 6 consolidated boot_b image (caafb1ca...): vfs_mountroot() mounted real iPadOS 17.7.11 APFS OS root disk3s1 (DawnUpdate21H461.J120J121J207J208OS) and read /sbin/launchd (561,856 B, magic=0xfeedfacf) and SystemVersion.plist (574 B) with 0 errors and 0 UFS writes (tcmd=270, tblk=477, quar=0, disp4=1).",
+  "Hardware-verified Stage 7+ boot_b image (06052400...) booted /sbin/launchd and mounted disk5s1 (/private/var), revealing NativeRamBlock isBig (>2 GiB seed) rejects writes without a direct store (kIOReturnNotReady); added a volatile 2-level sparse RAM-backed native_ufs_store_* backend (512 MiB cap, 0 UFS writes) in R41Entry.cpp with data-reset=1 data-fua=1.",
+  "Hardware-verified Stage 7+ RAM-store boot_b image (2274a64d..., log e1d6a856...): disk5s1 (E146D844-B009-41DE-900A-8E49DCFEBA81) completed 140+ APFS tx flushes (up to xid 145) cleanly and booted to the real iPadOS 17.7.11 Hello screen. After xid 145, disk1 reported an I/O error (err=16) followed by disk1/disk3 'device is not ready' due to R41UfsTransport permanent quarantine (command_max_polls=200000 tight busy-poll / 2s timeout under CPU0 load).",
+  "Hardware-verified R41UfsTransport poll-yield/retry hardening + kernel-side j716f-skip-setup=1 (ce4e1a65..., log 2dfe083b...): eliminated post-Hello UFS quarantine (0 UFS errors, disk5 reached xid 245 / 240+ APFS flushes) and booted straight into iPadOS 17.7.11 SpringBoard desktop.",
+  "Implemented opt-in persistent UFS Data store (j716f-data-persist=1 RO probe / =2 RW direct, strictly OFF by default so normal boots keep the 512 MiB volatile RAM store with 0 UFS writes) in R41UfsTransport and R41Entry.cpp: one-shot immutable WriteWindow strictly bounded between SHNGROOT + 64 MiB guard and userdata_end - 1 GiB tail reserve, defense-in-depth WRITE(10) FUA/cached + SYNCHRONIZE CACHE(10) UPIU allow-list, real LUN 0 LBA 1 GPT CRC32 check in native_ufs_store_gpt_check(), and permanent write lockout on quarantine; verified under ASan/UBSan by Test 14 (J716fPersistentStoreTest.cpp) on full 128 GiB TB-J716F LUN 0 geometry.",
+  "Hardware-verified opt-in UFS persistent Data (j716f-data-persist=1 RO probe -> j716f-data-persist=2 data-reset=1 fresh init -> multi-reboot j716f-data-persist=2 resume) on live TB-J716F hardware: DATA state=2 hdr=0 gpt=0/0 wb=1 first_lba=26236794 present=281505 (~1.1 GiB persisted cleanly across reboots) wr=33809 sync=4498 fl=144 err=0, with pack-j716f-gpu-addon.py stripping leaked data-reset=1/data-fua=1 board.toml defaults when packing --data-persist 2 images.",
+  "Added opt-in launchd lite=1 / disable-watchdogd=1 policy in R41Entry.cpp + j716f-skip-setup.patch (seeding /private/var/db/com.apple.xpc.launchd/disabled.plist + disabled.migrated as root 0644 before launchd) and raised volatile RAM Data store default cap from 512 MiB to 1024 MiB (j716f-ram-cap-mb) with zero-page reclamation.",
+  "Added SHNGDATA Block 0 tail (bytes 512..575) RTC offset persistence load/save hooks in package/storage/r41/R41Entry.cpp so PM8150 wall-clock calibration survives reboots under j716f-data-persist=2 with zero impact on APFS extents.",
+  "Converged R41UfsTransport and R41Entry onto upstream ShengUfs semantics: 8-slot concurrent UTP queue (even UTRD entries 0,2,...,14 for 64-byte cache-line isolation, 1.02 MiB DMA arena with graceful 1-slot fallback via native-ufs-single-slot=1), SM8250 GIC SPI 265 (INTID 297, opt-out native-ufs-irq=0) UTRCE completion interrupts with spin-then-sleep (native-ufs-spin-us), standard data-persist=1/2 and log-reserve=<MiB> boot-args, 64 GiB kMaxL1 ceiling, and exported native_ufs_part_find/part_read/dme_get/slot_stats/stats_text C ABI while preserving r38 UEFI handoff, zero EL1 SMMU writes, CB2/CB3 + DPU slot 4 invariants, and the immutable WriteWindow guard (serialized apps_smmu_owner_validate under LockGuard to prevent multi-slot APPS_SMMU_BUSY races, and tracked slot_waiters_ with broadcast IOLockWakeup to eliminate multi-waiter lost-wakeup deadlocks).",
+  "Added patches/xnu/j716f-staged-apps-union.patch (owner-staged-apps=1 read-only bindfs union of sealed OS /private/var/staged_system_apps onto /Applications before Data mounts over /private/var, bindfs_vget for LaunchServices file-ID resolution, and dynamic native_ls_store_drop container scan) and updated pack-j716f-gpu-addon.py to emit data-persist=2 and owner-staged-apps=1 while keeping ephemeral-storage=1 by default (opt-in --persistent-adt) so iPadOS 17 datamigrator does not stall without SEP.",
+  "Hardware-verified 25 GiB persistent UFS Data (official macOS diskutil-verified data-21H461.dbr, 6,553,600 APFS blocks, first_lba=23877426) + 8-slot UFS + GIC SPI 265 IRQ + owner-staged-apps=1 across fresh init and clean reboot resume into SpringBoard desktop + WidgetRenderer/FitnessWidget on live TB-J716F: reboot resume verified DATA state=2 hdr=0 gpt=0/0 wb=1 first_lba=23877426 present=87324 err=0, UFS slots=8/8 waits=952 irq=1(236172/13330) rd=252515/1048975b wr=1761/8220b sync=116 max=16800us err=0/0 quar=0, APPS union=5/0 ls=13, BACKLIGHT lvl=1024, DPU_DIRECT flips=14 map_err=0, and full-duplex Audio HAL loads=1 alongside GPU, Wi-Fi, and BT.",
+  "Exported read-only j716f_ufs_read_lun0() in package/storage/r41/R41Entry.cpp for SLPI read-only ext4 persist/vendor sensor registry and calibration loading (zero UFS writes), and kept com.apple.locationd enabled under lite=1 when j716f-sensors>=2 so CoreMotion CLOrientationNotifier drives screen auto-rotation.",
+]
+completion = [
+  "XNU mounts APFS root volume via IOBlockStorageDevice and runs upstream ShengUfs-converged 8-slot + GIC SPI 265 IRQ storage with 25 GiB persistent UFS Data (data-persist=2) and full built-in apps union (owner-staged-apps=1).",
+]
+limits = [
+  "SHNGROOT root windows remain strictly read-only; persistent UFS Data writeback (data-persist=2) is opt-in and hardware-verified up to 25 GiB while default board.toml remains volatile RAM store (0 UFS writes).",
+]
+next_action = [
+  "Evaluate upstreaming SM8250 r38-handoff UFS transport and staged-apps union support into UniXNU/ShengUfs.",
+]
+[[area.evidence]]
+kind = "source"
+reference = "package/storage/r41/R41RootWindowDevice.cpp"
+result = "Read-only SHNGROOT IOBlockStorageDevice window provider for XNU"
+[[area.evidence]]
+kind = "source"
+reference = "package/storage/r41/tests/R41RootWindowModel.cpp"
+result = "Host ASan/UBSan test verifying SHNGROOT manifest SHA-256 and 512-byte window slicing"
+[[area.evidence]]
+kind = "source"
+reference = "package/storage/r41/tests/J716fPersistentStoreTest.cpp"
+result = "Host ASan/UBSan Test 14 verifying immutable UFS write-window guard, WRITE(10)/SYNC, and quarantine lockout"
+[[area.evidence]]
+kind = "source"
+reference = "socs/sm8250/kits/Sm8250Platform/tests/Sm8250UfsPipeline.cpp"
+result = "End-to-end host integration test for SM8250 UFS handoff, HCI, and SMMU owner"
 [[area.evidence]]
 kind = "device"
-reference = "drivers/ShengUfs/NativeUfs.cpp"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "Boot TB-J716F with native-ufs-root=1 and sheng-data-persist=2; verify APFS root and Data mounts."
-result = "SM8250 UFS 3.1 controller at 0x01d84000 initializes cleanly and mounts OS, SystemOS, and persistent Data volumes."
-
-[[area.evidence]]
-kind = "host"
-reference = "scripts/build-arm-driver.py"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "python3 scripts/build-arm-driver.py ShengUfs"
-result = "libShengUfs.a builds with -Werror and passes the arm64 Mach-O object audit."
+reference = "package/storage/r41/R41Entry.cpp"
+revision = "d57aa9209ac1263f81ffde0d1622e0c614daa459"
+command = "boot_b (sha256 ce4e1a65) mounting APFS OS disk3s1, SystemOS disk1s1, and volatile RAM Data disk5s1"
+result = "Hardware-verified real iPadOS 17.7.11 APFS root mount and 240+ disk5 APFS tx flushes with 0 UFS errors and 0 UFS writes"
 
 [[area]]
 id = "display"
 status = "device-verified"
-components = ["GopFramebuffer"]
-paths = ["drivers/GopFramebuffer/**", "package/LegacyDisplayProbe.cpp", "package/AppleARMBacklight.cpp", "package/BacklightProbe.cpp", "package/CopyRowsAir.h", "package/MdssProbe.cpp", "scripts/build-gop-legacy-display.py", "dts/**", "README.md"]
-inputs = ["2560x1600 BGRX8888 UEFI GOP scanout aperture at 0x9c000000 (stride 10240) and SM8250 MDSS DPU/DSI."]
-configuration = ["Enabled GopFramebuffer, CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y, display-scale = 2, sheng-vsync=60, sheng-fb-gpu=1, and sheng-backlight=1 in board.toml with backlight-control = true on display0."]
-procedure = ["Build libNativeLegacyDisplay.a via scripts/build-gop-legacy-display.py and verify WindowServer/SpringBoard presentation and Control Center brightness slider on the 2560x1600 panel."]
-findings = ["2026-11-08 Implemented AppleARMBacklight (ShengBacklight with .bss vtable override) + BacklightMode.m (initBLControl mode 3->1) and Adreno 650 copy_rows compute shader brightness scaling (0..256 scale + 0-nit sleep blanking) on TB-J716F.", "2026-11-05 Enabled GPU hardware scanout blitter (sheng-fb-gpu=1) and display power re-arm across lock/wake cycles on TB-J716F.", "2026-11-04 Verified 2560x1600 @ 2x Retina desktop rendering and vsync pacing via GopFramebuffer."]
-completion = ["IOMobileFramebuffer and AppleARMBacklight publish the 2560x1600 display to WindowServer/CoreBrightness and present GPU-rendered frames at 60 FPS with live brightness control."]
-limits = ["Uses the bootloader-initialized 2560x1600 DSI panel mode without runtime refresh-rate switching."]
-next_action = ["Investigate native MDSS brightness control integration."]
-
+components = ["GopFramebuffer", "AppleKeyStoreState"]
+paths = [
+  "patches/xnu/j716f-verbose-text-console.patch",
+  "package/display/**",
+  "scripts/build-j716f-display-keystore.py",
+]
+inputs = [
+  "2560x1600 32-bit BGRX inherited UEFI GOP framebuffer at 0x9C000000 (Display Reserved 36 MiB).",
+  "Unmodified upstream drivers/GopFramebuffer (NativeLegacyDisplay.cpp, NativeGOPPresenter.cpp) and drivers/AppleKeyStoreState (NativeKeyStoreEvents.cpp).",
+]
+configuration = [
+  "UEFI J716fInheritedFbDxe provides GOP display ownership (2560x1600 BGRX32 at 0x9C000000).",
+  "configs/j716f_stage7_defconfig enables CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y and links build/native-legacy-display/libNativeLegacyDisplay.late.a built by scripts/build-j716f-display-keystore.py.",
+  "Stage 7+ kernel args enable offline-mobile-graphics-load=1, offline-legacy-register=1, offline-legacy-gop=1, offline-legacy-unit-scale=2, offline-legacy-pm=1, offline-legacy-validate=1, offline-legacy-transfer=1, offline-legacy-cpu-present=1, offline-legacy-phase=4, offline-key-events=1, and aks=1.",
+]
+procedure = [
+  "Verify UEFI menu rendering and XNU early framebuffer console output on boot_b.",
+  "Build and verify libNativeLegacyDisplay.late.a against 21H461 kernelcache.decompressed (-0x1000000 slide) via ./unixnu build kernel with j716f_stage7_defconfig.",
+]
+findings = [
+  "UEFI display ownership repair eliminated menu overlay corruption across untouched idle, navigation, QR export, and post-reset return.",
+  "XNU verbose text console patch surfaces early kernel text on the inherited framebuffer.",
+  "Verified 100% byte-for-byte match of all 358 IOMobileFramebufferLegacy vtable slots, 9 abstract leaves, 7 IOSurface getters, vsync_notify, and setDisplayRefreshProperties against 21H461 kernelcache.decompressed (-0x1000000 slide) on Linux.",
+  "Integrated unmodified upstream GopFramebuffer and AppleKeyStoreState (aks=1) with clean J716F board probes (package/display/J716fLegacyDisplayProbe.cpp, J716fKeyStoreProbe.cpp); pending live tablet hardware verification.",
+  "Hardware-verified Stage 7+ boot_b image (06052400...) published NativeLegacyDisplay (2560x1600 BGRX32 GOP, scale 2, vsync=60) and AppleKeyStoreState (aks=1) and rendered the real iPadOS 17.7.11 Apple logo on TB-J716F hardware.",
+  "Hardware-verified Stage 7+ RAM-store boot_b image (2274a64d..., log e1d6a856...) opened 4+ AppleKeyStore user clients and 7+ IOMobileFramebufferUserClient sessions and rendered the real iPadOS 17.7.11 Hello screen on TB-J716F hardware.",
+  "Extended build-j716f-display-keystore.py (13 objects, 245 verified 21H461 bindings) and J716fLegacyDisplayProbe.cpp to launch HID/touch/buttons/CPUfreq probes alongside GopFramebuffer, and verified full SpringBoard desktop with wallpaper and clean kPEGraphicsMode output on hardware.",
+  "Extended build-j716f-display-keystore.py (14 objects) and J716fLegacyDisplayProbe.cpp to compile and invoke j716f_usb_debug_probe() ahead of j716f_touch_probe() so synchronous RPMh TCS 0 votes never race.",
+  "Extended build-j716f-display-keystore.py (16 objects) and J716fLegacyDisplayProbe.cpp to compile and invoke late-staged J716fBattery (IOPMPowerSource) and opt-in Adreno 650 Phase 1 probe (J716fGpuProbe).",
+  "Extended build-j716f-display-keystore.py (21 objects) to compile J716fA650Gmu.c and unmodified upstream kits/AdrenoFirmware (AdrenoFirmware, AdrenoHfi, AdrenoHfiStartup, AdrenoHfiVotes) with -Werror into libNativeLegacyDisplay.late.a.",
+  "Extended build-j716f-display-keystore.py (28 objects) to compile J716fA650GmuContext.c, unmodified upstream kits/ArmSmmu4K (ArmSmmu4K, Context, Program, Streams, Mmio), and an optional local J716F_GPU_FIRMWARE_DIR GMU firmware stub/blob generator with -Werror into libNativeLegacyDisplay.late.a.",
+  "Extended build-j716f-display-keystore.py (31 objects) to compile J716fA650Cp.c, unmodified upstream kits/AdrenoPM4/AdrenoPM4.c, and optional local a650_sqe.fw embedding (J716F_SQE_FIRMWARE / J716F_GPU_FIRMWARE_DIR, 0-byte public stub by default) with -Werror into libNativeLegacyDisplay.late.a.",
+  "Extended build-j716f-display-keystore.py (53 objects, 248 verified 21H461 bindings) with dynamic 21H461 IOAcceleratorES ABI auditing (C2/D2/getMetaClass SHA-256 + vtable check), late-staged NativeAdrenoAccelerator (AGXAccelerator, zero __mod_init_func), 13 unmodified upstream drivers/Adreno740 KMD objects, all ArmSmmu4K objects, A650 ZAP/IRQ/Ring/GpuContext adapters, and optional local a650_zap.mbn embedding.",
+  "Wired opt-in fb-gpu=1 NativeGOPPresenter handoff in J716fLegacyDisplayProbe.cpp (attaching to IOService::getResourceService() with native_gop_presenter_set_source(handoff, nub) and forwarding native_legacy_gpu_offer -> native_gop_gpu_offer, default OFF keeping CPU GOP scanout unchanged) and extracted TB-J716F stock DTS panel inventory: EDO RM692E6 AMOLED WQXGA command-mode dual-DSI panel (0x500 x 2 = 2560x1600 @ 90 Hz, dcs-cmd-by-left backlight).",
+  "Hardware-verified fb-gpu=1 Adreno 650 GPU scanout handoff + vsync=90 vsync-fixed=1 + native_gop_handoff_abandon() clientClose deadlock fix on live TB-J716F (2606/2606 consecutive GPU scanout frames, 0 fallbacks, 0 abandoned, v4/0 pixel-exact readback match): cut 2560x1600 BGRA scanout latency ~11x from 101.6-109.9 ms CPU copy down to 6 ms latest / 10 ms average.",
+  "Implemented and hardware-verified RM692E6 AMOLED backlight driver (package/display/J716fBacklightDsi.h + late-staged J716fBacklight.cpp, enabled by default via j716f-backlight=1 in board.toml; mode 2 selects LP, backlight-control=0 disables CoreBrightness binding): uses pure-MMIO SM8250 DSI0 (0x0AE94000, ver=0x20040000, qcom,dcs-cmd-by-left) TPG DMA FIFO to transmit 11-bit big-endian DCS 0x51 (0..2047) with zero RAM DMA/SMMU dependency, impersonates AppleARMBacklight (slot 7 getMetaClass) with NativeSandboxGrantProcess=backboardd + backlight-control=true and iPadOS 17 IODisplayParameters.brightness; verified smooth physical brightness control from iPadOS Control Center slider on live TB-J716F (683/683 CoreBrightness requests succeeded, ok=683 err=0 alongside 2074/2073 fb-gpu=1 90 Hz frames).",
+  "Implemented and hardware-verified zero-copy SM8250 DPU 6.0 direct scanout (package/display/J716fDpuSmmu.h + J716fDpuScanout.cpp + ASan/UBSan J716fDpuSmmuTest.c, opt-in dpu-scanout=2): enables Stage-1 4 KiB translation on Display APPS SMMU CB 4 (SID 0x0820 mask 0x402, 36-bit OAS, 4x32 MiB slots at 0x10000000..0x17FFFFFF + 1 GiB identity blocks, 50 ms fault watch with clean revert) and stages SM8250 DPU 6.0 constants (kCtlFlush=0x1018, kBootIova=0x9c000000, kBootStride=0x2800) into unmodified upstream NativeLegacyDisplay.cpp; verified 437/437 zero-copy VIG0+VIG1 flips with 0 map errors, 0 slow latches, 0 fallbacks, and 0 SMMU faults (state=0x80000004, fsr=0x400).",
+  "Fixed boot-time screen blanking in J716fBacklight.cpp on iPadOS 17.7.11: CoreBrightness sends brightness=1024 followed 1-3 ms later by a dummy uncalibrated brightness-nits=0 metadata write in level mode; ignoring brightness-nits on iPadOS 17 keeps the display naturally lit at lvl=1024 on boot without requiring a power-button cycle.",
+  "Extended scripts/build-j716f-display-keystore.py to compile package/wireless/J716fMhiBoot.c and optionally link local J716F_WCN_FIRMWARE_DIR blobs (htbtfw20.tlv, htnv20.bin, and .incbin qca6390/amss20.bin) while emitting 0-byte stubs in public/CI builds.",
+  "Extended scripts/build-j716f-display-keystore.py to compile package/wireless/J716fMhiQrtr.c and J716fBtTransport.c (against XNU 17 kern_control.o.json flags) and optionally link local qca6390/m3.bin and qca6390/bdwlan.elf via .incbin with 0-byte CI stubs.",
+  "Extended scripts/build-j716f-display-keystore.py with optional J716F_ATH11K_ARCHIVE support to late-stage J716fWifiNet.cpp, compile J716fWifiStack.cpp, and unpack the 110-object freestanding libJ716fAth11kWifi.a into libNativeLegacyDisplay.late.a while keeping public/CI builds decoupled.",
+  "Updated scripts/build-j716f-display-keystore.py write_abi_header() with kRequestNext=2960 and queuedAfter() plus clang-24 warning flags to match upstream GopFramebuffer 96c1834 and Adreno740 18384cb (UniXNU 0251c95b); verified 73 objects and 248 21H461 bindings PASS.",
+  "Updated scripts/build-j716f-display-keystore.py to auto-discover package/firmware/{gpu-fw,wcn-fw,libJ716fAth11kWifi.a} without environment variables and emit clean J716fWifiStubs.c when libJ716fAth11kWifi.a is absent so bare ./unixnu build kernel links cleanly everywhere; promoted fb-gpu=1 and dpu-scanout=2 into default board.toml.",
+  "Extended scripts/build-j716f-display-keystore.py to audit 21H461 AppleUSBXDCI/AppleUSBXHCI ABIs and compile package/usb/J716fQcomDwc3.cpp, J716fUsbProbe.cpp, and package/power/J716fPowerControl.c into libNativeLegacyDisplay.late.a, and wired j716f_native_usb_probe() and j716f_power_control_install() into package/display/J716fLegacyDisplayProbe.cpp.",
+  "Extended scripts/build-j716f-display-keystore.py to compile package/power/J716fSleep.cpp (and track J716fSleepCore.h / J716fGpuDcvsCore.h) into libNativeLegacyDisplay.late.a and wired opt-in j716f_sleep_probe() into package/display/J716fLegacyDisplayProbe.cpp.",
+  "Extended scripts/build-j716f-display-keystore.py to compile package/sensors/ (J716fQrtrCore.c, J716fFastRpcCore.c, J716fExt4Ro.c, J716fSlpiProbe.cpp) into libNativeLegacyDisplay.late.a and wired weak-imported j716f_slpi_probe() into package/display/J716fLegacyDisplayProbe.cpp.",
+]
+completion = [
+  "Native XNU framebuffer/display driver (GopFramebuffer / IOMobileFramebufferLegacy) with Adreno 650 fb-gpu=1 scanout, zero-copy SM8250 DPU 6.0 direct scanout (dpu-scanout=2), RM692E6 DSI0 CoreBrightness backlight control, and AppleKeyStoreState (aks=1) render iPadOS WindowServer/SpringBoard cleanly on hardware.",
+]
+limits = [
+  "Adreno 650 fb-gpu=1 GPU scanout and zero-copy SM8250 DPU 6.0 direct scanout (dpu-scanout=2) are enabled by default in board.toml and hardware-verified on TB-J716F.",
+]
+next_action = [
+  "Promote verified fb-gpu=1 and dpu-scanout=2 defaults once runtime addon packaging converges onto [payload.runtime], and evaluate upstreaming SM8250 DPU constants and handoffAbandon.",
+]
+[[area.evidence]]
+kind = "source"
+reference = "patches/xnu/j716f-verbose-text-console.patch"
+result = "Board XNU verbose framebuffer text console patch"
+[[area.evidence]]
+kind = "source"
+reference = "scripts/build-j716f-display-keystore.py"
+result = "Cross-platform 21H461 kernelcache ABI auditor and GopFramebuffer + AppleKeyStoreState late-init archive builder"
+[[area.evidence]]
+kind = "source"
+reference = "package/display/J716fLegacyDisplayProbe.cpp"
+result = "J716F board probe publishing UEFI GOP framebuffer as IOMobileFramebufferLegacy (phase 4 CPU scanout)"
+[[area.evidence]]
+kind = "source"
+reference = "package/display/J716fKeyStoreProbe.cpp"
+result = "J716F board probe publishing AppleKeyStoreState (aks=1, software key wrapping keyed from /chosen/unique-chip-id)"
 [[area.evidence]]
 kind = "device"
-reference = "package/LegacyDisplayProbe.cpp"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "Query display and gpu.status over USB CDC-ACM and capture live 2560x1600 desktop via screen.snapshot."
-result = "WindowServer and SpringBoard render artifact-free at 2560x1600 (2x scale) with GPU scanout presentation and lock/wake recovery."
-
-[[area.evidence]]
-kind = "host"
-reference = "drivers/GopFramebuffer/Test/request-state.c"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "clang -std=c11 -O2 -Wall -Wextra -Werror -I drivers/GopFramebuffer drivers/GopFramebuffer/Test/request-state.c -o /tmp/gop-test && /tmp/gop-test"
-result = "GopFramebuffer request-state unit test passes under GCC and Clang with -Werror."
+reference = "package/display/J716fLegacyDisplayProbe.cpp"
+revision = "d57aa9209ac1263f81ffde0d1622e0c614daa459"
+command = "boot_b (sha256 e04afbfd / 248c6020) with GopFramebuffer phase 4 CPU scanout and aks=1"
+result = "Hardware-verified 2560x1600 BGRX32 NativeLegacyDisplay and AppleKeyStoreState rendering iPadOS 17.7.11 SpringBoard desktop with wallpaper"
 
 [[area]]
 id = "input"
 status = "device-verified"
-components = ["ShengHidInput", "ShengNovatekTouch", "QcomGeniSpi"]
-paths = ["drivers/ShengHidInput/**", "package/TouchProbe.cpp", "package/TouchBoard.h", "package/TouchState.cpp", "package/HidInputProbe.cpp", "package/Buttons.c", "package/ButtonsCore.h", "scripts/build-sheng-hid-input.py", "README.md"]
-inputs = ["Goodix GT7386 I2C controller on QUPv3 SE11 (0x00990000, addr 0x5d, packet 0x01d8) and PM8150/PM8150B PON keys (Power, Volume Up, Volume Down)."]
-configuration = ["Enabled ShengHidInput, offline-hid-input=1, offline-hid-home=1, sheng-touch-hid=1, j716f-touch=1, and pipa-buttons=1 in board.toml."]
-procedure = ["Build ShengHidInput and verify 10-finger multi-touch gestures and physical Power/Volume buttons in iPadOS."]
-findings = ["2026-11-06 Removed standalone host unit test files from package/.", "2026-11-04 Implemented rolling 0..255 Goodix GT7386 tracking-ID slot mapper and verified 10-finger multi-touch and PON button wake/sleep on TB-J716F."]
-completion = ["Multi-touch gestures, keyboard typing, and physical Power/Volume buttons operate smoothly across lock/wake cycles."]
-limits = ["Polls QUPv3 SE11 I2C FIFO and SPMI PON status without GPIO interrupt wake."]
-next_action = ["Keep touch coordinate scaling aligned with display-rotation = 0."]
-
+components = []
+paths = ["package/input/**", "socs/sm8250/README.md"]
+inputs = [
+  "PM8150 SPMI power/volume keys (verified in UEFI J716fKeysDxe); Goodix GT7386 touch controller over SM8250 GENI I2C (QUPv3 Wrap1 SE5 @ 0x00a94000, GPIO 36..39, I2C 0x5d).",
+  "Unmodified upstream ShengHidInput (NativeHidInput.cpp) compiled against 21H461 IOHIDDevice ABI.",
+]
+configuration = [
+  "scripts/build-j716f-display-keystore.py audits 21H461 IOHIDDevice (207 vtable slots, pure slot 180) and links NativeHidInput.late.o, J716fHidInputProbe.o, J716fTouchState.o, J716fTouchProbe.o, J716fButtons.o, and J716fQcomRpmh.o into libNativeLegacyDisplay.late.a.",
+  "board.toml publishes [adt.buttons] (hold, voldown, volup, home-button-type=2).",
+  "Activated by boot-args offline-hid-input=1 offline-hid-home=1 touch-hid=1 j716f-touch=1 j716f-buttons=1.",
+]
+procedure = [
+  "Verify 21H461 IOHIDDevice ABI audit and zero __mod_init_func during ./unixnu build kernel with j716f_stage7_defconfig.",
+  "Verify Goodix GT7386 touch frames and PM8150 PON/GPIO6 button reports on TB-J716F boot_b.",
+]
+findings = [
+  "UEFI J716fKeysDxe volume navigation and power-key selection work reliably on hardware.",
+  "Verified 100% byte-for-byte match of 21H461 IOHIDDevice vtable (207 slots, pure slot 180, C2/handleStart/handleReport) against kernelcache.decompressed (-0x1000000 slide).",
+  "Integrated unmodified NativeHidInput.cpp alongside J716F Goodix GT7386 I2C touch driver (with strict SMMU slot 2/3/4 guard protecting UFS and Display) and PM8150 SPMI button driver.",
+  "Hardware-verified Goodix GT7386 touch (frame 3 pt0=(2531,1263), HID report event=6 status=0x0, accurate coordinates and orientation) and PM8150 SPMI buttons (VolUp 0x4, VolDown 0x8, Power 0x2, sink=1 errs=0, display lock/wake powerstate0<->powerstate1) on TB-J716F SpringBoard desktop.",
+  "Updated package/input/J716fTouchProbe.cpp to use adaptive polling (4 ms while active touch contacts are present, 7 ms when idle) and hardware-verified 62 continuous swipe gestures / 784 HID touch events with 0 I2C errors on TB-J716F.",
+  "Hardware-verified single-Power long-press shutdown chord synthesis and short-press lock/wake on TB-J716F (package/input/J716fButtonsCore.h + J716fButtons.c + ASan/UBSan J716fButtonsCoreTest.c, opt-out j716f-power-hold=0): short Power taps (<450 ms) emit a clean 150 ms BTN_POWER pulse (raised from 60 ms after 60 ms was ignored by SpringBoard on desktop) for reliable lock/wake, physical Power+VolUp/VolDown chords (screenshots/volume) pass through immediately, and single-Power holds (>=450 ms) emit simultaneous BTN_POWER|BTN_VOLUME_UP held for at least 1700 ms so home-button-type=2 iPadOS 17 opens Slide to Power Off instead of invoking disabled Siri.",
+  "Added j716f_buttons_swallow_power_wake() hook in package/input/J716fButtons.c so a Power-key press that wakes the device from opt-in platform-sleep=1 is suppressed cleanly without immediately re-locking iPadOS.",
+  "Extended package/input/NativeHidInput.cpp and package/input/J716fHidInputProbe.cpp with 3 Apple HID sensor devices (accelerometer 0xFF00:0x0003, gyroscope 0xFF00:0x0009, ambient light 0xFF00:0x0004 plus orientation vendor usage 0xFF00:0x0008 matching IOHIDEventDriver); hardware-verified on TB-J716F with all 3 sensor devices bound to IOHIDEventDriver (sink=(1,1,1) drv=(1,1,1)) feeding locationd and backboardd.",
+]
+completion = [
+  "Touchscreen and hardware keys deliver HID events to iPadOS userland.",
+]
+limits = [
+  "Touch and buttons use low-overhead kernel polling threads rather than hardware GPIO/SPMI interrupts.",
+]
+next_action = [
+  "Optimize touch/button polling cadence or transition to interrupt-driven wake when idle power saving is added.",
+]
+[[area.evidence]]
+kind = "source"
+reference = "package/input/J716fTouchProbe.cpp"
+result = "Goodix GT7386 GENI I2C touch driver for SM8250 QUPv3 Wrap1 SE5"
+[[area.evidence]]
+kind = "source"
+reference = "package/input/J716fButtons.c"
+result = "PM8150 SPMI hardware button observer (Power, VolDown, VolUp + VolUp+VolDown swipe-up backup)"
+[[area.evidence]]
+kind = "source"
+reference = "package/input/J716fHidInputProbe.cpp"
+result = "Board glue publishing unmodified NativeHidInput (IOHIDDevice) with Built-In Digitizer properties"
 [[area.evidence]]
 kind = "device"
-reference = "package/TouchProbe.cpp"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "Test multi-touch gestures, Control Center swipe, and Power/Volume buttons on TB-J716F desktop."
-result = "Goodix GT7386 10-point multi-touch and PMIC PON buttons deliver accurate HID events with zero stuck touches."
-
-[[area.evidence]]
-kind = "host"
-reference = "scripts/build-sheng-hid-input.py"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "python3 scripts/build-sheng-hid-input.py"
-result = "libShengHidInput.a builds with -Werror and passes the arm64 Mach-O object audit."
+reference = "package/input/J716fTouchProbe.cpp"
+revision = "d57aa9209ac1263f81ffde0d1622e0c614daa459"
+command = "boot_b with offline-hid-input=1 offline-hid-home=1 touch-hid=1 j716f-touch=1 j716f-buttons=1"
+result = "Hardware-verified Goodix GT7386 I2C touch (status=0x0) and PM8150 SPMI Power/VolUp/VolDown keys (errs=0, lock/wake) on TB-J716F SpringBoard desktop"
 
 [[area]]
 id = "gpu"
 status = "device-verified"
-components = ["AdrenoPM4", "AdrenoFirmware", "ArmSmmu4K", "AirNir"]
-paths = ["drivers/Adreno650/**", "drivers/AdrenoMetal/**", "kits/ArmSmmu4K/**", "package/Gpu*", "package/A650Gmu*", "scripts/build-adreno650.py", "scripts/build-j716f-gpu-addon.py", "dts/**", "proprietary-files.txt", "README.md"]
-inputs = ["Qualcomm Adreno 650 GPU (patchid 06050002, 670 MHz top OPP), GMU Cortex-M3 firmware (a650_gmu.bin), SQE microcode (a650_sqe.fw), and TZ PAS 13 Zap shader (a650_zap.mbn)."]
-configuration = ["Enabled CONFIG_XNU_NATIVE_ADRENO=y, pipa-gpu=12, pipa-gpu-dcvs=1, sheng-gpu-addon=1, sheng-fb-gpu=1, and sheng-tum=s in board.toml and j716f_defconfig."]
-procedure = ["Build libAdreno650.a via scripts/build-adreno650.py and package the NGPUADD2 GPU addon via scripts/build-j716f-gpu-addon.py."]
-findings = ["2026-11-09 Bundled Wi-Fi (unixnu-wpa_supplicant) and Bluetooth (BlueTool, bluetoothd) userland payloads in scripts/build-j716f-gpu-addon.py and refined NativeOsLogExport.mm.", "2026-11-08 Enabled Adreno 650 GMU HFI dynamic frequency scaling (pipa-gpu-dcvs=1, 305..670 MHz), Turnip disk shader cache (MESA_SHADER_CACHE_DIR), NativeMetalWithhold=apple-families, and wildcard third-party app GPU sandbox access on TB-J716F.", "2026-11-06 Removed obsolete patches/mesa directory (Turnip SYSMEM fix is built into the staged GPU addon).", "2026-11-05 Verified full Adreno 650 hardware acceleration (pipa-gpu=12, Turnip sysmem,nocb, 1x single-sample override, 54 us/draw, 60 FPS desktop rendering) on TB-J716F."]
-completion = ["Adreno 650 KMD, GMU, CP ring0, GPU SMMU 4K context banks, and NativeAdrenoMetal/Turnip userspace driver render iPadOS at 60 FPS."]
-limits = ["Uses Turnip sysmem,nocb mode with 1x MSAA override for optimal Adreno 650 stability and frame pacing."]
-next_action = ["Evaluate GMEM tile rendering paths for third-party Metal 3D workloads."]
-
+components = ["AdrenoFirmware", "AdrenoPM4", "ArmSmmu4K"]
+paths = ["socs/sm8250/configs/sm8250.config", "package/gpu/**", ".github/workflows/j716f-gpu-addon.yml"]
+inputs = [
+  "Qualcomm Adreno 650 v2.0 (SM8250-AC, chipid 0x06050002, kgsl-3d0@3d00000, gmu@3d6a000, gpucc@3d90000, kgsl-smmu@3da0000, rscc@3de0000, SPI 300, pil_gpu@8681a000, cmd-db@80860000).",
+]
+configuration = [
+  "Staged GPU bring-up probe (package/gpu/J716fGpuProbe.cpp, J716fGpuPowerBoard.h, J716fA650Gmu.c, J716fA650GmuContext.c, J716fA650Cp.c) is compiled into libNativeLegacyDisplay.late.a and remains strictly opt-in via boot-arg j716f-gpu=<1..9> (default 0).",
+  "Optional local GMU and SQE firmware (a650_gmu.bin, a650_sqe.fw) can be linked via J716F_GPU_FIRMWARE_DIR or J716F_GMU_FIRMWARE / J716F_SQE_FIRMWARE; public/CI builds link 0-byte stubs so modes 7-9 report missing firmware cleanly without failing builds.",
+]
+procedure = [
+  "Run C ASan/UBSan host unit tests J716fGpuPowerBoardTest (modes 0..6), J716fA650GmuTest (GMU cold-start/HFI/GX), J716fA650GmuContextTest (KGSL SMMU Bank 1 GMU context), and J716fA650CpTest (KGSL SMMU Bank 0 GPU context + A650 hw_init + AdrenoPM4 Ring 0).",
+  "Inspect live hardware probe output via USB Debug command 'gpu' with j716f-gpu=1..9 before advancing to Phase 3b zap shader TZ authentication, GPU SPI 300 IRQ, and AdrenoMetal/Turnip.",
+]
+findings = [
+  "Software/framebuffer console is sufficient for kernel and storage bring-up.",
+  "Verified exact TB-J716F stock DTB Adreno 650 register geometry (chipid 0x06050002, UBWC 4, HBB 16, SPI 300, kgsl-3d0@3d00000, gmu@3d6a000, pdc@b290000/b490000, gpucc@3d90000, kgsl-smmu@3da0000, rscc@3de0000, pil_gpu@8681a000).",
+  "Implemented and host-verified Phase 1 staged GPU probe (package/gpu/J716fGpuPowerBoard.h + J716fGpuProbe.cpp + ASan/UBSan J716fGpuPowerBoardTest.c) with strict per-mode write whitelist and USB Debug 'gpu' command reporting.",
+  "Verified TB-J716F stock DTB gpu-opp-table_v2 (7 GPU OPPs 305..670 MHz / RPMh levels 64..320) and implemented Phase 2 GMU cold-start + HFI startup + GX power engine (package/gpu/J716fA650Gmu.c/h) linked against unmodified upstream kits/AdrenoFirmware, verified under ASan/UBSan by J716fA650GmuTest.c.",
+  "Audited TB-J716F stock DTB kgsl-smmu@3da0000 (qsmmu-v500, no dma-coherent, gfx_0_tbu 0x0..0x3ff + gfx_1_tbu 0x400..0x7ff, gmu_kernel iommus <0x181 0x05 0x400>) and implemented Phase 2b KGSL SMMU 4 KiB GMU context (J716fA650GmuContext.c/h on unmodified kits/ArmSmmu4K, bank 1 / ASID 1 / slots 2,3 -> SIDs 0x0005,0x0405, non-coherent table walks + dc cvac) plus Modes 7-8 in J716fGpuProbe.cpp; verified under ASan/UBSan by J716fA650GmuContextTest.c.",
+  "Hardware-verified j716f-gpu=1 and j716f-gpu=8 on TB-J716F over live USB Debug COM9: CX GDSC powered on (0x00222001->0xf8222000), KGSL SMMU probed (cr0=0x00230406, id0=0x4c017e06 6 SMRs/EXIDS=0, id1=0x20000005 5 banks, id2=0x00005511 36-bit OAS, gfsr=0), AOP cmd-db ARC/BCM levels verified (gfx.lvl 0/48/64/128/144/192/224/256/320/384/416, SH0/MC0/ACV/CN0), GMU 200 MHz clocks up (step=5 fail=0, sysrst=1), and ArmSmmu4K Bank 1 programmed and enabled (tbl=13, ttbr0=0x1000129203000, readback valid); unused faulting S2CRs read 0x00f2c2ff on QSMMUv500 so added safe unused-FAULT S2CR normalization to canonical 0x00020000 in J716fA650GmuContext.c before unmodified ArmSmmu4KAttachStreams.",
+  "Hardware-verified full Phase 2b Mode 7-8 end-to-end on TB-J716F (a650_gmu.bin 41548 B, live USB Debug COM9): GMUCTX st=0 step=6 (ArmSmmu4K Bank 1 / ASID 1 / 2 verified routes smr=0x80000005/0x80000405 s2cr=0x00000001, 13 table pages, 36-bit OAS), GMU cold-start LOAD st=0 ph=8 (16 blocks, FW ver=0x20010008, init=0x100, hfi=0x1, rdy=11, ao=0), HFI st=0 stg=8 ack=0xc6 err=0 sent=4 (<1 ms), and GX power-on at OPP 7 (670 MHz): GX on vote=0 oob=2 gx=0x000000c0->0x00000000 gdscr=0xf8222800 rbbm=0x00000001 gbif=0/3 rh=0/0 with zero faults while booting iPadOS 17.7.11 desktop.",
+  "Implemented and host-verified Phase 3 Mode 9 (package/gpu/J716fA650Cp.c/h + J716fA650CpTest.c): KGSL SMMU Bank 0 / ASID 2 GPU context (4 routes on remaining SMR slots 0,1,4,5 -> SIDs 0x0000,0x0001,0x0400,0x0401, CB0 ACTLR CPRE clear + TLBIALL), A650 hw_init (49-entry HWCG, UBWC HBB=16, UCHE, 39-entry CP_PROTECT, APRIV), SQE microcode load, Ring 0 + CP_ME_INIT + CP_MEM_WRITE (0xA6500C0D) on unmodified upstream kits/ArmSmmu4K and kits/AdrenoPM4.",
+  "Hardware-verified full Phase 3 Mode 9 end-to-end on TB-J716F first try (boot_b SHA-256 48708981..., a650_gmu.bin 41548 B + a650_sqe.fw 31964 B, live USB Debug COM9): GPUCTX st=0 step=7 (ArmSmmu4K Bank 0 / ASID 2 / 4 routes smr=0x80000000 s2cr=0x00000000, tbl=3, ttbr0=0x2000129344000, CB0 ACTLR 3->1), CP st=0 step=6 (sqe=31960/0, hwcg=0->0x8aa8aa82, CP_ME_INIT fence f1=1(2), CP_MEM_WRITE fence f2=2(2) DMA marker mk=0xa6500c0d verified in DRAM), CPSTATE rbbm=0x00000001 (idle), rptr=0x1b == wptr=0x1b, hwf=0, cpi=0, int0=0x00000001, cb0_fsr=0x00000400 (AArch64 FORMAT bit only, zero faults under ArmSmmu4K FSR_FAULT mask 0xc00001fe) while booting iPadOS 17.7.11 desktop.",
+  "Implemented and host/ARM64-build-verified Phase 3b + Phase 4a (Modes 10-11): J716fA650Zap.c/h + ASan/UBSan J716fA650ZapTest.c (ELF32 MDT parser, SM8250 SIP SMC64 PAS 13 auth into pil_gpu_region@8681a000 with CPU unmap before TZ auth, CP_SET_SECURE_MODE 0, CP SMMU aperture SCM), J716fA650Irq.cpp (exact Linux A6XX_INT_MASK 0x03D0E242 including bit 20 CP_CACHE_FLUSH_TS + SPI 300 INTID 332 handler), J716fA650Ring.cpp (A650 PM4 ring implementing upstream NativeAdrenoRing.h: CACHE_FLUSH_TS, CP_SMMU_TABLE_UPDATE, CCU inv, UCHE inv, IFPC markers), J716fA650GpuContext.cpp (4-SMR QSMMUv500 Bank 0 + ACTLR CPRE clear + unused-FAULT S2CR normalization implementing NativeAdrenoGpuContext.h), linked with 13 unmodified upstream drivers/Adreno740 KMD objects and 21H461-audited late-init AGXAccelerator (IOAcceleratorES).",
+  "Hardware-verified full Phase 3b + Phase 4a Mode 11 end-to-end on TB-J716F (boot_b SHA-256 0ef683e1..., a650_gmu.bin 41548 B + a650_sqe.fw 31964 B + Lenovo OEM-signed a650_zap.mbn 13964 B, live USB Debug COM9): GPUCTX st=0 step=7 (p=0/1/1 r=0/4 ias=48 oas=36 actlr=3>1 spans=11), CP st=0 (sqe=31960/0 f1=1(1) f2=2(1) mk=a6500c0d hwcg=0>8aa8aa82), ZAP rc=0 stg=7 (Lenovo OEM-signed zap authenticated by retail TrustZone PAS 13 in 12 ms: init=0(11ms/1r) mem=0 auth=0(1ms) sec=0 trust=1>0), IRQ att=0 gicd=a002 n=1>2+ seen=00100000 now=00000000 mc=1023/1023 ap=1/0 unh=0, KMD pub=0 tm=2 cpchk=0/0/0/0/0 ap2=0 tmr=0 (hardware CP_SMMU_TABLE_UPDATE per-process TTBR0 switching verified), and UCWRAP r1=4/4 r2=4/4 ok=32/32 err=0@-1 ts=1653305>1656442 o=2/2 fsr=00000400 (2 full NativeAdrenoABI v2 IOUserClient/BO/IB1/WaitFence/VM-recycle rounds with zero SMMU faults).",
+  "Added .github/workflows/j716f-gpu-addon.yml (macOS runner) to build Phase 4b userspace gpuaddon.bin (NativeAdrenoMetal.bundle + libvulkan_freedreno.dylib Mesa Turnip + metal2vulkan bridge for arm64-apple-ios17.0) and trust.json CDHashes from pinned upstream UniXNU sources.",
+  "Updated J716fGpuProbe.cpp with exact iPadOS 17 NativeSandboxGrantProcess allow-list, early AGXAccelerator registration when j716f-gpu-metal=1, and live GPU[ADDON]/GPU[METAL]/GPU[MPLUG]/GPU[MTBL] USB Debug telemetry; guarded iPadOS 27 (24A446) ptrauth_strip block in j716f-gpu-addon.yml for arm64-apple-ios17.0.",
+  "Fixed metal2vulkan-runtime aarch64-apple-ios build in j716f-gpu-addon.yml (generated patch 0065 adding iOS read_pages via vm_read_overwrite in copied.rs and enabling mach_vm_region mapped_writable/reachable_now/mapped_with on iOS in host_memory.rs, plus Cargo registry cache).",
+  "Confirmed libadreno_metal_bridge.a (metal2vulkan + runtime) builds cleanly for aarch64-apple-ios on GitHub Actions macOS runner; added missing drivers/GopFramebuffer submodule (NativeGOPWire.h/NativeHalfCodes.h) and thin LTO + bridge caching in j716f-gpu-addon.yml.",
+  "Confirmed NativeAdrenoMetal executable (arm64-apple-ios17.0 Objective-C++ + 378 MB libadreno_metal_bridge.a) links cleanly on macos-15; handled classic LC_DYLD_INFO_ONLY libvulkan_freedreno.dylib in macho-self-bind-weak-imports.py for final codesign and NGPUADD2 packing.",
+  "Synced j716f-gpu-addon.yml to upstream UniXNU b04f131da915 (Adreno740 2962e289 null-AS map fix, AdrenoMetal 0b7094bf + UniXNU/metal2vulkan 87a869f7 fork, Turnip runtime capabilities & timeline wait patches), retiring the custom 0065 iOS runtime patch in favor of upstream NativeMetalHostMapping.rs.",
+  "Fixed arm64-apple-ios17.0 compilation and linking in j716f-gpu-addon.yml (pinned to UniXNU e7bddb9a7eec): guarded MTLBarrierScopeRenderTargets (API_UNAVAILABLE(ios)) in NativeBridgeMetalFrontend.mm and switched NativeMetalHostMapping.rs mach_vm_remap/mach_vm_deallocate/mach_vm_read_overwrite to runtime libc::dlsym(RTLD_DEFAULT) with vm_* fallback for public iphoneos SDK.",
+  "Live TB-J716F hardware trials with new Phase 4b addon (run 45741988015) verified hardware IO coherence (H d64/64 a1 r1024/0 w1024/1024 -> on, coh=1, owned=1 with gpu-owned-coherent=1), 896 MiB WC GPU VRAM pool registration, 6/6 addon extraction, and NativeAdrenoMetal.bundle + Turnip + metal2vulkan loading in backboardd/mediaserverd/PhotosPosterProv; diagnosed metal2vulkan-runtime floor rejection to VkPhysicalDeviceVulkan12Features.storageBuffer8BitAccess (false on A650 a6xx_gen3 in Mesa freedreno_devices.py) and moved storage_buffer8_bit_access to OPTIONAL in j716f-gpu-addon.yml so metal2vulkan lowers 8-bit accesses cleanly via memory/leaf.rs.",
+  "Hardware-verified Turnip Vulkan Compute + 3D Graphics rendering pixel-exact on TB-J716F Adreno 650 (run 45809542599 addon, stage-1 selftest on live iPadOS 17.7.11): GPU[MPLUG] r2='T s0 r0 v1024 c1024 g512/0' in both backboardd and mediaserverd (1024/1024 buffer copy, 1024/1024 compute shader words, 512/512 orange 3D triangle pixels with 0 wrong background pixels, 0 HW/CP/SMMU faults, 0 timeouts). Live published-mode crash tracing identified missing iOS 17 MTLLibrary SPI -[NBLibrary newFunctionWithName:constantValues:pipelineLibrary:error:] and backboardd exit reason 'Metal failed to build render pipeline'; patched j716f-gpu-addon.yml to implement pipelineLibrary: SPI, stream first backboardd render-pipeline refusal to GPU[MPLUG], and retain Registry in NativeMetalBridge.rs selftest().",
+  "Hardware-verified full Phase 4b Adreno 650 Metal 3D acceleration into live iPadOS 17.7.11 SpringBoard/Lock Screen on TB-J716F (CI run 45857557413, commit f325804): skipped UCHE_GMEM_RANGE_MIN/MAX writes on a650_family in J716fA650Cp.c (0-based GMEM addressing), added native_gpu_trace_snapshot GpuTraceProblem readout in J716fGpuProbe.cpp (GPU[TPROB*]) and --menu-timeout auto-boot (default 1 s to entry #1) in pack-j716f-gpu-addon.py, fixed iOS 17 backboardd EXC_GUARD (ns=25 code=0xdd) on dup2(fd, STDERR_FILENO) when diag=1/gpu-trace=1 is set, captured the exact untruncated backboardd pipeline refusal (com.apple.coreanimation.Pb3a8Xm_TlubA2Xhf_Isrc luma_boost_lph framebuffer-fetch on MTLPixelFormatRGB10A8_2P_XR10=550), and mapped XR10 render-pipeline color attachments (550..555) to RGBA16Float in j716f-gpu-addon.yml. Live COM9 + GSC1 verification confirmed colorful iPadOS 17.7.11 Lock Screen/SpringBoard wallpaper rendered by Adreno 650 Metal with backboardd/SpringBoard/WidgetRenderer/PhotosPosterProvider/CollectionsPoster alive, 247 Metal pipelines compiled, 140 render passes, 443 barriers, 76 GPU submits, 82 GPU IRQs, 31 per-process TTBR0 switches, 19/19 clean display swaps, 0 CP errors, and 0 SMMU faults (fsr=0x00000400).",
+  "Hardware-verified Phase 4c smoothness and performance optimizations on live TB-J716F (fb-gpu=1, j716f-gpu-bw=1, gpu-import-rw-coherent=1, vsync=90 vsync-fixed=1, lite=1, dev-kernel debug checks off, mediaserverd excluded from NativeSandboxGrantProcess to eliminate 15x/min RGBA8Unorm jetsam crash-loop): across 62 touch swipes / 2,606 GPU scanout frames / 5,404 GPU submits, GPU[SUB] dropped 164x from 5,098 us (pub=5,074 us) down to 21 us (pub=1 us) by enabling A650 RW-import hardware IO-coherence (586,669 submit + 94,161 completion CPU cache flushes skipped), GPU scanout latency reached 6 ms latest / 10 ms avg (v4/0 pixel-exact, 0 fallbacks), GPU[WAIT] averaged 828 us with 5,409/5,409 IRQ wakeups and 0 timeouts, 0 CP errors, and 0 SMMU faults.",
+  "Updated package/gpu/J716fGpuProbe.cpp to discover free physical DRAM ranges dynamically from /chosen/darwinboot-memory-outside (clipped to verified TB-J716F DRAM banks with legacy fallback), replacing the hardcoded 0xD0000000/0x1E0000000 VRAM slices for compatibility with 4.25 GiB XNU RAM (hardware-verified 4 WC VRAM runs totaling 1000832 KiB / ~977.4 MiB with zero overlap).",
+  "Carved a dedicated 16 MiB, 8 MiB-aligned <4 GiB DMA arena (0x9a800000 + 0x1000000, exported via j716f_wcn_dma_arena) from the low /chosen/darwinboot-memory-outside run in J716fGpuProbe.cpp for QCA6390 PCIe0 32-bit power-of-two aligned MHI/BHIe DMA while retaining 980352 KiB (~957.4 MiB) for the Adreno 650 WC VRAM pool.",
+  "Expanded the reserved <4 GiB WCN DMA arena in J716fGpuProbe.cpp from 16 MiB to 64 MiB (0x97800000 + 0x4000000) to accommodate QCA6390 amss20.bin BHIe segments, QMI WLFW host memory chunks (6016 KiB DDR + 864 KiB CALDB), and ath11k CE/DP rings while retaining 931200 KiB (~909.4 MiB) for Adreno 650 WC VRAM.",
+  "Updated .github/workflows/j716f-gpu-addon.yml pin to upstream UniXNU fdf81eaa832c (AdrenoMetal 85832c3a PR #74 16-byte IOSurface row alignment + GopFramebuffer 0fcda4f1) with all 14 iOS 17 / A650 patch anchors verified intact.",
+  "Adapted package/gpu/J716fGpuProbe.cpp to skip outside-RAM GPU VRAM pool registration once XNU adopts outside RAM (keeping 64 MiB WCN DMA @ 0x97800000 reserved) and synced .github/workflows/j716f-gpu-addon.yml to upstream UniXNU 0251c95b (AdrenoMetal a4f768f + M5.0 compact 4 MiB m2v slabs + WebKit.GPU OODMEM sysctl fix + Turnip BO cache trim, registering 0015-a650-optional-storage-8bit.patch after upstream 0001..0014).",
+  "Implemented NativeAdrenoRing::nudgePreemptYield(uint32_t) in package/gpu/J716fA650Ring.cpp to match upstream Adreno740 18384cb NativeAdrenoSubmit::driveSwitch ABI.",
+  "Implemented and hardware-verified opt-in Adreno 650 GPU DCVS (gpu-dcvs=1 / j716f-gpu-dcvs=1, tunables gpu-dcvs-min/span/boost-ms): added HFI msg 30 A650GmuSetFreq() in J716fA650Gmu.c/h, pure-C 7-OPP (305..670 MHz) XO busy-counter governor J716fGpuDcvsCore.h with ASan/UBSan Test 25 (J716fGpuDcvsTest.c), and live GPU[DCVS] telemetry in J716fGpuProbe.cpp; live TB-J716F soak over 354 s (31,445 ticks, 3,249 Metal jobs, 20,493 user-client calls) verified real GMU XO busy utilization (0.0%..68.7%) and dynamic 305..670 MHz scaling (up=30, dn=94, tch=1156, err=0, cpe=0, fsr=0x00000400).",
+  "Hardware-verified iPadOS 17.7.11 (21H461) AdrenoMetal PrimeShaders.h background shader cache pre-warming on live TB-J716F (boot_b SHA-256 83c567c1..., gpuaddon-wifi-bt-audio-prime.bin 18 entries): extracted 164 real 21H461 .metallib paths (150 System/Library + 5 Applications + 2 System/Cryptexes/OS QuartzCore/SafariSharedUI + 7 staged_system_apps, excluding 4 Apple AGXMetalA10 driver libs) via pure-Python read-only APFS scanner in scripts/extract-j716f-primelist.py, packed addons/NativeAdrenoMetal.primelist (12,874 B, sha256 84f4cd18...), and observed clean extraction (GPU[ADDON] files=18 wr=1 same=17 fail=0 err=0) followed by background idle shader compilation after the 90 s timer (+1,118 net new 4 KiB persistent UFS Data cache blocks / +6,919 written blocks / +1,975 fsyncs / +4,024 .metallib read blocks across uptime 102..246 s with 0 touch input, 0 GPU/SMMU/UFS errors, and DCVS idle at 305 MHz).",
+  "Synced .github/workflows/j716f-gpu-addon.yml pin to upstream UniXNU 137740473de6 (AdrenoMetal bfb49d4e: PR #77 64-byte iOS linear texture alignment clamp, PR #79 command-buffer monitor deadlock fix, PR #84 compositor worker Mach/QoS scheduling propagation, and Turnip fence watcher QoS inheritance patch) with all 18 iOS 17 / Adreno 650 patch anchors verified.",
+]
+completion = [
+  "Adreno 650 GMU cold-start, ArmSmmu4K GPU/GMU contexts, CP/zap shader bring-up, full A650 KMD (Phase 3b + 4a), AdrenoMetal/Turnip 3D acceleration (Phase 4b), smooth fb-gpu=1 + RW-coherent GPU scanout (Phase 4c), GMU DCVS, and PrimeShaders persistent shader cache pre-warming.",
+]
+limits = [
+  "Adreno 650 Metal 3D acceleration, fb-gpu=1 + dpu-scanout=2, RW-import IO-coherence, GMU DCVS (gpu-dcvs=1), and 164-library PrimeShaders persistent cache pre-warming are hardware-verified on TB-J716F with zero CP/SMMU faults; remaining optional polish includes Turnip GMEM tuning and upstreaming A650 compatibility fixes.",
+]
+next_action = [
+  "Evaluate dynamic GPU DCVS (GMU XO busy counter + HFI), Turnip GMEM/shader cache warmup, and upstreaming A650 compatibility fixes to AdrenoMetal/metal2vulkan.",
+]
+[[area.evidence]]
+kind = "source"
+reference = "socs/sm8250/configs/sm8250.config"
+result = "SM8250 base config keeping full native GPU acceleration disabled during Phase 1 bring-up"
+[[area.evidence]]
+kind = "source"
+reference = "package/gpu/J716fGpuPowerBoard.h"
+result = "TB-J716F Adreno 650 v2.0 Phase 1 prerequisite-gated power/clock/SMMU/GMU/cmd-db state machine"
+[[area.evidence]]
+kind = "source"
+reference = "package/gpu/tests/J716fGpuPowerBoardTest.c"
+result = "Host ASan/UBSan unit test verifying modes 0..6 safety invariants and AOP cmd-db parsing"
+[[area.evidence]]
+kind = "source"
+reference = "package/gpu/J716fA650Cp.c"
+result = "Hardware-verified Phase 3 Mode 9 KGSL SMMU Bank 0 GPU context, A650 hw_init, SQE microcode load, and Ring 0 CP_ME_INIT / CP_MEM_WRITE"
 [[area.evidence]]
 kind = "device"
-reference = "package/GpuProbe.cpp"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "Run gpu.status over USB CDC-ACM while interacting with SpringBoard, Settings, and Dock animations on TB-J716F."
-result = "Adreno 650 KMD and NativeAdrenoMetal/Turnip execute thousands of hardware draw calls at ~54 us/draw with zero GPU faults or pagefaults."
-
-[[area.evidence]]
-kind = "host"
-reference = "scripts/build-adreno650.py"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "python3 scripts/build-adreno650.py && python3 scripts/build-j716f-gpu-addon.py"
-result = "Builds libAdreno650.a and stages the NGPUADD2 GPU addon bundle with verified firmware SHA-256 digests."
+reference = ".github/workflows/j716f-gpu-addon.yml"
+revision = "f3258044a5960ee5f8d0d4d86af5023d8a46a134"
+command = "boot_b with j716f-gpu=11 j716f-gpu-metal=1 gpu-addon=1 gpu-trace=1 --menu-timeout 1 (CI run 45857557413)"
+result = "Hardware-verified iPadOS 17.7.11 Lock Screen/SpringBoard rendered live by Adreno 650 Metal (247 pipelines, 140 passes, 76 submits, 82 IRQs, 31 TTBR0 switches, 19/19 swaps, 0 CP/SMMU faults)"
 
 [[area]]
 id = "network"
 status = "device-verified"
-components = ["Ath12kWifi", "QcaBluetooth"]
-paths = [
-  "dts/**",
-  "proprietary-files.txt",
-  "package/Wifi*",
-  "package/Bluetooth*",
-  "package/WcnPower.h",
-  "package/MhiBoot*",
-  "package/FatVolume*",
-  "socs/sm8250/kits/Sm8250Platform/**",
-  "scripts/build-ath12k-wifi.py",
-  "scripts/build-qca-bluetooth.py",
-]
+components = []
+paths = ["socs/sm8250/kits/Sm8250Platform/Sm8250GeniUart.h", "socs/sm8250/kits/Sm8250Platform/Sm8250GeniUart.c", "package/wireless/**", "scripts/build-j716f-ath11k-wifi.py", "scripts/native_ios17.py", "scripts/patch-j716f-bluetoothd.py"]
 inputs = [
-  "Qualcomm QCA6390 Wi-Fi 6 (PCIe0 RC 17cb:1101) and Bluetooth 5.1 (QUPv3_0 SE6 GENI UART 0x998000).",
-  "ZUI 15.0.485 firmware partitions modem_a/b (image/qca6390/{amss20.bin,m3.bin,bdwlan.elf}) and bluetooth_a/b (image/{htbtfw20.tlv,htnv20.bin}).",
+  "TB-J716F Qualcomm QCA6390 (Hastings v2.0) Wi-Fi 6 / Bluetooth 5.1 combo chip (PCIe0 @ 0x01C00000, QMP PHY @ 0x01C06000, QUPv3 Wrap0 SE6 UART6 @ 0x00998000, TLMM_NORTH GPIOs 16..21/79..81/124) and USB-C gadget networking.",
 ]
 configuration = [
-  "board.toml includes Ath12kWifi and QcaBluetooth components with sheng-wifi=4 and sheng-bluetooth=1 boot-args.",
-  "ShengUfs maps a 128 MiB stage-1 SMMU IOVA window at 0x10000000 for PCIe0 stream ID 0x1c01 and exports native_ufs_part_find/native_ufs_part_read.",
-  "Sm8250GeniUart drives QUPv3_0 SE6 (0x998000, wrapper 0x9c0000, SID 0x5a3, GIC SPI 639) with GCC RCG 0x17730 at 300 MHz (GPLL0_OUT_EVEN) for 115200 and 3.2 Mbps H4 HCI.",
+  "package/wireless/J716fWcnBoard.h, J716fMhiBoot.h/.c, and J716fWcnProbe.cpp (linked with socs/sm8250/kits/Sm8250Platform/Sm8250GeniUart.c into libNativeLegacyDisplay.late.a) provide opt-in QCA6390 power/UART6/PCIe0 bring-up, Bluetooth TLV/NVM download + BLE scan, and Wi-Fi SMMU SID 0x1C01 + MHI/BHIe Mission Mode boot via j716f-wcn=1|2 or live COM9 commands wcn, wcn.bt, wcn.bt.fw, wcn.wifi, and wcn.wifi.fw (default off; optional local J716F_WCN_FIRMWARE_DIR degrades cleanly to 0-byte stubs in public/CI builds).",
 ]
 procedure = [
-  "Vote 9 PM8150/PM8150A/PM8150L RPMh rails and assert BT_EN (GPIO 21) and WLAN_SW_CTRL (GPIO 20) via WcnPower.h.",
-  "Bring up SM8250 PCIe0 RC (0x1c00000), Gen3x1 QMP PHY (0x1c06000), DBI ATU config/MMIO windows, and MHI AMSS PBL->SBL->RDDM/Mission boot for QCA6390 (17cb:1101), registering ShengWLANController/en0 and org.unixnu.wifi.control.",
-  "Load QCA6390 Bluetooth TLV/NVM (htbtfw20.tlv, htnv20.bin) over QUPv3_0 SE6 via QcaBluetooth (soc_type QCA_QCA6390=8) and bridge H4 HCI over com.apple.uart.sk.bluetooth to BlueTool and bluetoothd.",
+  "Run C11 ASan/UBSan host unit test J716fWcnBoardTest.c + J716fMhiBoot.c (7 suites: QCA6390 HCI version parser, PARF BDF-to-SID CRC-8, QMP PHY table, NVM tag patcher, BLE advertising parser, and MHI/BHIe boot state machine).",
+  "Run live COM9 commands wcn.bt.fw and wcn.wifi.fw on TB-J716F to verify Bluetooth 5.2 firmware download + BLE radio scan and Wi-Fi MHI/BHIe amss20.bin Mission Mode boot.",
 ]
 findings = [
-  "2026-11-09 Verified QCA6390 PCIe0 MHI AMSS Mission Mode (ee=2, state=2) with en0 + org.unixnu.wifi.control + wifid + unixnu-wpa_supplicant active, and QCA6390 UART6 Bluetooth at 3.2 Mbps with BlueTool + bluetoothd (exit=0/0) receiving live BLE Advertising Reports after intercepting 0x204a to prevent Bluetooth 5.0 Extended Advertising lockout.",
-  "2026-11-07 Integrated QcaBluetooth (QUPv3_0 SE6 GENI UART + QCA_QCA6390 TLV/NVM loader from UFS bluetooth_a) and Ath12kWifi/QCA6390 PCIe0 + MHI + nw_abi transport into libNativeLegacyDisplay.late.a.",
-  "2026-11-04 Recorded QCA6390 BDF and amss.bin SHA-256 digests from ZUI 15.0.485 in proprietary-files.txt.",
+  "Early BSD software loopback and network control initialization passed in r28-r30 checkpoints.",
+  "Extracted TB-J716F stock DTS wireless topology: Qualcomm QCA6390 Wi-Fi (cnss-qca6390 on PCIe RC 0 qcom,pcie@1c00000, wlan-rc-num = 0, wlan-en-gpio = tlmm 20) and QCA6390 Bluetooth (/vendor/bt_qca6390, bt_en_sleep).",
+  "Hardware-verified Stage C1/C2 QCA6390 bring-up on live TB-J716F over COM9 (wcn.bt + wcn.wifi): all 9 RPMh VRM rails (smpa6/smpf2/smpa4/smpa5/smpc8/ldoc5/ldoa16 + PCIe0 PHY ldoa5 880mV / ldoa9 1200mV) voted rc=0; GENI UART6 (7.3728 MHz -> 115200 bps, FIFO mode) received live 21-byte QCA6390 v2.0 Hastings HCI_EV_CMD_COMPLETE (prod=0x10 patch=0x0d2b rom=0x0200 soc_id=0x400a0200); SM8250 PCIe0 GDSC/10-branch GCC/99-step QMP PHY reached ready in 6 polls (0.6 ms) and trained LTSSM L0 Gen2x1 in 13 ms, discovering RP 17cb:010b and EP 17cb:1101 (subsys 17cb:0108), assigning 16 MiB BAR0 at 0x61000004, and reading live MHI/BHI registers (BHIOFF=0x100, BHIEOFF=0x224, BHI_VER=0x00020001, BHI_EE=0x0 PBL).",
+  "Hardware-verified Stage C3a QCA6390 Bluetooth firmware download and live BLE RF scan on TB-J716F over COM9 (wcn.bt.fw, rc=0): switched GENI UART6 to 3.2 Mbps (51.2 MHz / 16), downloaded htbtfw20.tlv (843 chunks / 204,744 B, dnld_mode=3) and patched htnv20.bin (24 chunks / 5,815 B, 2 tags patched) in 950 ms, disabled SoC logging (0xFC17 log=0x00), completed HCI_RESET with IBS 0xFD->0xFC wakeup handling, verified patched BT 5.2 firmware (hci=11 lmp=11/0x3f65 mfg=0x001d), and captured 268 live BLE advertising reports from 16+ unique nearby devices.",
+  "Hardware-verified Stage C4a QCA6390 Wi-Fi APPS SMMU + MHI/BHIe Mission Mode boot on TB-J716F over COM9 (wcn.wifi.fw, rc=0): programmed APPS SMMU SID 0x1C01 bypass on slot 1 / bank 73 (gfsr=0x0), mapped the reserved 16 MiB 32-bit Normal-NC DMA arena (0x9a800000, 9x 512 KiB segments for 4,372,624 B amss20.bin), executed QCA6390-specific ath11k reset/L1SS/MSI setup (GCC_GCC_PCIE_HOT_RST=0x1e402bc, L1SS 0x1e0c0ac/0x1e0c628, dynamic BHIEOFF=0x224, global reset 0x3008), and drove J716fMhiBoot through BHI SBL (0x80005eed), MHI READY/contexts/M0 (ev=5, msi sink=0x1), and BHIe full image load (0x80005eee) into AMSS Mission Mode (BHI_EE=0x2, st=0x2, ph=8, merr=0) in 452 ms.",
+  "Hardware-verified Stage C3b-1 Bluetooth Skywalk kernel pipe on TB-J716F (package/wireless/J716fBtTransport.c + J716fWcnProbe.cpp wcn.bt.svc / j716f-bt=1): registered com.apple.uart.sk.bluetooth Skywalk nexus pipe, kern.qbt_* sysctls, IOService(bluetooth), and /chosen/mac-address-bluetooth0 (2e:14:77:d6:f2:60), with iPadOS 17 launchd bringing up bluetoothd (PID 82, st=2 err=0).",
+  "Hardware-verified Stage C4b-1 QCA6390 Wi-Fi MHI IPCR Ch20/21 + QRTR + QMI WLFW handshake on TB-J716F over COM9 (package/wireless/J716fMhiQrtr.c + wcn.wifi.qmi, rc=0): discovered QMI WLFW service 7:1 (inst 257), completed IND_REGISTER/HOST_CAP/PHY_CAP (chip_family=0xb, board_id=0x0, macs=2, fw=0x101b84f8, WLAN.HST.1.0.1.r1-01272-QCAHSTSWPL_SILICONZ-1), fulfilled REQUEST_MEM (6016 KiB DDR + 864 KiB CALDB), downloaded bdwlan.elf (10 chunks, err=0x0) and m3.bin (266,684 B, err=0x0), and received QMI_WLFW_FW_INIT_DONE_IND (0x0038) in 105 ms (stg=9 err=0).",
+  "Hardware-verified Stage C4b-2a Linux v7.0.14 ath11k + mac80211/cfg80211 + en0 Apple80211 bridge on TB-J716F over COM9 (package/wireless/ath11k/*, J716fWifiStack.cpp, J716fWifiNet.cpp, scripts/build-j716f-ath11k-wifi.py, wcn.wifi.stack + wcn.wifi.scan): compiled 110 freestanding arm64-apple-ios17.0 objects (_nwk symbol isolation, 0 missing XNU symbols), booted QCA6390 through MHI/BHIe/QRTR/QMI/CE/HAL/HTC/WMI into ieee80211_register_hw in ~1.1 s with SM8250 PCIe0 DesignWare iMSI GIC SPI 141 attached (att=1 rc=0, 466 hardware MSIs, 39.7 MiB / 64 MiB DMA peak, 0 failures, 102 supported channels), published en0 (IO80211Interface, 219+ live iPadOS 17.7.11 wifid Apple80211 ioctls), and scanned 18 live 2.4 GHz (2412-2472 MHz) and 5 GHz (5240/5805 MHz) nearby access points.",
+  "Hardware-verified Stage C4b-2b live Wi-Fi 6 WPA2/DHCP internet on TB-J716F (wpa_supplicant 2.12 via org.unixnu.wifi.control + Settings -> Wi-Fi auto-join): en0 associated cleanly and acquired DHCP IPv4/DNS with persistent network credentials across reboots.",
+  "Hardware-verified Stage C3b-2 native iPadOS 17.7.11 Bluetooth 5.2 end-to-end on TB-J716F (j716f-bt=1, QCA6390 htbtfw20.tlv + htnv20.bin at 3.2 Mbps): implemented full QCA IBS host TX/RX wake/sleep state machine (0xFD/0xFC/0xFE), switched GENI UART6 FIFO polling RX to 1-byte packing (RX_PACK0=0xF) with HW RTS/CTS to eliminate partial-word stale stalls on 13-byte Read_BD_ADDR and 1-byte IBS replies, persisted deterministic BD_ADDR (2e:14:77:d6:f2:60) in NVM Tag 2 and 0xFC14, and verified single-PID bluetoothd/BlueTool + QcaBTType0.dylib initialization, live BLE extended scan (0x2041/0x2042), and Classic Bluetooth pairing and connection to a XiaoAi speaker (326 TX / 1129 RX frames, 45/45 symmetric IBS wake/ack) coexisting with Wi-Fi, RTC, and Adreno GPU.",
+  "Extended j716f-wifi-launchd-cache.patch and pack-j716f-wifi-overlay.py (--audio-hal-dir) to union-mount J716fAudio.driver over /System/Library/Audio/Plug-Ins/HAL while verifying BTAudioHALPlugin.driver stays visible and loads alongside built-in speakers.",
 ]
-completion = ["Wi-Fi (en0, wifid, unixnu-wpa_supplicant) and Bluetooth (com.apple.uart.sk.bluetooth, BlueTool, bluetoothd) initialize QCA6390 firmware and operate continuously in iPadOS 17.7.11."]
-limits = ["QCA6390 ath11k QMI/WMI scan and data-plane rings behind MHI AMSS Mission Mode require ath11k CE/DP wiring for live 802.11 association."]
-next_action = ["Implement QCA6390 ath11k QMI/WMI scan result and data-plane ring forwarding into WifiNet."]
-
-[[area.evidence]]
-kind = "device"
-reference = "package/BluetoothProbe.cpp"
-revision = "6f20d189efb0608e0350679115689b37592270c7"
-command = "Query bt and wifi over USB CDC-ACM (1209:0001) on TB-J716F with sheng-wifi=4 and sheng-bluetooth=1."
-result = "QCA6390 MHI enters Mission Mode (ee=2, state=2) with en0/wifid/unixnu-wpa_supplicant running, and QCA6390 UART6 runs at 3.2 Mbps with BlueTool + bluetoothd (exit=0/0) receiving live BLE Advertising Reports."
-
+completion = [
+  "Working QCA6390 Bluetooth and Wi-Fi connectivity under iPadOS.",
+]
+limits = [
+  "QCA6390 Wi-Fi 6 (WPA2/DHCP) and native Bluetooth 5.2 (BLE extended scan + Classic pairing/connection) are device-verified; optional future polish includes WPA3-SAE stress testing and GENI UART6 DMA/IRQ conversion for lower idle polling overhead.",
+]
+next_action = [
+  "Maintain Wi-Fi + Bluetooth coexistence stability and evaluate GENI UART6 interrupt-driven DMA mode if needed for high-bitrate A2DP/SCO workloads.",
+]
 [[area.evidence]]
 kind = "source"
-reference = "proprietary-files.txt"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-result = "Records ZUI 15.0.485 QCA6390 Wi-Fi/BT firmware SHA-256 digests."
-
+reference = "socs/sm8250/kits/Sm8250Platform/Sm8250GeniUart.h"
+result = "SM8250 GENI serial header powering QUP0 SE6 Bluetooth UART6 clocks"
 [[area.evidence]]
-kind = "host"
-reference = "scripts/build-qca-bluetooth.py"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "python3 scripts/build-qca-bluetooth.py && python3 scripts/build-ath12k-wifi.py && python3 scripts/build-gop-legacy-display.py"
-result = "Builds libQcaBluetooth.a, libAth12kWifi.a, and links SM8250 QCA6390 Wi-Fi/Bluetooth probes into libNativeLegacyDisplay.late.a."
+kind = "source"
+reference = "package/wireless/J716fWcnProbe.cpp"
+result = "QCA6390 9-rail RPMh power, GENI UART6 BT probe, and SM8250 PCIe0 link-training + MHI/BHI probe"
+[[area.evidence]]
+kind = "device"
+reference = "package/wireless/J716fWcnProbe.cpp"
+revision = "e6b4c46f141d25d198d04774412245743e6c267d"
+command = "python3 scripts/j716f-usb-debug.py --port COM9 exec --no-replay wcn.bt && wcn.wifi"
+result = "Hardware-verified QCA6390 v2.0 BT HCI (soc_id=0x400a0200) and PCIe0 Gen2x1 L0 (13 ms, 17cb:1101, BAR0 0x61000004, BHI EE=0 PBL)"
 
 [[area]]
 id = "audio"
-status = "planned"
+status = "device-verified"
 components = []
-paths = ["dts/**", "proprietary-files.txt"]
-inputs = ["Qualcomm ADSP PAS, SoundWire, WCD938x codec, and quad speaker amplifiers."]
-configuration = ["ADSP audio firmware digests are recorded in proprietary-files.txt; audio driver is not yet enabled."]
-procedure = ["Implement ADSP remoteproc/GPR audio routing or USB audio support."]
-findings = ["2026-11-08 Preserved ADSP PIL reserved memory region and audio firmware manifest during SM8250 device tree updates for display backlight and QCA6390 Wi-Fi/BT.", "2026-11-04 Recorded ZUI 15.0.485 ADSP firmware digests in proprietary-files.txt and suppressed BTAudioHALPlugin crash via text_fixups."]
-completion = ["IOAudio2Family / AppleAudioClockLibs output PCM audio to speakers or headphones."]
-limits = ["Onboard speaker and headphone audio are not yet implemented."]
-next_action = ["Evaluate ADSP Q6AFE audio playback bring-up."]
-
+paths = [
+  "configs/j716f_defconfig",
+  "package/audio/**",
+  "hal/**",
+  "package/storage/r41/R41Entry.cpp",
+  "package/display/J716fLegacyDisplayProbe.cpp",
+  "package/usb/J716fUsbDebugCdc.cpp",
+  "patches/xnu/j716f-wifi-launchd-cache.patch",
+  "scripts/build-j716f-display-keystore.py",
+  "scripts/build-j716f-audio-hal.py",
+  "scripts/pack-j716f-wifi-overlay.py",
+]
+inputs = [
+  "SM8250 ADSP/LPASS (PIL 0x8A100000+29 MiB, PAS 1, SMEM 0x80900000, TCSR mutex 3 0x01F43000, IPCC 0x00408000 SPI 229, AOSS QMP 0x0C300000, RSC DRV2 Active TCS 1 lcx.lvl/lmx.lvl), UFS LUN 4 modem_a FAT16 (/image/adsp.mdt+.b00..b18), QUPv3 Wrap0 SE4 I2C (0x00990000, GPIO 8/9, SMMU SID 0x05A3), 4x Cirrus Logic CS35L41 (0x40..0x43, VA=ldoa16 3025 mV, shared reset GPIO 131, boost 1.0 uH / 15 uF / 3.5 A), and Primary MI2S (PRI_MI2S_RX 0x1000, SD1, GPIO 138..141).",
+]
+configuration = [
+  "Strictly opt-in during bring-up: j716f-adsp=1 surveys SMEM/SMP2P/QMP/RSC/LUN4/CS35L41 read-only; j716f-adsp=2 boots ADSP from UFS LUN 4 modem_a via TZ PAS 1 and opens GLINK apr_audio_svc; j716f-audio=1 initializes 4x CS35L41; j716f-audio=2 plays a safe 1.5 s 440/554 Hz stereo test tone.",
+  "Interactive COM9 USB Debug commands adsp, adsp.survey, adsp.boot, audio.amp, and audio.tone allow live on-device bring-up without rebooting.",
+]
+procedure = [
+  "Run host ASan/UBSan Test 20 (package/audio/tests/J716fAudioTest.c) and verify clean arm64 kernel archive build before live COM9 hardware trials (adsp.survey -> audio.amp -> adsp.boot -> audio.tone).",
+]
+findings = [
+  "Extracted full TB-J716F audio topology from stock DTB0+DTBO1, NON-HLOS.bin FAT16, and vendor mixer_paths_mtp.xml: 4x CS35L41 (SPK1..SPK4 @ 0x40..0x43 on i2c@990000) play 2-channel 48 kHz I2S over Primary MI2S (PRI_MI2S_RX 0x1000, SD1, GPIO 138..141) via QDSP6 APR v2 (apr_audio_svc), while stock signed split firmware (/image/adsp.mdt + .b00..b18) lives directly on UFS LUN 4 modem_a.",
+  "Implemented Stage D1/D2 audio stack under package/audio/: zero-allocation read-only GPT+FAT16 LUN 4 firmware reader (J716fFat16.c), reused Qualcomm SMEM/SMP2P/GLINK/QMP/MDT IPC modules, 4x CS35L41 direct ASP-to-DAC register state machine (J716fCs35l41.c, bypassing Halo DSP .wmfw), QDSP6 APR v2 Q6AFE/Q6ADM/Q6ASM encoder/decoder + fixed-point stereo sine tone generator (J716fQ6Apr.c), IOKit bring-up driver (J716fAdspProbe.cpp), read-only j716f_ufs_read_lun4() export in R41Entry.cpp, and COM9 USB Debug commands.",
+  "Hardware-verified Stage D1/D2 audio end-to-end on live TB-J716F over COM9 (audio.amp -> adsp.boot -> audio.tone -> adsp, repeatable back-to-back with zero crash): GENI QUP0 SE4 FIFO I2C identified all 4 Cirrus Logic CS35L41 Rev B2 amplifiers (0x40..0x43, dev=0x00035a40 rev=0xb2 rc=0); UFS LUN 4 modem_a FAT16 loaded all 20 split ADSP pieces (15,160 KiB) and TZ PAS 1 booted ADSP in 102 ms (scm=(0,0x0), smp2p=6, qmp=MAIL, ipcc_irq=197, GLINK apr_audio_svc up); apps_smmu SID 0x1801 pass-through (slot 5 / bank 73) with 36-bit Q6ASM address (pa | 1<<32), AFE_SVC_CMD_SET_PARAM PRI_MI2S_IBIT 1.536 MHz, I2S SD1 stereo, Q6ADM NULL_COPP, and Q6ASM NULL_POPP drove all 4 CS35L41 amplifiers into PUP_DONE|PLL_LOCK (irq=0x01400000) and streamed 18/18 + 18/18 back-to-back PCM test-tone periods cleanly (rx=64 tx=64 wd=36, stg=15 err=0) with audible 4-speaker stereo output.",
+  "Hardware-verified Stage D3 native iPadOS 17.7.11 CoreAudio quad-speaker output on live TB-J716F (boot_b with j716f-audio=1 and 4K-signed J716fAudio.driver cdhash 132a710d...): XNU union-mounted /private/var/ngpu/audio onto /System/Library/Audio/Plug-Ins/HAL (stage=5 status=0) while preserving BTAudioHALPlugin.driver; J716fAudio IOService (NativeSandboxGrantProcess=audiomxd,mediaserverd) published at boot (gain=15, smmu=5/73); audiomxd loaded J716fAudio.driver (loads=1, open=1/0, map=2), patched CoreAudio host clock to 19.2 MHz (clk=19200000 rc=0), applied system volume (vol=225), and streamed live iPadOS stereo audio through Q6ASM PRI_MI2S_RX to all 4 CS35L41 amplifiers with 0 late periods, 0 resyncs, and 0 errors (run=1 start=1/0 per=74/70 late=0 resync=0 err=0 peak=4342/361).",
+  "Hardware-verified Stage D4 full-duplex built-in DMIC microphone capture on live TB-J716F (no WCD938x / SoundWire needed: stock DTS & mixer_paths_mtp.xml wire built-in MEMS DMICs directly to SM8250 Bolero VA/TX macro @ 0x03370000 / 0x03220000 via LPI GPIO 6/7/8/9 and PM8150B SPMI GPIO 12 DMIC_EN=LOW + GPIO 1 DMIC_SEL=HIGH): implemented Q6AFE REMOTE_LPASS_CORE_HW_VOTE (MACRO+DCODEC), 4x 19.2 MHz Bolero clocks (clks=0xf), VA macro fsgen + 2.4 MHz DMIC0/1 clocks (va=0x000f00), TX macro DEC2 (+12 dB, 48 kHz, 75 Hz HPF), Q6AFE TX_CODEC_DMA_TX_3 (0xB037, active_channels_mask=1<<2), Q6ADM LIVE_REC, and independent Q6ASM Session 2 READ_V2/READ_DONE_V2 using the upper 32 KiB DMA half; verified live full-duplex Safari WebKit online microphone test with 4K-signed full-duplex J716fAudio.driver (cdhash af5fce3c..., map=3, clk=19200000 rc=0): 7/7 clean capture start/stop cycles, 4,549 capture periods (~45.5 s), in_pk=24514 (~-2.5 dBFS real voice pickup), in_miss=0, cap resync=0, err=0 alongside 9,432/9,416 playback periods (late=0, err=0) and BTAudioHALPlugin coexistence.",
+  "Delegated j716f_ufs_read_lun4() in R41Entry.cpp through the converged native_ufs_part_read(4, ...) C ABI and verified full-duplex ADSP/CS35L41/Bolero DMIC/J716fAudio.driver operation (including built-in Voice Memos) under 8-slot/SPI-265 UFS and 25 GiB persistent Data.",
+  "Retained full-duplex ADSP/CS35L41/Bolero DMIC/J716fAudio.driver build integration across scripts/build-j716f-display-keystore.py (UniXNU 0251c95b GopFramebuffer ABI sync) and package/usb/J716fUsbDebugCdc.cpp VM diagnostics.",
+  "Promoted j716f-audio=1 into default board.toml [payload] kernel_args and kept ADSP/CoreAudio objects linking cleanly under zero-env ./unixnu build kernel in scripts/build-j716f-display-keystore.py.",
+  "Preserved full-duplex ADSP/CS35L41/Bolero DMIC/CoreAudio staging and telemetry across native USB and power-control additions in J716fLegacyDisplayProbe.cpp, J716fUsbDebugCdc.cpp, and scripts/build-j716f-display-keystore.py.",
+  "Preserved full-duplex ADSP/CoreAudio staging, HAL overlay packing, and COM9 diagnostics across platform-sleep and shader-prewarming additions in J716fLegacyDisplayProbe.cpp, J716fUsbDebugCdc.cpp, build-j716f-display-keystore.py, and pack-j716f-wifi-overlay.py.",
+  "Forwarded non-LPASS IPCC interrupts to weak-imported j716f_slpi_on_ipcc() and exported shared Qualcomm IPC/PM helpers from package/audio/J716fAdspProbe.cpp for sibling SLPI sensor bring-up while preserving full-duplex ADSP/CS35L41/Bolero DMIC/CoreAudio operation across R41Entry.cpp, J716fLegacyDisplayProbe.cpp, J716fUsbDebugCdc.cpp, and build-j716f-display-keystore.py.",
+]
+completion = [
+  "ADSP boots reliably on hardware, 4x CS35L41 produce clean stereo output over PRI_MI2S_RX, built-in Bolero DMICs capture clean 48 kHz mono audio over TX_CODEC_DMA_TX_3, and CoreAudio AudioServerPlugIn serves full-duplex iPadOS 17 audio alongside BTAudioHALPlugin.",
+]
+limits = [
+  "Full-duplex built-in quad-speaker playback, built-in Bolero DMIC microphone capture (DMIC0..DMIC3, live Safari WebKit + CoreAudio verified), and BTAudioHALPlugin coexistence are hardware-verified; USB-C analog headset support remains deferred.",
+]
+next_action = [
+  "Audio subsystem (Stage D1-D4 full-duplex speakers + built-in DMIC + Bluetooth HAL coexistence) is complete; next board milestones are native USB (QcomDwc3), SLPI sensors, and upstream ShengUfs SM8250 convergence.",
+]
 [[area.evidence]]
 kind = "source"
-reference = "proprietary-files.txt"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-result = "Records ZUI 15.0.485 ADSP and audio topology firmware SHA-256 digests."
+reference = "package/audio/J716fAdspProbe.cpp"
+result = "Stage D1-D3 SM8250 ADSP PIL/SMP2P/GLINK/APR + 4x CS35L41 + continuous Q6ASM CoreAudio service"
+[[area.evidence]]
+kind = "source"
+reference = "hal/J716fAudioPlugIn.c"
+result = "iPadOS 17 CoreAudio AudioServerPlugIn (J716fAudio.driver) connecting to J716fAudio IOService"
+[[area.evidence]]
+kind = "source"
+reference = "package/audio/tests/J716fAudioTest.c"
+result = "Host C11 ASan/UBSan test suite covering GPT+FAT16, CS35L41x4, Q6AFE/ADM/ASM APR v2, and CoreAudio ABI"
+[[area.evidence]]
+kind = "device"
+reference = "package/audio/J716fAdspProbe.cpp"
+revision = "095cb375aa4649f987bec45c475fb00d263d7eac"
+command = "boot_b with j716f-audio=1 + J716fAudio.driver; python3 scripts/j716f-usb-debug.py --port COM9 exec --no-replay adsp"
+result = "Hardware-verified ADSP 100 ms boot, 4x CS35L41 Rev B2 PUP_DONE|PLL_LOCK, HAL union mount preserving BTAudioHALPlugin, audiomxd load with 19.2 MHz clock patch (clk=19200000 rc=0), and live iPadOS stereo playback (per=74/70 late=0 resync=0 err=0)"
 
 [[area]]
 id = "power"
 status = "device-verified"
 components = []
-paths = ["package/NativeBattery*", "package/ShengPlatformPower.cpp", "package/QcomRpmh.c", "package/QcomRpmh.h", "scripts/build-platform-power.py", "dts/**", "proprietary-files.txt", "README.md"]
-inputs = ["PM8150B Fuel Gauge (SID 2, 0x4000..0x4400) and SMB5 Charger (0x1000..0x1600) over SPMI arbiter 0x0c400000, plus RPMh arc/vrm resources."]
-configuration = ["Built NativeBattery.cpp into libBootProgress.a and ShengPlatformPower.cpp into libPlatformPower.a with sheng-pmgr=2 and pipa-wd=0."]
-procedure = ["Verify IOPMPowerSource battery percentage, voltage, current, temperature, and charging status on the iPadOS status bar and Settings -> Battery."]
-findings = ["2026-11-08 Added PM8150B FG open-circuit voltage fallback (3350..4350 mV -> 5..100%) when MSOC reads 0% after deep discharge and filtered uncalibrated SRAM temperature words outside 5..55 C in NativeBattery.cpp.", "2026-11-05 Verified PM8150B FG / SMB5 SPMI battery gauge publishing live SoC, voltage, current, and charging status to IOPMPowerSource on TB-J716F."]
-completion = ["iPadOS status bar and Settings display accurate real-time battery percentage and charging state."]
-limits = ["System deep sleep (S3/XO shutdown) remains disabled; screen lock/unlock blanks and restores the display."]
-next_action = ["Monitor battery gauge accuracy across full charge/discharge cycles."]
-
+paths = ["patches/xnu/j716f-power-probe-call.patch", "patches/xnu/j716f-platform-sleep.patch", "package/power/**"]
+inputs = [
+  "PSCI SMC reset/shutdown, SM8250 GCC/UFS GDSC power rails, PM8150 PMIC, SM8250-AC EPSS CPUfreq (0x18591000/2000/3000) and L3 (0x18590000).",
+]
+configuration = [
+  "PSCI method is set to smc in board.toml [payload.adt]; CONFIG_XNU_SHENG_PMGR is disabled.",
+  "package/power/J716fCpuFreq.cpp implements SM8250-AC EPSS 3-domain (4+3+1) CPUfreq and L3 scaling with a 16 ms dynamic governor and touch/button boost (cpufreq=4).",
+]
+procedure = [
+  "Verify UEFI Restart/Power off actions and XNU PSCI reset behavior on hardware.",
+]
+findings = [
+  "UEFI Restart and Power off (with USB/charger disconnected) were verified on hardware.",
+  "XNU SMC PSCI system reset was verified across staged early-boot checkpoints.",
+  "GCC UFS power/clock state observation is wired via J716fStoragePower.",
+  "Added SM8250-AC EPSS 3-domain CPUfreq (0x18591000/2000/3000) and L3 (0x18590000, vote 0x320) scaling driver in package/power/J716fCpuFreq.cpp verified from TB-J716F stock DTB; hardware-verified ~2.26x faster early boot and responsive desktop alongside 8-core SMP.",
+  "Exported j716f_cpufreq_snapshot() from package/power/J716fCpuFreq.cpp to report live EPSS hardware MHz, perf votes, and LUT bounds over the USB debug terminal.",
+  "Added opt-in PM8150B gen4 fuel gauge + SMB5 charger IOPMPowerSource driver (package/power/J716fBattery.cpp + J716fBatteryBoard.h, j716f-battery=1 read-only SPMI observer, late-init staged with zero __mod_init_func) verified against TB-J716F stock DTB (qcom,pm8150b@2) and host ASan/UBSan test J716fBatteryBoardTest.c; wired battery telemetry into USB Debug CLI.",
+  "Hardware-verified PM8150B battery driver (j716f-battery=1) and live EPSS CPUfreq scaling (cpufreq=4) on TB-J716F iPadOS 17.7.11 SpringBoard desktop: IOPMPowerSource published with 0 errors (12%->11%, 3687mV->3634mV, -366mA/-961mA, charging bolt rendered in iPadOS status bar) and EPSS dynamically scaled A55 288..1804 MHz, A77 1286..2419 MHz, Prime 844..3187 MHz, L3 1612 MHz.",
+  "Updated package/power/J716fCpuFreq.cpp touch/button boost to also lift Domain 0 (4x Cortex-A55 E-cores running display, touch, and GPU fencePass work loops) during active touch interaction instead of leaving E-cores at 300 MHz.",
+  "Implemented and hardware-verified SM8250 PM8150 SPMI v5 RTC driver (package/power/J716fRtcBoard.h + J716fRtc.cpp + ASan/UBSan J716fRtcBoardTest.c) with UFS SHNGDATA Block 0 tail offset persistence: restores wall-clock time within +/-1 s before launchd across consecutive reboots and persists settimeofday/timed updates automatically.",
+  "Hardware-verified clean iPadOS 17.7.11 Slide-to-Power-Off shutdown on TB-J716F (package/power/J716fPowerControlCore.h + J716fPowerControl.c + ASan/UBSan J716fPowerControlTest.c + patches/xnu/j716f-union-root-checkdirs-refcount.patch, opt-out j716f-halt-restart=0): fixed XNU checkdirs() double-releasing rootvnode (shared with kernproc->p_fd.fd_cdir) when MNT_UNION mounts SystemCryptex onto /, which previously panicked vnode_rele_ext (-1) during unmount(0) / and left CPUs spinning; J716fPowerControl pre-maps PM8150 PON (PPID 0x008, apid=13, owner=0), IMEM restart_reason (0x146BF65C), and SM8250 MPM_PS_HOLD (0x0C264000), quiesces OTG VBUS, clears reboot reason, arms PM8150 PON_PS_HOLD_RESET_CTL (0x04=SHUTDOWN / 0x07=HARD_RESET), invokes PSCI 1.1 SYSTEM_OFF/SYSTEM_RESET (with MPM_PS_HOLD fallback), and preserves panic screens/logs during panics.",
+  "Implemented and hardware-verified opt-in ArmCpu PR #7 platform sleep/wake support (platform-sleep=1 + optional platform-sleep-wake-after=<sec>): patches/xnu/j716f-platform-sleep.patch adds arm64_platform_sleep_hook + BootCpuData StartedState in ml_arm_sleep, IOCPUSleepKernel processor_exit() pairing for xnu-10063.141.1, bounded j716f_sigp_recover in cpu_common.c, and PMRD sleep-disabled lift; package/power/J716fSleep.cpp arms PM8150 PON KPDPWR_N via SM8250 SPMI v5 + PDC pin 1 (v0x20000 -> GIC SPI 481 / INTID 513) with EE0 filtering, 1000-IRQ storm guard, COM9 sleep/sleep.now diagnostics, and IOPMrootDomain full-wake promotion (ASan/UBSan Test 24). Live TB-J716F boot_b (v5 SHA-256 c346fdcf...) completed 4/4 consecutive sleep/wake cycles with 0 failures (off_fail=0, spur=0, masked=0, all 7 secondary cores restored via PSCI CPU_ON + native SGI 0 IPIs): 3x 15,000 ms timer wakes (intid=27) plus 8,763 ms Power-key hardware wake (intid=513, j716f power key full wake, backlight auto-restored 0->1024, Wi-Fi/GPU/UFS/COM9 alive).",
+]
+completion = [
+  "Clean OS reboot/shutdown, battery telemetry, platform sleep/wake, and runtime PMGR/clock control.",
+]
+limits = [
+  "EPSS CPUfreq/L3 scaling, PM8150B read-only battery/charger telemetry, PM8150 RTC, PSCI clean shutdown, and opt-in ArmCpu PR #7 platform sleep/wake are verified on hardware; full PMGR clock/regulator control and active charging policy remain future work.",
+]
+next_action = [
+  "Soak extended sleep/wake with Display/Wi-Fi/BT/Audio and evaluate promoting gpu-dcvs=1 and platform-sleep=1 to default board.toml after soak.",
+]
+[[area.evidence]]
+kind = "source"
+reference = "patches/xnu/j716f-power-probe-call.patch"
+result = "Board XNU storage power observation hook"
 [[area.evidence]]
 kind = "device"
-reference = "package/NativeBattery.cpp"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "Query battery.status over USB CDC-ACM and inspect iPadOS status bar battery indicator on TB-J716F."
-result = "PM8150B FG and SMB5 SPMI telemetry reports live SoC (%), voltage (mV), current (mA), and charging state to IOPMPowerSource."
-
-[[area.evidence]]
-kind = "host"
-reference = "package/QcomRpmh.c"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "clang -std=c11 -O2 -Wall -Wextra -Werror -c package/QcomRpmh.c -o /tmp/qcom-rpmh.o"
-result = "Qualcomm RPMh power resource driver compiles cleanly under GCC and Clang with -Werror."
+reference = "package/power/J716fBattery.cpp"
+revision = "d57aa9209ac1263f81ffde0d1622e0c614daa459"
+command = "boot_b with cpufreq=4 j716f-battery=1 inspected over live USB Debug CDC-ACM"
+result = "Hardware-verified SM8250-AC EPSS 3-domain CPUfreq + L3 scaling and PM8150B IOPMPowerSource battery/charging telemetry on iPadOS 17.7.11 desktop"
 
 [[area]]
 id = "packaging"
-status = "device-verified"
-components = ["XnuPrelink", "DarwinBoot"]
-paths = ["board.toml", "dts/**", "patches/**", "scripts/**", "package/**"]
-inputs = ["Prelinked iPadOS 17.7.11 kernel.macho, Format 2 kernel.macho.adt, trust caches, NGPUADD2 GPU addon, Data ramdisk seed, SILICIUM_UEFI.fd, and j716f.dtb."]
-configuration = ["Standard scripts/package.sh drives ./unixnu release -D UniXNU-j716f with canonical kits/XnuPrelink/emit_prelink.py to assemble the 96 MiB FAT payload and Android header v2 boot.img."]
-procedure = ["Run bash scripts/package.sh --no-deps --uefi ../uefi-j716f with UNIXNU_UNIQUE_CHIP_ID set."]
-findings = ["2026-11-09 Updated j716f-cryptex-os-view-always.patch and j716f-appsync-and-sandbox-wildcard.patch to union-mount /private/var/ngpu/wifi-bin onto /usr/libexec (sheng-wifi>=4) and /private/var/ngpu/bluetooth-bin onto /usr/sbin (sheng-bluetooth>=1).", "2026-11-08 Integrated UniXNU AppSync kernel dynamic user-code trust cache (appsync=1) + userland runtime (UniXNUAppSync.dylib with LC_REEXPORT_DYLIB for Foundation, unixnu-ldid, unixnu-appinst, installd, backboardd, MobileInstallationHelperService) and union-mounted OS staged_system_apps over /Applications (owner-staged-apps=1).", "2026-11-07 Rebuilt 53,497,856-byte kernel.macho (SHA-256 b16a5b85...), 96 MiB payload.img (SHA-256 49dbfb52...), and 102,453,248-byte boot.img (SHA-256 2fa05eaf...) with Ath12kWifi and QcaBluetooth integrated.", "2026-11-06 Added native_aks_device_id in package/KeyStoreProbe.cpp for AppleKeyStoreState 8c70daf8 software keychain wrapping and rebuilt boot.img against UniXNU e2fdae4."]
-completion = ["scripts/package.sh builds kernel, package, firmware, payload, and Android header v2 boot.img in a single command."]
-limits = ["Requires IPSW caches, Data ramdisk seed, and UNIXNU_UNIQUE_CHIP_ID at packaging time."]
-next_action = ["Keep package.yml workflow aligned with upstream UniXNU release flags."]
-
+status = "host-verified"
+components = ["XnuPrelink"]
+paths = ["scripts/package.sh", "scripts/pack-j716f-gpu-addon.py", "scripts/pack-j716f-wifi-overlay.py", "scripts/extract-j716f-primelist.py", "scripts/j716f-emit-prelink.py", "scripts/ci/**", "README-data-runner.md"]
+inputs = [
+  "Android boot image v2 (pagesize 4096, max_image_bytes 96 MiB / 100663296), 80-88 MiB FAT payload, macOS-generated iPadOS 17.7.11 Data seed, and Phase 4b NGPUADD2 gpuaddon.bin.",
+]
+configuration = [
+  "scripts/package.sh delegates directly to official ./unixnu release -D <device>.",
+  "scripts/pack-j716f-gpu-addon.py validates NGPUADD2 gpuaddon.bin, builds DarwinBoot-compatible 3-module owner-trust.bundle from stock 21H461 trust cache + trust.json CDHashes, computes bounded payload size_mib (80..88 MiB), and invokes official ./unixnu build payload + ./unixnu bootimg with optional --fb-gpu and --data-persist flags.",
+  "scripts/ci/ and .github/workflows/data-seed.yml build and verify fresh macOS APFS Data seeds (data-21H461.dbr) without private device identities.",
+]
+procedure = [
+  "Run ./unixnu build payload --os 17 and ./unixnu bootimg --os 17 --uefi ../uefi-j716f --dtb <normalized-dtb>.",
+  "Run scripts/ci unit tests via unittest in CI.",
+]
+findings = [
+  "Eliminated external post-payload mcopy mutations; payload.img and boot.img are assembled end-to-end by official ./unixnu.",
+  "End-to-end clean VM build produced verified 85,725,184-byte boot.img, 7,340,032-byte SILICIUM_UEFI.fd, and 51,249,152-byte kernel.macho.",
+  "Added scripts/ci/test_usb_debug_wire.py validating GSC1 frame reassembly, CRC-32 error rejection, and pure-stdlib RGB565->PNG encoding (29/29 host Python tests passing).",
+  "Promoted Phase 4b GPU addon boot.img packer into scripts/pack-j716f-gpu-addon.py with full DarwinBoot trust-cache structural validation and host unit tests in scripts/ci/test_pack_gpu_addon.py.",
+  "Promoted Stage 7+ desktop defconfig, verified desktop kernel_args, and [payload.install] into default board.toml for scripts/package.sh; updated scripts/pack-j716f-gpu-addon.py to auto-detect both j716f and j716f_stage7 output trees and added scripts/package.sh --no-deps --check verification in j716f-ci.yml.",
+  "Added optional --boot-menu-theme override (default/oc-like) to scripts/pack-j716f-gpu-addon.py with unit test coverage in scripts/ci/test_pack_gpu_addon.py (37/37 Python tests passing) and verified 85,729,280-byte oc-like boot.img assembly on Linux VM.",
+  "Fixed scripts/pack-j716f-gpu-addon.py to strip leaked data-reset=1/data-fua=1 defaults from board.toml when assembling --data-persist 2 persistent UFS images (39/39 Python unit tests passing in scripts/ci/test_pack_gpu_addon.py).",
+  "Extended scripts/pack-j716f-wifi-overlay.py and scripts/ci/test_pack_wifi_overlay.py to bundle signed iOS 17 Bluetooth userland overlays (QcaBTType0.dylib, patched 21H461 bluetoothd, BlueTool), override com.apple.BlueTool in launchd.plist, and append all CDHashes into trust.json.",
+  "Updated scripts/pack-j716f-gpu-addon.py and scripts/ci/test_pack_gpu_addon.py (48/48 Python tests passing) to emit upstream data-persist=1/2 and owner-staged-apps=1 (opt-out --no-owner-staged-apps, opt-in --persistent-adt) for 25 GiB persistent UFS Data and full built-in apps boot images.",
+  "Updated scripts/pack-j716f-gpu-addon.py to emit vm_compressor=4 and vm_max_num_swap_files=8 alongside data-persist=2 (hardware-verified active 128 MiB swapfile with 5.01 GiB RAM and zero respawn storm on TB-J716F).",
+  "Disabled owner-staged-apps=1 by default in scripts/pack-j716f-gpu-addon.py (now opt-in via --owner-staged-apps) so /Applications is no longer read-only union-mounted and unused built-in apps can be removed normally.",
+  "Added scripts/j716f-emit-prelink.py mirroring upstream XnuPrelink/fileset_emit.py !bundle.id GOT-slot exclusion for classic 21H461 static MH_EXECUTE prelink so AppleUSBXDCI/AppleUSBXHCI kext roots exclude AppleOnboardSerial and AppleSMC cleanly without modifying upstream UniXNU.",
+  "Extended scripts/pack-j716f-wifi-overlay.py with --prime-list, --pipeline-pack (SHEXP001), and --cache-export for iPadOS 17 AdrenoMetal PrimeShaders.h pre-warming, added scripts/extract-j716f-primelist.py to extract/validate /System/Library + /Applications + /System/Cryptexes/OS .metallib inventories, and expanded scripts/ci unit tests.",
+]
+completion = [
+  "Reproducible single-command ./unixnu release packaging with verified boot.img and Data seed.",
+]
+limits = [
+  "Normalized stock DTB and unique chip ID remain user-provided local inputs per proprietary-files.txt.",
+]
+next_action = [
+  "Converge GPU/Wi-Fi/Bluetooth overlay packing onto official UniXNU [payload.runtime] packaging and verify refreshed UniXNU devices.toml publication.",
+]
 [[area.evidence]]
-kind = "device"
+kind = "source"
 reference = "scripts/package.sh"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "bash scripts/package.sh --no-deps --uefi ../uefi-j716f && fastboot flash boot_b boot.img"
-result = "Packaged Android v2 boot.img boots cleanly on TB-J716F Slot B into iPadOS 17.7.11."
-
+result = "Standard UniXNU Format 2 device packaging entry script"
+[[area.evidence]]
+kind = "source"
+reference = "scripts/pack-j716f-gpu-addon.py"
+result = "Reproducible Phase 4b NGPUADD2 + owner-trust.bundle Stage 7+ boot.img packer"
+[[area.evidence]]
+kind = "source"
+reference = "scripts/ci/test_pack_gpu_addon.py"
+result = "Host Python unit tests verifying owner-trust.bundle sorting/validation, NGPUADD2 parsing, payload size_mib bounds, and Stage 7+ output-dir resolution"
+[[area.evidence]]
+kind = "source"
+reference = "scripts/ci/test_data_seed_tools.py"
+result = "Unit tests for macOS Data seed format and manifest verification"
 [[area.evidence]]
 kind = "host"
-reference = "board.toml"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "bash scripts/package.sh --check --no-deps"
-result = "Standard UniXNU packaging preflight and patch plan check succeed."
+reference = "scripts/package.sh"
+revision = "d57aa9209ac1263f81ffde0d1622e0c614daa459"
+command = "PYTHONPATH=scripts/ci python3 -m unittest discover -s scripts/ci -p 'test_*.py' -v && scripts/package.sh --no-deps --check --os 17"
+result = "36/36 Python packaging/seed/wire unit tests and official Format 2 release preflight/patch check passed"
 
 [[area]]
 id = "diagnostics"
 status = "device-verified"
 components = []
-paths = ["package/UsbDebug*", "package/QcomDwc3.cpp", "package/UsbProbe.cpp", "package/Boot*", "scripts/**", "unixnu.lock", "docs/**", "research/**"]
-inputs = ["SM8250 DWC3 USB0 controller at 0x0a600000 (GIC SPI 133, Apps SMMU SID 0x0), QMP USB3 PHY, SNPS Femto v2 HS PHY at 0x088e3000, and ramoops region at 0xb0000000."]
-configuration = ["Enabled j716f-usb=1, sheng-aks-sls=3, and boot-progress=2 in board.toml, compiling UsbDebugCdc.cpp and BootRamoops.c into libBootProgress.a and QcomDwc3.cpp / UsbProbe.cpp (with scripts/usb-xdci-21H461.json ABI) into libNativeLegacyDisplay.late.a."]
-procedure = ["Connect TB-J716F to host PC via USB-C, query the 1209:0001 CDC-ACM serial interface (status, display, gpu.status, battery.status, screen.snapshot, reboot.fastboot), and send usb.xdci or usb.xdci.30 to switch to native AppleUSBXDCI (05ac:12ab) for AppleUSBDeviceMux and lockdownd pairing."]
-findings = ["2026-11-09 Enabled com.apple.bluetoothd in package/BootWatchdogPolicy.c when sheng-bluetooth>=1 and exposed live wifi/bt status commands over USB CDC-ACM.", "2026-11-08 Verified native QcomDwc3 / AppleUSBXDCI (VID 05AC PID 12AB) enumeration, Apps SMMUv2 CB 71 Normal Write-Back Inner-Shareable DMA identity map, AppleUSBDeviceMux high-speed bulk transport (1349 reads / 810 writes / 0 errors), and passcode-free lockdownd pairing (sheng-aks-sls=3 + distinct union f_fsid) via usb.xdci.30 and persistent usb.xdci on TB-J716F.", "2026-11-06 Updated scripts/check-j716f.py preflight and verified full kernel/boot.img rebuild against upstream UniXNU e2fdae4.", "2026-11-05 Verified live USB CDC-ACM telemetry, GSC1 2560x1600 framebuffer capture, and one-command reboot.fastboot into bootloader fastboot."]
-completion = ["USB0 DWC3 supports both CDC-ACM diagnostic console (with ramoops panic logger and remote fastboot recovery) and runtime handoff to native AppleUSBXDCI (05ac:12ab) for iPadOS USB mux and lockdownd host pairing."]
-limits = ["USB0 boots in high-speed CDC-ACM diagnostic mode while j716f-usb=1 is set and transitions on demand to native AppleUSBXDCI via usb.xdci or usb.xdci.30."]
-next_action = ["Maintain USB CDC-ACM diagnostic commands and native AppleUSBXDCI handoff for ongoing subsystem bring-up."]
-
+paths = [
+  "patches/xnu/j716f-earlylog-console.patch",
+  "patches/xnu/j716f-apfs-root-probe.patch",
+  "patches/xnu/j716f-storage-dependency.patch",
+  "patches/xnu/j716f-storage-init.patch",
+  "patches/xnu/j716f-skip-setup.patch",
+  "patches/xnu/ipados17-series",
+  "patches/xnu/series",
+  "package/usb/**",
+  "scripts/j716f-usb-debug.py",
+]
+inputs = [
+  "Retained RAM early-log ring buffer (JXLG), UEFI Advanced Logger QR exporter, and XNU console boot-args (-v serial=3 j716f-earlylog=1).",
+]
+configuration = [
+  "patches/xnu/series applies earlylog console, verbose text console, storage init/dependency, power probe, and APFS root probe patches.",
+]
+procedure = [
+  "Trigger reset and enter UEFI Tools -> Advanced Logger to export retained XNU logs via QR.",
+]
+findings = [
+  "Retained early XNU logs survived both PSCI reset and long-power-button reset in hardware trials, enabling exact instruction-level diagnosis without hardware UART.",
+  "Added patches/xnu/j716f-skip-setup.patch (gated by j716f-skip-setup=1) to seed the 5 official skip-setup binary plists into /private/var without macOS hdiutil; retained JXLG logs verified desktop, touch, buttons, and 8-core SMP boots on hardware.",
+  "Upgraded j716f-earlylog-console.patch with a bounded atomic spinlock for all-8-CPU capture plus a 256 KiB live RAM log ring (PE_j716f_klog_read), added opt-in bare-metal SM8250 DWC3 USB CDC-ACM driver under package/usb/ (j716f-usb=1, strict SMMU slot 2/3/4 guard, adaptive idle polling, zero HUD overlay), and added host CLI scripts/j716f-usb-debug.py with GSC1 PNG capture and C/Python wire unit tests.",
+  "Added 'gpu' interactive command to J716fUsbDebugCdc.cpp and scripts/j716f-usb-debug.py probe to dump Adreno 650 Phase 1 power/clock/KGSL-SMMU/GMU/cmd-db diagnostics live over USB CDC-ACM.",
+  "Expanded J716fUsbDebugCdc.cpp 'gpu' snapshot buffer to 3072 B (static) so all 18 Phase 2b Mode 7-8 KGSL SMMU/GMU/HFI/GX diagnostic rows transmit without truncation or kernel stack pressure.",
+  "Hardware-verified bare-metal SM8250 DWC3 USB Debug CDC-ACM (j716f-usb=1, COM9 sn=J716FDBG01, High-Speed mps=512, smmu_bank=73) on Windows usbser.sys with live 256 KiB kernel log ring, interactive probe/gpu/battery/cpufreq commands, and GSC1 960x600 live PNG desktop screenshots.",
+  "Expanded J716fUsbDebugCdc.cpp 'gpu' snapshot buffer to 4096 B (static) to fit all 21 Phase 3 Mode 9 diagnostic rows (GPUCTX, CP, CPSTATE).",
+  "Expanded J716fUsbDebugCdc.cpp 'gpu' snapshot buffer to 6144 B (static) to fit all 26 Phase 3b + 4a Mode 10-11 diagnostic rows (ZAP, IRQ, KMD, UCWRAP, METAL).",
+  "Added full SM8250/PM8150 reboot-mode control to USB Debug (J716fUsbDebugCdc.h/cpp and scripts/j716f-usb-debug.py: reboot [normal|bootloader|recovery|off], poweroff, and read-only reboot.probe writing PM8150 PON_SOFT_RB_SPARE 0x8F via SPMI EE0 + IMEM 0x146BF65C + PSCI_SYSTEM_RESET/OFF); hardware-verified hands-free 'reboot bootloader' from live iPadOS into fastboot (HA1Q9SKY, pon apid=13 own=0 rc=0) -> fastbootd -> boot_b flash.",
+  "Extended J716fUsbDebugCdc.cpp 'status' and 'display' commands to report fb-gpu handoff readiness/fallback counters (NativeGOPPresenter) and persistent Data store state/GPT status.",
+  "Extended J716fUsbDebugCdc.cpp with live VM page breakdown (free/wire/act/inact/spec/purg), FB_CPUCOPY timing, FB_FMT/FB_SWAP counters, abandoned GPU swap count, and extended persistent DATA write/sync/flush/err telemetry; updated j716f-skip-setup.patch for root-owned /private/var/db/com.apple.xpc.launchd/disabled.plist seeding under lite=1.",
+  "Added interactive 'bl'/'backlight' telemetry and 'bl <0..2047> [hs|lp]' live DSI0 brightness override commands to J716fUsbDebugCdc.cpp; hardware-verified 683/683 CoreBrightness DSI0 transactions (ok=683 err=0) over COM9.",
+  "Added interactive 'dpu', 'wcn', 'wcn.bt', and 'wcn.wifi' diagnostics and CoreBrightness BL_PROP trace capture to J716fUsbDebugCdc.cpp, plus native_legacy_direct_snapshot() hook in screen.snapshot for zero-copy DPU screenshots.",
+  "Added interactive 'wcn.bt.fw' (Stage C3a QCA6390 BT firmware download + BLE scan) and 'wcn.wifi.fw' (Stage C4a QCA6390 Wi-Fi SMMU + MHI/BHIe Mission Mode boot) commands to J716fUsbDebugCdc.cpp.",
+  "Added interactive 'wcn.bt.svc' (Stage C3b-1 Bluetooth Skywalk pipe status/start) and 'wcn.wifi.qmi' (Stage C4b-1 MHI IPCR QRTR/QMI WLFW handshake) commands to J716fUsbDebugCdc.cpp.",
+  "Added interactive 'wcn.wifi.stack' (Stage C4b-2a ath11k + mac80211/cfg80211 + en0 bring-up & telemetry) and 'wcn.wifi.scan' (live 2.4/5 GHz Wi-Fi AP scan) commands to J716fUsbDebugCdc.cpp.",
+  "Added interactive 'rtc', 'rtc.scan', and 'rtc.set' PM8150 RTC diagnostics and expanded 'WCN_BT_SVC' IBS TX/RX wake/ack/sleep counters in J716fUsbDebugCdc.cpp and J716fWcnProbe.cpp.",
+  "Added interactive 'adsp', 'adsp.survey', 'adsp.boot', 'audio.amp', 'audio.tone', 'audio.svc', and 'audio.mic [0..3]' ADSP/CS35L41/Bolero DMIC/CoreAudio HAL telemetry commands to J716fUsbDebugCdc.cpp.",
+  "Extended J716fUsbDebugCdc.cpp 'status' output with live upstream ShengUfs-converged UFS slot/IRQ/error counters (native_ufs_stats_text) and staged_system_apps union / LaunchServices status (APPS: union/staged/ls).",
+  "Added patches/xnu/j716f-vm-exit-diag.patch and interactive 'vm' / 'procs' commands in package/usb/J716fUsbDebugCdc.cpp to report outside-RAM adoption, compressor/swapfile counts, jetsam/exit totals, and per-process resident footprints live over COM9.",
+  "Hardware-verified native Apple USB device mode (usb=1, AppleUSBXDCI + AppleUSBDeviceMux) and OTG Host 5V VBUS + Host<->Device hot-plug switching on TB-J716F (package/usb/J716fQcomDwc3.cpp, J716fUsbProbe.cpp, J716fBattery.cpp, J716fBatteryBoard.h): fixed PM8150B TYPE_C_SRC_STATUS offset (0x08 vs 0x0A) and RD_RA_VCONN bit (BIT(2)), added PM8150B GPIO 2 (PPID 0x2C1 qcom,boost_en) + SMB5 DCDC CMD_OTG 5V boost control, aligned AppleUSBXHCI nub creation/synchronous teardown with upstream QcomDwc3 (no bare nub PM tree registration; terminate usb-host0 while DWC3 IRQ stays routed), and verified PC Apple iPad enumeration, OTG 5V lamp power-on, and clean PC iPad re-enumeration after unplugging OTG (full OTG USB mass-storage/HID data device verification remains a follow-up).",
+  "Added interactive 'sleep' / 'sleep.status' COM9 command in package/usb/J716fUsbDebugCdc.cpp reporting J716fSleep and ArmCpu PR #7 armcpu_sleep_stats counters.",
+  "Added interactive 'sensor', 'sensor.boot', and 'sensor.orient <0..6>' COM9 commands plus live HID sensor/orientation telemetry in package/usb/J716fUsbDebugCdc.cpp.",
+]
+completion = [
+  "Reliable kernel log capture through root mount and early userland bring-up.",
+]
+limits = [
+  "Bounded early-log RAM ring may wrap under verbose output; hardware UART is not required but remains unavailable externally.",
+]
+next_action = [
+  "Extend USB Debug CDC-ACM diagnostics for upcoming ADSP/WCD audio and native QcomDwc3 USB bring-up.",
+]
+[[area.evidence]]
+kind = "source"
+reference = "patches/xnu/j716f-earlylog-console.patch"
+result = "Board XNU retained RAM early-log console patch"
+[[area.evidence]]
+kind = "source"
+reference = "patches/xnu/series"
+result = "Consolidated board XNU patch series"
 [[area.evidence]]
 kind = "device"
-reference = "package/UsbDebugCdc.cpp"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "Send status, gpu.status, battery.status, screen.snapshot, and reboot.fastboot over USB CDC-ACM (1209:0001)."
-result = "USB0 enumerates reliably as J716FDBG01, streams live kernel/GPU/battery telemetry and GSC1 screenshots, and reboots into Fastboot on command."
+reference = "package/usb/J716fUsbDebugCdc.cpp"
+revision = "d57aa9209ac1263f81ffde0d1622e0c614daa459"
+command = "python3 scripts/j716f-usb-debug.py --port COM9 probe && reboot bootloader"
+result = "Hardware-verified SMP-safe JXLG RAM ring, bare-metal DWC3 USB CDC-ACM terminal, live GSC1 PNG screenshots, and hands-free reboot bootloader on TB-J716F"
 
+[[area]]
+id = "sensors"
+status = "device-verified"
+components = []
+paths = ["package/sensors/**"]
+inputs = [
+  "SM8250 SLPI/SSC subsystem (PIL 0x8F800000+22 MiB, PAS 12, SMEM host 8, IPCC client 5 SLPI, GLINK qrtr_0 + fastrpc-apps-dsp, UFS LUN 4 modem_a /image/slpi.mdt+.b00..b17, UFS LUN 0 read-only ext4 persist/vendor sensor registry & calibration), Bosch BMI220 IMU (accel + gyro), and ambient light sensor (ALS).",
+]
+configuration = [
+  "package/sensors/ (J716fSlpiBoard.h, J716fQrtrCore.c/.h, J716fFastRpcCore.c/.h, J716fExt4Ro.c/.h, J716fSlpiProbe.cpp) is compiled into libNativeLegacyDisplay.late.a and enabled by default in board.toml via j716f-sensors=2 (landscape-safe 0<->180 + flat rotation); pass j716f-sensors=3 for full 4-way orientation opt-in, j716f-sensors=1 for SLPI boot/telemetry without HID orientation injection, or j716f-sensors=0 to disable.",
+  "R41Entry.cpp keeps com.apple.locationd enabled under lite=1 when j716f-sensors>=2 so CoreMotion CLOrientationNotifier drives backboardd auto-rotation.",
+]
+procedure = [
+  "Run C11 ASan/UBSan host unit tests Test 26 (J716fQrtrCoreTest.c covering QRTR v1, QMI, SEE Protobuf, and 4-way + landscape-safe orientation hysteresis) and Test 27 (J716fFastRpcExt4Test.c covering FastRPC apps_std RPC and read-only ext4 persist/vendor parsing).",
+  "Verify live SLPI boot, SEE sensor streams, and HID orientation binding on TB-J716F over COM9 via 'sensor', 'hid', and 'sensor.orient <0..6>'.",
+]
+findings = [
+  "Audited TB-J716F SLPI/SSC boot and Qualcomm SEE protocol stack: stock split firmware (/image/slpi.mdt + .b00..b17 on UFS LUN 4 modem_a) boots into PIL 0x8F800000 via TZ PAS 12, serves /mnt/vendor/persist/sensors and /vendor/etc/sensors read-only over FastRPC apps_std (J716fFastRpcCore.c + J716fExt4Ro.c over read-only j716f_ufs_read_lun0()), and exposes SEE sensor streams over GLINK QRTR v1 + QMI SNS_CLIENT_SVC 400 + Protobuf (J716fQrtrCore.c).",
+  "Hardware-verified end-to-end SLPI/SSC bring-up on live TB-J716F (boot_b s9 over COM9): SLPI booted cleanly in 127 ms (SLPI stg=12 err=0 boot=127ms), QRTR/QMI/SEE streamed live BMI220 accelerometer, gyroscope, ALS, and orientation samples with zero decode errors (SLPI_QRTR bad=0), and all 3 Apple HID sensor devices bound to IOHIDEventDriver (SLPI_HID sink=(1,1,1) drv=(1,1,1)) feeding locationd and backboardd.",
+  "Hardware-calibrated TB-J716F BMI220 physical axes on live tablet (flat face-up +Z=out; upright normal landscape camera-top/pogo-bottom +X=up, +Y=left, -Y=right), mapping calibrated orientation states (+X=1, -X=2, -Y=3, +Y=4, +Z=5, -Z=6) and rotating accel (+ay, -ax, -az) / gyro (-gy, +gx, +gz) +90 deg about Z into Apple CoreMotion frame.",
+  "Reverse-engineered iPadOS 17.7.11 (21H461) QuartzCore (CABackingStore / CAMetalLayer): on 90/270-deg portrait rotations QuartzCore unconditionally swaps IOSurface dimensions and sets [MTLTextureDescriptor setRotation:3/1], which upstream NativeAdrenoMetal (NativeMetalTexture.rs) currently refuses; defaulted board.toml to landscape-safe j716f-sensors=2 (0<->180 + flat rotation, holding landscape on +/-Y) while retaining full 4-way opt-in via j716f-sensors=3 or live COM9 'sensor.orient 3/4'.",
+]
+completion = [
+  "SLPI boots reliably, BMI220 accelerometer/gyroscope and ALS stream live readings, and hardware-calibrated orientation HID events drive iPadOS CoreMotion/backboardd cleanly.",
+]
+limits = [
+  "Default j716f-sensors=2 restricts auto-rotation to landscape-safe 0<->180 + flat because upstream NativeAdrenoMetal does not yet implement MTLTextureDescriptor.rotation needed by iPadOS 17 QuartzCore for 90/270-deg portrait compositing (full 4-way remains opt-in via j716f-sensors=3).",
+]
+next_action = [
+  "Promote full 4-way auto-rotation to default once upstream NativeAdrenoMetal implements MTLTextureDescriptor.rotation (90/270-deg render target coordinate transform).",
+]
+[[area.evidence]]
+kind = "source"
+reference = "package/sensors/J716fSlpiProbe.cpp"
+result = "SM8250 SLPI PIL PAS 12 boot, FastRPC apps_std read-only ext4 responder, QRTR/QMI/SEE sensor client, and CoreMotion HID bridge"
+[[area.evidence]]
+kind = "source"
+reference = "package/sensors/J716fQrtrCore.c"
+result = "Pure-C QRTR v1, QMI, SEE Protobuf codec, and hardware-calibrated orientation hysteresis filter (landscape-safe + 4-way modes)"
+[[area.evidence]]
+kind = "source"
+reference = "package/sensors/J716fFastRpcCore.c"
+result = "Pure-C SLPI FastRPC apps_std RPC server backed by read-only ext4 persist/vendor reader (J716fExt4Ro.c)"
 [[area.evidence]]
 kind = "host"
-reference = "scripts/build-boot-progress.py"
-revision = "38cd04f4301a9a160f82fba98190276ccc9e35b0"
-command = "python3 scripts/build-boot-progress.py"
-result = "libBootProgress.a compiles UsbDebugCdc.cpp, BootRamoops.c, and NativeBattery.cpp cleanly with -Werror."
+reference = "package/sensors/tests/J716fQrtrCoreTest.c"
+revision = "6682a70a8ea50e2cec8d2014bb266bc0780303ca"
+command = "clang -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -Ipackage/sensors package/sensors/J716fQrtrCore.c package/sensors/tests/J716fQrtrCoreTest.c -lm && ./test_qrtr_core && clang ... J716fFastRpcExt4Test.c && ./test_fastrpc_ext4"
+result = "Both C11 ASan/UBSan sensor test suites (Tests 26-27) passed cleanly with zero warnings"
+[[area.evidence]]
+kind = "device"
+reference = "package/sensors/J716fSlpiProbe.cpp"
+revision = "6682a70a8ea50e2cec8d2014bb266bc0780303ca"
+command = "boot_b with j716f-sensors=2; COM9 commands sensor, hid, and sensor.orient"
+result = "Hardware-verified SLPI boot in 127 ms (stg=12 err=0), live BMI220 accel/gyro + ALS + calibrated orient streams (QRTR bad=0), and 3/3 HID sensor devices bound to IOHIDEventDriver (sink=(1,1,1) drv=(1,1,1))"

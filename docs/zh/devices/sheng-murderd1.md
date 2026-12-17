@@ -34,22 +34,22 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - SM8550 profile, iPadOS 26.5.2 build 23F84, arm64e sheng\_ipados26\_defconfig and pinned component sources.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - board.soc\_source = sm8550; board.os\_profile = ipados-26.5.2-23F84; schema\_version = 2.
 - The device owns ShengUfs, ShengHidInput, ShengNovatekTouch and ShengPreflight submodules.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - Read https://unixnu.com/porting/device-repository and https://unixnu.com/porting/records.
 - Run ./unixnu defconfig sheng\_ipados26\_defconfig -D ../UniXNU-sheng from UniXNU.
 - Run ./unixnu status --json -D ../UniXNU-sheng and review profiles, components, source pins and patch order.
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - The macOS 27.3 override of board.toml keeps the Bluetooth runtime tool with target macos27 and adds bluetooth=1 to the kernel arguments \(864 bytes\); the iPadOS settings are unchanged.
 - The 24A446 kernel arguments include keyboard=1, which starts the keyboard cover driver; the 17 and 26 overrides do not.
@@ -79,19 +79,19 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The board's kernel.prelink.roots \(the iPadOS 27 list plus the USB stacks\) replaced every profile's list, so the macOS kernel was prelinked with the iPadOS closure. The list moved to os\_overrides."ipados-27.0.1-24A446"; iPadOS 27, 26 and 17 resolve to unchanged roots and macos-27.3-26C5035r uses its profile list. An os\_overrides remove deletes the merged key, so it cannot drop only the board value.
 - The macOS override \(macos-27.3-26C5035r\) removes the iPadOS install entry, seed-edit tool and audio, Wi-Fi, Bluetooth, wallpaper and AppSync runtime layers, and sets ADT chip\_id 6050 \(T6050, Mac17,11\).
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - All source pins resolve; every selected component has a record; status shows the intended overrides and patch order.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - Local overrides can select a different source from the published pin; record the effective source in each verification result.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Compare the effective status output whenever a profile, source or component selection changes.
 
-### 证据
+### 证据 {#configuration-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/board.toml)
 - `source`: [The lite=2 profile disables com.apple.iconservices.iconservicesagent in addition to the lite=1 jobs.](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/scripts/check-boot-watchdog-policy.py)
@@ -109,23 +109,23 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `ShengPreflight`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - uefi-sheng firmware, stock firmware DTB, GOP handoff, PSCI SMC interface and vendor firmware inventory.
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - firmware.dsc = Platforms/Xiaomi/shengPkg/sheng.dsc; firmware.config = sheng.
 - proprietary-files.txt records input paths and provenance.
 - The firmware DSC and FDF embed UniXNU, UniXNUDxe, DarwinBoot, UniXNURamDiskDxe, DiskIoDxe and FAT support.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - Run ./unixnu build firmware -D ../UniXNU-sheng --uefi ../uefi-sheng.
 - Record the firmware commit, output FD and handoff memory map before a boot attempt.
 - Build the payload, then run ./unixnu bootimg with the firmware DTB. Inspect boot.json ramdisk\_bytes and the required firmware modules.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - proprietary-files.txt pins nanosic/MCU\_Upgrade.bin, the keyboard controller image, under Keyboard.
 - The firmware DTB is an input to boot-image assembly. XNU consumes the separately generated ADT.
@@ -141,19 +141,19 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - Wi-Fi firmware files are pinned by firmware/wcn7850/manifest.json and packaged under the shared Data directory; VFS loading waits for addon installation.
 - Bluetooth firmware and NVM files are pinned by firmware/bluetooth/manifest.json and staged by scripts/stage-bluetooth-firmware.py under firmware/qca in the Data addon.
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - Boot-image assembly requires the selected firmware DTB and proprietary input files.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Capture firmware revision and memory reservations with the next image verification.
 
-### 证据
+### 证据 {#firmware-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/proprietary-files.txt)
 - `source`: [Shared FDT initrd block-device publication; board memory policy remains in uefi-sheng.](https://github.com/UniXNU/UniXNU/blob/8d157ee18ae9c4d518aba28cb3040a84e860dcd1/package/UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.c)
@@ -166,22 +166,22 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `ArmCpu`, `ArmDTPlatform`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - SM8550 CPU affinities, GIC distributor at 0x17100000, redistributors at 0x17180000, 0x40000 stride and 19.2 MHz timer.
 - PSCI uses SMC. All eight CPUs are enabled; the DTS tags cpu0 to cpu2 \(A510\) as an E cluster and cpu3 to cpu7 as a P cluster with unixnu,cluster-type.
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - dts/sheng.dts includes sm8550.dtsi; shared CPU and interrupt definitions come from the SoC source.
 - Kernel arguments select smp=1 and armcpu-spi-ipi=1.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Compile the board DTS and inspect enabled CPUs, GIC ranges and timer properties in the ADT.
 - Record per-CPU entry, timer interrupts and inter-processor interrupt delivery.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - cpufreq=4 is in the macOS 27.3 kernel arguments; the probe runs there unchanged.
 - CPU affinity values are hardware identifiers. Enabled CPU count and MPIDR affinities must be checked together.
@@ -189,19 +189,19 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - XNU accepts work interval operations 6, 7 and 8 \(interval start, update and finish\) through patches/xnu/native-work-interval-instance.patch in UniXNU; without a performance controller they only succeed.
 - patches/xnu/zzyf-sheng-amp.patch runs the Edge scheduler with the E and P clusters from the ADT; UI work stays on the P cluster and coreduetd is stopped.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - CPU selection and frequency policy are board inputs; SoC topology describes all cores.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Attach per-CPU and interrupt observations for the selected firmware and image.
 
-### 证据
+### 证据 {#cpu-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/dts/sheng.dts)
 - `device`: [Boot da1dbd496 recorded 6,680 exact SpringBoard samples with CPU IDs, 6,679 ready Arm PMU readings, 8,485 DVFS windows and main-thread Mach wait durations. The five busy long flips had maximum votes in all 82 governor windows. A synchronous XPC wait involving iconservicesagent overlapped 4.444 seconds of a flip gap.](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/reports/ipados27-touch-frame-gaps.md)
@@ -211,22 +211,22 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - Handoff DRAM at 0x80000000 with size 0x80000000; splash reservation at 0xb8000000 with size 0x2b00000.
 - Payload owned-memory request is 0x130000000. Device DMA requires controller stream IDs, address widths and ownership.
 
-### 配置
+### 配置 {#memory-configuration}
 
 - device\_tree.source = device:dts/sheng.dts; include\_dirs = \[soc:dts\].
 - payload.adt.owned\_memory\_size and firmware reservations describe separate allocations.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Compare firmware RAM ranges, reserved regions, DTS ranges and ADT memory-map entries.
 - Check DMA buffers against controller address width, cache policy and SMMU mapping before submitting work.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - The sheng WLAN node exports the wlan ADT name used by wifid matching. It adds service-discovery metadata to the shared DTS; DRAM reservations and DMA resource ownership continue to use the existing board and controller descriptions.
 - Physical register translation and CPU virtual mappings have different purposes. Preserve physical resource ranges in hardware descriptions.
@@ -235,19 +235,19 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The GPU memory host fixture uses the current trace and task-role interfaces. Image backing reuse and deferred physical release are bounded by the Metal runtime; foreground placement and room-worker allocations can still overlap.
 - The exported Bluetooth node carries transport encoding and baud as little-endian u32 properties; its runtime MAC address is derived from the chosen platform identity.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - The DTS declares the current handoff window and splash region; memory sizing requires the selected firmware map.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Record the firmware memory map and each DMA consumer when changing reserved memory.
 
-### 证据
+### 证据 {#memory-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/dts/sheng.dts)
 
@@ -257,26 +257,26 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `ShengUfs`, `VirtioMmioBlock`, `RamBlock`, `VerifiedRoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - UFS host 0x01d84000/0x3000; PHY 0x01d80000/0x2000; GCC base 0x00100000.
 - GCC AXI, AHB, UniPro, symbol and PHY auxiliary branches; power domains and firmware link state.
 - Apps SMMU at 0x15000000, UFS stream 0x60, context-bank ownership, DMA width and cache maintenance.
 - LUN 0 uses 4096-byte blocks; userdata spans LBAs 3094592 through 64007162.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - iOS 17 uses CONFIG\_XNU\_NATIVE\_UFS=y. The 23F84 source adapter uses the deferred source archive with native-source-storage=1 native-ufs-root=1; do not also install the old personality.
 - userdata defines OS and SystemOS windows. 23F84 payload.adt.root\_match\_volume\_uuid = 546DFF4A-4172-4026-9F1B-7FDAD45F3D2E.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Read https://unixnu.com/porting/ufs with this storage record.
 - Inspect clock enables, power state, HCE/HCS, link state, request-list base and SMMU mappings before changing controller ownership.
 - Validate SCSI capacity and GPT reads, then publish root windows and mount the configured root UUID.
 - Verify persistent Data writes on the documented Data allocation with a recovery image available.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - ShengUfs also owns the apps SMMU stage 1 windows for the display bank \(dpu-scanout\) and the WiFi endpoint \(wifi=2 or more\); both are off by default.
 - An idle AHB branch may report CLK\_OFF with hardware gating enabled. Check enable and gating bits together.
@@ -292,24 +292,24 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The macOS Data seed comes from /System/Library/Templates/Data \(about 0.8 GiB\). Its entries are owned by root and service accounts \(\_windowserver, \_mdnsresponder, \_postfix and others\), so scripts/make-macos-data-seed.py copies it with ditto as root; the iPadOS seed is written with owners off \(uid 99\).
 - The Data seed is carried in every payload beside the 137 MiB macOS kernel, and the packed format holds at most 256 MiB, so the 0.8 GiB template is not copied whole: files below private/, Users/, Library/Preferences/ and Library/Keychains/ \(267 files, 18 MiB\) are copied, and the other 13004 files become links to the system volume's template, as macOS does for Data.symlink-patterns. The copy goes through a scratch volume so the seed image holds no blocks of the replaced files; the macOS payload volume is 192 MiB.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory.
 - Reads: SCSI capacity, GPT and known blocks are correct; OS/SystemOS windows stay within userdata.
 - Root: the configured volume mounts and launchd starts. Persistence: writes survive reboot within the allocated Data region.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - The SoC DTSI exports host and PHY ranges. GCC and UFS SMMU handling currently use constants and operations in ShengUfs.
 - The root transport uses a polled request slot. Its firmware adoption path requires a usable existing request list.
 - 23F84 now has deferred source storage registration, original IOStorageFamily/APFS loading, signed policy sidecar handoff and build selection. These latest changes have not been built or run: the user explicitly stopped testing. Runtime class/interface compatibility, root mount and persistence remain unqualified. See reports/ipados26-source-storage-runtime.json.
 - The macOS Data template has 19 entries with the restricted flag \(Library/StagedExtensions, private/var/db/oah and others\). With System Integrity Protection enabled on the build Mac no process may set that flag, so make-macos-data-seed.py copies them without it and fails on any other copy error; on the device those Data directories are not SIP-protected.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Record clock/PHY/reset initialization ownership and the SMMU stream before adapting this driver to another board.
 
-### 证据
+### 证据 {#storage-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/UniXNU/ShengUfs/blob/e2b32cc429e8cf1501161c1d8c517f8994ceb9b2/NativeUfs.cpp)
 - `host`: [Source-interface compile audit with uncommitted workspace changes; source and object hashes are recorded. Link/runtime/edge qualification remain false. Historical device results in this area apply to iOS 17.](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/reports/ipados26-source-drivers.json)
@@ -325,23 +325,23 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `GopFramebuffer`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - UEFI GOP framebuffer, stride, pixel format, splash reservation and board panel/backlight controls.
 
-### 配置
+### 配置 {#display-configuration}
 
 - Select GopFramebuffer; CONFIG\_XNU\_NATIVE\_LEGACY\_DISPLAY=y; artwork-display-gamut = sRGB.
 - vsync=120 requests board display timing.
 - dpu-scanout=2 lets the display pipes fetch the compositor surface through a stage 1 window of the display bank \(TCR2 SEP 7\); off by default. The flip waits for the GPU fence of the frame \(always on\).
 - backlight=1 starts the backlight driver; backlight-control=0 leaves out backlight-control and the AppleARMBacklight metaclass answer.
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Verify GOP address, dimensions, stride and pixel layout before enabling presentation.
 - Build the late display archive with the selected OS ABI records, then check display publication and frame presentation.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - The GENI I2C core also moves buffered transfers of any length for the keyboard cover; the backlight register transfers are unchanged.
 - iPadOS 27 reads the nits range from IODisplayParameters.BrightnessMilliNits and sets brightness-nits as signed 16.16. CoreBrightness needs backlight-marketing-table and backlight-calibration-parameters to create the display. BrightnessControl reads LmaxProduct as 4 bytes of 16.16 and LmidProduct and LminProduct as numbers; a zero LmaxProduct makes every slider position the maximum. iPadOS 17 uses brightness and FadePeriod; the service accepts both.
@@ -360,21 +360,21 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The 24A446 board archive resolves QcaBluetooth from the assembled tree before the device fallback, matching the selected runtime component.
 - The late probe starts USB through the weak sheng\_usb\_probe, and the board package build compiles QcomDwc3.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - The late display builder needs qualified prelink candidates and ABI records. A timing request requires a measured presentation result. The 24A446 default-surface adapter still requires a hardware boot result.
 - On iPadOS 27 backlight off on sleep is not verified. The range of 2, 140 and 500 nits is not measured and only sets the slider's scale.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Record frame timing, pixel format and presentation evidence for each image used to qualify display.
 - On iPadOS 27, verify that sleep turns the backlight off.
 
-### 证据
+### 证据 {#display-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/package/LegacyDisplayProbe.cpp)
 - `source`: [The diagnostic ring timestamps VSync timer arms, sends, idle stops, late ticks, starts and refresh-rate reports.](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/package/LegacyDisplayProbe.cpp)
@@ -385,20 +385,20 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - Novatek NT36532 sensor, GENI SPI controller, pin configuration, reset/interrupt lines, firmware and touch coordinate geometry.
 
-### 配置
+### 配置 {#input-configuration}
 
 - Select ShengHidInput, ShengNovatekTouch and QcomGeniSpi; touch=4 and touch-hid=1 select board integration.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Read TouchBoard.h and verify the SPI clock and mode against the controller setup.
 - Validate protocol reports, contact tracking and coordinate orientation before publishing HID events.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - Once touched, the touch controller leaves doze and sends every frame of its active scan, about 0.38 s of CPU per second in the touch thread with nobody touching. The touch thread sends the doze host command again after three seconds without a finger; the effect on hardware is not measured yet.
 - On macOS 27.3 the HID device starts with offline-hid-home=1, and WindowServer pairs the touch screen with the display by the service's displayUUID, the UUID the framebuffer publishes as IOMFBUUID.
@@ -413,20 +413,20 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - On arm64e the event driver's vtable is copied and every slot is re-signed with the 220 discriminators read from the 24A446 kernelcache; each slot is checked against the original table first, and AppleUserHIDEventService, this device's event driver, takes the copy as well. A search over 16-bit values can accept a second discriminator with the same 24-bit signature and stops touch events.
 - With latency capture enabled, the HID input path records the time of each touch report handed to the event driver; these times bound the analysed touch windows. Contact IDs and coordinates are not recorded.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - Sensor firmware and board dimensions remain sheng inputs.
 - 23F84 HID linking/startup and edge gestures remain unqualified. Apple IOHIDFamily 2238.120.5 omits event-type/struct headers and the complete device build needs private reporting/analytics dependencies.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Attach contact and orientation observations when firmware or geometry changes.
 
-### 证据
+### 证据 {#input-evidence}
 
 - `source`: [The joint latency capture exports vsync tick events and CPU frequency windows alongside HID report times. Exact user-stack samples are marked with peer -2.](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/package/BootDiagExport.c)
 - `host`: [Host replays cover adjacent-key taps, bottom-edge tip-down coordinates and four- and five-finger pinches with stable IDs.](https://github.com/UniXNU/ShengNovatekTouch/blob/3b44b1b7603eaadae942ea44ddc51bdcc48ad060/Test/touch-core.c)
@@ -443,26 +443,26 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#keyboard-inputs}
 
 - Nanosic WN8030 keyboard controller on I2C9 \(QUP2 SE1 at 0x884000, client 0x4c, GIC SPI 583\); interrupt GPIO 62, reset GPIO 58, sleep GPIO 57, status GPIO 56, supplies vreg\_l12b\_1p8 and vreg\_l13b\_3p3, from sm8550-xiaomi-sheng.dts of https://github.com/ianchb/sm8550-mainline.
 - Lid and tablet-mode hall sensors on GPIO 171 and 172, active low.
 - The controller RAM image nanosic/MCU\_Upgrade.bin pinned in proprietary-files.txt.
 - SmartCoverServiceFilter.plugin and the IOHIDFamily-2238.120.5 event driver of iPadOS 27.0.1 \(24A446\).
 
-### 配置
+### 配置 {#keyboard-configuration}
 
 - keyboard=1 starts the driver. keyboard-khz selects 1000 \(default\), 400 or 100 kHz; keyboard-backlight sets the backlight from 0 \(default\) to 100.
 - The supplies use active TCS 2 of the apps RSC under AppsSmmuLock, as the microphone and USB rails do.
 - The iPadOS 27 build compiles KeyboardCover.cpp with the source interface command of NativeHidInput and embeds the pinned image.
 
-### 操作步骤
+### 操作步骤 {#keyboard-procedure}
 
 - Run scripts/extract-files.py --section Keyboard before building.
 - Run scripts/check-wn8030-host.py and scripts/check-geni-i2c-host.py.
 - Boot with the cover attached, type, use the touchpad, fold the cover behind the tablet, close it and detach it, then read the K row of the boot log.
 
-### 开发经验
+### 开发经验 {#keyboard-findings}
 
 - On macOS 27.3 the cover is a keyboard and a pointer: no Keyboard Power input \(macOS reads it as the power key held down\) and the touchpad as relative motion, scroll steps and two buttons \(wn8030\_pointer\_report\). On the tablet the keys work, macOS's keyboard setup completes and the pointer moves in the right directions \(macOS 27.3, 2026-11-10\); scrolling and the buttons were not reported on.
 - keyboard=1 is in the macOS 27.3 kernel arguments; the cover enumerates there as an I2C HID keyboard.
@@ -476,12 +476,12 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - SmartCoverServiceFilter aborts backboardd \(index past the end of the hand event's children\) when a touching contact with Touch Valid 0 is the last child. The driver sends such palms as lifted.
 - While a finger moves, the controller sends about 20 touchpad frames per second at both 100 kHz and 1 MHz.
 
-### 完成条件
+### 完成条件 {#keyboard-completion}
 
 - Keys, consumer keys and the touchpad reach iPadOS, with touchpad gestures from SmartCoverServiceFilter.
 - Folding the cover behind the tablet or closing it releases input and shows the on-screen keyboard; attaching and detaching create and remove the device.
 
-### 当前范围
+### 当前范围 {#keyboard-limits}
 
 - The pointer hitches about once a second while moving; the cause is not known.
 - Cover authentication needs the devauth trusted application and is not implemented; its requests stay unanswered.
@@ -489,12 +489,12 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The keyboard plug-in property of the battery manager \(Xiaomi property 0xe4\) and the mic mute LED are not sent, and the backlight is a fixed level.
 - Controller suspend and resume are not implemented.
 
-### 下一步
+### 下一步 {#keyboard-next_action}
 
 - Find the cause of the pointer hitch.
 - Implement authentication and controller suspend and resume.
 
-### 证据
+### 证据 {#keyboard-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/package/KeyboardProbe.cpp)
 - `host`: [2536 codec checks pass under ASan and UBSan. For the pinned image the header command and the first and last data commands match the script's own encoding of the boot ROM structures \(99 blocks, 49756 code bytes\).](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/scripts/check-wn8030-host.py)
@@ -510,23 +510,23 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `Adreno740`, `AdrenoMetal`, `AirNir`, `Sm8550Platform`, `AdrenoPM4`, `AdrenoFirmware`, `ArmSmmu4K`.
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - A740 GPU/GMU registers, GPU SMMU streams 0/1 and GMU stream 5, signed ZAP firmware and board power votes.
 - Turnip, metal2vulkan, AIR translation and the selected OS GPU/Metal ABI.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - Select Adreno740, AdrenoMetal and AirNir; shared SM8550 operations arrive through component dependencies.
 - Board scripts combine shared GMU code with package/ShengGmuVotes.c.
 - gpu-preempt defaults to 2: requested high priorities use ring 0, normal/low work uses ring 1. Mode 1 sends only low/background to ring 1; mode 0 selects one ring.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Qualify power, firmware, SMMU and GMU startup before command submission.
 - Check memory mapping, command completion and a known rendered image before staging the Metal plugin.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - The GPU governor treats the GPU as idle only after 80 ms without work. One empty 16 ms window at the floor level used to count as idle, so every light frame after it took the wake boost to the top level: macOS at rest spent 96 % of the time above the floor with the GPU under 1 % busy. The corrected rule has not run on hardware yet.
 - Each ring restores its executed page-table snapshot, saves GMEM and runs the SRAM postamble. GMU keepalive covers restore-register writes through the incoming WPTR update; board writes retry AHB-fence drops.
@@ -541,20 +541,20 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The macos27 target builds Turnip, the Rust bridge and NativeAdrenoMetal.bundle as arm64e Mach-Os for macOS 27 \(LC\_BUILD\_VERSION platform 1, minos 27.0\). The macOS bundle keeps the executable and Turnip in Contents/MacOS \(turnip::libraryPath looks beside the executable\) and gpu-build.json in Contents/Resources, which codesign seals as data. The macOS payload does not yet carry it \(\[payload.runtime\] gpu\_addon = false\).
 - Mesa's ir3 parser needs GNU Bison 3 or newer \(-Wcounterexamples\); Xcode's bison is 2.3. The builds take tools from .cache/mesa-tools/bin first.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - A740 coverage depends on the selected firmware and OS ABI; board qualification requires its own memory and power evidence.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - Qualify concurrent Metal clients, repeated preemption, rendered pixels and frame pacing on sheng with iPadOS 27.
 - Run third-party Metal applications with cryptid 0 on the metal2vulkan 963f0e64 build. Find why backboardd stopped presenting with metal-flow=1 before enabling any of its three paths.
 
-### 证据
+### 证据 {#gpu-evidence}
 
 - `host`: [Address/undefined-behavior checks pass for ring packets, preemption power sequencing, per-ring tables, queue FIFO, fence-history rollover and CPU-table fallback. Kernel, board, Turnip and Metal bridge builds target arm64e iPadOS 27. Hardware qualification of these changes is pending.](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/reports/ipados27-gpu.md)
   Command: <code>python3 scripts/check-native-adreno-scheduling.py</code>. Revision: `509bd695c4f58dab8d2d005d1b92f5ba85312595`.
@@ -573,27 +573,27 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `QcaBluetooth`.
 
-### 硬件与依赖
+### 硬件与依赖 {#bluetooth-inputs}
 
 - WCN7850 firmware and NVM pinned by firmware/bluetooth/manifest.json.
 - Linux reference https://github.com/ianchb/sm8550-mainline at 1fb56e66091e71160d7c7f8e13b065d5b6ab8b8c and https://github.com/ianchb/debian-sheng.
 - Original iPadOS 27 build 24A446 bluetoothd and BlueTool for native ABI adaptation.
 
-### 配置
+### 配置 {#bluetooth-configuration}
 
 - UART14 is QUP2 SE6 at 0x898000, GIC INTID 493, wrapper 0x8c0000 and apps-SMMU stream 0x423; CTS/RTS/TX/RX use GPIO 76/77/78/79 and BT\_EN uses GPIO 81.
 - The board's 3.2 Mbaud operating rate uses a 51.2 MHz serial source and 16x oversampling.
 - package/BluetoothFirmware.h and stage-bluetooth-firmware.py share firmware/qca under the Data addon.
 - bluetooth=1 starts the bound UART14 worker after Data addon installation; log-bluetooth=1 enables initialization messages. The drivers/QcaBluetooth submodule or an explicit --local-module checkout supplies kernel and runtime sources.
 
-### 操作步骤
+### 操作步骤 {#bluetooth-procedure}
 
 - Stage firmware with scripts/stage-bluetooth-firmware.py OUTPUT --source FIRMWARE\_QCA\_DIRECTORY.
 - Run scripts/check-wcn-power.py and scripts/check-bluetooth-board.py ASSEMBLED\_TREE after changing shared power.
 - Build the protocol, GENI DMA and Skywalk sources with the selected arm64e kernel command, then package BlueTool and the native controller adapter.
 - Boot the integrated image with log-bluetooth=1, then check pairing, reconnection, audio, sleep and recovery.
 
-### 开发经验
+### 开发经验 {#bluetooth-findings}
 
 - On macOS 27.3 the image carries the Bluetooth runtime: the serial device front end \(/dev/cu.BLTH\), the daemon patched by the 26C5035r adapter and BlueTool in the addon's sbin \(shown over /usr/sbin\), the capability library in the addon's lib \(shown over /usr/lib\), the firmware, and bluetooth=1. On the tablet the controller comes up, the system's job starts the patched daemon, it loads the library and opens the serial device; its initialization then failed on a Broadcom version command \(the daemon's default chipset\) and it restarted every ten seconds. The adapter now makes the third-party chipset the default; that has not run yet, so the Settings page and pairing are not confirmed.
 - On iPadOS 27.0.1 \(24A446\) the device pairs AirPods Pro, reconnects after reboot without pairing again, toggles power, plays A2DP at normal volume and quality, and shows noise control and battery. Music over Bluetooth during 2.4 and 5 GHz speed tests stays normal.
@@ -611,23 +611,23 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - A random address \(0x2005\) is queued before a scan can be enabled, and starting an advertising set always sends its address \(0x2035\). When no resolvable address can be generated, the refresh uses a non-resolvable address and completes, so the daemon does not restart on the busy flag.
 - Pairing keys need the keychain, which needs AppleKeyStoreState software key wrapping. The board returns /chosen/unique-chip-id through native\_aks\_device\_id.
 
-### 完成条件
+### 完成条件 {#bluetooth-completion}
 
 - The integrated kernel and payload boot with independent Bluetooth power and live UART DMA/IRQ.
 - The native stack scans, pairs, reconnects, stores keys, supports BLE and plays Bluetooth audio.
 - Idle power, audio continuity, recovery and Wi-Fi coexistence have device measurements tied to the image revision.
 
-### 当前范围
+### 当前范围 {#bluetooth-limits}
 
 - Calls and microphone \(HFP/SCO\), sleep and wake, idle power and recovery are not tested.
 - The kern.qbt\_\* sysctl names compile but have not run on the device; the device results use the earlier names. A build that resolves the driver from the submodule has not been run.
 - Features that need Apple vendor commands are unavailable. Non-connectable advertising uses a non-resolvable address because the secondary IRK is zero.
 
-### 下一步
+### 下一步 {#bluetooth-next_action}
 
 - Boot an image built from the submodule to confirm the kern.qbt\_\* sysctls, then test calls and microphone, sleep and wake, idle power and recovery.
 
-### 证据
+### 证据 {#bluetooth-evidence}
 
 - `host`: [Production ownership code passes ASan/UBSan for both startup orders, idempotent votes, independent release, Bluetooth-only PCIe exclusion and failed transitions. The power operations are simulated.](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/scripts/check-wcn-power.py)
   Command: <code>python3 scripts/check-wcn-power.py</code>. Revision: `bea420e4520654670b95549fb4d3ecb6511ae8e1`.
@@ -655,12 +655,12 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `QcomDwc3`.
 
-### 硬件与依赖
+### 硬件与依赖 {#usb-inputs}
 
 - AppleUSBXDCI, AppleUSBXHCI, IOUSBDeviceFamily, IOUSBHostFamily and AppleUSBDeviceMux from the 24A446 kernelcache.
 - Linux reference https://github.com/ianchb/sm8550-mainline for the SoC sequences and sm8550-xiaomi-sheng.dts for the board.
 
-### 配置
+### 配置 {#usb-configuration}
 
 - drivers/QcomDwc3 is a submodule of https://github.com/UniXNU/QcomDwc3.
 - usb=1 runs the driver; 2 adds register sampling; 3 also takes the controller off the bus and back once.
@@ -670,13 +670,13 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - chip\_id 0x8142 comes from board.toml; board-id 0xc and security-domain 1 come from the OS profile.
 - The provider's configuration-string is standardMuxOnly.
 
-### 操作步骤
+### 操作步骤 {#usb-procedure}
 
 - Generate the class layouts again after the kernelcache changes.
 - Boot and connect to a Mac: the device lists as 05ac:12ab and lockdownd answers QueryType.
 - Unlock the tablet and tap Trust: the Mac reports the device as paired and starts a lockdown session.
 
-### 开发经验
+### 开发经验 {#usb-findings}
 
 - With log-power=1 the boot log has a \[pmic rtc\] row: the PMK8550 real-time clock's control register and seconds counter, read only. The counter runs but is not wall time, and the system has no real-time clock service yet; the calendar starts one day before the kernel build date until the network time arrives.
 - The macOS 27.3 override of board.toml keeps the Bluetooth runtime tool with target macos27 and adds bluetooth=1 to the kernel arguments \(864 bytes\); the iPadOS settings are unchanged.
@@ -697,13 +697,13 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - lockdownd completes Trust directly only in lock state 3. Any other state asks for a passcode.
 - The BootLog.c DIO row does not change the USB stacks.
 
-### 完成条件
+### 完成条件 {#usb-completion}
 
 - A Mac enumerates the device, usbmuxd lists it and lockdownd answers, at 10 Gbps on a USB 3 cable and 480 Mbps on a USB 2 cable.
 - A physical reconnect re-enumerates.
 - Trust appears on the panel, the Mac pairs and starts a session, and lockdownd starts installation\_proxy, afc, atc and diagnostics\_relay.
 
-### 当前范围
+### 当前范围 {#usb-limits}
 
 - Sustained transfers and app installation have not run.
 - One cable orientation has run on USB 3.
@@ -711,13 +711,13 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - MobileDeviceMinimumVersion has no answer; a Mac treats that as no update needed.
 - fairplayd.A2 and adid stay disabled: with both enabled, SpringBoard does not finish starting.
 
-### 下一步
+### 下一步 {#usb-next_action}
 
 - Run a sustained transfer and an app installation.
 - Test the reverse cable orientation on USB 3.
 - Verify peripheral enumeration in host mode.
 
-### 证据
+### 证据 {#usb-evidence}
 
 - `device`: [05ac:12ab at Device Speed 4 with a USB 3 cable; Trust accepted on the panel; a Mac reported Device Paired, then AMDeviceValidatePairing and AMDeviceStartSession succeeded.](https://github.com/UniXNU/QcomDwc3/blob/e4efe95c903a737e0f5955e5b50a8fb4d2a7d718/README.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `1edc1ca7fc87defa8b2231254667ad4085320706`.
@@ -728,22 +728,22 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `Ath12kWifi`.
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - WCN7850 PCIe endpoint, MSI routing, DMA callbacks and hash-pinned amss.bin, m3.bin and board-2.bin.
 
-### 配置
+### 配置 {#network-configuration}
 
 - wifi=5 selects the mainline cfg80211/mac80211/ath12k runtime; wpa\_supplicant 2.12 owns userspace authentication.
 - WifiProbe supplies power/PCIe/MSI and the 128 MiB DMA window; WifiNet exposes en0/Apple80211. The DTS exports /arm-io/wlan for wifid.
 - The signed service runs at /usr/libexec/unixnu-wpa\_supplicant. package/WifiFirmware.h defines the shared loader/packer directory /private/var/ngpu/firmware/ath12k/WCN7850/hw2.0/.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Run host checks affected by source changes, build the kernel/payload/boot image and verify packed inputs.
 - Check scanning, association, DHCP, traffic, cancellation and signal display on the device; measure throughput, jitter and heat.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - With log-power=1 the boot log has a \[pmic rtc\] row: the PMK8550 real-time clock's control register and seconds counter, read only. The counter runs but is not wall time, and the system has no real-time clock service yet; the calendar starts one day before the kernel build date until the network time arrives.
 - WifiProbe.cpp also hosts the read-only charger PMIC survey for the power log \(sheng\_charger\_pmic\_sample\); the WiFi power sequence is unchanged.
@@ -755,19 +755,19 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - Data firmware reads wait for addon installation. Packaging validates file hashes, service/cache signatures, stock jobs, trust modules and the preserved Data seed.
 - The shared runtime cache retains the native Wi-Fi jobs and adds the supplicant alongside the Bluetooth service configuration; the original Data seed and existing trust modules are preserved.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - Scanning, association, address configuration and sustained bidirectional traffic pass with the selected firmware.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - Current-image device checks pending: cancellation/timeout completion, runtime signal display, Data firmware startup, throughput, jitter and heat.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Complete the pending device checks and tune packet processing, scheduling and power from the measured results.
 
-### 证据
+### 证据 {#network-evidence}
 
 - `host`: [The signed supplicant links openlog and vsyslog, and the staged job runs it with -q -s and no StandardOutPath or StandardErrorPath. Ath12kWifi tools/test-supplicant.py passes with the syslog build.](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/scripts/build-wifi-userspace.py)
   Command: <code>python3 scripts/build-wifi-userspace.py OUT ios27</code>. Revision: `9938cf3015072035fc0e27eed76c6b474ff26846`.
@@ -781,25 +781,25 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - ADSP firmware from modem\_a, SMEM, SMP2P, GLINK, the GPR channel adsp\_apps.
 - Speakers: six CS35L43 amplifiers on QUP1 SE5 and QUP2 SE0 \(I2C 0x40 to 0x42\), shared reset gpio90, secondary MI2S \(gpio121 to 124\).
 - Microphones: WCD938x codec on the TX SoundWire master \(0x6d30000\), reset gpio108, supply ldob15; TX and VA macros.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - audio takes bits \(adsp=2 is required\): any nonzero value serves the audio service, 2 plays a 1.5 s 750 Hz test tone at boot, 4 brings up the microphone path and reads two seconds of capture, 8 runs the lock sound test.
 - audio-pa moves the DSP period buffer \(default 0xd0000000\); audio-tone-ms and audio-atten set the tone.
 - The payload addon carries hal/ShengAudio.driver under audio/; patches/xnu/zzyd-sheng-audio-addon-mount.patch mounts it over /System/Library/Audio/Plug-Ins/HAL. Its CDHash joins the owner trust cache.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Read the \[audio\], \[amps\], \[audio-glink\], \[audio-buffer\], \[mic\], \[mic regs\] and \[mic capture\] log lines with scripts/read-sheng-log.py.
 - Read \[audio-props\], \[audio-service\], \[audio-io\], \[audio-thread\], \[audio-clock\], \[audio-requests\] and \[audio-sync\] for the iOS path: the plug-in's volume and peak, late and silent periods, write-ahead and read-behind, IO cycle intervals, clock skew, the audio server's IO thread scheduling and host clock, and the plug-in's last start and stop requests.
 - Run scripts/check-audioreach-host.py, scripts/check-cs35l43-host.py and scripts/check-geni-i2c-host.py after changing the codecs.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - The GENI I2C core also moves buffered transfers of any length for the keyboard cover; the amplifier register transfers are unchanged.
 - The ADSP image loads in place from the split adsp and adsp\_dtb files in /image of the modem\_a FAT volume.
@@ -822,19 +822,19 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - Audio takes AppsSmmuLock and uses sm8550\_gcc\_update32 for its GCC clock vote when present, so the vote and shared SMMU setup do not race Bluetooth and touch.
 - The microphone rail request holds AppsSmmuLock because TCS 2 is shared with the USB rails. ADSP messages reach 560 bytes to fit UCSI.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - Playback sounds harsh in places; no speaker equalization or protection runs.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Qualify iOS playback and capture across apps and routes, then add speaker equalization and protection.
 
-### 证据
+### 证据 {#audio-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/package/AudioProbe.cpp)
 - `host`: [PASS audioreach: 182 checks; PASS cs35l43: 225 checks; PASS GENI I2C: 2169 checks](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/scripts/check-audioreach-host.py)
@@ -850,12 +850,12 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `AppleKeyStoreState`.
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - Board PMGR integration, clocks/regulators and per-peripheral power requirements.
 - ADSP battery manager: PMIC GLINK owner 32778 on PMIC\_RTR\_ADSP\_APPS; board properties use opcode 0x50; fuel gauges 0x8a/0x8b and 0xa6/0xa7.
 
-### 配置
+### 配置 {#power-configuration}
 
 - CONFIG\_XNU\_SHENG\_PMGR=y; pmgr=2 selects the board integration.
 - AppleKeyStoreState is selected with the OS event integration.
@@ -864,13 +864,13 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - cpufreq=4 scales the CPU domains with load \(cpufreq-min sets a floor in MHz\); cpufreq=3 fixes the highest non-turbo level.
 - gpu-dcvs=1 scales the GPU clock with its busy time \(gpu-dcvs-min sets the floor level, default 3\); gpu-perf fixes a level instead.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Document each clock, regulator and firmware-owned state before enabling power transitions.
 - Check battery units and update behavior separately from suspend/resume and peripheral power.
 - Read the \[battery\], \[battery-raw\] and \[charger\] log lines with scripts/read-sheng-log.py.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - At rest under macOS two things kept the load up with nobody using the tablet: the GPU governor boosted to the top level about once a second, and the touch thread read every frame of the touch controller after the first touch. The governor now needs an 80 ms rest before it calls the GPU idle, and the touch thread returns the controller to doze after three seconds without a finger. Neither has run on hardware yet.
 - Under this kernel the charger firmware reports no USB input \(online 0, 6 to 44 mV\) although the bootloader charges on the same cable; the cause is not known. With log-power=1 the boot log shows the charger PMIC's own registers, and ucsi-delay=&lt;seconds&gt; holds the first UCSI command back for the diagnosis.
@@ -891,11 +891,11 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - package/WcnPower.h keeps independent Wi-Fi and Bluetooth votes over the six shared WCN supplies; the last owner releases them. scripts/check-wcn-power.py covers both startup orders, independent release, repeated votes and failed transitions.
 - ShengBattery routes GLINK owner 32779 to the UCSI client and passes the charger's USB online value to QcomDwc3.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - Adapter details shown to iOS come from USB property 6, so every adapter reads as a computer port.
 - Charge current stays at 2 A without fuel gauge and adapter authentication.
@@ -903,12 +903,12 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - Per-peripheral controls and battery publication have separate coverage from system suspend.
 - The GPU governor changes level several times a second and spends most busy time at 680 MHz; its effect on frame times is not measured.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Take adapter details from property 7.
 - Authenticate both fuel gauges, then qualify PPS charge pump charging; Xiaomi adapter authentication follows.
 
-### 证据
+### 证据 {#power-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/package/ShengBattery.cpp)
 - `host`: [PASS battery manager: 4074 checks](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/scripts/check-battery-host.py)
@@ -925,21 +925,21 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - Prelinked kernel, hardware DTB, generated ADT, trust cache, Data seed, platform identity and firmware DTB.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - The 27 archive recipe builds the fileset comparison kernel with --lto; the reference builder validates its inputs and output digest before reuse.
 - Payload volume is 208 MiB. kernel.patch\_series selects ARM64, SoC, OS and device series in order.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - Build kernel and package, then payload with --unique-chip-id and the selected trust-cache/Data inputs.
 - Run ./unixnu bootimg -D ../UniXNU-sheng --uefi ../uefi-sheng --dtb &lt;firmware.dtb&gt; and inspect the assembly report.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - The macOS 27.3 override of board.toml keeps the Bluetooth runtime tool with target macos27 and adds bluetooth=1 to the kernel arguments \(864 bytes\); the iPadOS settings are unchanged.
 - The iPadOS 27 kernel embeds the pinned keyboard controller image \(82524 bytes\).
@@ -965,20 +965,20 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - On macos-27.3-26C5035r the touch and keyboard firmware images \(0x5025c bytes\) are placed in \_\_DATA,\_\_firmware. Neither the kernel's \_\_TEXT nor its \_\_DATA\_CONST has room before the first retained kext segment of the macOS collection; native \_\_DATA has 0x9c000 bytes free. \_\_DATA,\_\_const is renamed to \_\_DATA\_CONST by the XNU link.
 - The macOS closure \(84 bundles\) excludes AppleOnboardSerial and AppleSMC as on iPadOS and leaves out com.apple.kec.pthread, which the board builds from source. AMFI's \_\_start does not register its policy; the profile names \_amfi\_register\_mac\_policy \(0xfffffe0009840dd4\) as early\_security\_init. Prelink reports 0 unresolved closure references and 0 stubbed functions.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - Device logging confirms the reference/import repair passed corecrypto initialization and reached the native legacy-display constructor. The next failure exposed unrelocated absolute adapter branches. Hardware verifies the branch repair and vnode descriptor repair through OS/SystemCryptex mounting. The final collection still reports two unresolved data references and 24 trap references; later boot validation must be recorded separately.
 - Image output depends on the selected ABI audits, firmware and volume policy inputs.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Attach artifact paths and exact source revisions to the next image build record.
 
-### 证据
+### 证据 {#packaging-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/patches/xnu/series)
 - `source`: [The 27 archive recipe explicitly selects --lto for the fileset reference. The common builder invalidates stale references and handles LTO link objects; XnuPrelink records the recovered 24A446 ABI identities.](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/board.toml)
@@ -997,21 +997,21 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - Serial or framebuffer diagnostics, panic region, boot checkpoints and a recovery path.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - boot-progress=2 enables checkpoints; source and image revisions accompany every log.
 - On the iPadOS 27 native source path, log=1 plus boot-ui-trace=1 starts a separate process-capture worker. boot-ui-focus3=chronod adds the display-query client to backboardd and SpringBoard. Arm64e return-address PAC is stripped for diagnostic stacks.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - Run the existing check for the changed area and keep its command, output and input revision.
 - Record the last completed checkpoint and the first failing operation; link the captured output.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - With log-power=1 the boot log has a \[pmic rtc\] row: the PMK8550 real-time clock's control register and seconds counter, read only. The counter runs but is not wall time, and the system has no real-time clock service yet; the calendar starts one day before the kernel build date until the network time arrives.
 - The macOS 27.3 override of board.toml keeps the Bluetooth runtime tool with target macos27 and adds bluetooth=1 to the kernel arguments \(864 bytes\); the iPadOS settings are unchanged.
@@ -1048,19 +1048,19 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The \[data\] DIO row reports Data disk requests \(count, MiB, time, lock wait, longest\), synchronize calls, the store window's UFS commands, the command slots \(in use, peak, waits\) and the root window reads with their transport and integrity check time.
 - package/linux-log/ufsbench.c is a static aarch64 Linux program without libc: O\_DIRECT reads of a fixed-seed sequence of offsets at queue depths of forked processes, one line per test with IOPS, MB/s, mean, p50, p99 and longest latency.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - Source references in this record describe implemented behavior. Host and device status require their respective evidence entries.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Add captured host or device evidence when repeating a checkpoint on a known image.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/scripts/read-sheng-log.py)
 - `host`: [151 rounds over 2254981 stream bytes write 635 message blocks; a quiet round writes none, a failed write is retried by the next round, a replaced kernel ring restarts the stream once, and read-sheng-log.py returns the newest 131072 bytes and every slot. The kernel arm64e command compiles BootLog.c.](https://github.com/Murderd1/UniXNU-sheng/blob/00ba90984e831e4c6ce30ec3d8a56e6434e9f1af/scripts/check-boot-log-host.py)
@@ -1074,24 +1074,24 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#arm64e-os-inputs}
 
 - iPadOS 26.5.2 build 23F84 IPSW for iPad17,1 to iPad17,4; target identity iPad17,3 J820AP.
 - Public XNU source xnu-12377.121.6; arm64e profile requirements in https://unixnu.com/porting/arm64e.
 
-### 配置
+### 配置 {#arm64e-os-configuration}
 
 - board.os\_profile = ipados-26.5.2-23F84 with \[os\] arch = "arm64e"; kernel defconfig sheng\_ipados26\_defconfig selects the full sheng component set; the xnu-12377 patch series is split into arch, SoC, OS and device layers.
 - Payload kernel arguments: -v serial=3 debug=0x14e kt\_fixed\_zones=120 -no\_slto\_panic; no install menu.
 - The arm64e build uses the BCM2837 machine config restored for xnu-12377, the non-SPTM pmap and no Apple CPU counters.
 
-### 操作步骤
+### 操作步骤 {#arm64e-os-procedure}
 
 - Check FEAT\_PAuth, EL1 key register writes and PAC instruction behavior on all eight CPUs.
 - Build the arm64e kernel from xnu-12377.121.6 with the ported 4 KiB patches, then prelink the 23F84 kexts.
 - Follow the bring-up order: arm\_init, bsd\_init, root mount, launchd, SpringBoard.
 
-### 开发经验
+### 开发经验 {#arm64e-os-findings}
 
 - On macOS 27.3 the software AES accelerator is compiled against the 26C5035r class layout and started by its board probe; AppleImage4 finds it at boot.
 - The series ends with sheng-appsync-runtime.patch and sheng-appsync-user-trust.patch. appsync=0 disables their mounts and registration; trust\_cache\_rt\_storage stays writable in either case.
@@ -1112,23 +1112,23 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The 24A446 Bluetooth runtime patch compiles with the target kern\_exec command. The signed native daemon retains its identifier and all original entitlements; the platform service carries typed properties for native transport selection.
 - The device series relaxes the disabled-signal assertion in processor\_cpu\_reinit once sheng\_sigp\_recover has run.
 
-### 完成条件
+### 完成条件 {#arm64e-os-completion}
 
 - The arm64e kernel reaches launchd on sheng from the 23F84 root volume, then SpringBoard.
 
-### 当前范围
+### 当前范围 {#arm64e-os-limits}
 
 - Facts: only the boot core has a recorded PAC check; the other seven cores are unmeasured.
 - Facts: no fileset prelink output exists yet, so the kernel has not booted.
 - Facts: the storage, AES, HID, platform power, Adreno and GOP binding archives use original kext addresses recorded from the iPadOS 17 kernelcache; the iPadOS 26 kernelcache has no symbols for them.
 - Guess: the SME functions are selected at run time from hw.optional and commpage features; this is unconfirmed.
 
-### 下一步
+### 下一步 {#arm64e-os-next_action}
 
 - Produce a fileset kernel collection from the native kernel and the selected 23F84 kexts.
 - Read ID\_AA64ISAR1\_EL1 and ID\_AA64ISAR2\_EL1 on all eight CPUs and run a PACIA and AUTIA round trip on each.
 
-### 证据
+### 证据 {#arm64e-os-evidence}
 
 - `host`: [IPSW SHA-256 f7f55fa36097a0c8f8784eefcd9eabfce3a1c55ecd470f6885f4862a9446f9c3; kernel Darwin 25.5.0, xnu-12377.122.8\~1/RELEASE\_ARM64\_T8142; 317 kexts.](https://updates.cdn-apple.com/2026SpringFCS/fullrestores/140-25976/000BB0A6-045B-47FF-AE4E-D8BF722E24FD/iPad17%2C1%2CiPad17%2C2%2CiPad17%2C3%2CiPad17%2C4_26.5.2_23F84_Restore.ipsw)
   Command: <code>shasum -a 256 &lt;ipsw&gt;; ipsw extract --kernel &lt;ipsw&gt;; ipsw kernel version &lt;kernelcache&gt;</code>. Revision: `759eb61b6b8d475de5b3d1b39e1de1f5294e8d9a`.

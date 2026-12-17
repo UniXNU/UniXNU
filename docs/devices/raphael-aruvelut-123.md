@@ -33,14 +33,14 @@ This page is generated from the device record.
 
 Components: `ArmDTPlatform`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - SM8150 device identity and partition plan from the raphael board configuration
 - OS profile ipados-18.7.12-22H390 \(arm64\) carried by this repository and installed into the UniXNU checkout
 - iOS 18.7.12 payload IPSW and the staged iPadOS 18.7.12 arm64 kernelcache, both build 22H390
 - Shared SM8150 support pinned in feeds.toml
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - format 2 board: soc\_source=sm8150, kit=raphael, os\_profile=ipados-18.7.12-22H390
 - upstream UniXNU has no 18.x profile, so os-profiles/ipados-18.7.12-22H390/ is copied in by scripts/install-device-profile.py
@@ -55,13 +55,13 @@ Components: `ArmDTPlatform`.
 - CI run 43894941089 completed the formal macOS prelink with the staged kernelcache override: the 31-root command included com.apple.kec.corecrypto and emitted kernel.macho at 55,156,736 bytes \(sha256 1526a3df9d1b563ef2cde0a2afdfa25c31448679fa93f6ff0ca6b52139394ab1\); the workflow does not publish loadable, relocation-complete, ABI or runtime qualification fields, so those remain unverified
 - the formal prelinked kernel is 52.6 MiB while payload.py accepts only 95% of the FAT size for files; the old 48 MiB volume therefore rejected the 22H390 kernel at 52 MiB, and size\_mib=56 leaves the required headroom while the measured Aloha fixed overhead predicts a boot image near 59.4 MiB
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - From the UniXNU checkout: python3 ../UniXNU-raphael/scripts/install-device-profile.py --unixnu .
 - python3 ../UniXNU-raphael/scripts/stage-arm64-kernelcache.py --unixnu .
 - ./unixnu defconfig raphael\_defconfig -D ../UniXNU-raphael, ./unixnu fetch -D ../UniXNU-raphael, then ./unixnu status --json -D ../UniXNU-raphael
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - arm64e-only Apple OS profiles \(iPadOS 26/27\) cannot run on this SoC \(no FEAT\_PAuth\); iPadOS 18 still ships an arm64 kernelcache because the no-PAC A10 iPad 7 runs it
 - UniXNU reads exactly one IPSW per run, so the iOS payload is \[ipsw\] and the arm64 kernelcache is passed to prelink by path instead
@@ -72,21 +72,21 @@ Components: `ArmDTPlatform`.
 - the shipping firmware route is Project Aloha instead: build\_cfg/sm8150.json uses header\_version 0 with base 0 and pagesize 4096, and PythonLibs/PostBuild.py is the packer, so the Mu-Silicium values in \[bootimg.image\] are deliberately not applied to it
 - board.toml \[payload\] is what makes the Aloha image bootable: volume UNIXNU, 56 MiB, loader firmware, carrying Payloads/kernel.macho, its ADT and EFI/UniXNU/unixnu.toml; 56 MiB is required by the 55,156,736-byte formal prelinked kernel and payload.py's 95% file-content limit
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - Every profile root, source pin, component closure and patch order resolves without error
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - Resolution success is not a boot result; nothing here has run on raphael hardware
 
-### Next action
+### Next action {#configuration-next_action}
 
 - Run the macOS build without --skip-prelink and inspect the candidate report for the retained crypto closure
 - Obtain a loadable, relocation-complete and runtime-qualified candidate, then repeat the v41 check with a nonzero g\_crypto\_funcs expectation
 - Record the resolved status output as host evidence once the CI build produces it
 
-### Evidence
+### Evidence {#configuration-evidence}
 
 - `source`: [Format 2 board definition with the arm64 ipados-18.7.12-22H390 profile \(iOS 18.7.12 payload for the root image, staged iPadOS 18.7.12 arm64 kernelcache for prelink\) and raphael\_defconfig mapping.](https://github.com/Aruvelut-123/UniXNU-raphael/blob/f16ce447b49adf258491ccc0e08212ac476ba694/board.toml)
 - `source`: [Pinned shared SM8150 source used as the soc profile.](https://github.com/Aruvelut-123/UniXNU-raphael/blob/f16ce447b49adf258491ccc0e08212ac476ba694/feeds.toml)
@@ -97,26 +97,26 @@ Components: `ArmDTPlatform`.
 
 Components: `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - Project Aloha platforms checkout \(Project-Aloha/mu\_aloha\_platforms\), which lists xiaomi-raphael and builds the SurfaceDuo1Pkg platform
 - Aloha's own packer: build\_uefi.py drives Platforms/SurfaceDuo1Pkg/PlatformBuildNoSb.py, and PythonLibs/PostBuild.py writes the Android boot image from BootShim.bin + FV/SM8150\_EFI.fd + the device DTB
 - build\_cfg/sm8150.json for the boot geometry \(header\_version 0, base 0, pagesize 4096\) and Device/xiaomi-raphael/\*.inc for the module set
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - board.toml \[firmware\] still names the Mu-Silicium layout \(config raphael, Platforms/Xiaomi/raphaelPkg/raphael.dsc, FD Build/raphaelPkg/&\#123;target&\#125;\_CLANGPDB/FV/SILICIUM\_UEFI.fd\); ./unixnu build firmware and ./unixnu bootimg read exactly those paths, which is why the Aloha route does not go through them
 - the Aloha route is driven by scripts/stage-aloha-unixnu.py: it writes Include/UniXNU.dsc.inc, Include/UniXNU.fdf.inc and Include/UniXNULLib.dsc.inc, sets BUILD\_UNIXNU in both SurfaceDuo1.dsc and SurfaceDuo1NoSb.dsc, packages those includes after DXE.dsc.inc / DXE.inc, and appends ALOHA\_EXTRA\_PACKAGES to the hard-coded PACKAGES\_PATH tuple in both PlatformBuild\*.py
 - the disk stack is not added again: Device/xiaomi-raphael/APRIORI.inc embeds DiskIoDxe and PartitionDxe as fixed-GUID PE32 images and SurfaceDuo1.fdf already lists FatPkg, so the script only verifies them
 - BUILD\_UNIXNU=1 compiles UniXNU, UniXNUDxe, UniXNURamDiskDxe and DarwinBoot into the FD; BUILD\_UNIXNU=0 leaves a byte-identical stock Aloha build
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - python3 scripts/stage-aloha-unixnu.py --aloha &lt;mu\_aloha\_platforms&gt; --unixnu &lt;UniXNU&gt; --payload &lt;payload.img&gt;
 - cd &lt;mu\_aloha\_platforms&gt; &amp;&amp; python3 build\_uefi.py --init, then ALOHA\_EXTRA\_PACKAGES=&lt;UniXNU&gt;/package:&lt;UniXNU&gt;/drivers/DarwinBoot python3 build\_uefi.py -d xiaomi-raphael
 - fastboot flash boot &lt;aloha&gt;/Build/SurfaceDuo1Pkg/xiaomi-raphael.img
 
-### Development findings
+### Development findings {#firmware-findings}
 
 - the Mu-Silicium raphael platform never booted on hardware; Project Aloha lists xiaomi-raphael as supported and is what produced the working image
 - ./unixnu build firmware and ./unixnu bootimg only understand the Mu-Silicium layout \(Resources/Configs/&lt;config&gt;.toml with \[uefi\_fd\], Resources/Scripts/mkbootimg.py, BootShim.S built with -DFD\_BASE/-DFD\_SIZE\), so an Aloha checkout cannot be passed to --uefi; Aloha packs its own boot image instead
@@ -135,23 +135,23 @@ Components: `DarwinBoot`.
 - the firmware job log is the evidence that the patch is in the image: 'Applied patch .../UniXNURamDiskDxe.c cleanly.', then 'Building ... UniXNURamDiskDxe.inf \[AARCH64\]' under -Wall -Werror, with 'Build total time: 00:01:39' and a 3145728-byte FV
 - the Aloha EDK II chain is Linux-only: build\_setup.sh is an apt script and CLANGPDB uses aarch64-linux-gnu-gcc, so the macOS runner cannot host it; the XNU kernel conversely needs Xcode, cctools and lzfse
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - A firmware volume builds, and the boot image carries the UniXNU payload volume as its ramdisk
 - UniXNU draws its boot menu on raphael
 - UniXNURamDiskDxe compiles into the firmware together with the system-memory scan patch, so the payload volume has a path to BlockIo that does not need the Mu-Silicium HOB or a /chosen that names it
 
-### Current limits
+### Current limits {#firmware-limits}
 
 - Verified on the handset \(images built before this patch\): the menu renders with working UI, fonts and input, but the footer reads "built-in configuration", so no unixnu.toml was found. On those images the driver had no path to the volume at all, which is why the DTB swap and the FDF reorder changed nothing on screen
 - The scan fallback only makes the volume reachable; whether the menu then lists the xnu entry and hands off to DarwinBoot is still an on-device question. The 56 MiB payload is sized for the formal 52.6 MiB prelinked kernel and is estimated to keep the boot image near 59.4 MiB
 - DarwinBoot has not handed off to XNU on this device: CI now emits the formal prelinked Mach-O, but no loadable, relocation-complete, ABI-qualified or runtime-qualified result has yet been established
 
-### Next action
+### Next action {#firmware-next_action}
 
 - Flash the image built with the scan patch \(xiaomi-raphael-v4.img\) and confirm the menu lists the xnu entry instead of "built-in configuration", then capture the DarwinBoot handoff
 
-### Evidence
+### Evidence {#firmware-evidence}
 
 - `source`: [jobs.build runs on macos-26 \(Xcode, cctools, lzfse\) and produces kernel.macho; jobs.firmware runs on ubuntu-24.04 with needs: build, packs that run's kernel into the payload volume, installs it as Aloha's ramdisk and verifies the result with scripts/check-bootimg-ramdisk.py.](https://github.com/Aruvelut-123/UniXNU-raphael/blob/f16ce447b49adf258491ccc0e08212ac476ba694/.github/workflows/build.yml)
 - `source`: [Patches both Aloha DSC variants and the FDF to compile UniXNU, UniXNUDxe, UniXNURamDiskDxe and DarwinBoot into the FD, teaches PlatformBuild\*.py about ALOHA\_EXTRA\_PACKAGES, and with --payload installs the volume over PythonLibs/emptyramdisk.](https://github.com/Aruvelut-123/UniXNU-raphael/blob/f16ce447b49adf258491ccc0e08212ac476ba694/scripts/stage-aloha-unixnu.py)
@@ -166,19 +166,19 @@ Components: `DarwinBoot`.
 
 Components: `XnuPrelink`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - CPU topology for SM8150 \(four Cortex-A76 plus four Cortex-A55\) from the vendor DTS
 
-### Configuration
+### Configuration {#cpu-configuration}
 
 - raphael\_defconfig carries the kernel options; CPU enablement is not yet wired to a device tree
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - Build the kernel, boot it and capture the CPU bring-up log
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - SM8150 Cortex-A76 and A55 do not implement ARMv8.3 FEAT\_PAuth, which is why arm64e is excluded
 - xnu-11417.140.69 \(Darwin 24\) dropped the BCM2837 machine configuration entirely: 'grep -r BCM2837' over the tree returns nothing, pexpert/pexpert/arm64/BCM2837.h and config/MASTER.arm64.bcm2837 no longer exist, and the supported list is now T6000..T8132 VMAPPLE. Apple added config/MASTER.arm64.iPhoneOS in their place
@@ -186,21 +186,21 @@ Components: `XnuPrelink`.
 - the prelink path still names DEVELOPMENT\_ARM64\_BCM2837 \(profile.toml \[kernel.prelink\] kernel\), so the machine configuration has to be settled before any kernel link can be trusted
 - pong \(SM8475, /tmp/pong18\) resolved the same problem by dropping BCM2837 rather than reviving it: it adds config/MASTER.arm64.pong, registers PONG in SUPPORTED\_ARM64\_MACHINE\_CONFIGS, builds DEVELOPMENT\_ARM64\_PONG, and leaves profiles/arch/arm64's own series out of its patch\_series behind an effectively empty migration/format2/arch-darwin24.series. Its Darwin24 work rides in a single 480 KB device aggregate \(patches/xnu-ipados18/0001-pong-darwin24.patch, 97 files\) that is SoC-specific and not reusable here
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - All eight CPUs come up and the interrupt controller delivers timer interrupts
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - No device log exists yet; the CPU area is unverified on hardware
 - The Darwin 23 -&gt; 24 arch adaptation is not started: nothing yet replaces the 15 failing arch patches or names the machine configuration the kernel will actually be built with
 
-### Next action
+### Next action {#cpu-next_action}
 
 - Decide the machine configuration: drop BCM2837 for a raphael one \(pong's path\) or regenerate the arch series against xnu-11417
 - Boot the arm64 kernel and record the per-CPU startup log
 
-### Evidence
+### Evidence {#cpu-evidence}
 
 Collect evidence using the next action.
 
@@ -208,35 +208,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - RAM size and reserved region plan for raphael
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - dts/raphael.dts declares a 4 GiB memory node; reservations are not yet described
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - Extend the device tree with the reserved-memory nodes and boot the kernel
 
-### Development findings
+### Development findings {#memory-findings}
 
 - Boot page table capacity for the native 4 KiB granule is handled by the arch profile patches, not by this device
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - XNU maps the full RAM range and the reserved regions stay out of the kernel map
 
-### Current limits
+### Current limits {#memory-limits}
 
 - The current device tree is a skeleton and has not been used for a boot
 
-### Next action
+### Next action {#memory-next_action}
 
 - Add reserved-memory nodes for firmware, display and modem regions
 
-### Evidence
+### Evidence {#memory-evidence}
 
 Collect evidence using the next action.
 
@@ -244,41 +244,41 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - GPT entry for the root partition, from the device partition table
 - Shared SM8150 UFS operations from the pinned SoC repository
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - Root image is built with ./unixnu build userdata from the board partition geometry and the OS profile's IPSW
 - scripts/build-root.sh prefers a unixnu partition label and falls back to userdata at flash time
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - scripts/build-root.sh --ipsw restore.ipsw --dry-run, then --flash
 
-### Development findings
+### Development findings {#storage-findings}
 
 - UniXNU selects root by APFS volume UUID written into the ADT, so a boot-time partition search is not available
 - Kernel and root image must be the same build \(22H390 here\); the root is the iOS 18.7.12 payload and the kernelcache the same-build iPadOS 18.7.12 arm64 one, and builds must never be mixed across Darwin versions
 - the payload dmgs are AEA encrypted, so the root image can only be assembled on macOS
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - XNU mounts the root volume read-only and starts launchd
 
-### Current limits
+### Current limits {#storage-limits}
 
 - The matching SHNGROOT image was built and flashed; XNU root mounting and launchd remain unverified
 - Image SHA-256 b8f8c41637b0d4918e91241fab771224f6985154631feaca80ffff9e755b1f75; OS and SystemOS UUIDs were extracted from checksum-valid APFS superblocks
 
-### Next action
+### Next action {#storage-next_action}
 
 - Build with the extracted OS and SystemOS volume UUIDs and verify XNU root mounting on hardware
 - Download the payload IPSW once and fill the \[ipsw.sha256\] member pins
 
-### Evidence
+### Evidence {#storage-evidence}
 
 Collect evidence using the next action.
 
@@ -286,35 +286,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - Panel timing and DSI configuration for the raphael panel
 
-### Configuration
+### Configuration {#display-configuration}
 
 - No display nodes are described in the device tree yet
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Boot the kernel and capture the framebuffer handoff log
 
-### Development findings
+### Development findings {#display-findings}
 
 - GopFramebuffer is not selected for this board, so there is no handoff path yet
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - The kernel console and SpringBoard both render on the panel
 
-### Current limits
+### Current limits {#display-limits}
 
 - Display is unverified; no panel timing has been collected
 
-### Next action
+### Next action {#display-next_action}
 
 - Collect panel timings and add a display node plus the framebuffer component
 
-### Evidence
+### Evidence {#display-evidence}
 
 Collect evidence using the next action.
 
@@ -322,35 +322,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - GT9889 touch controller wiring and I2C address
 
-### Configuration
+### Configuration {#input-configuration}
 
 - No input driver is selected or declared
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Integrate a HID provider and verify touch events in userspace
 
-### Development findings
+### Development findings {#input-findings}
 
 - Touch bring-up has not started; the upstream raphael port has an independent GT9889 note
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Touch events reach userspace and SpringBoard responds
 
-### Current limits
+### Current limits {#input-limits}
 
 - No input hardware work exists in this repository
 
-### Next action
+### Next action {#input-next_action}
 
 - Select a HID input component and record its required inputs
 
-### Evidence
+### Evidence {#input-evidence}
 
 Collect evidence using the next action.
 
@@ -358,35 +358,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - Adreno 640 firmware and command stream interface
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - No GPU component is selected
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - Add the Adreno component chain and verify a userspace Metal or Vulkan probe
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - The Adreno driver family exists upstream but no raphael GPU work has been done here
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - A GPU client allocates a buffer and completes a queue submission
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - GPU is unverified and unstarted
 
-### Next action
+### Next action {#gpu-next_action}
 
 - Review the Adreno component catalog entries for SM8150 compatibility
 
-### Evidence
+### Evidence {#gpu-evidence}
 
 Collect evidence using the next action.
 
@@ -394,35 +394,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - WCN3990 Wi-Fi and Bluetooth firmware plus calibration data
 
-### Configuration
+### Configuration {#network-configuration}
 
 - No network driver is selected
 
-### Procedure
+### Procedure {#network-procedure}
 
 - Add the wireless component chain and verify an association and a Bluetooth HCI open
 
-### Development findings
+### Development findings {#network-findings}
 
 - Network bring-up has not started
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - The device associates with an access point and reports an interface to userspace
 
-### Current limits
+### Current limits {#network-limits}
 
 - No network hardware work exists in this repository
 
-### Next action
+### Next action {#network-next_action}
 
 - Identify the WCN3990 firmware and calibration inputs for raphael
 
-### Evidence
+### Evidence {#network-evidence}
 
 Collect evidence using the next action.
 
@@ -430,35 +430,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - Audio DSP firmware and codec wiring for raphael
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - No audio component is selected
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - Add audio components and verify playback from userspace
 
-### Development findings
+### Development findings {#audio-findings}
 
 - Audio bring-up has not started
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - A userspace client plays audio through the device speaker
 
-### Current limits
+### Current limits {#audio-limits}
 
 - No audio hardware work exists in this repository
 
-### Next action
+### Next action {#audio-next_action}
 
 - Collect the DSP firmware inputs from the vendor partition
 
-### Evidence
+### Evidence {#audio-evidence}
 
 Collect evidence using the next action.
 
@@ -466,35 +466,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - PMIC and regulator topology for raphael
 
-### Configuration
+### Configuration {#power-configuration}
 
 - No power component is selected
 
-### Procedure
+### Procedure {#power-procedure}
 
 - Add the power component chain and verify rail state across a suspend and resume
 
-### Development findings
+### Development findings {#power-findings}
 
 - Power management has not started
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - The device suspends and resumes without losing the framebuffer
 
-### Current limits
+### Current limits {#power-limits}
 
 - No power hardware work exists in this repository
 
-### Next action
+### Next action {#power-next_action}
 
 - Record the PMIC topology from the vendor device tree
 
-### Evidence
+### Evidence {#power-evidence}
 
 Collect evidence using the next action.
 
@@ -502,25 +502,25 @@ Collect evidence using the next action.
 
 `host-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - Kernel Mach-O from the macOS job, the payload volume built from it, and the Aloha firmware volume built from the staged boot chain
 - IPSW disk image or a raw root image to convert into the flashable unixnu/userdata image
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - jobs.build \(macos-26\) runs defconfig, fetch, status, formal prelink, package and uploads kernel.macho; jobs.firmware \(ubuntu-24.04, needs: build\) builds the payload from that kernel and then the firmware, so the two artifacts of one run cannot disagree
 - scripts/stage-aloha-unixnu.py --payload installs payload.img over PythonLibs/emptyramdisk, which PostBuild.py hands to mkbootimg as --ramdisk; scripts/check-bootimg-ramdisk.py then fails the run unless the boot image ramdisk is byte-identical to the payload volume
 - scripts/report-payload.py reads payload.json rather than parsing log text, and reports the kernel, ADT and volume hashes
 - scripts/ipsw\_to\_sparse.py converts a raw image to libsparse chunks and self-verifies the result
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - gh workflow run build.yml -f build\_kernel=true -f build\_firmware=true -f unique\_chip\_id=&lt;HEX&gt;
 - python3 scripts/ipsw\_to\_sparse.py --raw-image userdata-root.img --output unixnu.sparse
 - fastboot flash boot xiaomi-raphael.img and fastboot flash unixnu unixnu.sparse
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - the two products of a run are the boot image and the root image; they are independent. Flashing the sparse root image does not supply the payload, because the payload is the boot image ramdisk and is read through UniXNURamDiskDxe, not from the root partition
 - the boot image and the payload have to come from one run: pulling kernel.macho out of an older build.yml run silently pairs a firmware with a stale kernel, so jobs.firmware both depends on jobs.build and re-checks the artifact's sha256
@@ -528,19 +528,19 @@ Collect evidence using the next action.
 - Sparse output is produced only from a raw image; AEA-encrypted IPSW payloads need macOS tooling and the script reports that instead of emitting a bad image. root-image.yml handles that case on macos-26
 - the boot image ramdisk is 56 MiB by board.toml \[payload\] size\_mib, so the packed .img grows by that amount; Aloha's own emptyramdisk placeholder is six bytes, which is why a stock build looks small
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - One run produces a boot image whose ramdisk is the payload volume, plus the UniXNU.efi and kernel.macho artifacts
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - The firmware and payload jobs run green in CI; the image they produce has not been flashed, so the packed-ramdisk path is host-verified only
 
-### Next action
+### Next action {#packaging-next_action}
 
 - Flash the packed boot image and record the menu result as device evidence, then move this area to device-verified
 
-### Evidence
+### Evidence {#packaging-evidence}
 
 - `source`: [Parses the v0-v2 boot image header, locates the ramdisk by page-aligned kernel size and exits non-zero unless those bytes equal the payload volume. Against the baseline image it reports a 6-byte ramdisk holding b'dummy\\n', which is exactly the placeholder that produced the built-in configuration menu.](https://github.com/Aruvelut-123/UniXNU-raphael/blob/f16ce447b49adf258491ccc0e08212ac476ba694/scripts/check-bootimg-ramdisk.py)
 - `host`: [The Aloha workflow on ubuntu-24.04 reached the XNU kernel step and failed there with 'unifdef not found on PATH', which is the measurement that moved the kernel build back to the macOS job.](https://github.com/Aruvelut-123/UniXNU-raphael/actions/runs/43613243577)
@@ -552,19 +552,19 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - Serial or UART access path for raphael, or a framebuffer console fallback
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - No log transport is configured for this device
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - Capture firmware and kernel output during a boot attempt and attach it as device evidence
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - User reports v14 and v15 show the boot entry then remain on a green top bar; v15 includes the extracted root UUIDs with no observed improvement
 - DarwinBoot 5243c68 Entry.S paints the green bar in DarwinEnter after ExitBootServices but before cache maintenance, MMU shutdown and the branch to XNU; the green bar alone does not establish kernel entry
@@ -593,19 +593,19 @@ Collect evidence using the next action.
 - v41 patches sha1\_init at 0xfffffff00790398c before ldr x20,\[x22,\#0x28\], after x22 has loaded g\_crypto\_funcs. A caller filter compares x30 with the PC-relative generatePlatformUUID return address 0xfffffff00796f990; other callers replay the displaced load and resume. For the target caller, x22==0 selects a terminal six-second reset, x22\!=0 selects twelve seconds, without dereferencing the table. No reset requires investigating progress before this checkpoint or filter/probe execution. A nonzero result does not validate the table or descriptor. Branches, delay constants, caller gate disassembly, payload readback, boot digest and sdcard copy verified; SHA-256 b278e4c9dbda2ff011a8cfed9cb2fd3564a68fbd2aa01bbc377d5b4795e45828. Device report: reset after approximately six seconds, supporting g\_crypto\_funcs==0 for this generatePlatformUUID SHA-1 call
 - Disassembly shows sha1\_init reads g\_crypto\_funcs at 0xfffffff0071cc128, then dereferences its SHA1 descriptor at offset 0x28 before indirect digest initialization. The original kernel file holds zero at g\_crypto\_funcs; this is only its static initial value and does not establish whether runtime registration occurred. If v40 fails, runtime table registration and descriptor access remain hypotheses to probe alongside context setup and sha1\_init execution
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - A boot attempt produces a readable log that is committed as evidence
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
 - No log has been captured for this port
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - Configure a log transport and record the first boot attempt output
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
 Collect evidence using the next action.
 
@@ -615,22 +615,22 @@ Collect evidence using the next action.
 
 Components: `ArmDTPlatform`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#platform-expert-inputs}
 
 - The arm64 iPadOS 18.7.12 kernelcache staged by scripts/stage-arm64-kernelcache.py
 - ArmDTPlatform from components.toml \(repository https://github.com/UniXNU/ArmDTPlatform.git, revision 417ff95d6a6e8607ddea9309ec45c3bfd4a67c60\)
 
-### Configuration
+### Configuration {#platform-expert-configuration}
 
 - board.toml \[kernel\] archives lists component:ArmDTPlatform between the corecrypto archives and the raphael CPU/pthread archives, so archive\_plan expands its build recipe at that ordered position
 - configs/raphael\_defconfig sets CONFIG\_XNU\_ARM\_DT\_PLATFORM=y; build-xnu-4k-baseline.sh reads XNU\_ARM\_DT\_PLATFORM and appends -Wl,-force\_load,$ROOT/build/armdt-platform/libArmDTPlatform.a
 - configs/raphael\_defconfig sets CONFIG\_XNU\_TRUST\_CACHE\_RUNTIME=y; build-xnu-4k-baseline.sh passes it as startup.o\_CFLAGS\_ADD=-DXNU\_NATIVE\_TRUST\_CACHE and invalidates startup.o when the mode changes
 
-### Procedure
+### Procedure {#platform-expert-procedure}
 
 - Run ./unixnu build kernel -D ../UniXNU-raphael in CI \(macos-26-intel\); the bootstrap pass leaves the compile records build-arm-driver.py needs, then build\_archives runs before the linking pass
 
-### Development findings
+### Development findings {#platform-expert-findings}
 
 - A panic screen compiled into the kernel's own framebuffer mapping \(scripts/xnu-panic-screen.c via patch-xnu-entry-probe.py --panic-screen\) turned an invisible hang into readable text on raphael hardware; two successive screens identified two distinct stops
 - First panic screen: 'image4 interface not available @kern\_trustcache.c:584' with the frame 0xfffffff007a0d8f4, the return address of bl \_load\_static\_trust\_cache in \_kernel\_bootstrap\_thread. \_trust\_cache\_runtime\_init at 0xfffffff0077a49cc loads PE\_state+0x148 and branches to \_trust\_cache\_runtime\_init.cold.3 when it is null, which is the case on a non-Apple bootloader
@@ -648,23 +648,23 @@ Components: `ArmDTPlatform`.
 - Kernel size alone cannot show whether a component archive linked: the 44024269099 and 44032715635 kernels are both 55,156,736 bytes with different sha256, so the file is rebuilt every run and only the symbol/string content distinguishes a linked driver from an unlinked one. 'strings \| grep ArmDTPlatform' returning 0 is the reliable check here
 - Two diagnostic images used a nop in place of bl \_trust\_cache\_runtime\_init/\_load\_static\_trust\_cache and a ret at KLDBootstrap::loadSecurityExtensions. Those are probes, not the fix; the configuration changes above are the port's real answer to both stops
 
-### Completion criteria
+### Completion criteria {#platform-expert-completion}
 
 - The kernel links libArmDTPlatform.a and keeps the trust-cache runtime path; the 44041220171 kernel carries 36 ArmDTPlatform strings including the IODTPlatformExpert meta-class and the 'required /cpus, /arm-io, /defaults or /options node is absent' diagnostic
 - PE\_init\_platform reaches AMFI on the real device: the r81 screen says 'AMFI: no amfi-only-platform-code device tree node\!' instead of 'Unable to find driver for this platform'. AMFI is checked in PE\_init\_platform, which runs before IOKit matching, so this proves the device tree was loaded and the early platform path ran; it does NOT prove any platform expert matched
 
-### Current limits
+### Current limits {#platform-expert-limits}
 
 - The platform expert still needs the device tree ArmDTPlatform::configure requires \(/cpus, /arm-io, /defaults, /options and a /chosen CHRP NVRAM proxy\); devicetree.py synthesises chosen, nvram-proxy-data, cpus, arm-io, defaults and options from dts/raphael.dts, but that arm-io must carry the real SM8150 hardware nodes for anything downstream to attach
 - A driver that probes successfully is not a booted SpringBoard; display, storage, input and the userspace handoff remain unproven on this device
 - The panic screen is not part of the XNU build. scripts/xnu-panic-screen.c is freestanding code that scripts/patch-nobars.py --panic-screen copies into unused kernel padding and wires panic\(\) to, so a CI-built kernel has no on-screen panic until that post-processing step runs against the CI output
 
-### Next action
+### Next action {#platform-expert-next_action}
 
 - Flash the next CI image with the AMFI /chosen properties and read where the kernel stops
 - If the next screen still names J171AP at IOPlatformExpert.cpp:2369, the personality is registered but its IONameMatch does not match the provider name; then read provider-&gt;getName\(\) at the panic and widen the match rather than the device tree
 
-### Evidence
+### Evidence {#platform-expert-evidence}
 
 - `source`: [Restates CONFIG\_XNU\_BUILD\_ARCHIVES=y, CONFIG\_XNU\_SOURCE\_CORECRYPTO14=y, CONFIG\_XNU\_ARM\_DT\_PLATFORM=y and CONFIG\_XNU\_TRUST\_CACHE\_RUNTIME=y; unixnu.config.parse\_config returns all four True, overriding the soc fragment's n](https://github.com/Aruvelut-123/UniXNU-raphael/blob/f16ce447b49adf258491ccc0e08212ac476ba694/configs/raphael_defconfig)
 - `source`: [\[kernel\] archives is the two corecrypto recipes plus component:ArmDTPlatform; \[adt.chosen.u32\] carries the certificate/security-mode and amfi-only-platform-code properties AMFI reads off /chosen](https://github.com/Aruvelut-123/UniXNU-raphael/blob/f16ce447b49adf258491ccc0e08212ac476ba694/board.toml)

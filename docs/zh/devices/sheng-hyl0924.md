@@ -6,7 +6,7 @@
 
 Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input, firmware and power integration. This record describes implementation coverage and the evidence required for each milestone.
 
-源记录: [porting.toml](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/porting.toml), `94631b114ab1dc512a2a64e0f43feb792e202210`.
+源记录: [porting.toml](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/porting.toml), `1901075b37730796f094be5f3c8cd982b7bf1607`.
 
 本页按设备记录自动生成。
 
@@ -35,27 +35,34 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
-- SM8550 profile, iPadOS 26.5.2 build 23F84, arm64e sheng\_ipados26\_defconfig and pinned component sources.
+- SM8550, the default iPadOS 27.0.1 profile \(24A446\), the macOS 27.3 override \(26C5035r\), and pinned arm64e component sources.
 
-### 配置
+### 配置 {#configuration-configuration}
 
-- board.soc\_source = sm8550; board.os\_profile = ipados-26.5.2-23F84; schema\_version = 2.
+- board.soc\_source = sm8550; board.os\_profile = ipados-27.0.1-24A446; schema\_version = 2.
 - The device owns ShengUfs, ShengHidInput, ShengNovatekTouch and ShengPreflight submodules.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - Read https://unixnu.com/porting/device-repository and https://unixnu.com/porting/records.
-- Run ./unixnu defconfig sheng\_ipados26\_defconfig -D ../UniXNU-sheng from UniXNU.
+- Run ./unixnu defconfig sheng\_ipados27\_defconfig -D ../UniXNU-sheng from UniXNU.
 - Run ./unixnu status --json -D ../UniXNU-sheng and review profiles, components, source pins and patch order.
+- For macOS, select sheng\_macos\_defconfig with --os macos-27 and pass --os macos-27 to each build command.
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
+- The board selects Android boot header v0 for sheng images, including local and CI desktop packaging.
+- The macOS desktop override selects os:configs/macos.config. package.sh uses the board desktop arguments with the preserved installation seed, and macos-lab.yml selects the matching build driver revision.
+- The kernel-cache export selects Xcode 26.6 and stages its compiler, classic linker, SDK, resource directory and non-system dylib dependencies. Its staged arm64e compile and partial-link check verifies the exported toolchain.
+- The local-input export job selects Xcode 26.6, follows non-system dynamic library dependencies and runs the staged compiler, IIG and linker, then compiles and partially links an arm64e object with the packaged classic linker.
+- The macOS lab preserves Data and shader checkpoints. Shader Cache provides manual inventory compilation, progress and stop controls; --shader-cache-view opens its window for inspection.
+- The macOS kernel adopts loader-listed free memory outside the managed span using the profile memory map and access checks.
+- The macOS profile uses a 6 GiB high-memory window, 64 excluded-range slots and 8 outside-memory slots. The SoC feed is 2dc650ca76ae38715cd0712e60a44b14fe251745; unixnu.lock records the same source.
+- The macos-lab workflow builds on macos-26 and selects the core\_ref input, defaulting to main. The workflow revision selects the device sources and pins UEFI. Actions secrets supply the platform identifier and account password; source and dependency caches support incremental builds.
 - The runtime payload lists firmware\_tools: scripts/stage-video-firmware.py stages the VPU firmware of proprietary-files.txt under the Data addon's firmware/ prefix. The VPU starts by default; sheng-video=0 leaves it off and vt-paravirt=0 keeps VideoToolbox on its own codecs.
 - The kernel adopts the low DRAM bank by default; memory-outside=0 on the command line leaves it alone. The built-in macOS arguments include gpu-pool=0.
-- The macOS payload.adt lists owned\_memory\_outside\_ranges 8 \(the loader's table of free memory outside the window, which the kernel adopts\) and owned\_memory\_outside\_reserved for memory a driver uses there at a fixed address; memory-outside=0 on the command line leaves that memory alone.
-- The macOS-only switches the kernel reads \(timebase-user, cs-lazy, keyboard-lone, armcpu-edge, boot-payload-release, thermal, thermal-ms, thermal-level, board-clock\) are built-in arguments of package/BootWatchdogPolicy.c on the macOS target, which keeps the command line under its 1000-byte limit; payload.adt sets owned\_memory\_outside\_ranges 8. Not yet run on hardware.
 - The macOS 27.3 kernel arguments drop -v and serial=3 and add ca-fb-8bit=1, armcpu-edge=1, boot-payload-release=1, thermal=1 and board-clock=7; the macOS payload.adt sets owned\_memory\_size 0x180000000 with owned\_memory\_excluded\_ranges 64 and loader\_inputs. Not yet run on hardware.
 - The macOS 27.3 kernel arguments in board.toml include fb-half=2, the reading of WindowServer half-float frames that gives correct colours on hardware.
 - The macOS 27.3 override of board.toml keeps the Bluetooth runtime tool with target macos27 and adds bluetooth=1 to the kernel arguments \(864 bytes\); the iPadOS settings are unchanged.
@@ -85,32 +92,53 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - drivers/QcomDwc3 is a submodule. The iPadOS 27 prelink roots add the USB stacks, and its boot arguments add usb=1 and aks-sls=3.
 - The board's kernel.prelink.roots \(the iPadOS 27 list plus the USB stacks\) replaced every profile's list, so the macOS kernel was prelinked with the iPadOS closure. The list moved to os\_overrides."ipados-27.0.1-24A446"; iPadOS 27, 26 and 17 resolve to unchanged roots and macos-27.3-26C5035r uses its profile list. An os\_overrides remove deletes the merged key, so it cannot drop only the board value.
 - The macOS override \(macos-27.3-26C5035r\) removes the iPadOS install entry, seed-edit tool and audio, Wi-Fi, Bluetooth, wallpaper and AppSync runtime layers, and sets ADT chip\_id 6050 \(T6050, Mac17,11\).
+- macOS 27.3 kernel\_args omits the iPadOS-only aks-sls=3 override \(PR \#144\); PE\_builtin\_boot\_args combines acm\_fastsim=1, gpu-owned-coherent=1 and vmm-hide=adid,fairplayd,fairplaydeviceidentityd,akd while scripts/stage-devauth-firmware.py is wired in board.toml for keyboard MiAuth \(PR \#145\).
+- Default macOS board.toml kernel\_args removes autoreset=7200 and keeps verbose diagnostics \(diag, gpu-trace, log-\*\) opt-in for debug builds; .github/workflows/package.yml updates its UniXNU checkout pin to f5c9e727fa7f so firmware\_tools staging is included.
+- Moved kernel-only disable-watchdogd=1 and offline-legacy-cpu-present=1 out of board.toml macOS 27.3 kernel\_args into PE\_builtin\_boot\_args \(alongside gpu-bundle-system=1, preserving explicit =0 overrides and keeping cmdline headroom within the 994-byte limit\).
+- .github/workflows/macos-lab.yml updates its UniXNU/uefi-sheng pin from 8156d2e54a9f to 4e782bdcb040 \(PR \#9 M6.0 static Kernel carveout memory reclaim; full git tree audit confirms 4e782bdcb040 is a strict superset of 8156d2e54a9f with zero lost code\).
+- .github/workflows/package.yml updates its UniXNU core pin from f5c9e727fa7f to 47657585ad2b \(merged UniXNU \#332 GPU, display, and memory fixes\).
+- The macOS 27.3 board.toml profile lowers kern.maxvnodes from 78848 to 32768 \(\~110-180 MiB wired saved while staying well above desktop active vnodes\); verified on 8 GiB sheng R1-R16 \(hw.memsize=7,699.5 MiB, steady used RAM 3.09-3.39 GiB, swap=0\).
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - All source pins resolve; every selected component has a record; status shows the intended overrides and patch order.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - Local overrides can select a different source from the published pin; record the effective source in each verification result.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Compare the effective status output whenever a profile, source or component selection changes.
 
-### 证据
+### 证据 {#configuration-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/board.toml)
-- `source`: [The SM8550 source pin is 2dc650ca76ae38715cd0712e60a44b14fe251745, providing the GENI UART, QUP DMA, video clock and apps-SMMU operations consumed by the current board archive. The previous a9f45dc pin lacks Sm8550GeniUart.h and fails a clean iPadOS 27 build. Hardware boot with the new pin remains unverified.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/feeds.toml)
-- `source`: [The lite=2 profile disables com.apple.iconservices.iconservicesagent in addition to the lite=1 jobs.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-boot-watchdog-policy.py)
-- `device`: [Boot 50d4021e7 with lite=2 recorded no iconservicesagent PID or associated main-thread wait. Settings opened. All app icon artwork was missing from the photographed Home Screen and Dock. The continuous-HID flip median changed from 15.358 to 9.631 ms and P99 from 43.232 to 46.384 ms.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-touch-frame-gaps.md)
+- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/board.toml)
+- `source`: [The lite=2 profile disables com.apple.iconservices.iconservicesagent in addition to the lite=1 jobs.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-boot-watchdog-policy.py)
+- `device`: [Boot 50d4021e7 with lite=2 recorded no iconservicesagent PID or associated main-thread wait. Settings opened. All app icon artwork was missing from the photographed Home Screen and Dock. The continuous-HID flip median changed from 15.358 to 9.631 ms and P99 from 43.232 to 46.384 ms.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot sch4.img</code>. Revision: `fe636ce2c24b5f5ef406e2dc70504d2573f00092`.
-- `source`: [On 24A446, iconservicesagent runs on demand with FORCE\_SOFTWARE\_RENDERER=0 and CI\_ENABLE\_METAL\_GPU=0. The stock J820 Jetsam profile sets a 15 MiB inactive hard limit and a 1,224 MiB active soft limit.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/board.toml)
-- `device`: [On 24A446 boot 41dcdcce, iconservicesagent PID 168 obtained the Adreno 740 Metal device and created a command queue. Eight completed command buffers contained 149 draws. The kernel recorded 495 paired submissions and retirements with zero replays. No fault or exit of that agent was recorded through the 240-second export.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-touch-frame-gaps.md)
+- `source`: [On 24A446, iconservicesagent runs on demand with FORCE\_SOFTWARE\_RENDERER=0 and CI\_ENABLE\_METAL\_GPU=0. The stock J820 Jetsam profile sets a 15 MiB inactive hard limit and a 1,224 MiB active soft limit.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/board.toml)
+- `device`: [On 24A446 boot 41dcdcce, iconservicesagent PID 168 obtained the Adreno 740 Metal device and created a command queue. Eight completed command buffers contained 149 draws. The kernel recorded 495 paired submissions and retirements with zero replays. No fault or exit of that agent was recorded through the 240-second export.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot ico4.img</code>. Revision: `1c0d9770f6b3cf8de565ba793146c8d5427b979f`.
-- `device`: [On cold-cache boot 41ee75ce, the Home Screen displayed complete Settings and App Store icons. The 56 px Wi-Fi, Battery and About cache variants were transparent. All 488 GPU submissions from iconservicesagent PID 139 retired. Launchd recorded a per-process Jetsam termination after 173.752 s.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-touch-frame-gaps.md)
+- `device`: [On cold-cache boot 41ee75ce, the Home Screen displayed complete Settings and App Store icons. The 56 px Wi-Fi, Battery and About cache variants were transparent. All 488 GPU submissions from iconservicesagent PID 139 retired. Launchd recorded a per-process Jetsam termination after 173.752 s.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot ico4-lock-fix.img</code>. Revision: `571fcc972a4ea3e8c402183ba98a0a8f67a4750a`.
-- `source`: [The cached 24A446 build exceeded retained code space by 196608 bytes and static data space by 229376 bytes. The board/storage archives and iPadOS crypto provider use size optimization without removing devices or selftests. Media retains eight sessions and a 256-note ring in boot-lifetime heap storage, allocated under the device lock in task context; allocation and event-thread failures remain retryable and open returns ENOMEM. Private UI capture groups, samples and CPU-seen slots are allocated once with atomic publication; IRQ, disabled-interrupt and disabled-preemption paths never allocate. Readers handle absent storage. Hardware boot remains unverified.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/BootUiTraceProbe.c)
+- `host`: [The macOS 27.3 profile and pinned inputs produce the prepared source-built lab image.](https://github.com/rponeawa/UniXNU-sheng/blob/d4f97b86b7bcf239f03ab9fe34bfb1f295901400/reports/sheng-macos27-source-lab.json)
+  Command: <code>prepare-sheng-gpu-lab.py --preserve-data</code>. Revision: `d4f97b86b7bcf239f03ab9fe34bfb1f295901400`.
+- `source`: [The macOS lab preserves Data and shader checkpoints. Shader Cache provides manual inventory compilation, progress and stop controls; --shader-cache-view opens its window for inspection.](https://github.com/rponeawa/UniXNU-sheng/blob/ef84485040ae364c91caeeed3a1a342a9b40d89d/.github/workflows/macos-lab.yml)
+- `host`: [The macOS integration resolves the SM8550 GENI UART and video interfaces from the selected platform source.](https://github.com/UniXNU/UniXNU-sheng/pull/99)
+  Command: <code>python3 scripts/run-local-kernel.py --sdk SDK --tools TOOLCHAIN -- build kernel prelink -D ../UniXNU-sheng --os macos-27 --data-ramdisk installed-data.dbr --skip-preflight</code>. Revision: `ef015993fb686b29d915a64463a4adaf03dbf77e`.
+- `host`: [The exported Xcode 26.6 compiler, classic linker, SDK and kernel tools build the macOS arm64e kernel and prelink it locally. The current component selection also builds the signed Metal plugin and guarded 256 MiB lab payload.](https://github.com/UniXNU/UniXNU-sheng/commit/9ea98e5b491c96883e5ea55659d8e0b9feb7ab33)
+  Command: <code>python3 scripts/run-local-kernel.py --sdk SDK --tools TOOLS -- build kernel prelink -D DEVICE --os macos-27 --data-ramdisk installed-data.dbr --skip-preflight</code>. Revision: `9ea98e5b491c96883e5ea55659d8e0b9feb7ab33`.
+- `host`: [The macOS desktop release completed with the selected profile and local build inputs. The 972-byte boot argument string matches the manual desktop image.](https://github.com/UniXNU/UniXNU-sheng/commit/9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe)
+  Command: <code>scripts/package.sh --os macos-27</code>. Revision: `9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe`.
+- `host`: [The Xcode 26.6 and Python 3.14 CI release completed. Its 972-byte kernel command line matches the local manual desktop build.](https://github.com/UniXNU/UniXNU-sheng/actions/runs/43848064083)
+  Command: <code>scripts/package.sh --os macos-27 --uefi ../uefi-sheng</code>. Revision: `6a99956461d3808e36ba2047e18cf6083a6dcb82`.
+- `device`: [The v0 desktop and reader images passed the runner preflight. Capture sbd840-26c4b6aa6 reached the desktop without input, returned after 204.555 seconds, exported a fresh log through Linux and finished in responsive fastboot. The test preserved Data.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>AUTORESET_SECONDS=180 ADDON=autologin-unlocked-addon.bin scripts/run-sheng-unattended.sh sheng-macos27-desktop.img 420</code>. Revision: `ac5daa1710800d80adc8a385b65e55eb85ad5658`.
+- `host`: [The core\_ref workflow source matches the dispatched CI version. The input selects the core checkout and defaults to main; the active macOS lab run selects core 6d059b16c2f09f2f6911d5a5c1ee0d8ee4c866f5.](https://github.com/UniXNU/UniXNU-sheng/pull/118)
+  Command: <code>git diff --exit-code fd225e4d444b840e2749d60a71cc02a70ea3792e 855a9a65ff15a96b2c44429e0deed21c59cbf28a -- .github/workflows/macos-lab.yml</code>. Revision: `855a9a65ff15a96b2c44429e0deed21c59cbf28a`.
+- `host`: [The deliberate unavailable-core workflow run was accepted and failed during checkout. Build-input and kernel-record cache saves both reported skipped under the successful-image publication condition.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-lab-cache.md)
+  Command: <code>gh workflow run macos-lab.yml --ref fix/ci-cache-publish-after-build --field core_ref=0000000000000000000000000000000000000000 --field root_storage=false</code>. Revision: `f08e5c5e1449ecc0730a335e66978c52732f451b`.
 
 ## 固件与启动 {#firmware}
 
@@ -118,24 +146,28 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `ShengPreflight`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - uefi-sheng firmware, stock firmware DTB, GOP handoff, PSCI SMC interface and vendor firmware inventory.
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - firmware.dsc = Platforms/Xiaomi/shengPkg/sheng.dsc; firmware.config = sheng.
 - proprietary-files.txt records input paths and provenance.
 - The firmware DSC and FDF embed UniXNU, UniXNUDxe, DarwinBoot, UniXNURamDiskDxe, DiskIoDxe and FAT support.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - Run ./unixnu build firmware -D ../UniXNU-sheng --uefi ../uefi-sheng.
 - Record the firmware commit, output FD and handoff memory map before a boot attempt.
 - Build the payload, then run ./unixnu bootimg with the firmware DTB. Inspect boot.json ramdisk\_bytes and the required firmware modules.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
+- The macOS boot transport uses a SHA-256-pinned qualified firmware template. The current build replaces only its DarwinBoot PE; the other 53 inner-FV modules, BootShim, firmware DTB collection and encoded Android OS metadata remain unchanged. A 187 MiB payload keeps the image below the qualified 193 MiB boundary. QEMU verifies the loader handoff and a menu that waits for input; sheng reached the desktop after explicit Data initialization on 2026-11-15. The newly built full firmware volume is not qualified by this compatibility result.
+- The board stores FAT payloads as independently UEFI-compressed 1 MiB chunks. The encoded ramdisk limit is 199229440 bytes; UniXNURamDiskDxe exposes the logical FAT through a 1 MiB cache.
+- The sheng firmware profile enables SHENG\_BOOT\_GUARD. SEC verifies the SDAM bootloader reboot reason and arms the 30000 ms Gunyah watchdog. DXE pings every 2 s within a 180 s firmware budget and hands the armed timer to XNU at ExitBootServices. The matching kernel takes over at EARLY\_BOOT with uefi-watchdog=1, pings the running timer and starts its servicing thread.
+- The Wi-Fi runtime fetches WCN7850 amss.bin, m3.bin and board-2.bin from linux-firmware revision a4ce85e98a33fa1021c31d1887fc2dffed27e8dd into .cache/firmware/wcn7850 and checks their sizes and SHA-256 values against firmware/wcn7850/manifest.json.
 - proprietary-files.txt has a Video section: qcom/sm8550/sheng/vpu30\_4v.mbn, extracted into .cache/firmware and staged into the Data addon at build time. The VPU loads it from /private/var/ngpu/firmware at its first power-on.
 - proprietary-files.txt pins nanosic/MCU\_Upgrade.bin, the keyboard controller image, under Keyboard.
 - The firmware DTB is an input to boot-image assembly. XNU consumes the separately generated ADT.
@@ -146,29 +178,35 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - firmware/novatek/novatek\_nt36532\_n81a\_fw\_csot.bin is the pinned touch firmware of proprietary-files.txt; the build reads the extracting machine cache first and this copy on a clean checkout.
 - board.toml \[firmware.image\] pins the official fastboot archive \(url, SHA-256, MD5, bytes\); the firmware preflight downloads it, streams out only the porting inputs, deletes the archive and generates Binaries/sheng in the firmware checkout from them. No extracted binaries live in any repository.
 - A completed extraction skips both scripts: porting-inputs.json records the archive as deleted with the pinned source url and SHA-256, so a rerun rebuilds Binaries/sheng without downloading again.
-- The extraction skip sits after the board.toml \[firmware.image\] load: it compares against the pinned table, which the first lines of the script have not read yet.
 - import-sheng-uefi.py regenerates Binaries/sheng only when its manifest differs from the cache: a matching tree is left in place.
 - Wi-Fi firmware files are pinned by firmware/wcn7850/manifest.json and packaged under the shared Data directory; VFS loading waits for addon installation.
 - Bluetooth firmware and NVM files are pinned by firmware/bluetooth/manifest.json and staged by scripts/stage-bluetooth-firmware.py under firmware/qca in the Data addon.
+- proprietary-files.txt pins devauth.mbn under the Keyboard section for QTEE WN8030 cover authentication \(PR \#145\).
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - Boot-image assembly requires the selected firmware DTB and proprietary input files.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Capture firmware revision and memory reservations with the next image verification.
 
-### 证据
+### 证据 {#firmware-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/proprietary-files.txt)
-- `source`: [Shared FDT initrd block-device publication; board memory policy remains in uefi-sheng.](https://github.com/UniXNU/UniXNU/blob/8d157ee18ae9c4d518aba28cb3040a84e860dcd1/package/UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.c)
-- `host`: [2026-10-26: DEBUG firmware and a 219283456-byte boot image built for the minimal arm64e kernel. DarwinBoot accepts arm64e capability bits. The kernel was relinked with legacy threaded starts, all 103192 fixups were walked, and the source corecrypto HMAC was regenerated after the entry and panic probes. Prior notes report fastboot download and boot returned OKAY; kernel and userspace execution remain unobserved. This handoff only rechecked the existing image SHA-256 against the archived manifest; it did not boot this image. The recorded base revision has uncommitted build changes.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados26-boot-build.json)
+- `device`: [Firmware fb2b2ae1: the kernel-entry probe waited before EARLY\_BOOT with a 120 s PSCI reset fallback. Fastboot returned 70.503 s after the boot command, before that fallback. The configured hardware watchdog timeout was 30 s; elapsed time includes firmware startup.](https://github.com/rponeawa/UniXNU-sheng/blob/9dc8a4143932caaade50c02cfe1323b5f9fa1965/reports/sheng-early-watchdog.json)
+  Command: <code>python3 scripts/prepare-sheng-watchdog-probe.py known-boot.img watchdog-probe.img --uefi ../uefi-sheng --fd SILICIUM_UEFI.fd --dtb sheng.dtb; fastboot -s SERIAL boot watchdog-probe.img</code>. Revision: `011f452ac016a67664a63a879a62f506fc133796`.
+- `device`: [The encoded ramdisk was 72935112 bytes. Fastboot acknowledged boot in 1.978 s and answered getvar product 76.221 s after the command. The firmware watchdog was configured for 30 s and the kernel-entry reset fallback for 120 s.](https://github.com/rponeawa/UniXNU-sheng/blob/8d4eae0/reports/sheng-packed-watchdog.json)
+  Command: <code>fastboot boot packed-watchdog-probe.img</code>. Revision: `9525a4674bf775e8373d5e3e2b3cf15882d75287`.
+- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/proprietary-files.txt)
+- `source`: [Shared FDT initrd block-device publication; board memory policy remains in uefi-sheng.](https://github.com/rponeawa/UniXNU/blob/9113590/package/UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.c)
+- `host`: [2026-10-26: DEBUG firmware and a 219283456-byte boot image built for the minimal arm64e kernel. DarwinBoot accepts arm64e capability bits. The kernel was relinked with legacy threaded starts, all 103192 fixups were walked, and the source corecrypto HMAC was regenerated after the entry and panic probes. Prior notes report fastboot download and boot returned OKAY; kernel and userspace execution remain unobserved. This handoff only rechecked the existing image SHA-256 against the archived manifest; it did not boot this image. The recorded base revision has uncommitted build changes.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados26-boot-build.json)
   Command: <code>shasum -a 256 ../UniXNU/out/sheng/ipados-26.5.2-23F84/sheng_ipados26/boot/boot.img</code>. Revision: `2ab05c11ae80e8b59dac2d312f627e78cacc0fca`.
+- `host`: [The compressed-FAT firmware builds and the packager applies the 190 MiB encoded-ramdisk limit.](https://github.com/rponeawa/UniXNU-sheng/blob/d4f97b86b7bcf239f03ab9fe34bfb1f295901400/reports/sheng-macos27-source-lab.json)
+  Command: <code>prepare-sheng-gpu-lab.py --preserve-data</code>. Revision: `d4f97b86b7bcf239f03ab9fe34bfb1f295901400`.
 
 ## CPU 与中断 {#cpu}
 
@@ -176,22 +214,22 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `ArmCpu`, `ArmDTPlatform`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - SM8550 CPU affinities, GIC distributor at 0x17100000, redistributors at 0x17180000, 0x40000 stride and 19.2 MHz timer.
 - PSCI uses SMC. All eight CPUs are enabled; the DTS tags cpu0 to cpu2 \(A510\) as an E cluster and cpu3 to cpu7 as a P cluster with unixnu,cluster-type.
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - dts/sheng.dts includes sm8550.dtsi; shared CPU and interrupt definitions come from the SoC source.
 - Kernel arguments select smp=1 and armcpu-spi-ipi=1.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Compile the board DTS and inspect enabled CPUs, GIC ranges and timer properties in the ADT.
 - Record per-CPU entry, timer interrupts and inter-processor interrupt delivery.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - macOS 27.3: timebase-user=1 lets userspace read the 5/4 scaled timebase without a trap; the kernel changes libsystem's counter path in place after code signing validation. Not yet run on hardware.
 - armcpu-edge=1 with the two-cluster matrix of zzzzzzzzzzz-sheng-edge-matrix.patch lets an idle P core take waiting E work; without the argument no thread moves between the clusters \(macOS runs 56 to 61: the busiest E core at 90 % or more in 13 to 28 % of the rows\). Not yet run on hardware.
@@ -201,46 +239,52 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - GIC register ranges must use translated physical addresses from the hardware tree.
 - XNU accepts work interval operations 6, 7 and 8 \(interval start, update and finish\) through patches/xnu/native-work-interval-instance.patch in UniXNU; without a performance controller they only succeed.
 - patches/xnu/zzyf-sheng-amp.patch runs the Edge scheduler with the E and P clusters from the ADT; UI work stays on the P cluster and coreduetd is stopped.
+- Added a short-lived HID-triggered CPU frequency boost hook in package/CpuFreqProbe.cpp to support 120 Hz desktop interaction responsiveness without altering OPP limits.
+- The cached text snapshot distinguishes frequency votes from hardware state and adds gated turbo state. The raw LUT ABI v2 preserves all 40 rows of each captured domain. The final single-core turbo row is separate from normal levels and respects cpufreq-cap; touch and frame floors remain non-turbo. The saved cf2 test observed a 3187200 kHz vote with 2956800 kHz hardware samples, followed by protection fallback; sustained turbo operation is not qualified.
+- The current development version consumes completed thermal snapshots, refuses unknown LMh state and stale samples, adds a 768 MHz E-domain floor \(cpufreq-e-min\), and issues load-tier MC0/SH0 BCM votes in governor mode \(cpufreq-mem-bcm\). The user reported this version built and booted successfully on 2026-12-01. This submission copies the three CPU/thermal source files unchanged from that development checkout; no new build, host regression or hardware operation was performed during submission.
+- BCM requests retain the shared apps-SMMU lock across a delayed completion; only the governor thread reclaims ownership. Confirmed completion publishes the saved target tier/votes and increments sends before releasing ownership. The governor reconciles the confirmed tier before choosing a new target. Host regressions cover blocked competing ownership, incomplete commands, late completion and tier-zero release. A permanently stalled request keeps shared clients blocked; device recovery qualification remains outstanding.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - CPU selection and frequency policy are board inputs; SoC topology describes all cores.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Attach per-CPU and interrupt observations for the selected firmware and image.
 
-### 证据
+### 证据 {#cpu-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/dts/sheng.dts)
-- `device`: [Boot da1dbd496 recorded 6,680 exact SpringBoard samples with CPU IDs, 6,679 ready Arm PMU readings, 8,485 DVFS windows and main-thread Mach wait durations. The five busy long flips had maximum votes in all 82 governor windows. A synchronous XPC wait involving iconservicesagent overlapped 4.444 seconds of a flip gap.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-touch-frame-gaps.md)
+- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/dts/sheng.dts)
+- `device`: [Boot da1dbd496 recorded 6,680 exact SpringBoard samples with CPU IDs, 6,679 ready Arm PMU readings, 8,485 DVFS windows and main-thread Mach wait durations. The five busy long flips had maximum votes in all 82 governor windows. A synchronous XPC wait involving iconservicesagent overlapped 4.444 seconds of a flip gap.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot sch3.img</code>. Revision: `948a8b8696e56c0ab74a4a1ee22753744ea462e3`.
 
 ## 内存与 DMA {#memory}
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - Handoff DRAM at 0x80000000 with size 0x80000000; splash reservation at 0xb8000000 with size 0x2b00000.
-- Payload owned-memory request is 0x130000000. Device DMA requires controller stream IDs, address widths and ownership.
+- The macOS high-memory request is 0x180000000; the outside-memory table describes the low bank. Device DMA requires controller stream IDs, address widths and ownership.
 
-### 配置
+### 配置 {#memory-configuration}
 
 - device\_tree.source = device:dts/sheng.dts; include\_dirs = \[soc:dts\].
 - payload.adt.owned\_memory\_size and firmware reservations describe separate allocations.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Compare firmware RAM ranges, reserved regions, DTS ranges and ADT memory-map entries.
 - Check DMA buffers against controller address width, cache policy and SMMU mapping before submitting work.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
+- On sheng, macOS 27.3 build 26C5035r reported hw.memsize 6914097152 and an active VM compressor.
+- The macOS ADT provides 8 outside-memory slots and preserves the audio DSP buffer at 0xd0000000 for 64 KiB. The kernel keeps up to 16 adopted runs after reservation splitting. The boot capture records hw.memsize and kern.boot\_payload\_memory.
 - The host keyboard HID fixture checks one reusable input descriptor across varying lengths, concurrent producers, reentrant callbacks and partial-start cleanup. The IOMemoryDescriptor stub is test-only and does not change device DMA policy.
 - On sheng with macOS 27.3 \(26C5035r\), run139 exercised 5120 MiB of incompressible allocations, swap-out and swap-in. Before pressure the compressor stored 287653 pages in 101994 pages \(2.82:1\). Swap grew to four 1 GiB files, the test exited 0, and pressure returned to normal after release. No compressor or swap policy change was needed. Capture excerpts and limits: reports/macos27-memory-run139.md.
 - macOS 27.3: DarwinBoot lists the free memory outside the kernel's window \(the low DRAM bank, about 867 MiB by the firmware's map\) and the kernel adopts it as ordinary VM memory, page by page after a probe load \(458 MiB on hardware, hw.memsize 6.37 GiB\). The aperture addresses of that memory lie below the kernel's static region, outside the addresses the kernel map's ranges share. The built-in arguments keep the GPU pool off \(gpu-pool=0\); the rest is memory another owner keeps \(the probe's load is refused\) and stays untouched. payload.adt owned\_memory\_outside\_reserved keeps the audio driver's DSP buffer \(64 KiB at 0xd0000000\) out. The GPU pool of package/GpuMemoryPool.cpp is used only by a kernel that does not adopt the memory.
@@ -252,22 +296,26 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The DTS carries each CPU's cluster type for the ADT \(see the cpu area\).
 - The GPU memory host fixture uses the current trace and task-role interfaces. Image backing reuse and deferred physical release are bounded by the Metal runtime; foreground placement and room-worker allocations can still overlap.
 - The exported Bluetooth node carries transport encoding and baud as little-endian u32 properties; its runtime MAC address is derived from the chosen platform identity.
+- The macOS outside-window handoff accepts up to 64 firmware free ranges, matching the exclusion table capacity; the fixed 64 KiB ADSP buffer remains reserved. This changes descriptor capacity, not the installed DRAM size.
+- BCM requests retain the shared apps-SMMU lock across a delayed completion; only the governor thread reclaims ownership. Confirmed completion publishes the saved target tier/votes and increments sends before releasing ownership. The governor reconciles the confirmed tier before choosing a new target. Host regressions cover blocked competing ownership, incomplete commands, late completion and tier-zero release. A permanently stalled request keeps shared clients blocked; device recovery qualification remains outstanding.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - The DTS declares the current handoff window and splash region; memory sizing requires the selected firmware map.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Record the firmware memory map and each DMA consumer when changing reserved memory.
 
-### 证据
+### 证据 {#memory-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/dts/sheng.dts)
+- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/dts/sheng.dts)
+- `device`: [On sheng, macOS 27.3 build 26C5035r reported hw.memsize 6914097152 and an active VM compressor.](https://github.com/rponeawa/UniXNU-sheng/blob/ef84485040ae364c91caeeed3a1a342a9b40d89d/reports/sheng-macos27-first-boot.json)
+  Command: <code>scripts/run-sheng-unattended.sh sheng-macos27-inherited-prime.img 7500</code>. Revision: `c30fec292042b44537bf764468e6a15d658f21b6`.
 
 ## 存储与根卷 {#storage}
 
@@ -275,27 +323,32 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `ShengUfs`, `VirtioMmioBlock`, `RamBlock`, `VerifiedRoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - UFS host 0x01d84000/0x3000; PHY 0x01d80000/0x2000; GCC base 0x00100000.
 - GCC AXI, AHB, UniPro, symbol and PHY auxiliary branches; power domains and firmware link state.
 - Apps SMMU at 0x15000000, UFS stream 0x60, context-bank ownership, DMA width and cache maintenance.
 - LUN 0 uses 4096-byte blocks; userdata spans LBAs 3094592 through 64007162.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - iOS 17 uses CONFIG\_XNU\_NATIVE\_UFS=y. The 23F84 source adapter uses the deferred source archive with native-source-storage=1 native-ufs-root=1; do not also install the old personality.
 - userdata defines OS and SystemOS windows. 23F84 payload.adt.root\_match\_volume\_uuid = 546DFF4A-4172-4026-9F1B-7FDAD45F3D2E.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Read https://unixnu.com/porting/ufs with this storage record.
 - Inspect clock enables, power state, HCE/HCS, link state, request-list base and SMMU mappings before changing controller ownership.
 - Validate SCSI capacity and GPT reads, then publish root windows and mount the configured root UUID.
 - Verify persistent Data writes on the documented Data allocation with a recovery image available.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
+- SourceStorage registers the macOS platform power callback before storage startup, leaving XNU filesystem sync and unmount ordering unchanged. The registration does not access or modify userdata.
+- SourceStorage records its family, policy, service and log initialization stages when storage-probe is selected.
+- On sheng, macOS 27.3 mounted Data as writable APFS. The captured swap total and usage were both zero.
+- make-userdata-full.py --raw ROOT\_IMAGE PARTITION\_BYTES OUTPUT preserves the complete root image and uses zero FILL chunks for the rest of userdata. This initializes persistent Data and diagnostic regions for a fresh installation.
+- Storage maintenance and throughput diagnostics convert Mach absolute-time intervals through the kernel timebase. Raw controller measurements retain the hardware-counter frequency.
 - Verified-root tables of header-only policies are read and authenticated whole at bring-up, but only a SHA-256 of each 4096-byte table page stays wired \(about 1 MiB for the macOS 27.3 windows instead of 130 MiB of tables\). A block takes its table page from a wired cache of native-vroot-cache MiB \(default 8\) shared by all windows, or reads it from the .vroot object through the transport, checks it against the kept page hash and caches it; a page that does not match refuses every block it covers. native-vroot-cache=0 keeps each whole table wired. The UFS row shows vt \(hits, misses, reads, evictions, waits, refused pages\) and vtc \(cache pages, wired KiB\). Not yet run on hardware.
 - macOS 27.3: cs-lazy=1 authenticates a 16 KiB signed block when one of its pages is first validated instead of reading every image whole when its signature is added. Not yet run on hardware.
 - Both block devices report Medium Type Solid State; before, every disk logged isssd 0 and swap, read-ahead and I/O throttling used their rotating-disk values. Not yet run on hardware.
@@ -313,33 +366,47 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - macOS mounts Data at /System/Volumes/Data. The system volume's /private is empty; /etc, /var and /tmp resolve through the /private firmlink of /usr/share/firmlinks. APFS sets firmlinks only for the Data volume of the system volume's own group, and the owner Data volume is on another device, so macos-owner-data-firmlinks.patch sets each listed firmlink with vnode\_setasfirmlink after the mount and follows firmlinks on name cache misses.
 - The macOS Data seed comes from /System/Library/Templates/Data \(about 0.8 GiB\). Its entries are owned by root and service accounts \(\_windowserver, \_mdnsresponder, \_postfix and others\), so scripts/make-macos-data-seed.py copies it with ditto as root; the iPadOS seed is written with owners off \(uid 99\).
 - The Data seed is carried in every payload beside the 137 MiB macOS kernel, and the packed format holds at most 256 MiB, so the 0.8 GiB template is not copied whole: files below private/, Users/, Library/Preferences/ and Library/Keychains/ \(267 files, 18 MiB\) are copied, and the other 13004 files become links to the system volume's template, as macOS does for Data.symlink-patterns. The copy goes through a scratch volume so the seed image holds no blocks of the replaced files; the macOS payload volume is 192 MiB.
+- A fresh macOS userdata image leaves the persistent Data overlay blank. The 210 GiB seed requires the explicit Initialize macOS Data and boot entry \(data-reset=1\) before writable Data is available; ordinary Boot preserves the existing overlay. Setup Assistant and account settings come from the selected seed.
+- The macOS storage checkout identifies verified UFS windows as internal media so Disk Arbitration can mount the App cryptex before login.
+- drivers/ShengUfs is pinned to 02a67a796f0c \(ShengUfs PR \#13\), exposing pooled UFS descriptor read and RPMB W-LUN SCSI hooks used by QcomDevAuth.
+- drivers/ShengUfs pins the merged multi-UPL Wi-Fi DMA contiguity fix \(8f7ea0f20e\), resolving the 64 MiB MAX\_UPL\_SIZE\_BYTES truncation on the 96 MiB DMA window; verified on sheng R9-R16 with 0 UFS or DMA faults.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory.
 - Reads: SCSI capacity, GPT and known blocks are correct; OS/SystemOS windows stay within userdata.
 - Root: the configured volume mounts and launchd starts. Persistence: writes survive reboot within the allocated Data region.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - The SoC DTSI exports host and PHY ranges. GCC and UFS SMMU handling currently use constants and operations in ShengUfs.
 - The root transport uses a polled request slot. Its firmware adoption path requires a usable existing request list.
 - 23F84 now has deferred source storage registration, original IOStorageFamily/APFS loading, signed policy sidecar handoff and build selection. These latest changes have not been built or run: the user explicitly stopped testing. Runtime class/interface compatibility, root mount and persistence remain unqualified. See reports/ipados26-source-storage-runtime.json.
 - The macOS Data template has 19 entries with the restricted flag \(Library/StagedExtensions, private/var/db/oah and others\). With System Integrity Protection enabled on the build Mac no process may set that flag, so make-macos-data-seed.py copies them without it and fails on any other copy error; on the device those Data directories are not SIP-protected.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Record clock/PHY/reset initialization ownership and the SMMU stream before adapting this driver to another board.
 
-### 证据
+### 证据 {#storage-evidence}
 
 - `source`: [Implementation and configuration described in this section](https://github.com/UniXNU/ShengUfs/blob/e2b32cc429e8cf1501161c1d8c517f8994ceb9b2/NativeUfs.cpp)
-- `host`: [Source-interface compile audit with uncommitted workspace changes; source and object hashes are recorded. Link/runtime/edge qualification remain false. Historical device results in this area apply to iOS 17.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados26-source-drivers.json)
+- `host`: [Source-interface compile audit with uncommitted workspace changes; source and object hashes are recorded. Link/runtime/edge qualification remain false. Historical device results in this area apply to iOS 17.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados26-source-drivers.json)
   Command: <code>cd ../UniXNU &amp;&amp; python3 scripts/build-sheng-source-drivers.py --tree out/sheng/ipados-26.5.2-23F84/sheng_ipados26/tree --device ../UniXNU-sheng --storage-source out/driver-sources/IOStorageFamily --hid-source out/driver-sources/IOHIDFamily --with-storage-family</code>. Revision: `2ab05c11ae80e8b59dac2d312f627e78cacc0fca`.
-- `device`: [Every read test \(4 KiB to 1 MiB, queue depth 1, 8 and 32, random and sequential\) matches or exceeds the mainline Linux 7.2 ufshcd-qcom driver on the same tablet; worst ratio 1.013 \(4 KiB at queue depth 8\). 1000 zero-copy reads match the data-area path.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/SourceStorage.cpp)
+- `device`: [Every read test \(4 KiB to 1 MiB, queue depth 1, 8 and 32, random and sequential\) matches or exceeds the mainline Linux 7.2 ufshcd-qcom driver on the same tablet; worst ratio 1.013 \(4 KiB at queue depth 8\). 1000 zero-copy reads match the data-area path.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/SourceStorage.cpp)
   Command: <code>boot with ufs-bench=1 and read the UFS log; ufsbench on the Linux reader over the same LBAs; three runs each</code>. Revision: `fd420df000f43213d9cd019725abff0849c98c72`.
-- `source`: [The macos-27.3-26C5035r override selects the UniXNU macOS profile, whose macos-owner-data-firmlinks.patch mounts owner Data at /System/Volumes/Data and sets the firmlinks; not yet run on the device.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/board.toml)
-- `source`: [\[os\_overrides."macos-27.3-26C5035r".payload.runtime\] data\_seed\_tool selects UniXNU scripts/make-macos-data-seed.py, which copies the system volume's Data template with owners as root.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/board.toml)
+- `source`: [The macos-27.3-26C5035r override selects the UniXNU macOS profile, whose macos-owner-data-firmlinks.patch mounts owner Data at /System/Volumes/Data and sets the firmlinks; not yet run on the device.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/board.toml)
+- `source`: [\[os\_overrides."macos-27.3-26C5035r".payload.runtime\] data\_seed\_tool selects UniXNU scripts/make-macos-data-seed.py, which copies the system volume's Data template with owners as root.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/board.toml)
+- `host`: [The source-built kernel includes the owner Data path and the pinned verified-root policy inputs.](https://github.com/rponeawa/UniXNU-sheng/blob/d4f97b86b7bcf239f03ab9fe34bfb1f295901400/reports/sheng-macos27-source-lab.json)
+  Command: <code>prepare-sheng-gpu-lab.py --preserve-data</code>. Revision: `d4f97b86b7bcf239f03ab9fe34bfb1f295901400`.
+- `device`: [On sheng, macOS 27.3 mounted Data as writable APFS. The captured swap total and usage were both zero.](https://github.com/rponeawa/UniXNU-sheng/blob/ef84485040ae364c91caeeed3a1a342a9b40d89d/reports/sheng-macos27-first-boot.json)
+  Command: <code>scripts/run-sheng-unattended.sh sheng-macos27-inherited-prime.img 7500</code>. Revision: `c30fec292042b44537bf764468e6a15d658f21b6`.
+- `host`: [The selected ShengUfs b6fe07b307eeddc5e258c9d5d4387b968a55e4e9 source compiles and links in the macOS 27.3 kernel; the validated integration mounts its sealed root and persistent Data volumes.](https://github.com/UniXNU/UniXNU-sheng/pull/99)
+  Command: <code>python3 scripts/run-local-kernel.py --sdk SDK --tools TOOLCHAIN -- build kernel prelink -D ../UniXNU-sheng --os macos-27 --data-ramdisk installed-data.dbr --skip-preflight</code>. Revision: `ef015993fb686b29d915a64463a4adaf03dbf77e`.
+- `host`: [The complete SourceStorage startup, authenticated root policies and native UFS runtime compile and link in the macOS kernel. The original Data seed and volume UUID are retained.](https://github.com/UniXNU/UniXNU-sheng/commit/9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe)
+  Command: <code>scripts/package.sh --os macos-27</code>. Revision: `9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe`.
+- `host`: [Storage startup exposes policy, APFS, class-registration, UFS, Data and log-writer checkpoints. The source compiled with the configured kernel records and the complete macOS kernel prelink passed.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-sleep-wake.md)
+  Command: <code>configured macOS kernel build, production ABI audits and existing diagnostic host checks</code>. Revision: `5d8fedb97a1834db292fdc8f2b09b95c2c9fdb2e`.
 
 ## 显示 {#display}
 
@@ -347,24 +414,25 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `GopFramebuffer`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - UEFI GOP framebuffer, stride, pixel format, splash reservation and board panel/backlight controls.
 
-### 配置
+### 配置 {#display-configuration}
 
 - Select GopFramebuffer; CONFIG\_XNU\_NATIVE\_LEGACY\_DISPLAY=y; artwork-display-gamut = sRGB.
 - vsync=120 requests board display timing.
 - dpu-scanout=2 lets the display pipes fetch the compositor surface through a stage 1 window of the display bank \(TCR2 SEP 7\); off by default. The flip waits for the GPU fence of the frame \(always on\).
 - backlight=1 starts the backlight driver; backlight-control=0 leaves out backlight-control and the AppleARMBacklight metaclass answer.
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Verify GOP address, dimensions, stride and pixel layout before enabling presentation.
 - Build the late display archive with the selected OS ABI records, then check display publication and frame presentation.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
+- The macOS display archive includes ShengChargeAuth.c with the battery manager and USB role integration. Archive source fingerprints include those inputs.
 - The macOS display archive source fingerprint includes the keyboard worker policy header, so scheduling changes invalidate the linked archive.
 - The late probe starts the VPU after the GPU power probe \(sheng\_video\_probe\), and the display archive carries the iris driver, the decoder device and the VideoToolbox host; the transport's classes are registered late, as the display's are.
 - macOS 27.3: QuartzCore presents half float because the device answers as virtualized \(vmm-present\); ca-fb-8bit=1 makes WindowServer present 8-bit BGRA, which the display pipes scan out directly. Not yet run on hardware.
@@ -385,27 +453,39 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - build-gop-legacy-display-27.py reads the device checkout from UNIXNU\_DEVICE \(set by the release\) before the sibling directory name, so a checkout under any name works., and the HID source is the tree pin \(refer/IOHIDFamily of the feed\) instead of a hand-placed driver-sources copy.
 - The 24A446 board archive resolves QcaBluetooth from the assembled tree before the device fallback, matching the selected runtime component.
 - The late probe starts USB through the weak sheng\_usb\_probe, and the board package build compiles QcomDwc3.
+- The macOS display archive source fingerprint also tracks NativeAES.cpp, OriginalAESABI.h, SoftwareAesProbe.cpp and software-aes-&lt;build&gt;.json, so a SoftwareAES change rebuilds it.
+- AppleARMBacklight publishes force-brightness-control and grants WindowServer/corebrightnessd write access for macOS physical backlight control \(PR \#146\).
+- scripts/build-gop-legacy-display-27.py records AppleARMBacklight.cpp, ShengBattery.cpp and ShengBattmgr.c in build-report.json source\_sha256.
+- Bound IOMobileFramebufferLegacy::finfoSupportIOSharedQueue \(slot 461, PAC 0xd3c1\) in scripts/legacy-display-26C5035r.json and wired M4.8 direct-scanout ABI headers \(queuedAfter, NativeScanReturn, NativeLatchSchedule, NativeSnapshotPin, NativeTimedPresent\) in scripts/build-gop-legacy-display-27.py.
+- scripts/legacy-display-26C5035r.json binds the native legacy relbufinfo notify dispatch paired with GopFramebuffer\#14 \(120 Hz latch-up escape and 64-frame estimator\); verified Obs5Bench 9/9 PASS \(119.4-119.6 FPS\) on 3048x2032@120 Hz.
+- The shared board-object source list adds CpuFreqSnapshot.h so snapshot ABI changes invalidate its build input hash; display behavior and the native display ABI are unchanged.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - The late display builder needs qualified prelink candidates and ABI records. A timing request requires a measured presentation result. The 24A446 default-surface adapter still requires a hardware boot result.
 - On iPadOS 27 backlight off on sleep is not verified. The range of 2, 140 and 500 nits is not measured and only sets the slider's scale.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Record frame timing, pixel format and presentation evidence for each image used to qualify display.
 - On iPadOS 27, verify that sleep turns the backlight off.
 
-### 证据
+### 证据 {#display-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/LegacyDisplayProbe.cpp)
-- `source`: [The diagnostic ring timestamps VSync timer arms, sends, idle stops, late ticks, starts and refresh-rate reports.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/LegacyDisplayProbe.cpp)
-- `source`: [The 24A446 support object exports the reviewed request-layout offsets. LegacyDisplayProbe links Ethernet and software-AES probes only for XNU\_TARGET\_OS\_OSX, matching the builder that emits those objects for macOS only. This corrects clean iPadOS 27 static-link dependencies; hardware boot remains unverified.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/build-gop-legacy-display-27.py)
-- `source`: [The cached 24A446 build exceeded retained code space by 196608 bytes and static data space by 229376 bytes. The board/storage archives and iPadOS crypto provider use size optimization without removing devices or selftests. Media retains eight sessions and a 256-note ring in boot-lifetime heap storage, allocated under the device lock in task context; allocation and event-thread failures remain retryable and open returns ENOMEM. Private UI capture groups, samples and CPU-seen slots are allocated once with atomic publication; IRQ, disabled-interrupt and disabled-preemption paths never allocate. Readers handle absent storage. Hardware boot remains unverified.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/BootUiTraceProbe.c)
+- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/LegacyDisplayProbe.cpp)
+- `source`: [The diagnostic ring timestamps VSync timer arms, sends, idle stops, late ticks, starts and refresh-rate reports.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/LegacyDisplayProbe.cpp)
+- `host`: [The source kernel links the macOS display adapter; the six-minute Core Animation scene builds with a preferred 120 Hz frame rate.](https://github.com/rponeawa/UniXNU-sheng/blob/d4f97b86b7bcf239f03ab9fe34bfb1f295901400/reports/sheng-macos27-source-lab.json)
+  Command: <code>prepare-sheng-gpu-lab.py --preserve-data</code>. Revision: `d4f97b86b7bcf239f03ab9fe34bfb1f295901400`.
+- `host`: [The 26C5035r Legacy backend compiles with 30 owned, 258 native and 214 original bindings. Its source driver helper resolves the selected build tree and macOS profile.](https://github.com/UniXNU/UniXNU-sheng/commit/9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe)
+  Command: <code>scripts/package.sh --os macos-27</code>. Revision: `9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe`.
+- `host`: [The cover candidate kernel compiled and prelinked. Desktop and General Settings remained visible through the retained 175-second photo; physical lid transitions remain pending.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-cover-input.md)
+  Command: <code>macOS cover host checks and guarded v0 desktop capture</code>. Revision: `ac40d6811c15f775371db7d0aa1fccb3f099b8e6`.
+- `host`: [The wake backlight waits for two presented frames with a 1500 ms bound, or 600 ms when frame counts are unavailable. The existing readiness host checks and target backlight compilation passed.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-sleep-wake.md)
+  Command: <code>existing sleep, input, backlight, WN8030, previous-log and target XNU compile checks</code>. Revision: `5d8fedb97a1834db292fdc8f2b09b95c2c9fdb2e`.
 
 ## 输入 {#input}
 
@@ -413,21 +493,22 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - Novatek NT36532 sensor, GENI SPI controller, pin configuration, reset/interrupt lines, firmware and touch coordinate geometry.
 
-### 配置
+### 配置 {#input-configuration}
 
 - Select ShengHidInput, ShengNovatekTouch and QcomGeniSpi; touch=4 and touch-hid=1 select board integration.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Read TouchBoard.h and verify the SPI clock and mode against the controller setup.
 - Validate protocol reports, contact tracking and coordinate orientation before publishing HID events.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
+- Touch report timestamps and polling intervals use Mach-time conversion helpers on macOS. Novatek adjusts the panel reference after eight complete idle frames. New contacts require at least two sensor nodes above the noise floor.
 - Digitizer usage matching retains both registry properties while reading their numeric values, so concurrent event-driver updates cannot invalidate borrowed OSObject pointers.
 - Keyboard HID host stubs model synchronous report consumption and gate serialization for buffer lifetime tests; they do not qualify the touchscreen driver.
 - The touch thread counts its line interrupts, wakes, header peeks \(stale, invalid\), full frame reads and frames with the time in each \(\[touch cost\]\); idle, it reads one frame about every 1.5 s, 2.4 ms each.
@@ -444,58 +525,73 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - iPadOS 26 source-interface build: IOHIDDevice reports and independent touch/button, GENI SPI, Novatek and firmware archives compile. Four host model suites pass ASan/UBSan. The source path does not patch a foreign vtable.
 - On arm64e the event driver's vtable is copied and every slot is re-signed with the 220 discriminators read from the 24A446 kernelcache; each slot is checked against the original table first, and AppleUserHIDEventService, this device's event driver, takes the copy as well. A search over 16-bit values can accept a second discriminator with the same 24-bit signature and stops touch events.
 - With latency capture enabled, the HID input path records the time of each touch report handed to the event driver; these times bound the analysed touch windows. Contact IDs and coordinates are not recorded.
+- Idle touch handling returns the controller to doze after the last touch report.
+- ButtonProbe.cpp extends short power-button press reports to at least 420 ms on macOS so sleep and wake presses register reliably \(PR \#154\).
+- package/TouchProbe.cpp bounds stale GPIO 25 IRQ storms with drain, re-doze, and 16-32 ms backoff while preserving normal touch wake latency.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - Sensor firmware and board dimensions remain sheng inputs.
 - 23F84 HID linking/startup and edge gestures remain unqualified. Apple IOHIDFamily 2238.120.5 omits event-type/struct headers and the complete device build needs private reporting/analytics dependencies.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Attach contact and orientation observations when firmware or geometry changes.
 
-### 证据
+### 证据 {#input-evidence}
 
-- `source`: [The joint latency capture exports vsync tick events and CPU frequency windows alongside HID report times. Exact user-stack samples are marked with peer -2.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/BootDiagExport.c)
+- `source`: [The joint latency capture exports vsync tick events and CPU frequency windows alongside HID report times. Exact user-stack samples are marked with peer -2.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/BootDiagExport.c)
 - `host`: [Host replays cover adjacent-key taps, bottom-edge tip-down coordinates and four- and five-finger pinches with stable IDs.](https://github.com/UniXNU/ShengNovatekTouch/blob/3b44b1b7603eaadae942ea44ddc51bdcc48ad060/Test/touch-core.c)
   Command: <code>python3 scripts/check-touch-host.py</code>. Revision: `3b44b1b7603eaadae942ea44ddc51bdcc48ad060`.
-- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/TouchBoard.h)
-- `host`: [Source-interface compile audit with uncommitted workspace changes; source and object hashes are recorded. Link/runtime/edge qualification remain false. Historical device results in this area apply to iOS 17.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados26-source-drivers.json)
+- `host`: [Four model suites pass ASan and UBSan, including thermal drift, edge contacts and multi-finger tracking.](https://github.com/UniXNU/ShengNovatekTouch/pull/5)
+  Command: <code>python3 scripts/check-touch-host.py (resolved device and board sources)</code>. Revision: `57f9428f8825bfc882552f863f8e8e1839cd7226`.
+- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/TouchBoard.h)
+- `host`: [Source-interface compile audit with uncommitted workspace changes; source and object hashes are recorded. Link/runtime/edge qualification remain false. Historical device results in this area apply to iOS 17.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados26-source-drivers.json)
   Command: <code>cd ../UniXNU &amp;&amp; python3 scripts/build-sheng-source-drivers.py --tree out/sheng/ipados-26.5.2-23F84/sheng_ipados26/tree --device ../UniXNU-sheng --storage-source out/driver-sources/IOStorageFamily --hid-source out/driver-sources/IOHIDFamily --with-storage-family</code>. Revision: `2ab05c11ae80e8b59dac2d312f627e78cacc0fca`.
-- `device`: [Boot 532856a9 retained 6,195 HID report timestamps. The median interval between reports was 8.334 ms.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/TouchProbe.cpp)
+- `device`: [Boot 532856a9 retained 6,195 HID report timestamps. The median interval between reports was 8.334 ms.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/TouchProbe.cpp)
   Command: <code>fastboot boot sch1.img</code>. Revision: `8fcf9a4e0f3c5a23a820f85fd25189e2c7e83f87`.
-- `device`: [Five fingers retained distinct IDs through a 250 ms pause. All 57 rapid typing contacts released. Both App Switcher gestures failed and rapid taps sometimes selected alternate characters.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-touch-frame-gaps.md)
+- `device`: [Five fingers retained distinct IDs through a 250 ms pause. All 57 rapid typing contacts released. Both App Switcher gestures failed and rapid taps sometimes selected alternate characters.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot sch2.img</code>. Revision: `8ec842f38c21ef1d73e12000fae16df7442e0c73`.
+- `host`: [The selected input archives compile and link into the macOS 27.3 kernel image.](https://github.com/rponeawa/UniXNU-sheng/blob/d4f97b86b7bcf239f03ab9fe34bfb1f295901400/reports/sheng-macos27-source-lab.json)
+  Command: <code>prepare-sheng-gpu-lab.py --preserve-data</code>. Revision: `d4f97b86b7bcf239f03ab9fe34bfb1f295901400`.
+- `host`: [ShengNovatekTouch 69fdd6223ed2572aa8bd8351e77c53a238276130 compiles and links against the selected SM8550 interfaces in the macOS 27.3 integration.](https://github.com/UniXNU/UniXNU-sheng/pull/99)
+  Command: <code>python3 scripts/run-local-kernel.py --sdk SDK --tools TOOLCHAIN -- build kernel prelink -D ../UniXNU-sheng --os macos-27 --data-ramdisk installed-data.dbr --skip-preflight</code>. Revision: `ef015993fb686b29d915a64463a4adaf03dbf77e`.
+- `host`: [The production touch-lid gate host checks passed and the integrated kernel reached the desktop. Physical lid transitions remain pending.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-cover-input.md)
+  Command: <code>macOS cover host checks and guarded v0 desktop capture</code>. Revision: `ac40d6811c15f775371db7d0aa1fccb3f099b8e6`.
+- `host`: [The touchscreen sends a release frame on cover closure and gates later frames until opening. Power-key wakes are consumed by the wake path and request a full user wake. Existing lid-gate and wake-source host checks passed.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-sleep-wake.md)
+  Command: <code>existing sleep, input, backlight, WN8030, previous-log and target XNU compile checks</code>. Revision: `5d8fedb97a1834db292fdc8f2b09b95c2c9fdb2e`.
 
 ## keyboard {#keyboard}
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#keyboard-inputs}
 
 - Nanosic WN8030 keyboard controller on I2C9 \(QUP2 SE1 at 0x884000, client 0x4c, GIC SPI 583\); interrupt GPIO 62, reset GPIO 58, sleep GPIO 57, status GPIO 56, supplies vreg\_l12b\_1p8 and vreg\_l13b\_3p3, from sm8550-xiaomi-sheng.dts of https://github.com/ianchb/sm8550-mainline.
 - Lid and tablet-mode hall sensors on GPIO 171 and 172, active low.
 - The controller RAM image nanosic/MCU\_Upgrade.bin pinned in proprietary-files.txt.
 - SmartCoverServiceFilter.plugin and the IOHIDFamily-2238.120.5 event driver of iPadOS 27.0.1 \(24A446\).
 
-### 配置
+### 配置 {#keyboard-configuration}
 
 - keyboard=1 starts the driver. keyboard-khz selects 1000 \(default\), 400 or 100 kHz; keyboard-backlight sets the backlight from 0 \(default\) to 100.
 - The supplies use active TCS 2 of the apps RSC under AppsSmmuLock, as the microphone and USB rails do.
 - The iPadOS 27 build compiles KeyboardCover.cpp with the source interface command of NativeHidInput and embeds the pinned image.
 
-### 操作步骤
+### 操作步骤 {#keyboard-procedure}
 
 - Run scripts/extract-files.py --section Keyboard before building.
-- Run scripts/check-wn8030-host.py, scripts/check-keyboard-cover-host.py, scripts/check-keyboard-service-host.py and scripts/check-geni-i2c-host.py.
-- Boot with the cover attached, type, use the touchpad, fold the cover behind the tablet, close it and detach it, then read the K row of the boot log.
+- Run scripts/check-wn8030-host.py, scripts/check-qcom-tee-wire-host.py, scripts/check-keyboard-cover-host.py, scripts/check-keyboard-service-host.py and scripts/check-geni-i2c-host.py.
+- Boot with the cover attached, verify MiAuth completion past 10 minutes without lockout, type, use the touchpad, fold the cover behind the tablet, close it and detach it, then read the K and KA rows of the boot log.
 
-### 开发经验
+### 开发经验 {#keyboard-findings}
 
+- Without MiAuth, the WN8012 keyboard cover retries 0x24 eight times at \~60 s intervals \(\~7.5 to 8 minutes\) and then stops emitting 0x05 keyboard reports while keepalive and accelerometer frames continue. QcomDevAuth.cpp authenticates the cover asynchronously over Qualcomm QTEE SMCInvoke, SHMBridge, a UFS RPMB listener \(service 0x2000 over ShengUfs W-LUN 0xC4\) and the pinned devauth.mbn TA staged into /private/var/ngpu/firmware/qcom/sm8550/sheng/devauth.mbn; on macOS 27.3 hardware \(2026-11-21\) the handshake completed \(ta\_status 0xaa00000d, rpmb read err=0\), 0x24 retries stopped immediately, and typing remained responsive past 40 minutes.
+- The shared macOS display archive compiles battery authentication alongside the keyboard, display and USB services. Battery authentication requests use the existing serialized battery-manager queue.
 - The macOS pointer sends raw controller displacement at a declared 828 counts/inch. Every nonzero single-count sample, including diagonal motion, reaches HID; only unchanged reports are suppressed. Scroll remains 48 counts per step.
 - Each HID device owns one 21-byte input buffer, serialized by its command gate. Synchronous report consumers finish before reuse; recursive submissions are rejected. Stop prevents further input, and free removes the gate and releases the buffer.
 - The worker drains at most 16 frames before servicing control deadlines. Failed reads retain their pending interrupt and retry after 100 ms. Failed keepalive commands wake the controller through its sleep GPIO; three consecutive read or control failures release input and reload firmware, with failed reloads backing off to 32 s. Idle alone never triggers a reset. A 12 s frame poll catches missed controller edges; a 1 s hall poll repairs missed gate changes.
@@ -513,43 +609,52 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The controller's touchpad Y grows toward the hinge; the driver sends 2031 minus Y.
 - SmartCoverServiceFilter aborts backboardd \(index past the end of the hand event's children\) when a touching contact with Touch Valid 0 is the last child. The driver sends such palms as lifted.
 - While a finger moves, the controller sends about 20 touchpad frames per second at both 100 kHz and 1 MHz.
+- build-gop-legacy-display-27.py records the macOS SoftwareAES sources in its archive fingerprint; the keyboard cover objects and vtable bindings are unchanged.
+- scripts/build-gop-legacy-display-27.py includes AppleARMBacklight.cpp, ShengBattery.cpp and ShengBattmgr.c alongside keyboard sources in its archive fingerprint.
+- Kept existing keyboard and HID input wiring unchanged while extending scripts/build-gop-legacy-display-27.py with the M4.8 direct-scanout display headers.
+- The shared board builder hashes CpuFreqSnapshot.h with board inputs; this dependency update does not change keyboard behavior.
 
-### 完成条件
+### 完成条件 {#keyboard-completion}
 
 - Keys, consumer keys and the touchpad reach iPadOS, with touchpad gestures from SmartCoverServiceFilter.
 - Folding the cover behind the tablet or closing it releases input and shows the on-screen keyboard; attaching and detaching create and remove the device.
 
-### 当前范围
+### 当前范围 {#keyboard-limits}
 
 - The pointer hitches about once a second while moving; the cause is not known.
-- Cover authentication needs the devauth trusted application and is not implemented; its requests stay unanswered.
 - The tablet accelerometer is not available, so only the hall sensors gate input, not the hinge angle.
 - The mic mute LED is not synchronized, and the backlight is a fixed level.
 - Raw pointer motion, buffer reuse, battery synchronization and communication recovery have host coverage; their effect on the reported macOS charging and idle failures is not yet measured on hardware.
 - Controller suspend and resume are not implemented.
 
-### 下一步
+### 下一步 {#keyboard-next_action}
 
 - Measure diagonal pointer cadence, charging at boot and keyboard/touchpad response after extended idle with the recovery image.
-- Implement authentication and controller suspend and resume.
+- Implement controller suspend and resume.
 
-### 证据
+### 证据 {#keyboard-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/KeyboardProbe.cpp)
-- `host`: [2536 codec checks pass under ASan and UBSan. For the pinned image the header command and the first and last data commands match the script's own encoding of the boot ROM structures \(99 blocks, 49756 code bytes\).](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-wn8030-host.py)
+- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/KeyboardProbe.cpp)
+- `host`: [2536 codec checks pass under ASan and UBSan. For the pinned image the header command and the first and last data commands match the script's own encoding of the boot ROM structures \(99 blocks, 49756 code bytes\).](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-wn8030-host.py)
   Command: <code>python3 scripts/check-wn8030-host.py</code>. Revision: `87dd80c2de24d40a5038e4d73f2ce444e23de84c`.
-- `device`: [iPadOS 27.0.1 \(24A446\) with appsync=1: the image loads in 586 ms at 1 MHz, attach creates the HID device, typing, Caps Lock, the touchpad and its pointer and scroll gestures work, folding the cover behind the tablet disables input, and the buttons arm \(B st=3\).](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/KeyboardProbe.cpp)
+- `device`: [iPadOS 27.0.1 \(24A446\) with appsync=1: the image loads in 586 ms at 1 MHz, attach creates the HID device, typing, Caps Lock, the touchpad and its pointer and scroll gestures work, folding the cover behind the tablet disables input, and the buttons arm \(B st=3\).](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/KeyboardProbe.cpp)
   Command: <code>fastboot boot boot.img</code>. Revision: `87dd80c2de24d40a5038e4d73f2ce444e23de84c`.
-- `host`: [3185 checks pass under ASan and UBSan, including 67- and 513-byte writes and 68-byte reads through a 16-word FIFO model.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/tests/geni_i2c_host.c)
+- `host`: [3185 checks pass under ASan and UBSan, including 67- and 513-byte writes and 68-byte reads through a 16-word FIFO model.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/tests/geni_i2c_host.c)
   Command: <code>python3 scripts/check-geni-i2c-host.py</code>. Revision: `83e43ef798df30a889a3cea76d6393a962d35d77`.
-- `host`: [PASS WN8030: 5195 checks under ASan and UBSan, including raw single-count motion, diagonal cadence, contact transitions, buttons and scroll. Pinned firmware commands match all 99 blocks.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-wn8030-host.py)
+- `host`: [PASS WN8030: 5195 checks under ASan and UBSan, including raw single-count motion, diagonal cadence, contact transitions, buttons and scroll. Pinned firmware commands match all 99 blocks.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-wn8030-host.py)
   Command: <code>python3 scripts/check-wn8030-host.py</code>. Revision: `e0fbcadbb6f26ff232703e6bb1bfc18bfbb2ffb9`.
-- `host`: [PASS keyboard HID: 5199 iPadOS checks and 5107 macOS checks under ASan and UBSan. The actual KeyboardCover.cpp uses one descriptor across mixed report lengths and concurrent producers; recursive input and stopped devices cannot overwrite or submit it. Failure cleanup releases all mock objects. The macOS descriptor declares 828 counts/inch and leaves scroll units unset.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-keyboard-cover-host.py)
+- `host`: [PASS keyboard HID: 5199 iPadOS checks and 5107 macOS checks under ASan and UBSan. The actual KeyboardCover.cpp uses one descriptor across mixed report lengths and concurrent producers; recursive input and stopped devices cannot overwrite or submit it. Failure cleanup releases all mock objects. The macOS descriptor declares 828 counts/inch and leaves scroll units unset.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-keyboard-cover-host.py)
   Command: <code>python3 scripts/check-keyboard-cover-host.py</code>. Revision: `e0fbcadbb6f26ff232703e6bb1bfc18bfbb2ffb9`.
-- `host`: [PASS keyboard service: 123 checks under ASan and UBSan for retry without a new edge, bounded input batches, idle without resets, keepalive wake, failed state writes, repeated read failures, recovery backoff and counter wrap.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-keyboard-service-host.py)
+- `host`: [PASS keyboard service: 123 checks under ASan and UBSan for retry without a new edge, bounded input batches, idle without resets, keepalive wake, failed state writes, repeated read failures, recovery backoff and counter wrap.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-keyboard-service-host.py)
   Command: <code>python3 scripts/check-keyboard-service-host.py</code>. Revision: `e0fbcadbb6f26ff232703e6bb1bfc18bfbb2ffb9`.
-- `source`: [The 24A446 support object exports the reviewed request-layout offsets. LegacyDisplayProbe links Ethernet and software-AES probes only for XNU\_TARGET\_OS\_OSX, matching the builder that emits those objects for macOS only. This corrects clean iPadOS 27 static-link dependencies; hardware boot remains unverified.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/build-gop-legacy-display-27.py)
-- `source`: [The cached 24A446 build exceeded retained code space by 196608 bytes and static data space by 229376 bytes. The board/storage archives and iPadOS crypto provider use size optimization without removing devices or selftests. Media retains eight sessions and a 256-note ring in boot-lifetime heap storage, allocated under the device lock in task context; allocation and event-thread failures remain retryable and open returns ENOMEM. Private UI capture groups, samples and CPU-seen slots are allocated once with atomic publication; IRQ, disabled-interrupt and disabled-preemption paths never allocate. Readers handle absent storage. Hardware boot remains unverified.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/BootUiTraceProbe.c)
+- `host`: [The keyboard integration compiles and links into the macOS 27.3 kernel image.](https://github.com/rponeawa/UniXNU-sheng/blob/d4f97b86b7bcf239f03ab9fe34bfb1f295901400/reports/sheng-macos27-source-lab.json)
+  Command: <code>prepare-sheng-gpu-lab.py --preserve-data</code>. Revision: `d4f97b86b7bcf239f03ab9fe34bfb1f295901400`.
+- `host`: [The arm64e source input transport builds with GENI SPI. NativeHidInput and ShengKeyboardCover vtables match the original diversities, with 76 IOHIDDevice bindings.](https://github.com/UniXNU/UniXNU-sheng/commit/9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe)
+  Command: <code>scripts/package.sh --os macos-27</code>. Revision: `9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe`.
+- `host`: [WN8030, macOS HID and keyboard trace host checks passed. The device cover-service query returned ProductID 163; physical trackpad motion remains pending.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-cover-input.md)
+  Command: <code>macOS cover host checks and guarded v0 desktop capture</code>. Revision: `ac40d6811c15f775371db7d0aa1fccb3f099b8e6`.
+- `host`: [Cover pointer reports use their arrival timestamps; a gap above 60 ms resets contact tracking and pending motion. Immutable cover metadata remains in read-only data. Existing macOS keyboard HID and pinned WN8030 firmware-command checks passed.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-sleep-wake.md)
+  Command: <code>existing sleep, input, backlight, WN8030, previous-log and target XNU compile checks</code>. Revision: `5d8fedb97a1834db292fdc8f2b09b95c2c9fdb2e`.
 
 ## GPU {#gpu}
 
@@ -557,24 +662,27 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `Adreno740`, `AdrenoMetal`, `AirNir`, `Sm8550Platform`, `AdrenoPM4`, `AdrenoFirmware`, `ArmSmmu4K`.
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - A740 GPU/GMU registers, GPU SMMU streams 0/1 and GMU stream 5, signed ZAP firmware and board power votes.
 - Turnip, metal2vulkan, AIR translation and the selected OS GPU/Metal ABI.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - Select Adreno740, AdrenoMetal and AirNir; shared SM8550 operations arrive through component dependencies.
 - Board scripts combine shared GMU code with package/ShengGmuVotes.c.
 - gpu-preempt defaults to 2: requested high priorities use ring 0, normal/low work uses ring 1. Mode 1 sends only low/background to ring 1; mode 0 selects one ring.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Qualify power, firmware, SMMU and GMU startup before command submission.
 - Check memory mapping, command completion and a known rendered image before staging the Metal plugin.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
+- Shared uniform descriptor ranges in RUNTIME 2339 can place a binding beyond its window-sized shader array. AdrenoMetal 79a2d579 sizes eligible uniform arrays to the aligned device range limit and selects a separate compiler cache version. On sheng both the corrected 1b5a527f source and complete be905fd8 development source produce a 56-source atlas pixel-identical to the main reference. CB 4 passes 2, 4 and 5 match the reference statistics, and widget and Settings backgrounds are complete. Both unattended cycles returned to fastboot.
+- The macOS 27.3 capture completed 19572 function checkpoints and 129 of 258 eligible libraries. The pass reported 8037 refused functions and one GPU recovery; numerical and performance comparison awaits complete priming.
+- The macOS runtime build inventories Metal libraries from OS, SystemOS and App, embeds the list in the plugin and packages its sidecar. Missing or invalid inventory keeps the priming pass incomplete. Planned lab returns record prime-resume so interrupted work can resume after reboot.
 - The macOS run139 lowering-worker-off experiment \(metal-flow=6\) did not demonstrate a lower heavy-frame commit-to-schedule median: 17.4 ms versus run136 at 17.0 ms, with unequal retained trace windows. The default is retained and the experiment is closed. The final capture still reports one recovered GPU hang; the zero-high-word fault root cause remains unresolved. See reports/macos27-memory-run139.md.
 - The GPU governor counts a 16 ms window as work only when the GPU was busy for 1 % of it or the ring holds jobs; an idle window's trace of busy time is rest, so the wake boost fires at the first work after a pause \(60 to 95 boosts a run on hardware, none before\).
 - macOS 27.3: DarwinBoot lists the free memory outside the kernel's window \(the low DRAM bank, about 867 MiB\) and package/GpuMemoryPool.cpp hands it to the GPU driver, which serves buffer objects from it before it takes window memory \(gpu-pool=0 turns it off\). gpu-bundle-system=1 is off: with the plugin only under /System/Library/Extensions IOGPU refuses it and WindowServer gets no Metal device.
@@ -589,35 +697,58 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The current sheng iPadOS 27 image boots and accepts touch interaction, and shader priming covers 280 of 280 selected libraries. Foreground and room-worker 64 MiB allocations still overlap. Focused latency capture retains full-width runtime memory phases, command and pass timings, paired callbacks and allocation roles. GPU pixel collection and per-frame content scans are disabled.
 - The kernel GPU ring keeps submission, retirement, display arrival, fence, latch, build identity and the render server's render, encode and completion thread identities; client processes forward nothing else. The decoders read only these records and write touch-window subsets.
 - check-gpu-trace.py checks that Turnip's GMEM swap trace \(passes, transfers, attachments\) leaves only the render server, and the kernel store keeps events 36, 37 and 44.
-- AdrenoMetal carries 25 patches over metal2vulkan 963f0e64. The lowering thread, commit submission and pipeline warm pass are off by default and metal-flow=1 enables them for testing. They showed no measured frame rate gain, and one of four boots with them stopped presenting at the logo. pipeline\_waits stays Exact because the upstream default drops draws of a pipeline not made in time.
-- The macos27 target builds Turnip, the Rust bridge and NativeAdrenoMetal.bundle as arm64e Mach-Os for macOS 27 \(LC\_BUILD\_VERSION platform 1, minos 27.0\). The macOS bundle keeps the executable and Turnip in Contents/MacOS \(turnip::libraryPath looks beside the executable\) and gpu-build.json in Contents/Resources, which codesign seals as data. The macOS payload does not yet carry it \(\[payload.runtime\] gpu\_addon = false\).
+- The resolved core manifest selects the complete metal2vulkan source revision and its recorded consumer patch. Imported surfaces and padded buffers render in place under the board policy, and pipeline waits use Exact.
+- The macos27 target builds Turnip, the Rust bridge and NativeAdrenoMetal.bundle as arm64e Mach-Os for macOS 27 \(LC\_BUILD\_VERSION platform 1, minos 27.0\). The macOS bundle keeps the executable and Turnip in Contents/MacOS \(turnip::libraryPath looks beside the executable\) and gpu-build.json in Contents/Resources, which codesign seals as data. The macOS payload packages the plugin in its GPU addon and publishes it under /Library/GPUBundles.
 - Mesa's ir3 parser needs GNU Bison 3 or newer \(-Wcounterexamples\); Xcode's bison is 2.3. The builds take tools from .cache/mesa-tools/bin first.
+- GPU diagnostics retain bounded submission and wait records alongside the native driver recovery state.
+- The metal2vulkan runtime refuses a device without a HOST\_VISIBLE, HOST\_COHERENT and HOST\_CACHED memory type. Turnip offers its cached coherent type only when the kernel reports NativeAdrenoParamsOwnedCoherent \(turnip-darwin-runtime-capabilities\), and the kernel reports it only with gpu-owned-coherent=1 and a passed coherence proof. On a 12 GiB sheng with macOS 27.3, a boot without the switch logged runtime floor: BelowFloor for that memory type, WindowServer found no Metal device after 30 s and aborted in WSSystemCanCompositeWithMetal, and launchd started it four times in two minutes. The same build with gpu-owned-coherent=1 started WindowServer once, and reached the desktop, Dock and Finder within a minute with the wallpaper, Dock icons and widgets drawn correctly. The macOS built-in arguments include gpu-owned-coherent=1; gpu-owned-coherent=0 on the command line turns it off.
+- scripts/check-fairplay-diag-export-host.py is a diagnostics check \(its name matches scripts/\*air\*\); the GPU and AIR translation paths are unchanged.
+- Attached AGXAccelerator to NativeAdrenoGpu in package/GpuPowerProbe.cpp while keeping the factory SM8550-AB GPU OPP table unchanged.
+- package/GpuPowerProbe.cpp heap-allocates gSubmit/gClient to fit kernel \_\_DATA, adds telemetry, and advertises IOGLBundleName=AppleMetalOpenGLRenderer on AGXAccelerator; verified hardware OpenGL 4.1 Metal-91.7 \(ID=0x1027f00 Accel=1\) on sheng R11-R16.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - A740 coverage depends on the selected firmware and OS ABI; board qualification requires its own memory and power evidence.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - Qualify concurrent Metal clients, repeated preemption, rendered pixels and frame pacing on sheng with iPadOS 27.
 - Run third-party Metal applications with cryptid 0 on the metal2vulkan 963f0e64 build. Find why backboardd stopped presenting with metal-flow=1 before enabling any of its three paths.
 
-### 证据
+### 证据 {#gpu-evidence}
 
-- `host`: [Address/undefined-behavior checks pass for ring packets, preemption power sequencing, per-ring tables, queue FIFO, fence-history rollover and CPU-table fallback. Kernel, board, Turnip and Metal bridge builds target arm64e iPadOS 27. Hardware qualification of these changes is pending.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-gpu.md)
+- `host`: [Address/undefined-behavior checks pass for ring packets, preemption power sequencing, per-ring tables, queue FIFO, fence-history rollover and CPU-table fallback. Kernel, board, Turnip and Metal bridge builds target arm64e iPadOS 27. Hardware qualification of these changes is pending.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-gpu.md)
   Command: <code>python3 scripts/check-native-adreno-scheduling.py</code>. Revision: `509bd695c4f58dab8d2d005d1b92f5ba85312595`.
-- `device`: [iPadOS 27 build 24A446, capture 532856a9, panicked while idle on the home screen. The interrupted stack reached lck\_mtx\_unlock\_contended from native\_adreno\_preempt\_irq via gpuIrq. The board now queues preemption completion on a serialized thread call.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/GpuPowerProbe.cpp)
+- `device`: [iPadOS 27 build 24A446, capture 532856a9, panicked while idle on the home screen. The interrupted stack reached lck\_mtx\_unlock\_contended from native\_adreno\_preempt\_irq via gpuIrq. The board now queues preemption completion on a serialized thread call.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/GpuPowerProbe.cpp)
   Command: <code>fastboot boot sch1.img</code>. Revision: `8fcf9a4e0f3c5a23a820f85fd25189e2c7e83f87`.
-- `device`: [Boot 5cfa7b18a recorded a responsive desktop through 360 s with deferred CP preemption and cross-core stack sampling disabled.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-touch-frame-gaps.md)
+- `device`: [Boot 5cfa7b18a recorded a responsive desktop through 360 s with deferred CP preemption and cross-core stack sampling disabled.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot sch2.img</code>. Revision: `8ec842f38c21ef1d73e12000fae16df7442e0c73`.
 - `host`: [The patch series check passes for 25 patches over metal2vulkan 963f0e64. The frontend host check passes through the scanout presenter on Apple M1 through MoltenVK with the lowering thread, commit submission and warm pass enabled. The Turnip host simulation does not link, so its driver cache and plugin bridge phases did not run.](https://github.com/UniXNU/AdrenoMetal/tree/c333f988df1196a19abbe756f6e199984300a487/bridge/patches)
   Command: <code>python3 scripts/check-metal2vulkan-pin.py --latest; python3 scripts/check-native-metal-frontend-host.py</code>. Revision: `642c4fef77c28c5f9f32a3eb862fe8bea9ed0339`.
 - `device`: [iPadOS 27 build 24A446, same manual sequence in each boot. metal-flow=0: fps average 72.1 and 68.2, low 41.5 and 35.2. metal-flow=1: fps average 67.4 and 73.2, low 30.5 and 32.3. No swap-to-GPU delay data. A further metal-flow=1 boot did not reach the desktop: backboardd stopped at 4 commits about 81 s after the boot marker, with the warm pass at 1271 records and no panic. No stacks were captured, so its cause is unknown. In all metal-flow=1 boots the warm pass added no driver data.](https://github.com/UniXNU/AdrenoMetal/blob/6d7f73437087c57ee54a41adceb1735daaea405e/bridge/NativeMetalObjects.rs)
   Command: <code>fastboot boot m2v-flow-off.img; fastboot boot m2v-flow-on.img</code>. Revision: `8d96e320996cdf33aa739ad8bf336cff0459a268`.
+- `host`: [Plugin ad47c08 and the acceptance executable build against translator 400efe79 and runtime 97dc9478424a6febf81d087923e488a3; the system inventory contains 434 libraries.](https://github.com/rponeawa/UniXNU-sheng/blob/d4f97b86b7bcf239f03ab9fe34bfb1f295901400/reports/sheng-macos27-source-lab.json)
+  Command: <code>prepare-sheng-gpu-lab.py --preserve-data</code>. Revision: `d4f97b86b7bcf239f03ab9fe34bfb1f295901400`.
+- `device`: [The macOS 27.3 capture completed 19572 function checkpoints and 129 of 258 eligible libraries. The pass reported 8037 refused functions and one GPU recovery; numerical and performance comparison awaits complete priming.](https://github.com/rponeawa/UniXNU-sheng/blob/ef84485040ae364c91caeeed3a1a342a9b40d89d/reports/sheng-macos27-first-boot.json)
+  Command: <code>scripts/run-sheng-unattended.sh sheng-macos27-inherited-prime.img 7500</code>. Revision: `c30fec292042b44537bf764468e6a15d658f21b6`.
+- `device`: [Capture s4fa13-4bd7e1abb, boot DBCB42BF-E951-4E1D-91D9-CAFE40F2B363, used AdrenoMetal 840e10fc and upstream be905fd8 with the uniform array capacity correction. All pixels of the 56-source atlas match the main reference. CB 4 passes 2, 4 and 5 match the reference statistics with RGB minimum zero. The v0 image returned after 206.204 seconds; Linux retrieval took 19.213 seconds and fastboot responded.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/metal-upstream-rendering.md)
+  Command: <code>AUTORESET_SECONDS=180 ADDON=latest-uniform-icons-login-addon.bin CAMERA_FRAME=observations/latest.jpg CAMERA_KEEP_SECONDS='60 90 120 150 175' scripts/run-sheng-unattended.sh sheng-latest-uniform-icons.img 420</code>. Revision: `63354480e52ca4e0e7c93f43d0f6654be7c4f387`.
+- `host`: [The replacement-kernel preparation produced a v0 desktop image with runtime 2bb0552b6e78724f9ab119c3370d20ed. Retained 120 to 175 second photos show complete widget and Settings backgrounds.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-cover-input.md)
+  Command: <code>macOS cover host checks and guarded v0 desktop capture</code>. Revision: `ac40d6811c15f775371db7d0aa1fccb3f099b8e6`.
+- `host`: [The production launch policy check passed. The four lab control files match device revision 4a3945586f915c4891c7465dc727bf9538737da3 used by guarded capture s2fc70-50e43ee32, with enabled SSH, replacement-kernel preparation, bounded cover diagnostics and responsive final fastboot.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-cover-input.md)
+  Command: <code>python3 scripts/check-boot-watchdog-policy.py</code>. Revision: `a7489b1662e6ba1753415448c928cb7d7f74ca73`.
+- `host`: [The one-pass image with core 97fcbfc05da43805c123bf1c3d59337edded63c4 and component 3e556b62f9b9b05e250e41a79caf1f4e016b3ec8 passed signing and packaging. Capture sa5ae6-42021120d retained the reference atlas pixels, console user unixnu, SSH enabled and Shader Cache running=false; automatic return and Linux retrieval confirmed fastboot.](https://github.com/UniXNU/UniXNU-sheng/commit/e19928db3e6f49247f21b4593906edfc70750d65)
+  Command: <code>python3 scripts/prepare-sheng-gpu-lab.py INPUT.img OUTPUT.img --core CORE --plugin PLUGIN --tools TOOLS --icon-path settings --icon-dump-cb 4:1 --auto-login-user unixnu --password-stdin --capture-graphics --ssh-public-key authorized-key.pub --preserve-data --autoreset 180 &lt; account-password</code>. Revision: `e19928db3e6f49247f21b4593906edfc70750d65`.
+- `host`: [A 100495360-byte v0 image passed one-pass packaging and guarded capture s3e223-6182b8d69. A740 settled LinearCheap: linear 1.339 ms, optimal 1.048 ms, download 0.889 ms, upload 0.342 ms over eight rounds. All atlas pixels and selected attachment statistics matched the reference; automatic return and Linux retrieval confirmed fastboot.](https://github.com/UniXNU/UniXNU-sheng/commit/64e00e4d90e6455257ed477de703dfd95d25c68b)
+  Command: <code>python3 scripts/prepare-sheng-gpu-lab.py INPUT.img OUTPUT.img --core CORE --plugin PLUGIN --tools TOOLS --icon-path settings --icon-dump-cb 4:1 --tiling-cost-check --auto-login-user unixnu --password-stdin --capture-graphics --ssh-public-key authorized-key.pub --preserve-data --autoreset 180 &lt; account-password</code>. Revision: `64e00e4d90e6455257ed477de703dfd95d25c68b`.
+- `host`: [Both reference and candidate one-pass v0 images passed signing and packaging with the short comparison timing. A740 reference capture sa9df1-14c2a47f6 completed all four pane requests and settling with the animation, returned after 195.718 seconds, and Linux collection confirmed fastboot after 25.033 seconds.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>python3 scripts/prepare-sheng-gpu-lab.py INPUT.img OUTPUT.img --core CORE --plugin PLUGIN --tools TOOLS --graphics-comparison --autoreset 180 --auto-login-user unixnu --password-stdin --preserve-data &lt; account-password; SERIAL=b714917c READER=LINUX_READER CORE=CORE AUTORESET_SECONDS=180 scripts/run-sheng-unattended.sh OUTPUT.img 420</code>. Revision: `365890c8965e2698100804b41b079b32d3419055`.
+- `host`: [The ordered arm64e scene and both signed v0 packages compiled locally. Reference capture sc3cc5-70185657 completed all pane requests and settling with Settings in front of the animation, then returned to fastboot. Candidate sf2a4f-76733c08 restarted WindowServer during the workload; the report command rejected it with status 2.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>python3 scripts/audit-gpu-desktop-comparison.py REFERENCE_CAPTURE CANDIDATE_CAPTURE --output comparison.json</code>. Revision: `fd964ee46eb855543482e2f7261bf49df3d22178`.
 
 ## bluetooth {#bluetooth}
 
@@ -625,28 +756,30 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `QcaBluetooth`.
 
-### 硬件与依赖
+### 硬件与依赖 {#bluetooth-inputs}
 
 - WCN7850 firmware and NVM pinned by firmware/bluetooth/manifest.json.
 - Linux reference https://github.com/ianchb/sm8550-mainline at 1fb56e66091e71160d7c7f8e13b065d5b6ab8b8c and https://github.com/ianchb/debian-sheng.
 - Original iPadOS 27 build 24A446 bluetoothd and BlueTool for native ABI adaptation.
 
-### 配置
+### 配置 {#bluetooth-configuration}
 
 - UART14 is QUP2 SE6 at 0x898000, GIC INTID 493, wrapper 0x8c0000 and apps-SMMU stream 0x423; CTS/RTS/TX/RX use GPIO 76/77/78/79 and BT\_EN uses GPIO 81.
 - The board's 3.2 Mbaud operating rate uses a 51.2 MHz serial source and 16x oversampling.
 - package/BluetoothFirmware.h and stage-bluetooth-firmware.py share firmware/qca under the Data addon.
 - bluetooth=1 starts the bound UART14 worker after Data addon installation; log-bluetooth=1 enables initialization messages. The drivers/QcaBluetooth submodule or an explicit --local-module checkout supplies kernel and runtime sources.
 
-### 操作步骤
+### 操作步骤 {#bluetooth-procedure}
 
 - Stage firmware with scripts/stage-bluetooth-firmware.py OUTPUT --source FIRMWARE\_QCA\_DIRECTORY.
 - Run scripts/check-wcn-power.py and scripts/check-bluetooth-board.py ASSEMBLED\_TREE after changing shared power.
 - Build the protocol, GENI DMA and Skywalk sources with the selected arm64e kernel command, then package BlueTool and the native controller adapter.
 - Boot the integrated image with log-bluetooth=1, then check pairing, reconnection, audio, sleep and recovery.
 
-### 开发经验
+### 开发经验 {#bluetooth-findings}
 
+- The macOS profile explicitly selects QcaBluetooth so the kernel component and runtime use the same pinned source checkout.
+- log-bluetooth=3 captures bounded discovery HCI frames at UART acceptance and controller receive, including Inquiry Complete and full result payloads. BootLog reserves 16 KiB per slot, advances the trace cursor only after successful storage sync, and snapshots the newest sixteen records at panic. Physical discovery remains unverified.
 - The Bluetooth RX wake pin shares TLMM summary interrupt 240 with touch and keyboard and its raw status latches while the wake is disarmed; a wake acknowledgement queued behind a stopped UART clock made the worker spin, fixed in QcaBluetooth. Not yet run on hardware.
 - On macOS 27.3 the image carries the Bluetooth runtime: the serial device front end \(/dev/cu.BLTH\), the daemon patched by the 26C5035r adapter and BlueTool in the addon's sbin \(shown over /usr/sbin\), the capability library in the addon's lib \(shown over /usr/lib\), the firmware, and bluetooth=1. On the tablet the controller comes up, the system's job starts the patched daemon, it loads the library and opens the serial device; its initialization then failed on a Broadcom version command \(the daemon's default chipset\) and it restarted every ten seconds. The adapter now makes the third-party chipset the default; that has not run yet, so the Settings page and pairing are not confirmed.
 - On iPadOS 27.0.1 \(24A446\) the device pairs AirPods Pro, reconnects after reboot without pairing again, toggles power, plays A2DP at normal volume and quality, and shows noise control and battery. Music over Bluetooth during 2.4 and 5 GHz speed tests stays normal.
@@ -663,44 +796,49 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - Extended scanning uses 0x2041 and 0x2042, because the controller rejects legacy scan commands once extended advertising commands have been used. Apple's scan extension stays off because it has no type zero backend.
 - A random address \(0x2005\) is queued before a scan can be enabled, and starting an advertising set always sends its address \(0x2035\). When no resolvable address can be generated, the refresh uses a non-resolvable address and completes, so the daemon does not restart on the busy flag.
 - Pairing keys need the keychain, which needs AppleKeyStoreState software key wrapping. The board returns /chosen/unique-chip-id through native\_aks\_device\_id.
+- The macOS integration selects QcaBluetooth effe4ec5c57cd400a5f818b21c9903fef237edbc with the merged runtime and signed launchd configuration.
+- drivers/QcaBluetooth is pinned to a47409377c4f \(QcaBluetooth PR \#6\), aligning the macOS Type 0 LE event mask with standard BLE 4.1-5.1 capabilities while retaining 2M PHY.
+- BCM requests retain the shared apps-SMMU lock across a delayed completion; only the governor thread reclaims ownership. Confirmed completion publishes the saved target tier/votes and increments sends before releasing ownership. The governor reconciles the confirmed tier before choosing a new target. Host regressions cover blocked competing ownership, incomplete commands, late completion and tier-zero release. A permanently stalled request keeps shared clients blocked; device recovery qualification remains outstanding.
 
-### 完成条件
+### 完成条件 {#bluetooth-completion}
 
 - The integrated kernel and payload boot with independent Bluetooth power and live UART DMA/IRQ.
 - The native stack scans, pairs, reconnects, stores keys, supports BLE and plays Bluetooth audio.
 - Idle power, audio continuity, recovery and Wi-Fi coexistence have device measurements tied to the image revision.
 
-### 当前范围
+### 当前范围 {#bluetooth-limits}
 
 - Calls and microphone \(HFP/SCO\), sleep and wake, idle power and recovery are not tested.
 - The kern.qbt\_\* sysctl names compile but have not run on the device; the device results use the earlier names. A build that resolves the driver from the submodule has not been run.
 - Features that need Apple vendor commands are unavailable. Non-connectable advertising uses a non-resolvable address because the secondary IRK is zero.
 
-### 下一步
+### 下一步 {#bluetooth-next_action}
 
 - Boot an image built from the submodule to confirm the kern.qbt\_\* sysctls, then test calls and microphone, sleep and wake, idle power and recovery.
 
-### 证据
+### 证据 {#bluetooth-evidence}
 
-- `host`: [Production ownership code passes ASan/UBSan for both startup orders, idempotent votes, independent release, Bluetooth-only PCIe exclusion and failed transitions. The power operations are simulated.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-wcn-power.py)
+- `host`: [Production ownership code passes ASan/UBSan for both startup orders, idempotent votes, independent release, Bluetooth-only PCIe exclusion and failed transitions. The power operations are simulated.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-wcn-power.py)
   Command: <code>python3 scripts/check-wcn-power.py</code>. Revision: `bea420e4520654670b95549fb4d3ecb6511ae8e1`.
-- `host`: [WifiProbe, BluetoothProbe, ArmCpu, touch, audio and boot-log sources compile using the selected iPadOS 27 arm64e kernel commands. The Bluetooth builder compiles eight protocol and SM8550 objects.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-bluetooth-board.py)
+- `host`: [WifiProbe, BluetoothProbe, ArmCpu, touch, audio and boot-log sources compile using the selected iPadOS 27 arm64e kernel commands. The Bluetooth builder compiles eight protocol and SM8550 objects.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-bluetooth-board.py)
   Command: <code>python3 scripts/check-bluetooth-board.py ASSEMBLED_TREE --extra-source ../UniXNU/drivers/ArmCpu/ArmCpu.cpp --extra-source package/TouchProbe.cpp --extra-source package/AudioProbe.cpp --extra-source package/BootLog.c</code>. Revision: `d846103b491c082ebf3f7928e5d8de12f7f1c343`.
-- `source`: [Data firmware prefix shared by the VFS reader and staging tool; firmware/bluetooth/manifest.json pins both WCN7850 firmware inputs.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/BluetoothFirmware.h)
-- `host`: [ASan/UBSan register models pass exact rate ratios, DFS handoff, native DMA page translation, ASID conflicts, bounded timeouts and preserved storage/touch routes.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-bluetooth-platform.py)
+- `source`: [Data firmware prefix shared by the VFS reader and staging tool; firmware/bluetooth/manifest.json pins both WCN7850 firmware inputs.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/BluetoothFirmware.h)
+- `host`: [ASan/UBSan register models pass exact rate ratios, DFS handoff, native DMA page translation, ASID conflicts, bounded timeouts and preserved storage/touch routes.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-bluetooth-platform.py)
   Command: <code>python3 scripts/check-bluetooth-platform.py</code>. Revision: `d846103b491c082ebf3f7928e5d8de12f7f1c343`.
-- `host`: [Production GIC/GCC code passes ASan/UBSan for shared level IRQs, edge/exclusive checks, direct dispatch, masking, concurrent registration and shared clock lifetime.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-bluetooth-shared.py)
+- `host`: [Production GIC/GCC code passes ASan/UBSan for shared level IRQs, edge/exclusive checks, direct dispatch, masking, concurrent registration and shared clock lifetime.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-bluetooth-shared.py)
   Command: <code>python3 scripts/check-bluetooth-shared.py</code>. Revision: `d846103b491c082ebf3f7928e5d8de12f7f1c343`.
-- `host`: [The QcaBluetooth native adapter passes 144 AArch64 instruction cases at two ASLR slides and 58 ASan/UBSan HCI/policy cases. The arm64e library builds and passes signature verification. PAC operations are modeled without device keys; runtime installation and device checks are pending.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-bluetooth-native.md)
+- `host`: [The QcaBluetooth native adapter passes 144 AArch64 instruction cases at two ASLR slides and 58 ASan/UBSan HCI/policy cases. The arm64e library builds and passes signature verification. PAC operations are modeled without device keys; runtime installation and device checks are pending.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-bluetooth-native.md)
   Command: <code>cd drivers/QcaBluetooth &amp;&amp; out/native-venv/bin/python tools/test-native.py ORIGINAL_BLUETOOTHD &amp;&amp; python3 tools/test-type0.py ORIGINAL_BLUETOOTHD</code>. Revision: `97f48bf20bd47f233681668d50e5f5638e72384b`.
-- `host`: [The combined runtime verifies 45 files, three signed arm64e Bluetooth binaries, 716 launchd jobs, preserved native entitlements, 12 unchanged input trust modules and the original Data seed. Host libxpc accepts the cache. Bluetooth UART properties encode as little-endian values; platform sources and the executable/library mount patch compile for the target. Protocol simulation covers the Linux address conversion. Device execution and a complete image rebuild are pending.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-bluetooth-native.md)
+- `host`: [The combined runtime verifies 45 files, three signed arm64e Bluetooth binaries, 716 launchd jobs, preserved native entitlements, 12 unchanged input trust modules and the original Data seed. Host libxpc accepts the cache. Bluetooth UART properties encode as little-endian values; platform sources and the executable/library mount patch compile for the target. Protocol simulation covers the Linux address conversion. Device execution and a complete image rebuild are pending.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-bluetooth-native.md)
   Command: <code>python3 scripts/check-bluetooth-runtime.py --runtime RUNTIME --os-root ORIGINAL_OS --seed-record ORIGINAL_RUNTIME_INPUTS</code>. Revision: `1258c87da0cdbb0a25f59b030cd48997c2793548`.
-- `host`: [The complete kernel and fileset link; the 176 MiB FAT payload and temporary boot image build. Actual payload extraction verifies nine Bluetooth exports, six packed files, runtime/trust hashes, H4/3.2 Mbaud ADT, preserved Data seed and no automatic reset. Device operation is pending.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-bluetooth-native.md)
+- `host`: [The complete kernel and fileset link; the 176 MiB FAT payload and temporary boot image build. Actual payload extraction verifies nine Bluetooth exports, six packed files, runtime/trust hashes, H4/3.2 Mbaud ADT, preserved Data seed and no automatic reset. Device operation is pending.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-bluetooth-native.md)
   Command: <code>python3 drivers/QcaBluetooth/out/recovery-image/resume.py; python3 drivers/QcaBluetooth/out/recovery-image/verify-payload.py</code>. Revision: `b2c0146caafe7d23d57479ed401c7f4790e6c154`.
-- `device`: [Device log untagged-55f92f8343 records successful cache and Bluetooth overlays, an AMFI cache-hash query, PID 1 No service cache and Bluetooth DMA allocation ENOSPC before UART startup. The log writer reports zero write errors; device Bluetooth operation is not verified.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-bluetooth-startup.md)
+- `device`: [Device log untagged-55f92f8343 records successful cache and Bluetooth overlays, an AMFI cache-hash query, PID 1 No service cache and Bluetooth DMA allocation ENOSPC before UART startup. The log writer reports zero write errors; device Bluetooth operation is not verified.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-bluetooth-startup.md)
   Command: <code>fastboot boot UniXNU/out/sheng/inputs/sheng-linux-log.img; python3 UniXNU-sheng/scripts/read-sheng-log.py --wait 50 --out CAPTURE</code>. Revision: `8f2af527c7204b07535b9e015a53c05d8029c0ee`.
-- `device`: [AirPods Pro pair, reconnect after reboot and play A2DP at normal volume and quality; noise control and battery work; one bluetoothd process for the whole run with no panic and no UART errors. The images predate the kern.qbt\_\* rename and the board and driver were local checkouts.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/read-sheng-log.py)
+- `device`: [AirPods Pro pair, reconnect after reboot and play A2DP at normal volume and quality; noise control and battery work; one bluetoothd process for the whole run with no panic and no UART errors. The images predate the kern.qbt\_\* rename and the board and driver were local checkouts.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/read-sheng-log.py)
   Command: <code>fastboot boot boot.img (bluetooth=1 log-bluetooth=2); pair and play AirPods Pro; python3 scripts/read-sheng-log.py --wait 240</code>. Revision: `cc895db196751e155831d58e23a6e33984360367`.
+- `host`: [The HCI recorder, QcaBluetooth runtime and GENI model checks pass ASan/UBSan, including full packets, retry cursors, overwrite accounting, fragmented writes and bounded callbacks. The selected kernel sources compile for macOS arm64e.](https://github.com/UniXNU/UniXNU-sheng/pull/104)
+  Command: <code>clang -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined package/tests/bluetooth_hci_trace.c; python3 tools/test-runtime.py; python3 tools/test-geni.py</code>. Revision: `6866eae8f573e2be6db12b94d326ddb14646d8ec`.
 
 ## usb {#usb}
 
@@ -708,12 +846,12 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `QcomDwc3`.
 
-### 硬件与依赖
+### 硬件与依赖 {#usb-inputs}
 
 - AppleUSBXDCI, AppleUSBXHCI, IOUSBDeviceFamily, IOUSBHostFamily and AppleUSBDeviceMux from the 24A446 kernelcache.
 - Linux reference https://github.com/ianchb/sm8550-mainline for the SoC sequences and sm8550-xiaomi-sheng.dts for the board.
 
-### 配置
+### 配置 {#usb-configuration}
 
 - drivers/QcomDwc3 is a submodule of https://github.com/UniXNU/QcomDwc3.
 - usb=1 runs the driver; 2 adds register sampling; 3 also takes the controller off the bus and back once.
@@ -723,14 +861,16 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - chip\_id 0x8142 comes from board.toml; board-id 0xc and security-domain 1 come from the OS profile.
 - The provider's configuration-string is standardMuxOnly.
 
-### 操作步骤
+### 操作步骤 {#usb-procedure}
 
 - Generate the class layouts again after the kernelcache changes.
 - Boot and connect to a Mac: the device lists as 05ac:12ab and lockdownd answers QueryType.
 - Unlock the tablet and tap Trust: the Mac reports the device as paired and starts a lockdown session.
 
-### 开发经验
+### 开发经验 {#usb-findings}
 
+- The macOS desktop transport builds BootShim, board firmware and DarwinBoot from the selected uefi-sheng checkout.
+- QcomDwc3 exposes a UCSI data-host request and connector generation. Connection changes invalidate authentication; USB power-role control stays with the DSP.
 - Keyboard attachment writes share the battery manager request queue; UCSI owner 32779 remains routed separately on the same GLINK channel. QcomDwc3 receives USB online only from a valid reading. The macOS archive source fingerprint includes KeyboardService.h.
 - build-gop-legacy-display-27.py builds the video objects after the USB controller's and adds them to the same archive; the USB bindings are unchanged.
 - board.toml documents the adoption of the low DRAM bank, on by default; nothing of the USB controller depends on it.
@@ -754,14 +894,20 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - SpringBoard accepts a CFUserNotification from a process on the system partition: it compares statfs f\_fsid of the executable with /System. The SystemOS union layer has its own number, so native-union-statfs-fsid reports the root volume's number for that layer.
 - lockdownd completes Trust directly only in lock state 3. Any other state asks for a passcode.
 - The BootLog.c DIO row does not change the USB stacks.
+- The platform-sleep XNU patch preserves SIGPdisabled while a CPU is taken down.
+- build-gop-legacy-display-27.py records the macOS SoftwareAES sources in its archive fingerprint; the USB objects and bindings are unchanged.
+- scripts/build-gop-legacy-display-27.py includes ShengBattery.cpp and ShengBattmgr.c in its archive source\_sha256 fingerprint.
+- Preserved usb=1 in board.toml and existing display/USB build wiring in scripts/build-gop-legacy-display-27.py while trimming kernel-builtin args from cmdline.
+- R16 board.toml and xnu-12377 series updates verified on sheng with USB-CDC debug and HID unaffected \(0 regressions\).
+- The shared board builder hashes CpuFreqSnapshot.h with board inputs; this dependency update does not change USB controller behavior.
 
-### 完成条件
+### 完成条件 {#usb-completion}
 
 - A Mac enumerates the device, usbmuxd lists it and lockdownd answers, at 10 Gbps on a USB 3 cable and 480 Mbps on a USB 2 cable.
 - A physical reconnect re-enumerates.
 - Trust appears on the panel, the Mac pairs and starts a session, and lockdownd starts installation\_proxy, afc, atc and diagnostics\_relay.
 
-### 当前范围
+### 当前范围 {#usb-limits}
 
 - Sustained transfers and app installation have not run.
 - One cable orientation has run on USB 3.
@@ -769,18 +915,26 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - MobileDeviceMinimumVersion has no answer; a Mac treats that as no update needed.
 - fairplayd.A2 and adid stay disabled: with both enabled, SpringBoard does not finish starting.
 
-### 下一步
+### 下一步 {#usb-next_action}
 
 - Run a sustained transfer and an app installation.
 - Test the reverse cable orientation on USB 3.
 - Verify peripheral enumeration in host mode.
 
-### 证据
+### 证据 {#usb-evidence}
 
 - `device`: [05ac:12ab at Device Speed 4 with a USB 3 cable; Trust accepted on the panel; a Mac reported Device Paired, then AMDeviceValidatePairing and AMDeviceStartSession succeeded.](https://github.com/UniXNU/QcomDwc3/blob/e4efe95c903a737e0f5955e5b50a8fb4d2a7d718/README.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `1edc1ca7fc87defa8b2231254667ad4085320706`.
-- `source`: [The 24A446 support object exports the reviewed request-layout offsets. LegacyDisplayProbe links Ethernet and software-AES probes only for XNU\_TARGET\_OS\_OSX, matching the builder that emits those objects for macOS only. This corrects clean iPadOS 27 static-link dependencies; hardware boot remains unverified.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/build-gop-legacy-display-27.py)
-- `source`: [The cached 24A446 build exceeded retained code space by 196608 bytes and static data space by 229376 bytes. The board/storage archives and iPadOS crypto provider use size optimization without removing devices or selftests. Media retains eight sessions and a 256-note ring in boot-lifetime heap storage, allocated under the device lock in task context; allocation and event-thread failures remain retryable and open returns ENOMEM. Private UI capture groups, samples and CPU-seen slots are allocated once with atomic publication; IRQ, disabled-interrupt and disabled-preemption paths never allocate. Readers handle absent storage. Hardware boot remains unverified.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/BootUiTraceProbe.c)
+- `host`: [The source-built kernel includes the QcomDwc3 connector-generation and data-role APIs.](https://github.com/rponeawa/UniXNU-sheng/blob/d4f97b86b7bcf239f03ab9fe34bfb1f295901400/reports/sheng-macos27-source-lab.json)
+  Command: <code>prepare-sheng-gpu-lab.py --preserve-data</code>. Revision: `d4f97b86b7bcf239f03ab9fe34bfb1f295901400`.
+- `host`: [The macOS USB build matches 299 original bindings for QcomDwc3Xdci and QcomDwc3Xhci. The source-built guarded firmware completes with LLVM and LLD 22.1.8.](https://github.com/UniXNU/UniXNU-sheng/commit/9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe)
+  Command: <code>scripts/package.sh --os macos-27</code>. Revision: `9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe`.
+- `host`: [The macOS display archive passed its 299 original USB binding audit alongside the cover changes.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-cover-input.md)
+  Command: <code>macOS cover host checks and guarded v0 desktop capture</code>. Revision: `ac40d6811c15f775371db7d0aa1fccb3f099b8e6`.
+- `host`: [The display initialization archive includes the sleep probe. The production USB binding audit retained 299 original bindings and matching xDCI/xHCI vtable diversities; full kernel prelink passed.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-sleep-wake.md)
+  Command: <code>configured macOS kernel build, production ABI audits and existing diagnostic host checks</code>. Revision: `5d8fedb97a1834db292fdc8f2b09b95c2c9fdb2e`.
+- `host`: [Driver and board host checks passed with ASan/UBSan, including scan channels, sleep-aware ages, current scan-result timestamps and association events. The exported ABI check preserves all 24 functions. The complete macOS kernel built and prelinked successfully.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-wifi-wake.md)
+  Command: <code>Existing driver lifecycle, cfg80211, supplicant, board scan, association and sleep checks</code>. Revision: `c8f9e6b939c84aa6517aca8f740435fe3d98d846`.
 
 ## 网络 {#network}
 
@@ -788,23 +942,25 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `Ath12kWifi`.
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - WCN7850 PCIe endpoint, MSI routing, DMA callbacks and hash-pinned amss.bin, m3.bin and board-2.bin.
 
-### 配置
+### 配置 {#network-configuration}
 
 - wifi=5 selects the mainline cfg80211/mac80211/ath12k runtime; wpa\_supplicant 2.12 owns userspace authentication.
 - WifiProbe supplies power/PCIe/MSI and the 128 MiB DMA window; WifiNet exposes en0/Apple80211. The DTS exports /arm-io/wlan for wifid.
 - The signed service runs at /usr/libexec/unixnu-wpa\_supplicant. package/WifiFirmware.h defines the shared loader/packer directory /private/var/ngpu/firmware/ath12k/WCN7850/hw2.0/.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Run host checks affected by source changes, build the kernel/payload/boot image and verify packed inputs.
 - Check scanning, association, DHCP, traffic, cancellation and signal display on the device; measure throughput, jitter and heat.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
+- The Wi-Fi runtime fetches WCN7850 amss.bin, m3.bin and board-2.bin from linux-firmware revision a4ce85e98a33fa1021c31d1887fc2dffed27e8dd into .cache/firmware/wcn7850 and checks their sizes and SHA-256 values against firmware/wcn7850/manifest.json.
+- An earlier macOS bring-up checkpoint tested Ath12kWifi 39cc47b7bd1afef3c03a977c0c06fe475199ac0c with the SoC feed.
 - The wireless daemon reaches the driver through its user client: the interface grants it to airportd, sharingd and wifivelocityd, a set request without a length takes the sent length, the capability reply states scan completion, and a scan-results request rewinds the result cursor. On hardware the daemon's scans complete without error and return 5 to 13 networks.
 - wifi-aj=2 keeps the unattended-test join beside the wireless daemon: the kernel joins the network of join.txt, does not carry out the daemon's disconnect requests, and en0 gets its address by DHCP \(192.168.10.x on hardware, the router answers ping\). wifi-aj=1 stops once the daemon acts.
 - Apple80211 byte replies \(country code, SSID, BSSID\) to a request the kernel made are copied with memcpy: its buffer is a kernel buffer, which copyout refuses. With that the wireless daemon's scan and country requests succeed on macOS 27.3.
@@ -818,53 +974,65 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - TX/RX use direct copies, shared DMA storage, bounded reuse and batching; mac80211 supplies aggregation, reordering, FQ and AQL.
 - Data firmware reads wait for addon installation. Packaging validates file hashes, service/cache signatures, stock jobs, trust modules and the preserved Data seed.
 - The shared runtime cache retains the native Wi-Fi jobs and adds the supplicant alongside the Bluetooth service configuration; the original Data seed and existing trust modules are preserved.
+- The WCN7850 firmware manifest and source fetcher select matching pinned inputs for the macOS runtime.
+- Apple80211 named scans advertise capabilities 22 and 46 and forward up to 32 requested frequencies to the supplicant. The macOS 27.3 scan-result record is 0x8e8 bytes with a continuous-clock timestamp at 0x8d0.
+- BSS ages advance while asleep. The joined network has age zero; the module expires entries unheard for two minutes and the board omits results older than 60 seconds. Settled links refresh requested channels after a 20-second interval; authentication and the first 15 seconds of a link retain their channel.
+- drivers/Ath12kWifi is pinned to 61c3fac122cc \(Ath12kWifi PR \#13 plus conditional-swap SAE ladder, Jacobian init cleanup, and scoped SAE confirm WRONG\_KEY reporting\).
+- package/ShengEthernet.cpp adds TX pull backpressure, package/WifiNet.cpp adds stats, scripts/build-ath12k-wifi.py remaps macro paths to fit \_\_PRELINK\_TEXT, and scripts/check-wifi-dma.py tracks the 96 MiB multi-UPL Wi-Fi DMA window; verified en0 21.0 MB/s with 0 drops across R9-R16.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - Scanning, association, address configuration and sustained bidirectional traffic pass with the selected firmware.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - Current-image device checks pending: cancellation/timeout completion, runtime signal display, Data firmware startup, throughput, jitter and heat.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Complete the pending device checks and tune packet processing, scheduling and power from the measured results.
 
-### 证据
+### 证据 {#network-evidence}
 
-- `host`: [The signed supplicant links openlog and vsyslog, and the staged job runs it with -q -s and no StandardOutPath or StandardErrorPath. Ath12kWifi tools/test-supplicant.py passes with the syslog build.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/build-wifi-userspace.py)
+- `host`: [The signed supplicant links openlog and vsyslog, and the staged job runs it with -q -s and no StandardOutPath or StandardErrorPath. Ath12kWifi tools/test-supplicant.py passes with the syslog build.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/build-wifi-userspace.py)
   Command: <code>python3 scripts/build-wifi-userspace.py OUT ios27</code>. Revision: `9938cf3015072035fc0e27eed76c6b474ff26846`.
-- `host`: [ASan/UBSan fixtures pass with simulated radio operations; the lifecycle releases 287 tracked allocations. Production audit: 125 objects, 13 XNU imports, zero missing imports and zero duplicate definitions. Kernel, payload and packed-image checks pass.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-wifi-mainline-migration.md)
+- `host`: [ASan/UBSan fixtures pass with simulated radio operations; the lifecycle releases 287 tracked allocations. Production audit: 125 objects, 13 XNU imports, zero missing imports and zero duplicate definitions. Kernel, payload and packed-image checks pass.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-wifi-mainline-migration.md)
   Command: <code>python3 scripts/check-wifi-association.py</code>. Revision: `fa9af675a5c56e27e1aaf0693c77939a4641a3ef`.
-- `device`: [Wi-Fi toggling, SSID scanning, WPA2 association, DHCP, traffic and join-result delivery are verified. The current image has been accepted for temporary boot.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-wifi-association.md)
+- `device`: [Wi-Fi toggling, SSID scanning, WPA2 association, DHCP, traffic and join-result delivery are verified. The current image has been accepted for temporary boot.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-wifi-association.md)
   Command: <code>fastboot boot build/wifi-mainline/fix9/boot.img</code>. Revision: `fa9af675a5c56e27e1aaf0693c77939a4641a3ef`.
-- `source`: [The launchd cache fixture checks that the Wi-Fi job and other stock jobs retain their settings when the icon service environment is applied.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-wifi-launchd.py)
+- `source`: [The launchd cache fixture checks that the Wi-Fi job and other stock jobs retain their settings when the icon service environment is applied.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-wifi-launchd.py)
+- `host`: [The selected network archives compile and link with the macOS 27.3 target.](https://github.com/rponeawa/UniXNU-sheng/blob/d4f97b86b7bcf239f03ab9fe34bfb1f295901400/reports/sheng-macos27-source-lab.json)
+  Command: <code>prepare-sheng-gpu-lab.py --preserve-data</code>. Revision: `d4f97b86b7bcf239f03ab9fe34bfb1f295901400`.
+- `host`: [The macOS 27.3 archive build resolves Ath12kWifi 39cc47b7bd1afef3c03a977c0c06fe475199ac0c with SM8550 2dc650ca and compiles the selected network sources with the exported Xcode 26.6 kernel toolchain.](https://github.com/UniXNU/UniXNU-sheng/pull/99)
+  Command: <code>python3 scripts/run-local-kernel.py --sdk SDK --tools TOOLCHAIN -- build kernel prelink -D ../UniXNU-sheng --os macos-27 --data-ramdisk installed-data.dbr --skip-preflight</code>. Revision: `e4b7c7af39124d0e957fa73833ed6c98b361ed8b`.
+- `host`: [Driver and board host checks passed with ASan/UBSan, including scan channels, sleep-aware ages, current scan-result timestamps and association events. The exported ABI check preserves all 24 functions. The complete macOS kernel built and prelinked successfully.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-wifi-wake.md)
+  Command: <code>Existing driver lifecycle, cfg80211, supplicant, board scan, association and sleep checks</code>. Revision: `c8f9e6b939c84aa6517aca8f740435fe3d98d846`.
 
 ## 音频 {#audio}
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - ADSP firmware from modem\_a, SMEM, SMP2P, GLINK, the GPR channel adsp\_apps.
 - Speakers: six CS35L43 amplifiers on QUP1 SE5 and QUP2 SE0 \(I2C 0x40 to 0x42\), shared reset gpio90, secondary MI2S \(gpio121 to 124\).
 - Microphones: WCD938x codec on the TX SoundWire master \(0x6d30000\), reset gpio108, supply ldob15; TX and VA macros.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - audio takes bits \(adsp=2 is required\): any nonzero value serves the audio service, 2 plays a 1.5 s 750 Hz test tone at boot, 4 brings up the microphone path and reads two seconds of capture, 8 runs the lock sound test.
 - audio-pa moves the DSP period buffer \(default 0xd0000000\); audio-tone-ms and audio-atten set the tone.
 - The payload addon carries hal/ShengAudio.driver under audio/; patches/xnu/zzyd-sheng-audio-addon-mount.patch mounts it over /System/Library/Audio/Plug-Ins/HAL. Its CDHash joins the owner trust cache.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Read the \[audio\], \[amps\], \[audio-glink\], \[audio-buffer\], \[mic\], \[mic regs\] and \[mic capture\] log lines with scripts/read-sheng-log.py.
 - Read \[audio-props\], \[audio-service\], \[audio-io\], \[audio-thread\], \[audio-clock\], \[audio-requests\] and \[audio-sync\] for the iOS path: the plug-in's volume and peak, late and silent periods, write-ahead and read-behind, IO cycle intervals, clock skew, the audio server's IO thread scheduling and host clock, and the plug-in's last start and stop requests.
 - Run scripts/check-audioreach-host.py, scripts/check-cs35l43-host.py and scripts/check-geni-i2c-host.py after changing the codecs.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
+- The macOS audio plug-in queries the macosx SDK and builds as arm64e-apple-macos27.0. The iPhoneOS SDK query belongs to iPadOS targets.
 - The audio server plug-in keeps its image's segments resident \(mlock\): the audio server had counted I/O overloads with page faults on the I/O thread under memory pressure. Not yet run on hardware.
 - The GENI I2C core also moves buffered transfers of any length for the keyboard cover; the amplifier register transfers are unchanged.
 - The ADSP image loads in place from the split adsp and adsp\_dtb files in /image of the modem\_a FAT volume.
@@ -887,27 +1055,29 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - Audio takes AppsSmmuLock and uses sm8550\_gcc\_update32 for its GCC clock vote when present, so the vote and shared SMMU setup do not race Bluetooth and touch.
 - The microphone rail request holds AppsSmmuLock because TCS 2 is shared with the USB rails. ADSP messages reach 560 bytes to fit UCSI.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - Playback sounds harsh in places; no speaker equalization or protection runs.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Qualify iOS playback and capture across apps and routes, then add speaker equalization and protection.
 
-### 证据
+### 证据 {#audio-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/AudioProbe.cpp)
-- `host`: [PASS audioreach: 182 checks; PASS cs35l43: 225 checks; PASS GENI I2C: 2169 checks](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-audioreach-host.py)
+- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/AudioProbe.cpp)
+- `host`: [PASS audioreach: 182 checks; PASS cs35l43: 225 checks; PASS GENI I2C: 2169 checks](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-audioreach-host.py)
   Command: <code>python3 scripts/check-audioreach-host.py; python3 scripts/check-cs35l43-host.py; python3 scripts/check-geni-i2c-host.py</code>. Revision: `9e9971883be72b2fd76b8fb552367a9e4940aa63`.
-- `device`: [Speaker test tone: DSP mapped the buffer, 155 periods sent and 151 returned, all six amplifiers PLL-locked with no error interrupts. WCD938x enumerated \(manufacturer 0x0217, part 0x010d\). Capture: 200 of 200 periods returned, 191328 bytes, 97 percent non-zero samples, peak 128 in a quiet room.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/read-sheng-log.py)
+- `device`: [Speaker test tone: DSP mapped the buffer, 155 periods sent and 151 returned, all six amplifiers PLL-locked with no error interrupts. WCD938x enumerated \(manufacturer 0x0217, part 0x010d\). Capture: 200 of 200 periods returned, 191328 bytes, 97 percent non-zero samples, peak 128 in a quiet room.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/read-sheng-log.py)
   Command: <code>fastboot boot boot.img (adsp=2 audio=6); python3 scripts/read-sheng-log.py --wait 240</code>. Revision: `9e2e6de1e63d9493e841d51c6b41108e75c7d537`.
-- `device`: [Playback and recording smooth from the start. Host clock set to 19200000 Hz, IO thread period 409600 ticks. 4822 of 4843 IO cycles 15 to 25 ms apart. Write-ahead 16501 to 19638 frames, skew -474 to 1 frames, 0 late periods.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/read-sheng-log.py)
+- `device`: [Playback and recording smooth from the start. Host clock set to 19200000 Hz, IO thread period 409600 ticks. 4822 of 4843 IO cycles 15 to 25 ms apart. Write-ahead 16501 to 19638 frames, skew -474 to 1 frames, 0 late periods.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/read-sheng-log.py)
   Command: <code>fastboot boot boot.img (adsp=2 audio=14); play music and record in Voice Memos; python3 scripts/read-sheng-log.py --wait 240</code>. Revision: `dea464ef093349dd746582691b0eaa3807fe1441`.
+- `host`: [ShengAudio.driver builds and passes strict code signature verification for arm64e-apple-macos27.0 using the host macOS SDK.](https://github.com/UniXNU/UniXNU-sheng/commit/9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe)
+  Command: <code>scripts/package.sh --os macos-27</code>. Revision: `9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe`.
 
 ## 电源 {#power}
 
@@ -915,12 +1085,12 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `AppleKeyStoreState`.
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - Board PMGR integration, clocks/regulators and per-peripheral power requirements.
 - ADSP battery manager: PMIC GLINK owner 32778 on PMIC\_RTR\_ADSP\_APPS; board properties use opcode 0x50; fuel gauges 0x8a/0x8b and 0xa6/0xa7.
 
-### 配置
+### 配置 {#power-configuration}
 
 - CONFIG\_XNU\_SHENG\_PMGR=y; pmgr=2 selects the board integration.
 - AppleKeyStoreState is selected with the OS event integration.
@@ -929,14 +1099,22 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - cpufreq=4 scales the CPU domains with load \(cpufreq-min sets a floor in MHz\); cpufreq=3 fixes the highest non-turbo level.
 - gpu-dcvs=1 scales the GPU clock with its busy time \(gpu-dcvs-min sets the floor level, default 3\); gpu-perf fixes a level instead.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Document each clock, regulator and firmware-owned state before enabling power transitions.
 - Check battery units and update behavior separately from suspend/resume and peripheral power.
 - Read the \[battery\], \[battery-raw\] and \[charger\] log lines with scripts/read-sheng-log.py.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
+- The macOS source-storage startup registers a PSCI SMC halt/restart callback only when PE\_halt\_restart is unowned. SYSTEM\_OFF and SYSTEM\_RESET availability is queried before registration; panic notifications do not trigger either operation. Unsupported or returned firmware calls report failure. Device power transitions remain pending validation.
+- The macOS 27.3 PC-USB capture reported battery 97 percent, 4865 mV and 1109 mA at the input, with gauge authentication bits 3.
+- AdapterDetails selects USB property 7 for the adapter family, the port maximum for advertised current and BmPowerMax for adapter wattage.
+- run-sheng-charge-test.py boots the reader in RAM, starts authentication in an independent session with SIGHUP ignored, retrieves charger and kernel logs after USB reconnects and confirms fastboot within a 270 s host limit. The original 300 s reader return timer remains active.
+- The Linux 7.3.4 charge reader packages a static aarch64 sheng-charge executable, ADSP firmware and the qcom\_battmgr dependency closure. sheng-charge-setup loads the modules after the reader starts its 300 s rebootbl timer. The tool discovers the pmic\_glink.power-supply auxiliary xiaomi sysfs directory, waits up to 30 s for a successful service response, reads the qcom-battmgr-usb and qcom-battmgr-bat supplies and runs the same ShengChargeAuth.c authentication state machine as macOS.
+- ShengChargeAuth.c is shared by macOS and the Linux sysfs tool. It authenticates both gauges with HMAC-SHA256, then a Xiaomi adapter with SVID 0x2717 and valid PDO2. Authentication runs once per PD attachment, with bounded retries and serialized 24-, 32- and 52-byte battery-manager requests.
+- The DSP owns PD/PPS contracts, charge pumps, current limits and thermal regulation. log-power=1 records authentication, PD state and both charge pumps. The Linux tool captures the same properties and runs the shared state machine with --authenticate.
+- Host checks against an independent CommonCrypto peer passed for gauge and adapter authentication, reconnects, mismatched replies, digest lengths and timeouts. PD/PPS/MiPPS power measurement uses the physical charger and cable.
 - Cover state uses Xiaomi board SET opcode 0x51, property 0xe4, and one outstanding battery-manager request. The queue coalesces state changes, retries failed writes at most three times per refresh cycle and replays the latest state after GLINK loss, including a coalesced down/up event. The keyboard thread performs no PMIC I/O.
 - Failed status or USB-online reads retain the last successful charger values while latest-read validity records the error. Unknown charger fields do not publish a disconnect or a stopped charge. A successful zero online reading still publishes a disconnect.
 - After a pause the GPU returns to the governor's floor \(348 MHz\) and the wake boost raises it at the first busy window; \[gpu dcvs\] boosts wake= and \[gpu dcvs why\] rests= count both.
@@ -950,7 +1128,6 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - Charge is the sum of both fuel gauges' remaining over full capacity. Battery current is reported discharge-positive.
 - USB property 6 reads SDP on every port. Property 7 carries the adapter type \(6 PD, 8 PD PPS\).
 - A PPS adapter gets a 3 A input limit at about 8.7 V; the battery charges at the 2000 mA charge current with the charge pump off.
-- Both cells and the PD adapter read unauthenticated.
 - A Mac USB-C port negotiates PD 5 V with a 1.2 A input limit: about 1.1 A in, and the battery gains 0.25 to 0.4 A on the desktop.
 - Power policy belongs to the board even when controller operations are shared.
 - The GPU power probe hands the ring its register window without a GMU fence callback: only the GPU service checks fenced WPTR writes.
@@ -961,36 +1138,52 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - GpuPowerProbe retries AHB-fenced context-switch writes for up to 2 ms while keepalive is held. The governor records accepted frequency votes and, with gpu-perf=1 and diagnostic export enabled, samples 19 A7XX BR counters approximately every 32 ms with selector, reset and preemption validity.
 - package/WcnPower.h keeps independent Wi-Fi and Bluetooth votes over the six shared WCN supplies; the last owner releases them. scripts/check-wcn-power.py covers both startup orders, independent release, repeated votes and failed transitions.
 - ShengBattery routes GLINK owner 32779 to the UCSI client and passes the charger's USB online value to QcomDwc3.
+- Charging authentication and battery reads share the serialized battery-manager request queue; reconnects retire earlier replies.
+- Every platform-sleep preparation clears the lid interrupt status. SIGP recovery requires cpu\_running so a core being taken down retains its shutdown signal state.
+- ShengBattmgr and ShengBattery fix non-PD wattage reporting and dual-gauge raw capacity scaling, and publish AppleRawExternalConnected so macOS powerd updates charge percentage while charging \(PR \#147\).
+- Preserved GPU power management and clock rails in package/GpuPowerProbe.cpp while attaching AGXAccelerator to NativeAdrenoGpu.
+- package/GpuPowerProbe.cpp heap allocation and telemetry updates verified on sheng R1-R16 with 0 GPU power/thermal regressions.
+- Turbo requires valid ready temperature sampling, no thermal-over/LMh rejection and thermal hysteresis \(85 C limit, 78 C resume by default\). thermal=0 rejects turbo. The generic implementation starts disabled; the sheng macOS built-in policy enables cpufreq-boost=1 and an explicit zero disables it.
+- ThermalProbe publishes completed-sample time, period, CPU temperatures and LMh pending state. CpuFreqProbe rejects snapshots older than max\(1 second, three sample periods\) and writes the EPSS 0x308 register when its sampled LMh state is pending. MC0/SH0 requests use the existing shared TCS ownership hooks. The current implementation is submitted unchanged after the user reported a successful build and boot; interrupt acknowledgement, snapshot concurrency and delayed RPMh completion remain separate review points.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
-- Adapter details shown to iOS come from USB property 6, so every adapter reads as a computer port.
 - Charge current stays at 2 A without fuel gauge and adapter authentication.
 - A low-battery shutdown panics in vnode\_rele\_ext during unmount.
 - Per-peripheral controls and battery publication have separate coverage from system suspend.
 - The GPU governor changes level several times a second and spends most busy time at 680 MHz; its effect on frame times is not measured.
 
-### 下一步
+### 下一步 {#power-next_action}
 
-- Take adapter details from property 7.
-- Authenticate both fuel gauges, then qualify PPS charge pump charging; Xiaomi adapter authentication follows.
+- Measure PD/PPS and MiPPS input power, both charge pumps and battery temperature with the physical adapter and cable; compare the matching Linux and macOS captures.
 
-### 证据
+### 证据 {#power-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/ShengBattery.cpp)
-- `host`: [PASS battery manager: 4074 checks](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-battery-host.py)
+- `source`: [Before loading ADSP, the charge reader resolves the active device tree's SDAM reboot-reason cell, writes bootloader value 2 to bits 7:1 at offset 0x48 with bit 0 preserved, and verifies readback. A failed check runs rebootbl. The image selects panic=5 and qcom\_scm.download\_mode=off.](https://github.com/rponeawa/UniXNU-sheng/blob/4aac3f6d8eda279a9a24a135f4aa47ffcc13c10a/package/linux-log/charge.cpp)
+- `device`: [Linux 7.3.4: SDAM bootloader reason write/readback passed, ADSP started, qcom\_battmgr properties returned and fastboot returned after 22.4 s. The connected PC was CDP, 5.181 V, 0.144 A, 0.9 A input limit; battery 73 percent at 23.4 C, both charge-pump chip\_ok values 1. The host reconnected its shell once while the RAM job continued.](https://github.com/rponeawa/UniXNU-sheng/blob/0e2df15070b32c41c024a37badf3e1fbe696d2a8/reports/sheng-linux-charge-734.json)
+  Command: <code>python3 scripts/run-sheng-charge-test.py --serial SERIAL --reader sheng-linux-charge.img --out CAPTURE --snapshot</code>. Revision: `4aac3f6d8eda279a9a24a135f4aa47ffcc13c10a`.
+- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/ShengBattery.cpp)
+- `host`: [PASS battery manager: 4074 checks](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-battery-host.py)
   Command: <code>python3 scripts/check-battery-host.py</code>. Revision: `8719a19294bc79eed72366a19070acfd8e131737`.
-- `device`: [PPS adapter: 8.72 V at 1.3 A in, battery +1.99 A, 1 to 3 percent in 3 minutes. Mac: PD 5 V at 1.1 A in \(1.2 A limit\), battery +0.25 to +0.4 A on the desktop, 20 to 21 percent. Temperature 31.4 to 32.9 C; full 9353 mAh, design 9800 mAh, 172 cycles.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/read-sheng-log.py)
+- `device`: [PPS adapter: 8.72 V at 1.3 A in, battery +1.99 A, 1 to 3 percent in 3 minutes. Mac: PD 5 V at 1.1 A in \(1.2 A limit\), battery +0.25 to +0.4 A on the desktop, 20 to 21 percent. Temperature 31.4 to 32.9 C; full 9353 mAh, design 9800 mAh, 172 cycles.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/read-sheng-log.py)
   Command: <code>fastboot boot boot.img; python3 scripts/read-sheng-log.py --wait 240</code>. Revision: `8f5d921d7a3b71a20a97f551cad546dc8e2f3700`.
-- `device`: [CPU: domain 1 between 499 and 2803 MHz, domain 2 between 595 and 2956 MHz, about 1.2 GHz and 620 MHz mean when idle. GPU: every vote accepted, 61 percent of the time at 680 MHz at 7 percent mean busy.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/read-sheng-log.py)
+- `device`: [CPU: domain 1 between 499 and 2803 MHz, domain 2 between 595 and 2956 MHz, about 1.2 GHz and 620 MHz mean when idle. GPU: every vote accepted, 61 percent of the time at 680 MHz at 7 percent mean busy.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/read-sheng-log.py)
   Command: <code>fastboot boot boot.img (cpufreq=4 gpu-dcvs=1); python3 scripts/read-sheng-log.py --wait 240</code>. Revision: `a338c71a6f83809c84686b4996478f1c4cd3f3ab`.
-- `source`: [The GPU hard interrupt schedules CP preemption completion on a high-priority thread call that can take the submission mutex.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/GpuPowerProbe.cpp)
-- `host`: [PASS battery manager: 6785 checks under ASan and UBSan, including keyboard state coalescing, changes during an outstanding request, uncertain writes after timeout, bounded retries, replay after reinitialization and retained charger readings across errors and timeouts.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-battery-host.py)
+- `source`: [The GPU hard interrupt schedules CP preemption completion on a high-priority thread call that can take the submission mutex.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/GpuPowerProbe.cpp)
+- `host`: [PASS battery manager: 6785 checks under ASan and UBSan, including keyboard state coalescing, changes during an outstanding request, uncertain writes after timeout, bounded retries, replay after reinitialization and retained charger readings across errors and timeouts.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-battery-host.py)
   Command: <code>python3 scripts/check-battery-host.py</code>. Revision: `e0fbcadbb6f26ff232703e6bb1bfc18bfbb2ffb9`.
+- `host`: [The source-built macOS kernel includes the shared charging state machine and battery-manager transport.](https://github.com/rponeawa/UniXNU-sheng/blob/d4f97b86b7bcf239f03ab9fe34bfb1f295901400/reports/sheng-macos27-source-lab.json)
+  Command: <code>prepare-sheng-gpu-lab.py --preserve-data</code>. Revision: `d4f97b86b7bcf239f03ab9fe34bfb1f295901400`.
+- `device`: [The macOS 27.3 PC-USB capture reported battery 97 percent, 4865 mV and 1109 mA at the input, with gauge authentication bits 3.](https://github.com/rponeawa/UniXNU-sheng/blob/ef84485040ae364c91caeeed3a1a342a9b40d89d/reports/sheng-macos27-first-boot.json)
+  Command: <code>scripts/run-sheng-unattended.sh sheng-macos27-inherited-prime.img 7500</code>. Revision: `c30fec292042b44537bf764468e6a15d658f21b6`.
+- `host`: [Platform sleep registers lid and power-key wake sources, uses an absolute wake timer and feeds the inherited watchdog every 10 seconds while asleep. Host checks and target-source compilation passed; 8 GiB device sleep/wake verification is pending.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-sleep-wake.md)
+  Command: <code>existing sleep, input, backlight, WN8030, previous-log and target XNU compile checks</code>. Revision: `5d8fedb97a1834db292fdc8f2b09b95c2c9fdb2e`.
+- `host`: [Driver and board host checks passed with ASan/UBSan, including scan channels, sleep-aware ages, current scan-result timestamps and association events. The exported ABI check preserves all 24 functions. The complete macOS kernel built and prelinked successfully.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-wifi-wake.md)
+  Command: <code>Existing driver lifecycle, cfg80211, supplicant, board scan, association and sleep checks</code>. Revision: `c8f9e6b939c84aa6517aca8f740435fe3d98d846`.
 
 ## 镜像组装 {#packaging}
 
@@ -998,22 +1191,35 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - Prelinked kernel, hardware DTB, generated ADT, trust cache, Data seed, platform identity and firmware DTB.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - The 27 archive recipe builds the fileset comparison kernel with --lto; the reference builder validates its inputs and output digest before reuse.
-- Payload volume is 208 MiB. kernel.patch\_series selects ARM64, SoC, OS and device series in order.
+- The macOS desktop payload is a 256 MiB logical volume with a one-second Boot default. kernel.patch\_series selects ARM64, SoC, OS and device series in order.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - Build kernel and package, then payload with --unique-chip-id and the selected trust-cache/Data inputs.
 - Run ./unixnu bootimg -D ../UniXNU-sheng --uefi ../uefi-sheng --dtb &lt;firmware.dtb&gt; and inspect the assembly report.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
+- The selected --icon-path capture requests the chosen IconServices target and exports icons.png, command-buffer records and runtime messages under the matching boot identifier. graphics-state.log retains runtime messages separately from the command-buffer payloads. CAMERA\_FRAME and CAMERA\_KEEP\_SECONDS retain selected fresh camera frames with the boot tag in their filenames.
+- sheng builds select Android boot header v0. The unattended runner accepts v0 test and reader images, selects a return deadline, runtime addon and EXTRA\_KERNEL\_ARGS diagnostics, retrieves a fresh tagged capture and confirms fastboot. capture-sheng-camera.sh atomically replaces one JPEG at the requested interval for a bounded duration.
+- The macOS release selects os:configs/macos.config and builds the complete board firmware transport from source. Standard package.sh uses the desktop boot arguments and preserved Data input.
+- restore-macos-images.py recovers OS, SystemOS and App from Android sparse userdata into the selected IPSW cache; each raw image must match its profile root digest.
+- The matched-toolchain startup comparison records Data disk initialization and an approximately 80-second watchdog return for current, GPU-reference and combined CPU/GPU-reference kernel builds. Persistent checkpoints identify completion of BSD initialization; the bootstrap and PID 1 call sites record the subsequent startup path.
+- Local kernel inputs include the Xcode 26.6 compiler, linker, resource directory, SDK and kernel tools. Cache relocation selects that toolchain for compile records and native component builds.
+- The timed boot runner uses a six-character build-tag beginning with s. cycle.json records the expected tag and whether the capture matches it.
+- The macOS lab restores cached XNU compile records, builds the source-matched Metal bridge, and supports a boot-only build with root\_storage=false.
+- prepare-sheng-gpu-lab.py merges the current GPU bundle, signed arm64e acceptance tool, Vulkan loader, validation layer and lab scripts into a 256 MiB RAM payload while preserving the existing addon entries and owner trust bundle. make-userdata-full.py --zstd streams compressed root storage into a sparse image and fills the remaining userdata partition with zeros.
+- The packaged Metal priming list and per-image counts accompany the build artifacts. The list covers the three installed root windows and preserves library paths containing spaces.
+- prepare-macos-install.py creates a 210 GiB Data seed with Setup Assistant completed, a local administrator and automatic login. The username is unixnu and the password is supplied through UNIXNU\_LAB\_PASSWORD. It signs all three root-window policies and includes their hash tables in userdata.
+- The macOS desktop image uses autoreset=7200, uefi-watchdog=1 and diag-export=7140. Shader Cache is installed in Applications. The Linux log reader has an independent 300-second return timer.
+- run-sheng-unattended.sh bounds fastboot boot, image wait, log retrieval and final fastboot discovery. repack-sheng-boot.py changes XNU arguments or payload files and fits a header-v0 boot image to the measured partition capacity.
 - The boot image gains about 120 KiB of kernel text for the VPU driver and the VideoToolbox host. The host's encoder half is compiled out, since the board offers a decoder alone.
 - The built-in arguments of package/BootWatchdogPolicy.c carry the defaults a run may override on the command line \(gpu-pool\); the adoption of the low DRAM bank is on without an argument and memory-outside=0 turns it off.
 - A run's extra kernel arguments are placed before the board's on the command line, so autoreset and the log switches are parsed first.
@@ -1041,56 +1247,115 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The device series adds a patch that relaxes the disabled-signal assertion once sheng\_sigp\_recover has run.
 - On macos-27.3-26C5035r the touch and keyboard firmware images \(0x5025c bytes\) are placed in \_\_DATA,\_\_firmware. Neither the kernel's \_\_TEXT nor its \_\_DATA\_CONST has room before the first retained kext segment of the macOS collection; native \_\_DATA has 0x9c000 bytes free. \_\_DATA,\_\_const is renamed to \_\_DATA\_CONST by the XNU link.
 - The macOS closure \(84 bundles\) excludes AppleOnboardSerial and AppleSMC as on iPadOS and leaves out com.apple.kec.pthread, which the board builds from source. AMFI's \_\_start does not register its policy; the profile names \_amfi\_register\_mac\_policy \(0xfffffe0009840dd4\) as early\_security\_init. Prelink reports 0 unresolved closure references and 0 stubbed functions.
+- The Wi-Fi build exports nw\_wifi\_scan\_frequencies and selects the sleep-aware Ath12kWifi source revision.
+- macOS packaging drops aks-sls=3 from kernel\_args \(PR \#144\), stages pinned devauth.mbn via scripts/stage-devauth-firmware.py \(PR \#145\), and keeps SoftwareAES sources in build-gop-legacy-display-27.py archive fingerprints \(PR \#150\).
+- scripts/prepare-macos-install.py passes --device explicitly to scripts/extract-files.py so shared .cache/firmware symlinks always read the current worktree proprietary-files.txt; default macOS kernel\_args omits autoreset=7200 and verbose lab diagnostics.
+- scripts/run-sheng-unattended.sh passes diag=1 alongside autoreset and diag-export when AUTORESET\_SECONDS is set so unattended runs export diagnostics with default board.toml.
+- Updated scripts/macos-lab/agent.sh and daemon.sh to prefer /System/Library/Extensions for NativeAdrenoMetal.bundle and Shader Cache.app with /Library/GPUBundles fallback, and aligned board.toml and scripts/gen-board-abi.py with the M4.8/M4.9 macOS 27.3 wiring.
+- macOS 27.3 packaging updated for kern.maxvnodes=32768, scripts/gen-board-abi.py relbufinfo notify binding, and sheng-edge-prime-cpu.patch; verified full kernel build and boot on 8 GiB sheng.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - Device logging confirms the reference/import repair passed corecrypto initialization and reached the native legacy-display constructor. The next failure exposed unrelocated absolute adapter branches. Hardware verifies the branch repair and vnode descriptor repair through OS/SystemCryptex mounting. The final collection still reports two unresolved data references and 24 trap references; later boot validation must be recorded separately.
 - Image output depends on the selected ABI audits, firmware and volume policy inputs.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Attach artifact paths and exact source revisions to the next image build record.
 
-### 证据
+### 证据 {#packaging-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/patches/xnu/series)
-- `source`: [The 27 archive recipe explicitly selects --lto for the fileset reference. The common builder invalidates stale references and handles LTO link objects; XnuPrelink records the recovered 24A446 ABI identities.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/board.toml)
-- `source`: [Historical working-tree observation: sheng b714917c, iPadOS 27.0.1 24A446, boot-prelink-fixed.img: instruction fetch abort at 0xfffffff00dbb4c74 with LR 0xfffffff00b5a3340 in native\_legacy\_display\_allocate. Corecrypto and SourceStorage initialization had completed.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-startup-repair-2026-11-02.md)
-- `source`: [Historical working-tree observation: 62 prelink regressions pass. The packed kernel has 266 fixed original-function branches \(205 mobile graphics, 51 HID, eight IOSurface, two GPU\), preserved absolute GOT values and no additional native external branch instructions. This is host evidence, not a desktop boot result.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-startup-repair-2026-11-02.md)
-- `source`: [Historical working-tree observation: sheng b714917c, 24A446: NativeLegacyDisplay and NativeHidInput initialized, APFS mounted the root OS and SystemCryptex, then load\_init\_program stopped with offline scratch Data mount failed: 2. The payload lacked initrd and PackedRAMDisk.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-startup-repair-2026-11-02.md)
-- `source`: [Historical working-tree observation: Recovered runtime inputs match boot-framepath.img: seed 1bde7901df3acd0e8a14cd89928bedc12c07ef2128c6bce18ffccf3611a666a3 equals the existing data-seed-215g-skipca/data.dbr. The payload includes the original owner trust cache and GPU addon, required ADT placeholders and 870-byte normal arguments without autoreset or data-reset. Checks cover 266 branches, five absolute data symbols and 189 vnode descriptor pointer sites. Local inputs are stored in the ignored UniXNU unixnu.local.toml.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-startup-repair-2026-11-02.md)
-- `source`: [Historical working-tree observation: The repaired v4 kernel and restored runtime inputs ran to the 120-second auto-reset deadline: log state 2, 61 rounds, zero write errors and no panic. SpringBoard PID 30, backboardd PID 61 and wifid PID 49 are present. The diagnostic image differs from the normal payload only by autoreset=120. Visual presentation was not verified. Two unresolved data imports and 24 trap references remain outside this boot qualification.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-startup-repair-2026-11-02.md)
-- `source`: [The iPadOS 27 payload runtime prepares IPSW trust modules, source-built GPU/audio addons and explicit first-install Data before kernel compilation. Existing installations reuse the original seed; its content hash and UUID are recorded. The normal board arguments now include the validated persistence, GPU, display and log switches without relying on unixnu.local.toml.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/board.toml)
-- `source`: [The package workflow selects the repair UniXNU revision, restores or imports the original Data seed, and preserves a seed backup. Cache loss fails unless first-install generation is explicitly selected. Rebuilding the full reference exposed lost order matches for IOCircularDataQueueCopyLatest and get\_aiotask; the fixture now fixes both identities and the profile rejects new unresolved references.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/.github/workflows/package.yml)
-- `source`: [The iPadOS 27 payload sets two environment variables for iconservicesagent in the launchd service cache.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/board.toml)
-- `source`: [Global AppSync scope, on-device signature repair, dynamic kernel trust, native ABI observations and successful host/kernel/payload/boot-image builds with the concurrent backlight sources. Original Data is preserved. The combined image was accepted by fastboot boot on b714917c; desktop and application behavior remain to be observed.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/reports/ipados27-appsync.md)
-- `source`: [On macOS the keyboard firmware image is placed in \_\_DATA,\_\_firmware.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/build-gop-legacy-display-27.py)
-- `source`: [The cached 24A446 build exceeded retained code space by 196608 bytes and static data space by 229376 bytes. The board/storage archives and iPadOS crypto provider use size optimization without removing devices or selftests. Media retains eight sessions and a 256-note ring in boot-lifetime heap storage, allocated under the device lock in task context; allocation and event-thread failures remain retryable and open returns ENOMEM. Private UI capture groups, samples and CPU-seen slots are allocated once with atomic publication; IRQ, disabled-interrupt and disabled-preemption paths never allocate. Readers handle absent storage. Hardware boot remains unverified.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/BootUiTraceProbe.c)
+- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/patches/xnu/series)
+- `source`: [The 27 archive recipe explicitly selects --lto for the fileset reference. The common builder invalidates stale references and handles LTO link objects; XnuPrelink records the recovered 24A446 ABI identities.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/board.toml)
+- `source`: [Historical working-tree observation: sheng b714917c, iPadOS 27.0.1 24A446, boot-prelink-fixed.img: instruction fetch abort at 0xfffffff00dbb4c74 with LR 0xfffffff00b5a3340 in native\_legacy\_display\_allocate. Corecrypto and SourceStorage initialization had completed.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-startup-repair-2026-11-02.md)
+- `source`: [Historical working-tree observation: 62 prelink regressions pass. The packed kernel has 266 fixed original-function branches \(205 mobile graphics, 51 HID, eight IOSurface, two GPU\), preserved absolute GOT values and no additional native external branch instructions. This is host evidence, not a desktop boot result.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-startup-repair-2026-11-02.md)
+- `source`: [Historical working-tree observation: sheng b714917c, 24A446: NativeLegacyDisplay and NativeHidInput initialized, APFS mounted the root OS and SystemCryptex, then load\_init\_program stopped with offline scratch Data mount failed: 2. The payload lacked initrd and PackedRAMDisk.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-startup-repair-2026-11-02.md)
+- `source`: [Historical working-tree observation: Recovered runtime inputs match boot-framepath.img: seed 1bde7901df3acd0e8a14cd89928bedc12c07ef2128c6bce18ffccf3611a666a3 equals the existing data-seed-215g-skipca/data.dbr. The payload includes the original owner trust cache and GPU addon, required ADT placeholders and 870-byte normal arguments without autoreset or data-reset. Checks cover 266 branches, five absolute data symbols and 189 vnode descriptor pointer sites. Local inputs are stored in the ignored UniXNU unixnu.local.toml.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-startup-repair-2026-11-02.md)
+- `source`: [Historical working-tree observation: The repaired v4 kernel and restored runtime inputs ran to the 120-second auto-reset deadline: log state 2, 61 rounds, zero write errors and no panic. SpringBoard PID 30, backboardd PID 61 and wifid PID 49 are present. The diagnostic image differs from the normal payload only by autoreset=120. Visual presentation was not verified. Two unresolved data imports and 24 trap references remain outside this boot qualification.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-startup-repair-2026-11-02.md)
+- `source`: [The iPadOS 27 payload runtime prepares IPSW trust modules, source-built GPU/audio addons and explicit first-install Data before kernel compilation. Existing installations reuse the original seed; its content hash and UUID are recorded. The normal board arguments now include the validated persistence, GPU, display and log switches without relying on unixnu.local.toml.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/board.toml)
+- `source`: [The package workflow selects the repair UniXNU revision, restores or imports the original Data seed, and preserves a seed backup. Cache loss fails unless first-install generation is explicitly selected. Rebuilding the full reference exposed lost order matches for IOCircularDataQueueCopyLatest and get\_aiotask; the fixture now fixes both identities and the profile rejects new unresolved references.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/.github/workflows/package.yml)
+- `source`: [The iPadOS 27 payload sets two environment variables for iconservicesagent in the launchd service cache.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/board.toml)
+- `source`: [Global AppSync scope, on-device signature repair, dynamic kernel trust, native ABI observations and successful host/kernel/payload/boot-image builds with the concurrent backlight sources. Original Data is preserved. The combined image was accepted by fastboot boot on b714917c; desktop and application behavior remain to be observed.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/ipados27-appsync.md)
+- `source`: [On macOS the keyboard firmware image is placed in \_\_DATA,\_\_firmware.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/build-gop-legacy-display-27.py)
+- `host`: [The prepared RAM boot preserves Data and encodes its 256 MiB logical FAT in 98732528 bytes.](https://github.com/rponeawa/UniXNU-sheng/blob/d4f97b86b7bcf239f03ab9fe34bfb1f295901400/reports/sheng-macos27-source-lab.json)
+  Command: <code>prepare-sheng-gpu-lab.py --preserve-data</code>. Revision: `d4f97b86b7bcf239f03ab9fe34bfb1f295901400`.
+- `source`: [The macOS lab restores cached XNU compile records, builds the source-matched Metal bridge, and supports a boot-only build with root\_storage=false.](https://github.com/rponeawa/UniXNU-sheng/blob/ef84485040ae364c91caeeed3a1a342a9b40d89d/.github/workflows/macos-lab.yml)
+- `host`: [Probe packaging resolves the LLVM tools through the shared host lookup used by the matching firmware build.](https://github.com/UniXNU/UniXNU-sheng/pull/99)
+  Command: <code>python3 scripts/run-local-kernel.py --sdk SDK --tools TOOLCHAIN -- build kernel prelink -D ../UniXNU-sheng --os macos-27 --data-ramdisk installed-data.dbr --skip-preflight</code>. Revision: `ef015993fb686b29d915a64463a4adaf03dbf77e`.
+- `host`: [The current ARM64e lab tools and source-built guarded firmware produce a 100921344-byte boot image within the board transport limit. The 256 MiB decoded payload retains the installed Data seed and includes both decoder fixtures.](https://github.com/UniXNU/UniXNU-sheng/commit/9a2ef561f225a440695f4304f608b62f90f208a3)
+  Command: <code>python3 scripts/prepare-sheng-gpu-lab.py INPUT OUTPUT --tools TOOLS --plugin PLUGIN --video-fixture HEVC8 --video-fixture-10bit HEVC10 --bluetooth-runtime BLUETOOTH --refresh-payload --uefi UEFI --autoreset 600 --preserve-data</code>. Revision: `9a2ef561f225a440695f4304f608b62f90f208a3`.
+- `host`: [The standard release produces a 79413248-byte boot image, a 256 MiB logical payload and a 143835136-byte prelinked kernel. Boot arguments, Data seed and Metal source fingerprint match the manual desktop inputs.](https://github.com/UniXNU/UniXNU-sheng/commit/9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe)
+  Command: <code>scripts/package.sh --os macos-27</code>. Revision: `9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe`.
+- `host`: [The CI release produces a 79351808-byte boot image, a 256 MiB logical payload and a 143835136-byte prelinked kernel, and publishes the packaged artifacts.](https://github.com/UniXNU/UniXNU-sheng/actions/runs/43848064083)
+  Command: <code>scripts/package.sh --os macos-27 --uefi ../uefi-sheng</code>. Revision: `6a99956461d3808e36ba2047e18cf6083a6dcb82`.
+- `device`: [The v0 desktop and reader images passed the runner preflight. Capture sbd840-26c4b6aa6 reached the desktop without input, returned after 204.555 seconds, exported a fresh log through Linux and finished in responsive fastboot. The test preserved Data.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>AUTORESET_SECONDS=180 ADDON=autologin-unlocked-addon.bin scripts/run-sheng-unattended.sh sheng-macos27-desktop.img 420</code>. Revision: `ac5daa1710800d80adc8a385b65e55eb85ad5658`.
+- `device`: [Runner commit 4f1dda3: capture s1b88c-bcd3d5c5 on sheng b714917c used EXTRA\_KERNEL\_ARGS=icon-cb=1:2, v0 images, autoreset=180 and diag-export=150. It retained the matching boot 97012673-B5F9-45BF-A180-0223EF7CB77C, returned after 206.982 seconds, retrieved the Linux log in 18.331 seconds and confirmed responsive fastboot.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>EXTRA_KERNEL_ARGS=icon-cb=1:2 AUTORESET_SECONDS=180 scripts/run-sheng-unattended.sh sheng-upstream-39dc6585.img 420</code>. Revision: `4f1dda30cce03e5bd988534bb083b566abad7a11`.
+- `device`: [Capture sf0ff4-22d059986 on sheng b714917c collected 56 icon sources and icons.png, boot 8D8D6012-53DA-4C8B-A8FD-FCEF1D52624E. The v0 image returned after 206.938 seconds, Linux retrieval completed in 19.012 seconds and fastboot responded. The GPU rendering source matched main component 26d4902c588d0d0c23993cc4f32ebe9062d5c377.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>AUTORESET_SECONDS=180 scripts/run-sheng-unattended.sh sheng-main-icons-reference.img 420</code>. Revision: `eb7b3c4ff99700a1f0f1483602548eb29444bbed`.
+- `device`: [Capture se8d01-1cc2adcce, boot 832CF234-6DC1-42CE-8DE1-E529B70BB950, retained all three Settings camera frames and runtime messages. The v0 image returned after 205.388 seconds; Linux retrieval took 18.696 seconds and fastboot responded.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>CAMERA_FRAME=observations/latest.jpg CAMERA_KEEP_SECONDS='120 150 175' AUTORESET_SECONDS=180 scripts/run-sheng-unattended.sh sheng-coverage-icons.img 420</code>. Revision: `df1b6eb7c085f108b23611baec7c0d625cd30ef0`.
+- `host`: [The macOS HID checker passed 5119 checks. The exported toolchain built and prelinked the DEVELOPMENT kernel with initial cover timing publication; the kernel SHA-256 is 7a246e83410c23a60d23427ae85aac56aeb0e6345cc37b59e88495881458972f. The guarded desktop capture and bounded cover-property selection retained ProductID 163.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-cover-input.md)
+  Command: <code>macOS cover host checks and guarded v0 desktop capture</code>. Revision: `ac40d6811c15f775371db7d0aa1fccb3f099b8e6`.
+- `host`: [The production launch policy check passed. The four lab control files match device revision 4a3945586f915c4891c7465dc727bf9538737da3 used by guarded capture s2fc70-50e43ee32, with enabled SSH, replacement-kernel preparation, bounded cover diagnostics and responsive final fastboot.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-cover-input.md)
+  Command: <code>python3 scripts/check-boot-watchdog-policy.py</code>. Revision: `a7489b1662e6ba1753415448c928cb7d7f74ca73`.
+- `host`: [One preparation produced a 100450304-byte v0 image with mode 0600, the signed GPU addon, existing-account automatic login, SSH and graphics capture.](https://github.com/UniXNU/UniXNU-sheng/commit/e19928db3e6f49247f21b4593906edfc70750d65)
+  Command: <code>python3 scripts/prepare-sheng-gpu-lab.py INPUT.img OUTPUT.img --core CORE --plugin PLUGIN --tools TOOLS --auto-login-user unixnu --password-stdin --capture-graphics --ssh-public-key authorized-key.pub --icon-path settings --icon-dump-cb 4:1 --preserve-data --autoreset 180 &lt; account-password</code>. Revision: `e19928db3e6f49247f21b4593906edfc70750d65`.
+- `device`: [Capture sa5ae6-42021120d, boot 50C2AB62-9A9F-40B9-9099-5B9C12872385, reached General Settings with user unixnu, caffeinate and SSH enabled. Shader Cache reported running=false. All atlas pixels matched the reference. Return took 206.224 seconds and Linux retrieval 18.856 seconds; fastboot responded.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>run-sheng-unattended.sh sheng-group2482-icons.img 420</code>. Revision: `e19928db3e6f49247f21b4593906edfc70750d65`.
+- `host`: [A 100495360-byte v0 image passed one-pass packaging and guarded capture s3e223-6182b8d69. A740 settled LinearCheap: linear 1.339 ms, optimal 1.048 ms, download 0.889 ms, upload 0.342 ms over eight rounds. All atlas pixels and selected attachment statistics matched the reference; automatic return and Linux retrieval confirmed fastboot.](https://github.com/UniXNU/UniXNU-sheng/commit/64e00e4d90e6455257ed477de703dfd95d25c68b)
+  Command: <code>python3 scripts/prepare-sheng-gpu-lab.py INPUT.img OUTPUT.img --core CORE --plugin PLUGIN --tools TOOLS --icon-path settings --icon-dump-cb 4:1 --tiling-cost-check --auto-login-user unixnu --password-stdin --capture-graphics --ssh-public-key authorized-key.pub --preserve-data --autoreset 180 &lt; account-password</code>. Revision: `64e00e4d90e6455257ed477de703dfd95d25c68b`.
+- `host`: [Both reference and candidate one-pass v0 images passed signing and packaging with the short comparison timing. A740 reference capture sa9df1-14c2a47f6 completed all four pane requests and settling with the animation, returned after 195.718 seconds, and Linux collection confirmed fastboot after 25.033 seconds.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>python3 scripts/prepare-sheng-gpu-lab.py INPUT.img OUTPUT.img --core CORE --plugin PLUGIN --tools TOOLS --graphics-comparison --autoreset 180 --auto-login-user unixnu --password-stdin --preserve-data &lt; account-password; SERIAL=b714917c READER=LINUX_READER CORE=CORE AUTORESET_SECONDS=180 scripts/run-sheng-unattended.sh OUTPUT.img 420</code>. Revision: `365890c8965e2698100804b41b079b32d3419055`.
+- `host`: [The ordered arm64e scene and both signed v0 packages compiled locally. Reference capture sc3cc5-70185657 completed all pane requests and settling with Settings in front of the animation, then returned to fastboot. Candidate sf2a4f-76733c08 restarted WindowServer during the workload; the report command rejected it with status 2.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>python3 scripts/audit-gpu-desktop-comparison.py REFERENCE_CAPTURE CANDIDATE_CAPTURE --output comparison.json</code>. Revision: `fd964ee46eb855543482e2f7261bf49df3d22178`.
+- `device`: [Capture s3a6e1-222ad7510d exported the current boot runtime stderr marker for WindowServer PID 171. The ordered sequence completed with PID 171 unchanged and 78 matched GPU pass signatures. The image returned after 195.873 seconds; Linux collection took 24.889 seconds and final fastboot responded.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>scripts/run-sheng-unattended.sh sheng-runtime2507.img 420; scripts/audit-gpu-desktop-comparison.py REFERENCE_CAPTURE CANDIDATE_CAPTURE --output comparison.json</code>. Revision: `60bcf9ebb4413083e625897ff6667c0873be64af`.
+- `host`: [The desktop repacker produced an 80887808-byte Android v0 image, with lab files removed, test jobs disabled and runtime output directed to /dev/null. Source review requires uefi-watchdog=1 with autoreset=0 for indefinite takeover of the armed firmware watchdog. The corrected image was flashed to active boot\_a and normal reboot acknowledged.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>python3 scripts/repack-sheng-boot.py QUALIFIED.img DESKTOP.img --core CORE --desktop-session --partition-bytes 201326592</code>. Revision: `4d638584fa1fd8959392d386b24a8ff2b545eedf`.
+- `host`: [The v0 reader can select the Android OS-version field. The previous-run log is exposed through kern.unixnu\_prev\_log and decoded with read-sheng-log.py --prev. The existing previous-log checker passed with a wrapped slot ring and failed reads.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-sleep-wake.md)
+  Command: <code>existing sleep, input, backlight, WN8030, previous-log and target XNU compile checks</code>. Revision: `5d8fedb97a1834db292fdc8f2b09b95c2c9fdb2e`.
+- `host`: [Driver and board host checks passed with ASan/UBSan, including scan channels, sleep-aware ages, current scan-result timestamps and association events. The exported ABI check preserves all 24 functions. The complete macOS kernel built and prelinked successfully.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-wifi-wake.md)
+  Command: <code>Existing driver lifecycle, cfg80211, supplicant, board scan, association and sleep checks</code>. Revision: `c8f9e6b939c84aa6517aca8f740435fe3d98d846`.
 
 ## 诊断 {#diagnostics}
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - Serial or framebuffer diagnostics, panic region, boot checkpoints and a recovery path.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - boot-progress=2 enables checkpoints; source and image revisions accompany every log.
-- On the iPadOS 27 native source path, log=1 plus boot-ui-trace=1 starts a separate process-capture worker. boot-ui-focus3=chronod adds the display-query client to backboardd and SpringBoard. Arm64e return-address PAC is stripped for diagnostic stacks.
+- On the iPadOS 27 native source path, log=1 plus boot-ui-trace=1 starts a separate process-capture worker. boot-ui-focus3=chronod adds the display-query client to backboardd and SpringBoard on iOS, and WindowServer and Finder on macOS. Arm64e return-address PAC is stripped for diagnostic stacks.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - Run the existing check for the changed area and keep its command, output and input revision.
 - Record the last completed checkpoint and the first failing operation; link the captured output.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
+- prepare-macos-install.py resolves UniXNU through board.toml and uses the configured preserved Data seed. The CLI parser and installation argument parser have distinct names.
+- The icon probe reads System Settings sidebar entries and their extension bundle icon configurations, compares NSWorkspace and asynchronous IconServices requests, and records 24-point and 128-point source pixels. The lab captures System Settings events and the user icon service launchd state. The graphics comparison closes restored GUI applications, repeats the same settings panes beside the fixed animation, and captures two WindowServer process samples with background shader priming paused. Manual inspection opens General settings and captures four process samples while keeping the desktop active.
+- The macOS power callback logs installation, advertised PSCI operations and returned transition calls. A sheng shutdown capture completed Data unmount and driver quiescence before Halt/Restart Timed Out; registration addresses the absent platform callback.
+- storage-probe=1 writes synchronous startup checkpoints to the spare UFS log blocks. Separate rings retain the bootstrap and PID 1 paths through BSD initialization, bootstrap completion and launchd execution. Records include sequence, PID, thread, build tag, stage, counters, virtual timer, DAIF, pending interrupt and caller. The reader exports startup-checkpoints.txt and the latest startup-checkpoint.txt, filtered by the expected build tag.
+- The macOS lab exported 72721568 bytes through the Linux reader and returned to command-responsive fastboot. The clock probe records CNTFRQ, counter deltas and Darwin clock deltas around a one-second sleep.
+- cycle.json records acknowledgement, elapsed test and reader time, exit status and the final fastboot command response. The six-minute scene covers the 120-second export budget.
+- The lab agent clears Finder and System Settings saved-window state before priming, then runs the same numeric, paired-throughput and animation sequence after the current boot reports complete whole-system priming. The watchdog timeout is 30000 ms, with kernel pings every 10 s.
+- With diag=1 or gpu-trace=1, timing.log records per-encoder timings and command buffers taking at least 8 ms, bounded to 512 KiB. runtime-policy.log records actual device policy, float controls and runtime path checks, bounded to 256 KiB. Both files are exported from the system shader-cache directory.
+- The macOS process sampler targets WindowServer and Finder. Exported diagnostics include the macOS frame trace, build-specific priming checkpoints, lab logs and two screenshots. Bounded text captures retain their latest records.
+- kern.unixnu\_diag\_request requests one export when diag=1. kern.unixnu\_diag\_status reports pending, running, completed or an error; the root lab job waits for completion before rebooting.
+- The lab agent accepts a complete whole-system priming pass from the current boot before starting its fixed animation. Saved-window preferences disable restoration for subsequent controlled runs. Diagnostic export starts while the animation is active.
+- The reset timer uses the raw hardware counter and its frequency. Diagnostic Mach intervals use the macOS timebase; GPU hardware timestamps retain their own clock domain.
+- A Linux reader cycle on this device retrieved the existing macOS log and returned to fastboot using rebootbl. The reader accesses the reserved log blocks without mounting userdata.
 - Digitizer diagnostics retain the usage-page and usage properties while reading them; a host property-replacement fixture passed with ASan and UBSan.
 - The keyboard service retains failed frame interrupts for retry, limits each drain to 16 frames and reloads firmware after three communication failures with backoff. check-keyboard-service-host.py covers scheduling and check-keyboard-cover-host.py exercises the actual HID device against synchronous host stubs. These checks do not establish device recovery or charging behavior.
 - The hang check retains the CP snapshot taken before GPU recovery until the next hang. The \[gpu stall\] taken at hang row identifies it; far found and far base report candidate low-word matches in the stalled job command buffers. A new snapshot clears the old fault search. These diagnostics do not fix the fault. Metal batch-end trace field d reports encode-thread CPU microseconds, and TUC reports Turnip BO cache activity.
@@ -1102,7 +1367,6 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - Every slot has a \[cmdline\] row: the length of the command line the kernel parses, whether autoreset parses, and its last 80 characters.
 - diag=1 keeps the normal board rows and the message stream and adds \[diag msgs\], the latency lines of the kernel messages new in each round. Every slot has \[log round\] \(last, longest and slowest step of a round\); a watch thread reports a round running over 10 s, and the panic flush names the step a round was in and marks a panic that left no text. New rows: \[gpu jobs\]/\[gpu long\]/\[gpu slow\], \[gpu kick\], \[gpu pool views\], \[edge queued\], \[cs sha\]. Not yet run on hardware.
 - macOS 27.3: gpu-bundle-system=1 \(the Metal plugin only through a union over /System/Library/Extensions, /Library/GPUBundles covered\) left WindowServer without a Metal device: IOGPU's trusted-bundle check refuses the plugin there, WindowServer aborted in WSSystemCanCompositeWithMetal \(run64\). It stays off.
-- The board log gained rows for fence wakes, GPU maintenance by kind, submission time, GPU priority requests, CPU wake and timer statistics, UFS command paths, code signature preparation, the Edge scheduler and stuck threads with the waited object and file. Rows that divide ticks by the counter frequency read 1.25 times high on macOS, whose timebase is scaled to 24 MHz.
 - With log-power=1 the boot log has a \[pmic rtc\] row: the PMK8550 real-time clock's control register and seconds counter, read only. The counter runs but is not wall time, and the system has no real-time clock service yet; the calendar starts one day before the kernel build date until the network time arrives.
 - The macOS 27.3 override of board.toml keeps the Bluetooth runtime tool with target macos27 and adds bluetooth=1 to the kernel arguments \(864 bytes\); the iPadOS settings are unchanged.
 - With log-power=1 the boot log has \[pmic chg\] rows: the charger PMIC's boost, charger, DC-DC, battery interface, USB input, Type-C and misc pages, registers 06 to 0d and 40 to 47, read through the arbiter's observer channel. The \[fb centre\] row prints the centre pixel of half-float frames in thousandths.
@@ -1131,7 +1395,6 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - shots=&lt;s&gt; adds bursts of six quarter-resolution screenshots 50 ms apart, one burst every 10 s, as screen-&lt;s&gt;-&lt;index&gt;.bgrx; they are compared by code with a system memory reference tile by tile. With SHENG\_GPU\_TRACE the render server's Turnip sends its GMEM passes \(36\), transfers between tile memory and memory \(37\) and attachments \(44\) to the GPU trace, decoded by decode-gpu-trace.py.
 - Disabled GPU/display groups skip collection, formatting and register reads. Wi-Fi fixtures cover native control, association events, RX batching, DMA capacity, cache serialization and VFS firmware reads.
 - check-bluetooth-runtime.py validates the actual packed runtime, signatures, firmware, launchd jobs, preserved trust modules and Data seed. The bluetooth-runtime boot row records library and executable mount stages.
-- Full image extraction verifies the Bluetooth startup, protocol, DMA, transport, firmware and diagnostic exports. The panic screen remains enabled with no automatic reset.
 - Cache-loader capture uses the log writer's relative boot time and requires cache-log=1. On a 24A446 launchd cache failure this flag also records the parser input length, head, trailer and complete FNV-1a hash through bounded copyin reads. Bluetooth allocation failures emit one cached selection row without rescanning MMIO.
 - The \[usb\] rows report QcomDwc3 state from native\_usb\_stats. The boot log allocates its large buffers at run time, including the 128 KiB message ring, because the kernel's \_\_DATA has no room with the USB stacks prelinked.
 - UFS log version 5 writes per 2 s round only the used blocks of the text slot, the message-area blocks that new kernel messages reached, and the header. The message area is a ring of the message stream \(msg\_mode 1, msg\_head bytes appended\); the panic flush and diag=1 write the linear form \(msg\_mode 0\). read-sheng-log.py decodes versions 1 to 5, and check-boot-log-host.py covers wrap, quiet rounds, a replaced kernel ring and a failed write.
@@ -1139,56 +1402,98 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - package/linux-log/ufsbench.c is a static aarch64 Linux program without libc: O\_DIRECT reads of a fixed-seed sequence of offsets at queue depths of forked processes, one line per test with IOPS, MB/s, mean, p50, p99 and longest latency.
 - The \[gpu vm fail\] row reports GPU address spaces taken out of use \(count, the last one's status, the source line of the check in NativeAdrenoVm.cpp and whether it was a process's\), and \[gpu global fault\] the SMMU's global fault status seen by such a check and cleared at a recovery. The \[video fw\] and \[video fw error\] rows hold the video firmware's messages with log-video=1.
 - The \[gpu stall\] ib2 row reports the search of a stalled job's IB1s for the IB2 address the GPU thread stopped in: how many CP\_INDIRECT\_BUFFER packets name it, the first one's IB1, offset and words, and how much was read.
+- The persistent boot log records App Cryptex mount stage/status and HCI discovery commands \(sent, replies, status\), with classic, legacy LE and extended LE report counts. The counters distinguish an absent scan request, controller refusal and received reports; they do not establish radio discovery by themselves.
+- Existing scan, scan-result, scan-policy, association, exported-ABI and sleep host checks exercise the wake/network integration.
+- package/BootWatchdogPolicy.c adds gpu-owned-coherent=1 to the macOS built-in arguments \(the GPU area gives the reason\), so the 972-byte macOS command line in board.toml keeps its room for run arguments.
+- kern.unixnu\_fairplay\_diag \(BootDiagExport.c, FairPlayDiagExport.h\) reports SoftwareAES registration, the uses of the 0x899 FairPlay and 0x8a4 nonce keys, the uses and last value of unsupported key selectors, vmm-hide hits and the effective vmm-hide list. The macOS built-in arguments \(BootWatchdogPolicy.c\) set vmm-hide=adid,fairplayd,fairplaydeviceidentityd,akd; the command line overrides them. On a 12 GiB sheng with macOS 27.3 and the matching UniXNU changes \(SoftwareAES selector 0x899, FairPlayIOKit prelinked, the vmm-present process filter\), the export read fairplay\_0x899\_uses=1 and last\_unsupported\_selector=0x89c, fairplayd kept running, akd reported that Anisette succeeded, AuthKit error -43004 no longer appeared and Apple ID sign-in completed. BAA still fails: SecKeyCreateRandomKey cannot create a SEP key \(-26275\). iCloud Keychain does not join the account: the software keybag has no local passcode, IDMS answers 401 and the device's machine ID is not on the account's list.
+- Verbose macOS diagnostics \(diag, diag-export, gpu-trace, log-\*\) are opt-in rather than enabled in default board.toml kernel\_args; scripts/prepare-macos-install.py explicitly scopes firmware extraction to the current device tree.
+- scripts/run-sheng-unattended.sh passes diag=1 alongside autoreset and diag-export when AUTORESET\_SECONDS is set so unattended runs export diagnostics even when default board.toml omits diag=1.
+- Added phase1-obs=1 gated OBS-3, OBS-5, OPT-PF, OPT-E1, SnapshotPin and \[mem\] RAM/VM telemetry exports in BootDiagExport.c, BootLatencyFiles.h and BootLog.c \(static tables in \_\_DATA\_CONST\), and replaced top XNU entry probe bars with bottom-right 24x24 blue/magenta squares in scripts/patch-xnu-entry-probe.py.
+- package/BootDiagExport.c hardens export lifecycle and package/BootLatencyFiles.h extends crash capture and R4 Chrome/ShaderCache/NativeMetal telemetry collection.
+- kern.unixnu\_cpufreq and kern.unixnu\_cpufreq\_lut copy bounded cached data without live MMIO or storage access. The production host suite covers ten scenarios and the LUT ABI v2 decoder. Private cf2/sc2 captures are summarized as development observations, not published revision-qualified device evidence.
+- The cached CPU text export adds L3 vote/LUT bounds and mem\_bcm readiness, tier, vote units and send counters. Existing ten-scenario host-suite results belong to the preceding PR revision; the newly submitted CPU/thermal version was not rerun through that suite. The user reported a successful build and boot, without a revision-qualified device capture supplied in this submission.
+- BCM requests retain the shared apps-SMMU lock across a delayed completion; only the governor thread reclaims ownership. Confirmed completion publishes the saved target tier/votes and increments sends before releasing ownership. The governor reconciles the confirmed tier before choosing a new target. Host regressions cover blocked competing ownership, incomplete commands, late completion and tier-zero release. A permanently stalled request keeps shared clients blocked; device recovery qualification remains outstanding.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - Source references in this record describe implemented behavior. Host and device status require their respective evidence entries.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Add captured host or device evidence when repeating a checkpoint on a known image.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/read-sheng-log.py)
-- `host`: [151 rounds over 2254981 stream bytes write 635 message blocks; a quiet round writes none, a failed write is retried by the next round, a replaced kernel ring restarts the stream once, and read-sheng-log.py returns the newest 131072 bytes and every slot. The kernel arm64e command compiles BootLog.c.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-boot-log-host.py)
+- `source`: [Implementation and configuration described in this section](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/read-sheng-log.py)
+- `host`: [151 rounds over 2254981 stream bytes write 635 message blocks; a quiet round writes none, a failed write is retried by the next round, a replaced kernel ring restarts the stream once, and read-sheng-log.py returns the newest 131072 bytes and every slot. The kernel arm64e command compiles BootLog.c.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-boot-log-host.py)
   Command: <code>python3 scripts/check-boot-log-host.py</code>. Revision: `2a7187d270fdb20244353e7b949e60fdb5cc960a`.
-- `source`: [CLI1 header flag 1 identifies exact user-mode samples with the interrupting CPU ID in the wait field. The target CPU records its own timestamp, PC, LR and FP. CPF1 records the policy vote and EPSS domain state per governor window.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/BootUiTraceProbe.c)
-- `host`: [The shared sampler retains the three expected return addresses for a blocked thread. The regression covers the TH\_WAIT \| TH\_RUN transition observed in boot 6ba5a54e, terminating threads, missing or out-of-stack saved state and a wrapping frame address.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-boot-ui-trace.py)
+- `source`: [CLI1 header flag 1 identifies exact user-mode samples with the interrupting CPU ID in the wait field. The target CPU records its own timestamp, PC, LR and FP. CPF1 records the policy vote and EPSS domain state per governor window.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/BootUiTraceProbe.c)
+- `host`: [The shared sampler retains the three expected return addresses for a blocked thread. The regression covers the TH\_WAIT \| TH\_RUN transition observed in boot 6ba5a54e, terminating threads, missing or out-of-stack saved state and a wrapping frame address.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-boot-ui-trace.py)
   Command: <code>python3 scripts/check-boot-ui-trace.py</code>. Revision: `571fcc972a4ea3e8c402183ba98a0a8f67a4750a`.
-- `source`: [With cs-profile=1, exact cross-calls target the SpringBoard main thread. The trace includes Mach wait durations and destinations, per-core PMU availability, EL0 instructions and cycles, and sampler time.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/sheng-springboard-profile.py)
-- `source`: [The 24A446 support object exports the reviewed request-layout offsets. LegacyDisplayProbe links Ethernet and software-AES probes only for XNU\_TARGET\_OS\_OSX, matching the builder that emits those objects for macOS only. This corrects clean iPadOS 27 static-link dependencies; hardware boot remains unverified.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/build-gop-legacy-display-27.py)
-- `source`: [The cached 24A446 build exceeded retained code space by 196608 bytes and static data space by 229376 bytes. The board/storage archives and iPadOS crypto provider use size optimization without removing devices or selftests. Media retains eight sessions and a 256-note ring in boot-lifetime heap storage, allocated under the device lock in task context; allocation and event-thread failures remain retryable and open returns ENOMEM. Private UI capture groups, samples and CPU-seen slots are allocated once with atomic publication; IRQ, disabled-interrupt and disabled-preemption paths never allocate. Readers handle absent storage. Hardware boot remains unverified.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/BootUiTraceProbe.c)
-- `source`: [The host capture fixture uses identity VM\_KERNEL\_UNSLIDE and VM\_KERNEL\_UNSLIDE\_OR\_PERM conversions because its synthetic kernel addresses have no kernel slide. Production VM address conversion remains unchanged.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-boot-ui-trace.py)
-- `source`: [The full capture fixture retains ASan/UBSan and bounded-row assertions, includes the current kernel-state row in its seven-row detail view, finds the shared decoder from build-tree or standalone checkouts, and reports captured assertion failures. CC selection and Darwin integer stand-ins allow the same VM/task fixture to run in local Linux. Production address conversion remains unchanged.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/scripts/check-boot-ui-trace.py)
+- `source`: [With cs-profile=1, exact cross-calls target the SpringBoard main thread. The trace includes Mach wait durations and destinations, per-core PMU availability, EL0 instructions and cycles, and sampler time.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/sheng-springboard-profile.py)
+- `host`: [The signed numeric, native-control and scene tools are packaged with timed return, system logs and command-responsive fastboot checks.](https://github.com/rponeawa/UniXNU-sheng/blob/d4f97b86b7bcf239f03ab9fe34bfb1f295901400/reports/sheng-macos27-source-lab.json)
+  Command: <code>prepare-sheng-gpu-lab.py --preserve-data</code>. Revision: `d4f97b86b7bcf239f03ab9fe34bfb1f295901400`.
+- `device`: [The macOS lab exported 72721568 bytes through the Linux reader and returned to command-responsive fastboot. The clock probe records CNTFRQ, counter deltas and Darwin clock deltas around a one-second sleep.](https://github.com/rponeawa/UniXNU-sheng/blob/ef84485040ae364c91caeeed3a1a342a9b40d89d/reports/sheng-macos27-first-boot.json)
+  Command: <code>scripts/run-sheng-unattended.sh sheng-macos27-inherited-prime.img 7500</code>. Revision: `c30fec292042b44537bf764468e6a15d658f21b6`.
+- `device`: [With Xcode 26.6 tools, all three source-built kernels reached Data disk initialization and returned through the watchdog after approximately 80 seconds. GPU-only and combined CPU/GPU reference selections reproduced the stall; cause undetermined.](https://github.com/rponeawa/UniXNU-sheng/blob/788684be43e74755367a7d646ba39fed2d11a11e/reports/sheng-macos27-startup-comparison.json)
+  Command: <code>SERIAL=SERIAL READER=reader.img OUT=capture scripts/run-sheng-unattended.sh boot.img 7500</code>. Revision: `a35cbc41487da1720147bea1fc887fb714a26ed8`.
+- `host`: [The entry-probe build uses the shared LLVM lookup; the selected component lock resolves in the local macOS kernel and firmware builds.](https://github.com/UniXNU/UniXNU-sheng/pull/99)
+  Command: <code>python3 scripts/run-local-kernel.py --sdk SDK --tools TOOLCHAIN -- build kernel prelink -D ../UniXNU-sheng --os macos-27 --data-ramdisk installed-data.dbr --skip-preflight</code>. Revision: `ef015993fb686b29d915a64463a4adaf03dbf77e`.
+- `host`: [On Apple M1 Pro, 16 persistent IOSurface CPU/GPU round trips and both exact-heap layout policies pass. The 120-frame HEVC fixture returns 120 frames with no drops, and all 1880 sampled NV12 bytes match FFmpeg. The ARM64e lab tools and authored half compound AIR assemble and package successfully.](https://github.com/UniXNU/UniXNU-sheng/commit/9ea98e5b491c96883e5ea55659d8e0b9feb7ab33)
+  Command: <code>gpu-correctness-probe --cache-only; video-probe video-probe.mp4 --require-hardware; python3 scripts/compare-video-probe.py video-probe.mp4 video-probe.log</code>. Revision: `9ea98e5b491c96883e5ea55659d8e0b9feb7ab33`.
+- `host`: [On Apple M1 Pro, the source-compiled half kernel returns mix=0 and dot=32, missing-function lookup returns MTLLibraryErrorDomain code 5, both exact-heap layouts pass, and 16 persistent IOSurface CPU/GPU round trips pass. All 64 requested icons have finite source components; the RGBAh blur is finite.](https://github.com/UniXNU/UniXNU-sheng/commit/9a2ef561f225a440695f4304f608b62f90f208a3)
+  Command: <code>gpu-correctness-probe --all; icon-probe icons.png</code>. Revision: `9a2ef561f225a440695f4304f608b62f90f208a3`.
+- `host`: [The desktop runtime contains the manual-session marker and Shader Cache application entry. The boot profile retains autoreset=7200, uefi-watchdog=1 and diag-export=7140.](https://github.com/UniXNU/UniXNU-sheng/commit/9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe)
+  Command: <code>scripts/package.sh --os macos-27</code>. Revision: `9890389dd7c7a1ec0f7dcdab62cb979fd2bb0cbe`.
+- `host`: [The CI manifest retains autoreset=7200, uefi-watchdog=1 and diag-export=7140. Its 434 shader-library inventory paths match the local desktop build.](https://github.com/UniXNU/UniXNU-sheng/actions/runs/43848064083)
+  Command: <code>scripts/package.sh --os macos-27 --uefi ../uefi-sheng</code>. Revision: `6a99956461d3808e36ba2047e18cf6083a6dcb82`.
+- `host`: [The production launch-policy initializer host checks passed, including enable-jobs. The device capture showed SSH enabled and completed the timed return and Linux retrieval.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-cover-input.md)
+  Command: <code>macOS cover host checks and guarded v0 desktop capture</code>. Revision: `ac40d6811c15f775371db7d0aa1fccb3f099b8e6`.
+- `host`: [The production launch policy check passed. The four lab control files match device revision 4a3945586f915c4891c7465dc727bf9538737da3 used by guarded capture s2fc70-50e43ee32, with enabled SSH, replacement-kernel preparation, bounded cover diagnostics and responsive final fastboot.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-cover-input.md)
+  Command: <code>python3 scripts/check-boot-watchdog-policy.py</code>. Revision: `a7489b1662e6ba1753415448c928cb7d7f74ca73`.
+- `host`: [The one-pass image with core 97fcbfc05da43805c123bf1c3d59337edded63c4 and component 3e556b62f9b9b05e250e41a79caf1f4e016b3ec8 passed signing and packaging. Capture sa5ae6-42021120d retained the reference atlas pixels, console user unixnu, SSH enabled and Shader Cache running=false; automatic return and Linux retrieval confirmed fastboot.](https://github.com/UniXNU/UniXNU-sheng/commit/e19928db3e6f49247f21b4593906edfc70750d65)
+  Command: <code>python3 scripts/prepare-sheng-gpu-lab.py INPUT.img OUTPUT.img --core CORE --plugin PLUGIN --tools TOOLS --icon-path settings --icon-dump-cb 4:1 --auto-login-user unixnu --password-stdin --capture-graphics --ssh-public-key authorized-key.pub --preserve-data --autoreset 180 &lt; account-password</code>. Revision: `e19928db3e6f49247f21b4593906edfc70750d65`.
+- `host`: [A 100495360-byte v0 image passed one-pass packaging and guarded capture s3e223-6182b8d69. A740 settled LinearCheap: linear 1.339 ms, optimal 1.048 ms, download 0.889 ms, upload 0.342 ms over eight rounds. All atlas pixels and selected attachment statistics matched the reference; automatic return and Linux retrieval confirmed fastboot.](https://github.com/UniXNU/UniXNU-sheng/commit/64e00e4d90e6455257ed477de703dfd95d25c68b)
+  Command: <code>python3 scripts/prepare-sheng-gpu-lab.py INPUT.img OUTPUT.img --core CORE --plugin PLUGIN --tools TOOLS --icon-path settings --icon-dump-cb 4:1 --tiling-cost-check --auto-login-user unixnu --password-stdin --capture-graphics --ssh-public-key authorized-key.pub --preserve-data --autoreset 180 &lt; account-password</code>. Revision: `64e00e4d90e6455257ed477de703dfd95d25c68b`.
+- `host`: [Both reference and candidate one-pass v0 images passed signing and packaging with the short comparison timing. A740 reference capture sa9df1-14c2a47f6 completed all four pane requests and settling with the animation, returned after 195.718 seconds, and Linux collection confirmed fastboot after 25.033 seconds.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>python3 scripts/prepare-sheng-gpu-lab.py INPUT.img OUTPUT.img --core CORE --plugin PLUGIN --tools TOOLS --graphics-comparison --autoreset 180 --auto-login-user unixnu --password-stdin --preserve-data &lt; account-password; SERIAL=b714917c READER=LINUX_READER CORE=CORE AUTORESET_SECONDS=180 scripts/run-sheng-unattended.sh OUTPUT.img 420</code>. Revision: `365890c8965e2698100804b41b079b32d3419055`.
+- `host`: [The ordered arm64e scene and both signed v0 packages compiled locally. Reference capture sc3cc5-70185657 completed all pane requests and settling with Settings in front of the animation, then returned to fastboot. Candidate sf2a4f-76733c08 restarted WindowServer during the workload; the report command rejected it with status 2.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-unattended-desktop.md)
+  Command: <code>python3 scripts/audit-gpu-desktop-comparison.py REFERENCE_CAPTURE CANDIDATE_CAPTURE --output comparison.json</code>. Revision: `fd964ee46eb855543482e2f7261bf49df3d22178`.
+- `host`: [The previous-run UFS snapshot and decoder host check passed, including a wrapped ring, three-slot logs and failed reads. Board diagnostic format arrays compile in read-only constants and the full macOS kernel prelink passed.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-sleep-wake.md)
+  Command: <code>configured macOS kernel build, production ABI audits and existing diagnostic host checks</code>. Revision: `5d8fedb97a1834db292fdc8f2b09b95c2c9fdb2e`.
+- `host`: [Driver and board host checks passed with ASan/UBSan, including scan channels, sleep-aware ages, current scan-result timestamps and association events. The exported ABI check preserves all 24 functions. The complete macOS kernel built and prelinked successfully.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-wifi-wake.md)
+  Command: <code>Existing driver lifecycle, cfg80211, supplicant, board scan, association and sleep checks</code>. Revision: `c8f9e6b939c84aa6517aca8f740435fe3d98d846`.
+- `host`: [PASS: FairPlayDiagExport.h formatting and truncation bounds under ASan and UBSan and the macOS PE\_builtin\_boot\_args vmm-hide policy; PASS: the watchdog policy initializer.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/scripts/check-fairplay-diag-export-host.py)
+  Command: <code>python3 -I scripts/check-fairplay-diag-export-host.py &amp;&amp; python3 -I scripts/check-boot-watchdog-policy.py</code>. Revision: `86d3c7d1b25986e8e6d08e0c700c350e5fabd8c3`.
 
 ## arm64e-os {#arm64e-os}
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#arm64e-os-inputs}
 
 - iPadOS 26.5.2 build 23F84 IPSW for iPad17,1 to iPad17,4; target identity iPad17,3 J820AP.
 - Public XNU source xnu-12377.121.6; arm64e profile requirements in https://unixnu.com/porting/arm64e.
 
-### 配置
+### 配置 {#arm64e-os-configuration}
 
 - board.os\_profile = ipados-26.5.2-23F84 with \[os\] arch = "arm64e"; kernel defconfig sheng\_ipados26\_defconfig selects the full sheng component set; the xnu-12377 patch series is split into arch, SoC, OS and device layers.
 - Payload kernel arguments: -v serial=3 debug=0x14e kt\_fixed\_zones=120 -no\_slto\_panic; no install menu.
 - The arm64e build uses the BCM2837 machine config restored for xnu-12377, the non-SPTM pmap and no Apple CPU counters.
 
-### 操作步骤
+### 操作步骤 {#arm64e-os-procedure}
 
 - Check FEAT\_PAuth, EL1 key register writes and PAC instruction behavior on all eight CPUs.
 - Build the arm64e kernel from xnu-12377.121.6 with the ported 4 KiB patches, then prelink the 23F84 kexts.
 - Follow the bring-up order: arm\_init, bsd\_init, root mount, launchd, SpringBoard.
 
-### 开发经验
+### 开发经验 {#arm64e-os-findings}
 
+- On sheng, macOS 27.3 build 26C5035r booted and automatically logged into the unixnu admin account with UID 501.
 - The xnu-12377 device series gained vmwait-dyld-pager-source-release.patch \(the dyld pager held its source page busy while it faulted the other three 4 KiB parts of a 16 KiB fixup page; APFS verified page-in then waited for the thread's own page, and on macOS every later private mapping of the file waited too\) and zzzzzzzzzzz-sheng-edge-matrix.patch \(a two-cluster Edge matrix the scheduler accepts\). Not yet run on hardware.
 - On macOS 27.3 the software AES accelerator is compiled against the 26C5035r class layout and started by its board probe; AppleImage4 finds it at boot.
 - The series ends with sheng-appsync-runtime.patch and sheng-appsync-user-trust.patch. appsync=0 disables their mounts and registration; trust\_cache\_rt\_storage stays writable in either case.
@@ -1208,36 +1513,45 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - The selected device series supplies the launchd cache/executable overlays and the bounded 540-byte IEEE80211 association event transport for 24A446.
 - The 24A446 Bluetooth runtime patch compiles with the target kern\_exec command. The signed native daemon retains its identifier and all original entitlements; the platform service carries typed properties for native transport selection.
 - The device series relaxes the disabled-signal assertion in processor\_cpu\_reinit once sheng\_sigp\_recover has run.
+- The macOS patch series includes bootstrap, headless-startup, process-exit and BSD checkpoints used by the local kernel build.
+- The platform-sleep patch permits SIGP recovery only on a CPU whose cpu\_running flag is set.
+- patches/xnu-12377/sheng-edge-prime-cpu.patch and zzzzzzzzzzz-sheng-edge-matrix.patch add edge prime-CPU scheduling support; verified on macOS 27.3 26C5035r across R3-R16.
 
-### 完成条件
+### 完成条件 {#arm64e-os-completion}
 
 - The arm64e kernel reaches launchd on sheng from the 23F84 root volume, then SpringBoard.
 
-### 当前范围
+### 当前范围 {#arm64e-os-limits}
 
 - Facts: only the boot core has a recorded PAC check; the other seven cores are unmeasured.
 - Facts: no fileset prelink output exists yet, so the kernel has not booted.
 - Facts: the storage, AES, HID, platform power, Adreno and GOP binding archives use original kext addresses recorded from the iPadOS 17 kernelcache; the iPadOS 26 kernelcache has no symbols for them.
 - Guess: the SME functions are selected at run time from hw.optional and commpage features; this is unconfirmed.
 
-### 下一步
+### 下一步 {#arm64e-os-next_action}
 
 - Produce a fileset kernel collection from the native kernel and the selected 23F84 kexts.
 - Read ID\_AA64ISAR1\_EL1 and ID\_AA64ISAR2\_EL1 on all eight CPUs and run a PACIA and AUTIA round trip on each.
 
-### 证据
+### 证据 {#arm64e-os-evidence}
 
 - `host`: [IPSW SHA-256 f7f55fa36097a0c8f8784eefcd9eabfce3a1c55ecd470f6885f4862a9446f9c3; kernel Darwin 25.5.0, xnu-12377.122.8\~1/RELEASE\_ARM64\_T8142; 317 kexts.](https://updates.cdn-apple.com/2026SpringFCS/fullrestores/140-25976/000BB0A6-045B-47FF-AE4E-D8BF722E24FD/iPad17%2C1%2CiPad17%2C2%2CiPad17%2C3%2CiPad17%2C4_26.5.2_23F84_Restore.ipsw)
   Command: <code>shasum -a 256 &lt;ipsw&gt;; ipsw extract --kernel &lt;ipsw&gt;; ipsw kernel version &lt;kernelcache&gt;</code>. Revision: `759eb61b6b8d475de5b3d1b39e1de1f5294e8d9a`.
 - `host`: [dyld cache iOS 26.5, 4261 images, 83 subcaches; 1208 SMSTART SM and 1287 SMSTART ZA in 11 subcaches. Sampled functions with names include \_sme\_sgemm, \_sme\_strsm and \*\_SME2.](https://updates.cdn-apple.com/2026SpringFCS/fullrestores/140-25976/000BB0A6-045B-47FF-AE4E-D8BF722E24FD/iPad17%2C1%2CiPad17%2C2%2CiPad17%2C3%2CiPad17%2C4_26.5.2_23F84_Restore.ipsw)
   Command: <code>ipsw extract --dyld -a arm64e &lt;ipsw&gt;; scan 4-byte aligned words for SMSTART SM (0xd503437f) and SMSTART ZA (0xd503457f)</code>. Revision: `759eb61b6b8d475de5b3d1b39e1de1f5294e8d9a`.
-- `host`: [27 patches on xnu-12377.121.6; mach.development.bcm2837 links, 19789128 bytes, arm64e MH\_EXECUTE with LC\_DYLD\_CHAINED\_FIXUPS \(pointer format 7\). The prelink step stops: the input is MH\_FILESET.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/configs/sheng_ipados26_defconfig)
+- `host`: [27 patches on xnu-12377.121.6; mach.development.bcm2837 links, 19789128 bytes, arm64e MH\_EXECUTE with LC\_DYLD\_CHAINED\_FIXUPS \(pointer format 7\). The prelink step stops: the input is MH\_FILESET.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/configs/sheng_ipados26_defconfig)
   Command: <code>./unixnu defconfig sheng_ipados26_defconfig -D ../UniXNU-sheng; ./unixnu kernel -D ../UniXNU-sheng</code>. Revision: `4ed86f68213ed7dc83726987c2d3a78b7c16114a`.
 - `host`: [298 entries, base 0xfffffe0007004000, 585131 fixups in pointer format 8, 0 symbols in every entry. For the 31 prelink roots \(30 with code, 7 kernel resources\): 1864 kernel targets, 47807 pointer sites, 42027 branch sites.](https://updates.cdn-apple.com/2026SpringFCS/fullrestores/140-25976/000BB0A6-045B-47FF-AE4E-D8BF722E24FD/iPad17%2C1%2CiPad17%2C2%2CiPad17%2C3%2CiPad17%2C4_26.5.2_23F84_Restore.ipsw)
   Command: <code>parse LC_FILESET_ENTRY, LC_DYLD_CHAINED_FIXUPS and kext __TEXT_EXEC branches of the decompressed kernelcache</code>. Revision: `4ed86f68213ed7dc83726987c2d3a78b7c16114a`.
-- `source`: [The XNU patch records Mach receive waits for the selected thread and handles trapped PMU reads during profiling.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/patches/xnu-12377/sheng-main-thread-profile.patch)
-- `device`: [iPadOS 27.0.1 \(24A446\): the app installs over USB, launches and stays usable, with no EXC\_GUARD or SIGBUS.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/patches/xnu-12377/sheng-appsync-user-trust.patch)
+- `source`: [The XNU patch records Mach receive waits for the selected thread and handles trapped PMU reads during profiling.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/patches/xnu-12377/sheng-main-thread-profile.patch)
+- `device`: [iPadOS 27.0.1 \(24A446\): the app installs over USB, launches and stays usable, with no EXC\_GUARD or SIGBUS.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/patches/xnu-12377/sheng-appsync-user-trust.patch)
   Command: <code>ideviceinstaller -i &lt;unsigned, decrypted arm64 IPA&gt;; launch the app; idevicesyslog</code>. Revision: `f188b857dd6443e6f81ccebd69d99a3d133585a1`.
+- `device`: [On sheng, macOS 27.3 build 26C5035r booted and automatically logged into the unixnu admin account with UID 501.](https://github.com/rponeawa/UniXNU-sheng/blob/ef84485040ae364c91caeeed3a1a342a9b40d89d/reports/sheng-macos27-first-boot.json)
+  Command: <code>scripts/run-sheng-unattended.sh sheng-macos27-inherited-prime.img 7500</code>. Revision: `c30fec292042b44537bf764468e6a15d658f21b6`.
+- `host`: [The ordered XNU patch series supplies the board platform-sleep hook, bounded resume signaling and the power-manager enable gate. The full 8 GiB macOS kernel built and prelinked locally.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-sleep-wake.md)
+  Command: <code>configured macOS kernel build, production ABI audits and existing diagnostic host checks</code>. Revision: `5d8fedb97a1834db292fdc8f2b09b95c2c9fdb2e`.
+- `host`: [Driver and board host checks passed with ASan/UBSan, including scan channels, sleep-aware ages, current scan-result timestamps and association events. The exported ABI check preserves all 24 functions. The complete macOS kernel built and prelinked successfully.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/reports/macos-wifi-wake.md)
+  Command: <code>Existing driver lifecycle, cfg80211, supplicant, board scan, association and sleep checks</code>. Revision: `c8f9e6b939c84aa6517aca8f740435fe3d98d846`.
 
 ## video {#video}
 
@@ -1245,24 +1559,24 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 
 组件: `QcomIris`.
 
-### 硬件与依赖
+### 硬件与依赖 {#video-inputs}
 
 - VPU firmware qcom/sm8550/sheng/vpu30\_4v.mbn of proprietary-files.txt.
 - Linux iris sources at the revision drivers/QcomIris/tools/source-lock.json pins, for the buffer calculator and the HFI definitions; the 10-bit output and reference picture sizes follow the current mainline iris driver.
 - The VideoToolbox paravirtualization host and transport of the UniXNU board family \(BSD-2-Clause-Patent\), adapted to this board's decoder device.
 
-### 配置
+### 配置 {#video-configuration}
 
 - The VPU is iris at 0xaa00000 with its own SMMU domain; the SoC kit supplies the video clock controller and the apps SMMU domain.
 - VideoToolbox finds AppleVideoToolboxParavirtualizationDriver and sends its decoder sessions to the kernel host \(drivers/QcomIris/kernel/VtHost.cpp\), which decodes on the iris decoder device \(IrisMedia.cpp\), a stateful V4L2-shaped interface over the iris session.
 - 8-bit streams decode to NV12 and 10-bit streams to P010, into the player's pixel buffers where their layout fits and into the host's own buffers otherwise.
 
-### 操作步骤
+### 操作步骤 {#video-procedure}
 
 - Run sh drivers/QcomIris/tools/check.sh \(the iris core, session, SMMU and decoder device host tests\) and python3 scripts/check-video-platform.py.
 - Build the image, boot with log-video=1 and play H.264 and HEVC clips; read \[video\], \[video vt\] and \[video media\].
 
-### 开发经验
+### 开发经验 {#video-findings}
 
 - On macOS 27.3 the VPU powers on, loads its firmware and decodes H.264: a 1280x720 clip of 60 frames returned 60 pictures through VideoToolbox.
 - HEVC decodes: a 3840x2160 10-bit stream \(the aerial wallpaper\) plays on the desktop. Three things were needed to start a session. The coded size is kept rounded up to the codec's block \(32 for HEVC, 16 for H.264\) as the firmware is told it, because the firmware sizes its internal buffers from that size and refused a co-located motion vector buffer sized for 2160 lines. The HEVC persist buffer holds 768 bytes of three-dimension user data for each of its 32 pictures, as the firmware's own driver sizes it. The partial data buffer is queued for no codec the decoder lists \(the firmware names it AV1 only\). vt-hevc=0 leaves the HEVC decoder unlisted.
@@ -1272,24 +1586,28 @@ Xiaomi Pad 6S Pro 12.4 uses shared SM8550 support and board-owned storage, input
 - A 10-bit stream's reference pictures are sized as QC10C and its output as P010, as mainline does; the 10-bit 4K stream decodes on hardware. The pictures' colours have not been compared with a reference yet.
 - With log-video=1 the firmware is told a debug level at init \(errors, fatal and high messages; it writes none otherwise\), and the boot log keeps its last four messages \(\[video fw\]\) and its error messages in full \(\[video fw error\], without its version lines\).
 - The VPU's buffers are pageable memory that prepare\(\) wires. A 4K session needs 150 to 440 MiB of internal buffers \(50 MiB bitstream bin, 33 MiB of motion vectors per four pictures, 12.6 or 16.8 MiB per reference picture\); the system runs with tens of MiB free, a wired kernel allocation is refused at once there, and wiring waits for pages. The \[video alloc\] row shows a refused buffer \(pages, step, result\) and the physical address bits the VPU's table reaches \(36\). A start failure reaches the client with the session's own error number, which the last word of \[video media\] shows.
+- HEVC decoder configuration retains complete parameter-set NAL units; reduced frame delivery is selected explicitly.
 
-### 完成条件
+### 完成条件 {#video-completion}
 
 - H.264 and HEVC, 8 and 10 bits, decode on hardware; the aerial wallpaper plays from the HEVC decoder.
 
-### 当前范围
+### 当前范围 {#video-limits}
 
 - No encoder is offered.
 - The pictures' colours have not been compared with a reference.
 
-### 下一步
+### 下一步 {#video-next_action}
 
 - Compare decoded 10-bit pictures with a reference decoder.
 
-### 证据
+### 证据 {#video-evidence}
 
-- `device`: [\[video\] stage 6; \[video vt\] stage 2, 27 sessions, 60 frames handed over with pictures; \[video media\] 4808 sessions opened, 1 source change at 1280x720 8-bit, 60 bitstream buffers queued, 60 pictures returned, 4807 sessions failed with 0x01000005 \(HEVC\). No GPU hang in the run.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/BootLog.c)
+- `device`: [\[video\] stage 6; \[video vt\] stage 2, 27 sessions, 60 frames handed over with pictures; \[video media\] 4808 sessions opened, 1 source change at 1280x720 8-bit, 60 bitstream buffers queued, 60 pictures returned, 4807 sessions failed with 0x01000005 \(HEVC\). No GPU hang in the run.](https://github.com/HYL0924/UniXNU-sheng/blob/1901075b37730796f094be5f3c8cd982b7bf1607/package/BootLog.c)
   Command: <code>fastboot boot boot.img (log-video=1 diag=1); the test agent transcodes a 1280x720 H.264 clip with avconvert</code>. Revision: `9252d988c0b668bc1f68c3e482951c8b2b33abc1`.
-- `source`: [The cached 24A446 build exceeded retained code space by 196608 bytes and static data space by 229376 bytes. The board/storage archives and iPadOS crypto provider use size optimization without removing devices or selftests. Media retains eight sessions and a 256-note ring in boot-lifetime heap storage, allocated under the device lock in task context; allocation and event-thread failures remain retryable and open returns ENOMEM. Private UI capture groups, samples and CPU-seen slots are allocated once with atomic publication; IRQ, disabled-interrupt and disabled-preemption paths never allocate. Readers handle absent storage. Hardware boot remains unverified.](https://github.com/HYL0924/UniXNU-sheng/blob/94631b114ab1dc512a2a64e0f43feb792e202210/package/BootUiTraceProbe.c)
+- `host`: [The production VideoToolbox parameter-set parser accepts the complete 2416-byte HEVC configuration, including its SEI NAL, and rejects a truncated NAL under ASan and UBSan. The full-rate decoder delivery change compiles in the macOS arm64e kernel.](https://github.com/UniXNU/UniXNU-sheng/commit/9ea98e5b491c96883e5ea55659d8e0b9feb7ab33)
+  Command: <code>python3 scripts/check-vt-parameters-host.py video-probe.mp4</code>. Revision: `9ea98e5b491c96883e5ea55659d8e0b9feb7ab33`.
+- `host`: [On Apple M1 Pro, hardware decoding returns all 120 8-bit frames and all 12 3840x2160 10-bit frames without drops. Explicit NV12 and P010 outputs match FFmpeg at all 1880 and 1920 sampled components respectively.](https://github.com/UniXNU/UniXNU-sheng/commit/9a2ef561f225a440695f4304f608b62f90f208a3)
+  Command: <code>video-probe video-probe.mp4 --require-hardware; video-probe video-probe-10bit.mp4 --require-hardware; python3 scripts/compare-video-probe.py FIXTURE VIDEO_LOG --sample INDEX</code>. Revision: `9a2ef561f225a440695f4304f608b62f90f208a3`.
 
 </div>

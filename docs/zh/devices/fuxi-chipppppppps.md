@@ -32,24 +32,24 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 
 组件: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - UniXNU examples/device template \(SM8550, iPadOS 17.7.11 profile\).
 - UniXNU-sm8550-common at 23b2049fcd9e30356161def84231334fb55ecca9.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - board.toml: name fuxi, kit fuxi, soc\_source sm8550, os\_profile ipados-17.7.11-21H461, device\_tree.source device:dts/fuxi.dts.
 - configs/fuxi\_defconfig: the template options, CONFIG\_XNU\_NATIVE\_ADRENO off \(the SoC fragment turns it on\), and CONFIG\_XNU\_EXTRA\_LD\_ARCHIVES for the touch archive and the force-loaded HID archive. The arch fragment sets CONFIG\_XNU\_BUILD\_ARCHIVES, CONFIG\_XNU\_NATIVE\_AES, CONFIG\_XNU\_NATIVE\_ARCH\_TIMER and CONFIG\_XNU\_NATIVE\_PAN; the OS fragment sets CONFIG\_XNU\_SOURCE\_MOCKFS.
 - \[kernel\] archives in build order: corecrypto \(plain and namespaced\), ArmDTPlatform, ArmCpu, SoftwareAES and its bindings, libpthread, the mockfs fixture, build-fuxi-platform-power.py, build-fuxi-hid-input.py, build-fuxi-ram-block.py, build-fuxi-touch.py.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - ./unixnu defconfig fuxi\_defconfig -D ../unixnu-fuxi
 - ./unixnu status --json
 - ./unixnu build kernel
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - CI \(.github/workflows/build.yml\) pins OddlyLabs/UniXNU and OddlyLabs/uefi-fuxi at full revisions; after merging upstream into either fork, update UNIXNU\_REF or UEFI\_REF and let the image job run again.
 - The image job installs Homebrew's openssl@3 itself rather than relying on the runner image: the encryption step uses OpenSSL 3 \(PBKDF2 for the image, RSA-OAEP with SHA-256 for its key\).
@@ -65,19 +65,19 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 - fuxi\_defconfig sets CONFIG\_XNU\_NATIVE\_RAM\_BLOCK=y. Without CONFIG\_XNU\_SOURCE\_STORAGE the kernel build script requires CONFIG\_XNU\_NATIVE\_AES \(set by the arch fragment\) and force-loads build/ram-block/libRamBlock.a; the owner Data code of patches/xnu/offline-owner-systemos-mount.patch stays out, since CONFIG\_XNU\_OWNER\_DATA\_MOUNT is not set.
 - board.toml's kernel\_args add sheng-touch-hid=1, which NativeHidInput reads to give its default device the digitizer collection.
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - All source pins resolve; every selected component has a record; status shows the intended overrides and patch order.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - unixnu.lock is not committed yet.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Run ./unixnu fetch and commit unixnu.lock.
 
-### 证据
+### 证据 {#configuration-evidence}
 
 - `source`: [Board selection and archive order](https://github.com/chipppppppps/unixnu-fuxi/blob/33d132ccf76fb93e6371b7639a4c033e9e91abca/board.toml)
 - `host`: [All sources resolved, 62 patches applied, nine archives built, kernel linked and prelinked](https://github.com/OddlyLabs/unixnu-fuxi/actions/runs/41261795785)
@@ -89,21 +89,21 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 
 组件: `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - OddlyLabs/uefi-fuxi, branch fuxi: a fork of UniXNU/uefi-sheng \(the official Mu-Silicium fork for UniXNU\) with the nine fuxi bring-up commits of matejkoo217/uefi-fuxi cherry-picked \(authors kept, cherry-pick -x\); its fuxiPkg derives from Silicium's SM8550 nuwa \(Xiaomi 13 Pro\).
 - fastboot boot of the image \(temporary, nothing is written to the device\).
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - board.toml \[firmware\]: config fuxi, dsc Platforms/Xiaomi/fuxiPkg/fuxi.dsc, fd Build/fuxiPkg/&\#123;target&\#125;\_CLANGPDB/FV/SILICIUM\_UEFI.fd, and the submodules, edk2 patch and package path list of UniXNU-sheng's \[firmware\].
 - fuxi.dsc: FUXI\_VENDOR\_HW = 0 \(Mu drivers only; the previous stage keeps the panel scanning out\), framebuffer 1080x2400x32, DDR base 0x80000000, the UniXNU menu, UniXNUDxe, DarwinBoot, DiskIo, Partition and FAT; FuxiBootMemoryDxe publishes the payload volume the shim hands over.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - ./unixnu build firmware --uefi ../uefi-fuxi --target DEBUG \(CI: the image job of .github/workflows/build.yml\).
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - UniXNU provides the boot menu \(UniXNUPkg\) and the XNU loader \(DarwinBoot\) as UEFI modules; the board firmware that runs them on the phone is a Mu-Silicium platform, and upstream Mu-Silicium has no fuxi platform.
 - Measured on hardware in matejkoo217/uefi-fuxi: with text offset 0 in the shim's ARM64 header the ABL loads the image and the firmware's DEBUG console prints on the panel; with the firmware address there the ABL answers Load Error.
@@ -115,19 +115,19 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 - uefi-fuxi c5793bc2 narrows the high DRAM rows of fuxiPkg to RAM on both the 8 GB unit the map came from and this 12 GB unit: 0x880000000 + 0x39D00000 and 0x8C0000000 + 0x140000000. Nothing from 0x8B9D00000 to 0x8C0000000 is listed, not even the 28 MiB that is RAM on both, because it borders holes that move with the DDR size. The rows stay static: clipping them against the ABL's /memory node would take an FDT parser in the shared SiliciumPkg SEC path. The change reaches 46 of the 54 FVMAIN modules, because SerialPortLib \(FrameBufferSerialPortLib\) finds its region through MemoryMapHelperLib and so links the table: exactly those 46 differ, and all 5859 changed .text instructions differ in immediates only. Booted on the device \(run 41401828450, image m1-touch\): no change in behavior.
 - The firmware of run 41378843724 \(the same code as 627fe52a\) hands over a kernel that reaches bsd\_init and draws its panic screen on the framebuffer DarwinBoot passes \(e901139\).
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - The high DRAM rows cover the two measured units \(8 GB and 12 GB\); another unit has to be compared with its /proc/iomem. Reservations after the hand-off are not checked.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Check the reservations after the hand-off \(see memory\).
 
-### 证据
+### 证据 {#firmware-evidence}
 
 - `source`: [Firmware fork with the fuxi platform](https://github.com/OddlyLabs/uefi-fuxi/tree/fuxi)
 - `device`: [ABL Sending OKAY, Booting OKAY \(product fuxi, unlocked, slot a\); panel: DEBUG firmware log, then the DarwinBoot green band](https://github.com/OddlyLabs/unixnu-fuxi/actions/runs/41273003819)
@@ -145,20 +145,20 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - CPU layout and GIC ranges of SM8550 v2 \(soc\_id 519\) from the stock device tree.
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - The template ArmCpu and ArmDTPlatform selection.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Boot to the XNU entry checkpoint and record the enabled CPUs.
 - Boot with sheng-smp=1 armcpu-spi-ipi=1 armcpu-diagnostics=1 and fuxi-touch=4 fuxi-touch-panic=2, then read the two SMP rows of the touch report \(package/FuxiTouchProbe.cpp smpText\): per secondary core the ArmCpu step \(7 = running\), failure code and CPU\_ON result, the scheduler's processor count, and the timer interrupts and IPIs each core took.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - On the device the boot CPU runs the XNU entry with the MMU off \(blue band\) and reaches the instruction before the MMU enable \(magenta band\). The image has no reset probe, so nothing marks later progress; no XNU console text and no panic screen appear, and the phone stays off USB. The stop therefore lies between the MMU enable and PE\_init\_printf in arm\_init, the first point that can draw \(xnu d8b80295 arm\_init order: Apple register setup, DT init, ml\_parse\_cpu\_topology, thread and CPU bootstrap, arm\_vm\_init, serial\_init, PE\_create\_console, PE\_init\_printf\).
 - Entry-probe resets located the stop \(2026-11-02\): the kernel reaches the MMU enable, arm\_init, cpu\_data\_init, PE\_init\_platform and configure\_misc\_apple\_regs, and never returns from ml\_parse\_cpu\_topology. The ADT gives cpu0-2 cluster-type E and cpu3-7 P \(dts/fuxi.dts, copied from sheng\), so the parser builds two clusters, while BCM2837 keeps MAX\_CPU\_CLUSTERS 1 \(sm8550-common raises only MAX\_CPUS to 8\); the DEVELOPMENT kernel asserts cluster\_id &lt; MAX\_CPU\_CLUSTERS and panics before any console exists. UniXNU-sheng carries the fix as its board patch zzyf-sheng-amp.patch \(\_\_ARM\_AMP\_\_, MAX\_CPU\_CLUSTERS 2, Edge scheduler defaults without a performance controller\); fuxi now carries it unchanged.
@@ -173,20 +173,20 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 - One boot of six with sheng-smp=1 \(image h2-edge, by the order of the photographs\) started no secondary core: CPU\_ON returned 0 for all seven, none entered initCPU, and the scheduler ran on core 0 alone. armcpu-edge=1 is read only after processor\_start returns, so it cannot hold a core before initCPU; the cause is unknown.
 - Two more SMP boots \(11db5c0, h4-hid and h5-edge\) started all seven cores, so they failed to start once in nine boots. armcpu-edge=1 did not put work on cores 1 and 2 in a probe boot; with user space running \(r3-ramblock\) core 1 took timer interrupts and IPIs reached every core.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - Hardware inputs are not recorded in dts/fuxi.dts beyond the SoC DTSI.
 - Cores 1 and 2 have not been seen taking a timer interrupt. The SMP boots end in the probe's panic within about a minute, so longer SMP runs are not tested. In one boot of nine no secondary core reached initCPU after a successful CPU\_ON.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Record whether the secondary cores fail to start again; armcpu-edge=1 \(h5-edge\) changed nothing for cores 1 and 2. Find out whether cores 1 and 2 ever run work \(board.toml passes sheng-smp=1 armcpu-spi-ipi=1 armcpu-self-ipi=1 since the HID change\); armcpu-edge=1 makes ArmCpu call ml\_cpu\_init\_completed, so the Edge scheduler sets up its cluster matrix.
 
-### 证据
+### 证据 {#cpu-evidence}
 
 - `device`: [Blue band \(XNU entry, MMU off\) and magenta band \(before the MMU enable\) appear; nothing after them](https://github.com/OddlyLabs/unixnu-fuxi/actions/runs/41273003819)
   Command: <code>fastboot boot boot.img</code>. Revision: `2bbd3993e97081db16d8ecc00c58c78f53200b8e`.
@@ -213,38 +213,38 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - DRAM and reserved-memory nodes of the stock device tree; the apps SMMU at 0x15000000.
 
-### 配置
+### 配置 {#memory-configuration}
 
 - dts/fuxi.dts includes sm8550.dtsi and sets model and compatible; package/SmmuBypass.h is the UniXNU-sheng pass-through stream helper the touch probe uses for stream 0xa3.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Fill the memory map from the stock device tree and the firmware's memory map.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - fuxi and sheng share the touch engine's SMMU stream \(0xa3\).
 - The kernel at 65c4f4e had no CONFIG\_XNU\_DT\_PANIC\_REGION, so PE\_create\_console \(check\_for\_panic\_log, xnu d8b80295 pexpert/arm/pe\_init.c\) mapped BCM2837's PLATFORM\_PANIC\_LOG\_PADDR 0x3C0FC000 write-combined, read a word there and called bzero for 16 KiB, before initialize\_screen \(disassembly of the CI kernel\). No RAM range in /proc/iomem and no node of the live device tree covers that address; the nearest nodes are the NSP interconnect at 0x320C0000 and the CDSP at 0x32300000. Three boots ran this code on 2026-11-02 \(probes a2-console and b11-createcons, and the official image\); after each of them the phone booted Android normally \(checked after the third: boot completed, /data mounted\). With CONFIG\_XNU\_DT\_PANIC\_REGION, the only kernel change, the boot reaches bsd\_init \(e901139\), so this access stopped the earlier boots. Whether it faults, hangs or is ignored was not measured.
 - At the touch probe's panic the kernel manages 0x127068 pages \(4.61 GiB\) with 0x125ccd free \(vm\_page\_pages, vm\_page\_free\_count\): the 4.75 GiB window minus the kernel image and boot data.
 - This unit has 12 GB and its /memory node differs from the firmware map \(from an 8 GB unit\): in the map 0x8B9D00000 + 2 MiB and 0x8BBD00000 up to 0x8BD300000 are conventional memory, but on this phone they are not RAM. UniXNU-sheng records a synchronous external abort from touching such a range at 0x8BB300000, so these holes differ per unit. uefi-fuxi c5793bc2 removes them from the map \(see firmware\). The window DarwinBoot takes \(0x8C007C000 + 0x130000000\) is inside the /memory node of this phone. Live data: /proc/iomem and /sys/firmware/fdt read with root on OS4.0.0.32.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - The DTS memory map is the SoC default.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Account for the hand-off regions XNU maps against the firmware's reservations.
 
-### 证据
+### 证据 {#memory-evidence}
 
 - `device`: [With CONFIG\_XNU\_DT\_PANIC\_REGION the kernel passes PE\_create\_console and reaches bsd\_init; vm\_page\_pages 0x127068 and vm\_page\_free\_count 0x125ccd at the panic](https://github.com/chipppppppps/unixnu-fuxi/blob/33d132ccf76fb93e6371b7639a4c033e9e91abca/evidence/2026-11-02-first-boot.md)
   Command: <code>fastboot boot of the run 41378843724 image (SHA-256 e360c41aa4057d27)</code>. Revision: `e90113974b1186120e4eb4c3f77bfb8d909934bf`.
@@ -255,20 +255,20 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - UFS host of SM8550; the GPT of LUN 0 \(userdata\) on the device.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - CONFIG\_XNU\_NATIVE\_UFS is not set.
 - CONFIG\_XNU\_NATIVE\_RAM\_BLOCK=y: UniXNU RamBlock's NativeRamBlock \(package/NativeRamBlock.cpp and its headers, unchanged copies of RamBlock 4be2d7e\) built by scripts/build-fuxi-ram-block.py with the IOBlockStorageDevice addresses of scripts/fuxi\_storage\_abi.py; the native personality starts it, and it publishes a RAM disk from the loader as a block device. package/FuxiRamBlockStore.cpp answers its persistent-store hooks with no store.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Select a UFS component after the firmware boots.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - Other fuxi ports report the UFS controller hand-off from the firmware as usable; not reproduced here.
 - RAM root paths \(2026-11-03\): handed over as md0 \(rd=md0\), a RAM disk is a BSD device without IOMedia, so nothing loads APFS, and mockfs, which the OS fragment enables and which accepts any device, is asked before any kext filesystem \(devfs, nullfs, bindfs, mockfs and routefs come first in xnu-10063's list\). Through NativeRamBlock the disk is an IOMedia: APFS attaches, publishes its volumes, and the root can be chosen by volume UUID \(payload.adt.root\_match\_volume\_uuid\), as sheng roots on UFS. APFS, IOStorageFamily and the HID kexts are prelinked in the fuxi kernel.
@@ -276,19 +276,19 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 - Device \(22579b4, image r2-ramblock\): the restore ramdisk mounts as root through NativeRamBlock. DarwinBoot hands over the packed disk, APFS attaches to the whole disk, IOFindBSDRoot finds the volume by UUID and vfs\_mountroot mounts it; the managed pages drop by the disk's 129.6 MiB. bsd\_init then panics with rootvp not authenticated after mounting: a non-macOS boot requires a sealed root unless bsd\_rooted\_ramdisk\(\), which tests the rd boot argument for the prefix md0. rd=md0-ramblock marks the RAM-disk root and leaves IOFindBSDRoot on the UUID match \(its md path needs exactly three characters\).
 - User space from the restore ramdisk \(11db5c0, image r3-ramblock\): with rd=md0-ramblock bsd\_init skips the sealed-root check, and launchd \(pid 1\), restored\_external \(pid 3\) and mount\_tmpfs \(pid 4\) run from the ramdisk's APFS volume on /dev/disk1s1, trusted by the restore trust cache. The full OS \(OS and SystemOS images, about 7.9 GiB\) does not fit a fastboot payload; it needs another delivery, a USB receiver in the firmware \(as mouse233's port has\) or a UFS driver.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - No UFS driver is selected. The RAM block is linked but not yet seen on the device; the payload of a fastboot boot image limits a RAM disk to what fits next to the kernel \(DarwinBoot takes at most 256 MiB\).
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Boot the IPSW's restore ramdisk \(044-75545-038.dmg, one APFS volume ramdisk, UUID 9071148B-B025-402D-AD7A-48464D8B5FFF\) through NativeRamBlock with that root\_match\_volume\_uuid and the restore trust cache, and read the SYS row of the touch report: done, it reaches restored\_external. Next: choose the delivery of the full OS.
 
-### 证据
+### 证据 {#storage-evidence}
 
 - `host`: [IOStorageFamily contract: instructions, IOService bindings, metaclass and 190-slot vtable as pinned](https://github.com/chipppppppps/unixnu-fuxi/blob/33d132ccf76fb93e6371b7639a4c033e9e91abca/ci/check-ram-block-bindings.py)
   Command: <code>python3 ci/check-ram-block-bindings.py &lt;prelinked kernel of run 41439604891&gt; --contract-only</code>. Revision: `99ddb33136e2183ec2604e3ca5013ca685987d5c`.
@@ -301,37 +301,37 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - Panel xiaomi m3 38 0c 0a \(Samsung DDIC by its command set\), 1080x2400, DSI0 command mode with DSC 8 bpp, slices 540x40, 1.1 GHz.
 - Splash framebuffer 0xb8000000 \(0x2b00000\), 32 bpp, stride 1080 pixels, the same region as sheng.
 
-### 配置
+### 配置 {#display-configuration}
 
 - package/FuxiPanelBoard.h holds the panel and controller constants with their sources; no display component is selected.
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - First stage: keep the firmware framebuffer \(GopFramebuffer route\), as sheng does.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - 73 DSI command sequences of the panel are decoded in facts/panel\_cmds\_\*.txt.
 - The PPS in the on-command gives pic\_height 2520 while the timing and page address give 2400; unresolved.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - No device evidence for display.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Read the framebuffer the firmware publishes on fuxi \(address, stride, format\).
 
-### 证据
+### 证据 {#display-evidence}
 
 - `source`: [Panel facts with sources \(section 3\)](https://github.com/chipppppppps/unixnu-fuxi/blob/33d132ccf76fb93e6371b7639a4c033e9e91abca/fuxi_touch_panel_porting.md)
 
@@ -341,21 +341,21 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 
 组件: `QcomGeniSpi`, `FuxiFtsTouch`.
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - Stock device tree \(OS3.0.309 vendor\_boot DTB\[2\] with dtbo\[4\], merged with fdtoverlay\): /soc/qcom,qupv3\_1\_geni\_se@ac0000/spi@a90000/fts@0, compatible st,spi, 12 MHz, SPI mode 0.
 - Controller ST FingerTip FTM5, chip id 36 40, firmware 53.42 kept in its own flash \(/proc/tp\_fw\_version on Android\), tp-vendor 0x38.
 - Bus QUP1 SE4 at 0xa90000, wrapper 0xac0000, SMMU stream 0xa3; pins 44-47 \(qup1\_se4\); interrupt GPIO 25 \(active low, TLMM summary SPI 208\); reset GPIO 24.
 - Rails vdd ldob12 1.8 V \(RPMh 0x40900\) and avdd ldom6 3.2 V \(RPMh 0x41b00\), measured with root on Android; their only consumer is spi0.0.
 
-### 配置
+### 配置 {#input-configuration}
 
 - board.toml \[components\] selects QcomGeniSpi and FuxiFtsTouch; \[kernel\] archives runs scripts/build-fuxi-touch.py.
 - configs/fuxi\_defconfig links build/fuxi-touch/libFuxiTouch.a through CONFIG\_XNU\_EXTRA\_LD\_ARCHIVES; patches/xnu/fuxi-touch-probe.patch calls native\_touch\_probe\(\) from bsd\_init after IOKitInitializeTime\(\).
 - Boot arguments: fuxi-touch=1..4, fuxi-touch-panic=1 or 2, fuxi-touch-hid=1, fuxi-touch-hz, fuxi-touch-power, fuxi-touch-tcs, fuxi-touch-poll, fuxi-touch-map. board.toml sets fuxi-touch=4 fuxi-touch-hid=1 sheng-touch-hid=1 fuxi-touch-panic=2.
 - The HID digitizer: package/NativeHidInput.cpp, an unchanged copy of UniXNU ShengHidInput 71a40e7, built by scripts/build-fuxi-hid-input.py with the kernelcache addresses of scripts/fuxi\_hid\_abi.py and force-loaded by fuxi\_defconfig. package/FuxiHidProbe.cpp, in the touch archive, loads IOHIDFamily and IOHIDEventDriver, waits for IOHIDResource, registers NativeHidInput's metaclass and starts the touch-only device; the touch probe calls it once sensing runs.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Stage 1: snapshot of the QUP clocks, the pins and the two rails in the command database.
 - Stage 2: RPMh votes vdd then avdd in active TCS 2 of apps RSC DRV2 \(tcs-offset 0xd00\), wait 3 ms, vote the QUP clocks, configure the pins.
@@ -363,7 +363,7 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 - Stage 4: A0 00 00, 50 ms, A0 00 01; falling-edge interrupt; drain the FIFO; publish contacts in the ShengHidInput ABI.
 - Host: run the FuxiFtsTouch tests and tests/board\_test.c \(README\).
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - The fts\_spi driver dispatches events on the high nibble of byte 0, whose bits 2-3 carry the top of the major axis, so 0x13 to 0x1F are all enter events.
 - Coordinates are ten times the panel pixels \(fts,support-super-resolution\): 0..10800 x 0..24000; the probe maps them to the 30480 x 20320 range that ShengHidInput scales from.
@@ -381,20 +381,20 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 - HID on the device \(22579b4, images h2-edge and h3-sgi\): IOHIDFamily and IOHIDEventDriver load, IOHIDDevice has 208 bytes, IOHIDResource is found, NativeHidInput's metaclass registers and the touch-only device starts, but no IOHIDEventDriver attaches below it, so no report is sent. NativeHidInput's comments name sheng's default device \(keyboard collection first, digitizer second\) as the arrangement whose event driver attaches on hardware; FuxiHidProbe.cpp now creates that one, which needs sheng-touch-hid=1 for its digitizer.
 - HID reports reach IOHIDFamily \(11db5c0, images h4-hid and h5-edge\): an IOHIDEventDriver attaches to sheng's default device, every published contact set goes out as a digitizer report without error \(68 and 40\), and NativeHidInput's edge wrapper is installed on the event driver.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - One boot of stage 4 reset the phone for an unknown reason \(see findings\). Unverified: whether the done bit latches without the TCS interrupt, stable contact IDs over longer gestures, and the HID orientation on a portrait panel. HID reports reach IOHIDFamily on the device; no user-space consumer has read them yet.
 - GENI has no setting for the 10 us chip-select hold the vendor driver uses \(SPI\_DELAY\_CS\).
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Check the HID orientation and contact identifiers once backboardd reads the reports, which needs a display path; the buttons need a driver. If a reset happens again, record how the phone reached fastboot and what ran before it.
 
-### 证据
+### 证据 {#input-evidence}
 
 - `source`: [FTM5 protocol and contact tracking with host tests](https://github.com/OddlyLabs/FuxiFtsTouch)
 - `source`: [Staged board probe](https://github.com/chipppppppps/unixnu-fuxi/blob/33d132ccf76fb93e6371b7639a4c033e9e91abca/package/FuxiTouchProbe.cpp)
@@ -436,35 +436,35 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - Adreno 740 of SM8550, the same GPU as sheng.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - CONFIG\_XNU\_NATIVE\_ADRENO is not set.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Reuse the sheng GPU components after display and storage work.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - No fuxi GPU observation yet.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - Not started.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - None before the first boot.
 
-### 证据
+### 证据 {#gpu-evidence}
 
 按下一步操作收集证据。
 
@@ -472,35 +472,35 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - The Wi-Fi chip of the board, from the stock device tree.
 
-### 配置
+### 配置 {#network-configuration}
 
 - No network component is selected.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Identify the Wi-Fi chip and its bus.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - No fuxi network observation yet.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - Not started.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - None before the first boot.
 
-### 证据
+### 证据 {#network-evidence}
 
 按下一步操作收集证据。
 
@@ -508,35 +508,35 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - The audio DSP and codec of the board.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - No audio component is selected.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Identify the codec and amplifiers from the stock device tree.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - No fuxi audio observation yet.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - Not started.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - None before the first boot.
 
-### 证据
+### 证据 {#audio-evidence}
 
 按下一步操作收集证据。
 
@@ -544,21 +544,21 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - RPMh command database \(/sys/kernel/debug/cmd-db on Android\) and the regulator summary with the screen on and off.
 
-### 配置
+### 配置 {#power-configuration}
 
 - package/QcomRpmh.c and QcomRpmh.h are the UniXNU-sheng RPMh helpers; the touch probe uses them for its two rails.
 - PMGR bridge for AMFI: package/ShengPlatformPower.cpp is an unchanged copy of UniXNU-sheng's \(08cde20\); scripts/build-fuxi-platform-power.py builds it into build/sheng-platform-power/libShengPlatformPower.a, which build-xnu-4k-baseline.sh force-loads with CONFIG\_XNU\_SHENG\_PMGR=y; the SoC patch sheng-platform-power.patch calls sheng\_pmgr\_run\(\) in bsd\_init after bsd\_bufferinit, and the boot argument sheng-pmgr=2 makes it publish the original ApplePMGRNub with a ShengPlatformPower provider.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Record each rail a driver needs from the command database and the regulator summary.
 - PMGR bridge: ci/check-pmgr-bridge.py checks the linked kernel \(the image job runs it after the prelink\).
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - Panel rails vci 3.0 V, vddio 1.8 V and vddd 1.5 V are off while the screen is off; the touch rails stay on.
 - Without a PMGR the boot panics with 'AMFI: No PMGR?' at ConfigurationSettings.cpp:235 \(2026-11-02, the first stage 4 image\): AMFI, prelinked unchanged, waits for an ApplePMGRNub service from a thread call. Stage 3 images never showed it because the touch probe panics first, within a second of bsd\_init.
@@ -566,20 +566,20 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 - UniXNU-sheng's build script checks the provider table against a prelinked candidate left by an earlier local build, which a fresh CI tree lacks \(Kerfand published such a kernel as a release asset, which this repository does not do: it holds Apple's kernelcache\). scripts/build-fuxi-platform-power.py keeps every object check and binds slots 320 and 321 to the audited addresses; ci/check-pmgr-bridge.py checks the provider table, the instruction contract and the bsd\_init call in the kernel that ships.
 - On the device the bridge satisfies AMFI \(484a650, image p1-pmgr, no touch probe\): the boot passes the old panic and ends in the root device wait \(60 s in the source, not measured\) with Failed to mount root device, the expected end for a payload without a root volume. No unimplemented-operation panic appeared on the way.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - Only the touch rails are used.
 - The PMGR bridge is not power management: every power operation of ShengPlatformPower panics \(ShengPlatformPower: unimplemented operation N\), so anything that asks the PMGR for CPU, clock or sleep control stops the boot with that message.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - None for the bridge. Record the operation number if a ShengPlatformPower panic ever appears; the next power work is the panel rails, when a display driver needs them.
 
-### 证据
+### 证据 {#power-evidence}
 
 - `device`: [Panic screen: AMFI: No PMGR? at ConfigurationSettings.cpp:235, from a thread call; no touch report](https://github.com/chipppppppps/unixnu-fuxi/blob/33d132ccf76fb93e6371b7639a4c033e9e91abca/evidence/2026-11-02-first-boot.md)
   Command: <code>fastboot boot of the stage 4 image t4-touch (SHA-256 a43145873cbdfd7e): the run 41378843724 kernel with fuxi-touch=4 fuxi-touch-panic=2</code>. Revision: `d7aaf7d94f7ef6ec44abab4f60f61013a969e374`.
@@ -593,23 +593,23 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 
 组件: `XnuPrelink`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - The iPadOS 17.7.11 restore image of the OS profile \(members fetched with range requests\), a platform seed, the firmware volume, the firmware's FdtBlob.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - patches/xnu/series applies zzyf-sheng-amp.patch \(unchanged from UniXNU-sheng 08cde20\) and fuxi-touch-probe.patch after the arch, SoC and OS series.
 - \[payload\] kernel\_args set the touch probe stage and its panic report; panic\_screen = true; \[payload.adt\] owned\_memory\_size 0x130000000.
 - \[bootimg\] payload = "image" and \[bootimg.image\]: header v0 \(fuxi-legacy.toml's container\), text\_offset 0. The options are in OddlyLabs/UniXNU branch fuxi \(scripts/unixnu/bootimg.py\).
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - ./unixnu build kernel; ./unixnu build payload --uefi ../uefi-fuxi --unique-chip-id &lt;seed&gt;; ./unixnu build firmware --uefi ../uefi-fuxi --target DEBUG; ./unixnu bootimg --uefi ../uefi-fuxi --target DEBUG --dtb &lt;FdtBlob&gt;.
 - CI encrypts boot.img to ci/boot-image-recipient.pem; ci/decrypt-boot-image.sh decrypts it with the owner's private key.
 - Probe variants: probe keys in \[payload\] of a scratch copy of board.toml, ./unixnu build payload --kernel &lt;decrypted kernel.macho&gt;, ./unixnu bootimg --fd &lt;firmware volume from check-boot-image.py --fd-out&gt; \(README, probe images\).
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - fuxi-touch-probe.patch keeps only original XNU lines as context, so changes to the shared series around it do not break it.
 - Measured on hardware in matejkoo217/uefi-fuxi: the ABL's fastboot boot refuses a header v4 image \(Invalid Parameter\), so the fastboot image uses the v0 container; and the ABL keeps the boot image ramdisk in vendor\_boot, so the payload follows the firmware volume and the image size at header offset 0x10 covers it \(Kerfand: 0x0C300200 for a 192 MiB payload\).
@@ -620,20 +620,20 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 - On the device \(e901139\) the ABL accepts the v0 image, the firmware finds the payload after its volume, the UniXNU menu reads EFI/UniXNU/unixnu.toml from it, and DarwinBoot loads kernel.macho and its ADT: the kernel reaches bsd\_init.
 - Probe variants reuse the tested firmware: ci/check-boot-image.py --fd-out writes the firmware volume of a checked image \(627fe52a for run 41273003819\), and ci/decrypt-boot-image.sh writes the unpatched kernel next to the image when the artifact carries it.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - The platform seed in CI is a fixed bring-up value, not the phone's own; replace it before booting to userland.
 - Only the path to bsd\_init is exercised: the payload carries no root volume and no Data seed yet.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Before a payload carries user data, replace the bring-up platform seed with the phone's own \(--unique-chip-id\).
 
-### 证据
+### 证据 {#packaging-evidence}
 
 - `host`: [Kernel linked and prelinked; bsd\_init calls \_native\_touch\_probe](https://github.com/OddlyLabs/unixnu-fuxi/actions/runs/41261795785)
   Command: <code>./unixnu build kernel --device fuxi</code>. Revision: `8b4c03f69fc15878d7ee92c0f157215fa235d78d`.
@@ -646,21 +646,21 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - The panic screen of the payload \(panic\_screen = true\) while no display driver runs.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - fuxi-touch-panic=1 ends the boot with a panic whose message is the probe's four diagnostic rows; the rows are also printed to the kernel log at each stage.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - Photograph the panic screen and compare the FTS rows with fuxi\_touch\_panel\_porting.md section 7.2.
 - On a boot with sheng-smp=1 also transcribe the two SMP rows \(fuxi\_touch\_panel\_porting.md section 7.2\).
 - Several images per sitting: after photographing a report the owner holds power and volume down, and the next image is booted from fastboot; the photographs are sent together.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - The other fuxi ports read their results from panic screen photographs as well.
 - The DEBUG firmware prints its log on the panel before the handoff \(matejkoo217/uefi-fuxi\), the only console before the touch report.
@@ -678,19 +678,19 @@ Xiaomi 13 \(fuxi\). Board files from the UniXNU device template, the FTM5 touch 
 - With HID requested, a tap before the HID start settles does not end the run, so the owner has to tap again after about 20 s: in h1-hid the only tap came early and the root device wait ended the boot first.
 - The SYS row reads on the panel \(r3-ramblock\): the root's filesystem and device, the first processes by pid with their names \(cut at 16 characters, as proc\_name gives them\) and their number.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - Device records are panel photographs, transcribed in evidence/2026-11-02-first-boot.md; the photographs stay with the owner. No kernel log is kept: there is no serial console, and the ADT has no /pram node, so no panic region survives the reset.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Replace the panel photographs with a kernel log once a storage or USB path exists.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
 - `source`: [Panic report and kernel log rows](https://github.com/chipppppppps/unixnu-fuxi/blob/33d132ccf76fb93e6371b7639a4c033e9e91abca/package/FuxiTouchProbe.cpp)
 - `device`: [Panel photograph: green, blue and magenta bands, then the end of the firmware log; no kernel text or panic screen; no USB device for 2.5 min](https://github.com/OddlyLabs/unixnu-fuxi/actions/runs/41273003819)

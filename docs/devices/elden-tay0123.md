@@ -32,26 +32,26 @@ This page is generated from the device record.
 
 Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - Use the ARM64 and iPadOS 17.7.11 profiles supplied by UniXNU.
 - Select the shared platform, CPU and DarwinBoot components.
 - Provide an SM8750 profile until an official shared SoC repository exists.
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - board.toml declares schema\_version = 2, soc\_source = sm8750 and os\_profile = ipados-17.7.11-21H461.
 - The complete component list is explicit because profile arrays replace inherited arrays.
 - Configuration and patch roots are ordered as ARM64, SoC, OS and device.
 - soc/sm8750 supplies the transition profile and is referenced from feeds.toml.
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - Run defconfig from a current UniXNU checkout.
 - Inspect status JSON for profile order, component dependencies, patch order and output path.
 - Replace the local SoC source with a reviewed UniXNU-sm8750-common commit before release.
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - 2026-11-06 host: source GOP console kernel/archives/prelink completed; separate read-only UFS root-check archive compiled with inherited identity DMA and LUN selection. TWRP/Linux EFI prototype and userdata/ESP design remain hardware-unverified. Details and bounded evidence in docs/NIGHT-BRINGUP-20261106.md; no stock index change or device write.
 - The repository was format 1 and did not select shared SoC or OS profiles.
@@ -62,23 +62,23 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - Phase 2.2 resolved 57 patches after adding compile-time-disabled PMGR context required by the shared boot-progress patch. CONFIG\_XNU\_BOOT\_PROGRESS is disabled for the minimum kernel because that diagnostic layer currently requires UFS, owner-root and Virtio.
 - Phase 2.5 proved XNU entry execution from the device and located the Apple-platform dependencies without adding a panic renderer: PE\_create\_console reads the iBoot video console handoff at 0x3C0F0000, and the kernel then runs through bsd\_init, IOKit and kext loading until AMFI panics with AMFI: not booted with security-mode-change-enabled. The earlier reading that a stage-16 kernel\_startup\_initialize\_upto entry never returns is withdrawn: those freezes were panics with the kprintf gate closed.
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - board.toml resolves four ordered configuration layers.
 - All selected components come from the UniXNU catalog and include their dependencies.
 - No array field depends accidentally on inheritance.
 - The SoC source is a reviewed remote commit and unixnu.lock records it.
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - soc/sm8750 is local and is not yet a release-quality shared source.
 - The first resolution pass selects only platform, CPU, AES, prelink and DarwinBoot components.
 
-### Next action
+### Next action {#configuration-next_action}
 
 - Phase 2.5 is complete on the kernel side: v51 \(cc739804217c3277bb07e4ce967381d5e1dd970eb46e9bb6637ebb83c5c668be\) reaches the root-device wait with no panic. Phase 3 starts with the storage entry: select and port a UFS component for the SM8750 controller so IOMedia/Apple\_HFS can match. Replace the local SM8750 source with a reviewed shared commit before release.
 
-### Evidence
+### Evidence {#configuration-evidence}
 
 - `host`: [Base revision plus PMK8550 UTC reader. The model checks channel ownership, raw UTC, optional SDAM2 offset, counter rollover, disabled hardware, denied access and bounded timeout. The kernel and dSYM matched UUID 465091A5-149E-3123-8CCB-CCB9A2C725F3. Device UTC and RTC wake remain unverified.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/drivers/EldenPmicRtc/test-rtc.cpp)
   Command: <code>Run the ASan and UBSan PMIC observer model, prepare the patched source, and relink the paired ARM64e kernel</code>. Revision: `a1aee9ee1feebfc95db4456d1a65216bc56660a3`.
@@ -137,26 +137,26 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 Components: `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - mu\_wide\_platforms lenovo-y700g4 UEFI source and patched PMIC binaries.
 - UniXNU, UniXNUDxe, DarwinBoot and EldenRamDiskDxe firmware modules.
 - A 4 MiB FAT16 payload containing package/unixnu.toml.
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - firmware.dsc points to PakalaPkg/PakalaNoSb.dsc.
 - firmware.fd points to the DEBUG CLANGPDB SM8750\_EFI.fd.
 - payload volume is ELDENRAM and loader is firmware.
 - panic\_screen remains false because the phase 2 panic renderer is not integrated.
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - Build the phase 1 image with scripts/build\_phase1.py.
 - Run scripts/verify\_artifact.py against the FD and Android v3 image.
 - Owner performs two RAM cold boots with fastboot boot.
 
-### Development findings
+### Development findings {#firmware-findings}
 
 - 2026-11-06 prerequisites: bounded current-boot FDT/original-initrd bootconfig inheritance and a conventional-memory report mode are compiled in the31744-byte EFI application. Synthetic metadata bounds/CRC, priority and full-initrd cleanup/retry pass in AAVMF; the accepted FD is unchanged. See docs/PREREQUISITES-20261106.md.
 - 2026-11-06 host: source GOP console kernel/archives/prelink completed; separate read-only UFS root-check archive compiled with inherited identity DMA and LUN selection. TWRP/Linux EFI prototype and userdata/ESP design remain hardware-unverified. Details and bounded evidence in docs/NIGHT-BRINGUP-20261106.md; no stock index change or device write.
@@ -167,23 +167,23 @@ Components: `DarwinBoot`.
 - Phase 2.5 isolated the first kernel-side blocker: PE\_create\_console reads PA 0x3C0F0000, the iBoot video console handoff, and faults because this device never initialised it; replacing its first instruction with ret lets arm\_init reach machine\_startup. The firmware and payload do not need to change for this.
 - DarwinBoot already forwards the UniXNU payload entry args verbatim into boot\_args-&gt;CommandLine, so kernel boot arguments \(debug flags, security-mode-change-enable, amfi\_get\_out\_of\_my\_way\) can be changed without rebuilding firmware.
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - Firmware contains UniXNU, UniXNUDxe, DarwinBoot and the RAM payload driver.
 - The payload config is readable and the menu accepts volume-key input.
 - Two RAM boots produce the same visible checkpoint and do not modify persistent partitions.
 
-### Current limits
+### Current limits {#firmware-limits}
 
 - The verified firmware is phase 1 and does not contain a bootable XNU payload.
 - The new format 2 firmware command is not yet switched from the project build script.
 - The kernel console now works, but only through image-level pokes: DarwinBoot still hands over the raw physical framebuffer without initialize\_screen's physical-address marker, so the console patch has to be replaced by a firmware-side fix before release.
 
-### Next action
+### Next action {#firmware-next_action}
 
 - Use the current phase 1 image as the accepted baseline. Phase 2.5: keep the firmware unchanged and add the kernel-side GOP console fallback; the embedded payload channel and DarwinBoot hand-off are already device-verified.
 
-### Evidence
+### Evidence {#firmware-evidence}
 
 - `device`: [The full kernel build now includes vm/memory\_types.h for the GPUCC IO mapping. The paired RAM image reached XNU USB, sampled GPUCC and returned automatically to fastboot without modifying firmware or boot slots.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/docs/MACOS-RECOVERY-BRINGUP.md)
   Command: <code>RAM-boot the paired software display image with elden-adreno830-gpucc=1 and capture XNU USB</code>. Revision: `d431007e0cbc75786472b291129c345acf695600`.
@@ -267,25 +267,25 @@ Components: `DarwinBoot`.
 
 Components: `ArmCpu`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - SM8750 MPIDRs 0x0, 0x100, 0x200, 0x300, 0x400, 0x500, 0x10000 and 0x10100.
 - GICv3 distributor 0x16000000, redistributor base 0x16080000 and stride 0x40000.
 - 19.2 MHz architectural timer and PSCI SMC conduit.
 
-### Configuration
+### Configuration {#cpu-configuration}
 
 - The SoC DTSI declares eight CPU nodes, timebase-frequency = 19200000 and psci method = smc.
 - The GIC node exports unixnu,adt-name = intc.
 - The device defconfig enables ARM DT platform, ArmCpu, native timer and PAN.
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - Compile dts/elden.dts with the SoC include path.
 - Generate an ADT from the DTB and inspect /cpus, /psci and /arm-io/intc.
 - Boot the smallest XNU payload and record the first CPU, GIC or timer failure.
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - The board evidence documents the same eight MPIDR layout used by other SM8750 ports.
 - The shared ADT generator emitted cpu0 as running and all other cores as waiting; ArmCpu does not probe secondary nubs unless sheng-smp is enabled.
@@ -295,21 +295,21 @@ Components: `ArmCpu`.
 - Phase 2.5 explains why no probe ever printed kernel text: pexpert/arm/pe\_kprintf.c gates the whole kprintf body on disable\_serial\_output and disable\_kprintf\_output \(both default true\), and vcputc\_options gates painting on gc\_initialized and gc\_enabled \(gc\_enable runs only from initialize\_screen with kPEAcquireScreen\). PE\_init\_iokit calls PE\_init\_printf\(TRUE\) -&gt; vcattach just before the stage-16 call, so forcing PE\_create\_console into kPETextMode and mapping the GOP framebuffer brings the console up without rebuilding XNU.
 - v50 device evidence shows AMFI passes its security-mode-change gate but then panics "AMFI: No PMGR?" at ConfigurationSettings.cpp:235, because the developer-mode latch needs an ApplePMGRNub service that elden does not publish. That latch is AMFI policy rather than a hardware description gap, so phase 2.5 skips it with a probe poke and leaves a real power-management driver to phase 3.
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - The boot CPU reaches the ArmCpu checkpoint.
 - GIC distributor and its own redistributor frame map successfully.
 - Timer handling works before secondary cores or IPI transport are qualified.
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - Physical macOS Recovery verifies eight-core startup and timer and IPI delivery. Installed-system workload and suspend/resume remain unqualified.
 
-### Next action
+### Next action {#cpu-next_action}
 
 - Exercise all eight cores under an installed-system workload and after suspend and resume.
 
-### Evidence
+### Evidence {#cpu-evidence}
 
 - `source`: [The Adreno probe is staged at PE\_lockdown\_iokit and uses separate opt-in boot arguments alongside the existing eight-core Recovery profile.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/scripts/build-elden-macos26-bootstrap.py)
 - `host`: [The Adreno 830 GMU probe uses the single-core Recovery trace entry with the GPU firmware check enabled.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/docs/MACOS-RECOVERY-BRINGUP.md)
@@ -341,26 +341,26 @@ Components: `ArmCpu`.
 
 Components: `ArmDTPlatform`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - The owner-captured live elden FDT, including the 12 GiB RAM map, initrd and reserved-memory nodes.
 - The pinned Linux 16 GiB variant and the elden UEFI static memory map.
 - A conservative 256 MiB XNU handoff window in UEFI DXE conventional memory.
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - dts/elden.dts declares one 256 MiB XNU handoff node at 0xC2400000.
 - payload.dram\_size and payload.adt.owned\_memory\_size both request 0x10000000.
 - dts/elden-firmware-memory.dts records the sanitised live 12 GiB RAM map, reserved-memory ranges and expected GOP framebuffer.
 - The current format 2 generator creates a 256-byte seed, CHRP NVRAM proxy and optional-input memory-map placeholders. The audit also accepts the older 64-byte seed.
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - Compile the hardware and firmware memory descriptions.
 - Generate an ADT with the shared generator and decode it independently.
 - Cross-check the XNU window against firmware RAM, reserved-memory and the pinned UEFI memory map.
 
-### Development findings
+### Development findings {#memory-findings}
 
 - 2026-11-07: device read-check succeeds with a 6GiB high-address window. EFI reports a 13GiB free run at0x8c0000000. Installed loader accepts at most8GiB; current bootstrap-table reserve is sized for6GiB. Fresh512MiB test Data expands exactly under the actual C decoder.
 - 2026-11-06 prerequisites: offline FDT/EFI intersection planning and readonly EFI extent reporting are prepared. A historical FDT suggests a high-address4GiB candidate but dynamic reservations and a same-boot EFI map remain unqualified; the256MiB XNU probe configuration was not enlarged.
@@ -372,24 +372,24 @@ Components: `ArmDTPlatform`.
 - The ADT has no optional RAMDisk, TrustCache or GPU addon placeholders because phase 2.1 has no matching inputs.
 - The unique chip ID remains a local input and is not stored in the repository.
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - The ADT contains exactly one continuous memory range.
 - The range is covered by live firmware RAM and avoids recorded reservations, initrd, GOP and UEFI FD.
 - DarwinBoot and the UEFI exit map confirm that same range is conventional memory before XNU entry.
 
-### Current limits
+### Current limits {#memory-limits}
 
 - The raw live FDT remains local-only because it can contain device identifiers.
 - Actual DarwinBoot ADT, boot\_args and allocated-window addresses remain runtime evidence.
 - The live vendor tree and pinned 16 GiB source differ in RAM size and generic compatible strings; both are tracked separately.
 - SMMU and cache policy are not complete.
 
-### Next action
+### Next action {#memory-next_action}
 
 - Keep6GiB for the next hardware test; separately qualify any larger window and do not advertise a flat16GiB.
 
-### Evidence
+### Evidence {#memory-evidence}
 
 - `host`: [2026-11-10: Elden ADT audit accepts the current nonzero 256-byte seed and the prior 64-byte format. The exact macOS UFS candidate reached arm\_init in QEMU with 256 MiB owned. Five matching windows are available in the static Elden descriptions. Runtime tablet memory allocation remains unverified.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/docs/MACOS-RECOVERY-BRINGUP.md)
   Command: <code>scripts/phase2_1_audit.py --unixnu-dir ../UniXNU and observe_macos26_kernel.py arm_init with a 256 MiB QEMU window</code>. Revision: `abdae5c70bc1d7eb8eea28a045ae3544881274e2`.
@@ -411,7 +411,7 @@ Components: `ArmDTPlatform`.
 
 Components: `ShengUfs`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - SM8750 UFS host at 0x1d84000 \(+0x3000\) and QMP PHY at 0x1d80000 \(+0x2000\), both described by the same-device Linux tree sm8750-lenovo-elden.dts and sm8750.dtsi pinned at bf96c3d4048973298ede78487177c6f1b4f6bc0f.
 - Controller resources: GIC\_SPI 265 level-high, 8 GCC/RPMh clocks, GCC\_UFS\_PHY\_BCR, GCC\_UFS\_PHY\_GDSC, apps\_smmu stream 0x60, lanes-per-direction 2, ICE crypto@1d88000.
@@ -419,7 +419,7 @@ Components: `ShengUfs`.
 - Board supplies and reset: PHY vreg\_l1j\_0p91 and vreg\_l3g\_1p2, host vreg\_l17b\_2p5 \(1.3 A\) and vreg\_l1d\_1p2 \(1.2 A\), reset GPIO tlmm 215 active-low.
 - 4 KiB logical-sector partition geometry and a root-volume UUID, both owner-supplied and read-only.
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - elden-ufs\_probe\_defconfig selects the read-only observation build; elden-ufs\_rootcheck\_defconfig builds the complete read-only IOBlockStorageDevice interface.
 - The SM8750 board patch keeps explicit LUN0/4 selection and validates inherited SMMUv2 identity DMA without changing the admitted route.
@@ -427,14 +427,14 @@ Components: `ShengUfs`.
 - The macOS 26.5 Elden build opts into legacy queue takeover on LUN 0 after verifying the firmware clock and identity DMA state.
 - The Recovery root transport is read-only. A separate opt-in userdata device uses the board geometry and both GPT copies. Mode 1 is read-only and mode 2 enables bounded writes and cache flushes.
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - Build on the configured Mac using the selected source-kernel headers and pinned storage reference.
 - Qualify the original and concrete 190-slot ABI, link the complete kernel, then audit the final candidate and real class-registration path.
 - Package the accepted FD with a 56 MiB payload, preserve exact stock rollback values, and perform independent signature/content/entry checks.
 - Verify the macOS read-only UFS diagnostics on hardware before publishing or mounting Recovery media.
 
-### Development findings
+### Development findings {#storage-findings}
 
 - 2026-11-07: LUN0/ipados root header read is device-verified. New AVB-kernel-pinned complete-image and per-block verification, live readonly media ancestry bridge, SystemOS union and RAM Data startup candidate compile/link and host checks pass; new mount/startup remains untested on hardware.
 - 2026-11-06 prerequisites: official21H461 OS/SystemOS and original trust inputs are verified. Native readonly APFS inspection supplies actual filesystem UUIDs. A9381609472-byte raw root layout passes file readback and the actual RootLayout parser with file callbacks; Data, runtime policies and real root-target kernel remain pending. No hardware disk access.
@@ -446,26 +446,26 @@ Components: `ShengUfs`.
 - The exact accepted DarwinBoot binary needs its platform graphics debug sink in AAVMF; its observed fault is before EBS, unlike a proved hardware handoff failure.
 - 2026-11-06 hardware: corrected arm-io/AAPL,phandle ADT and fixed-address SMMU loads reach read-only LUN4 GPT/block checks. LUN0/ipados source configuration is added; block publication and root mounting remain pending.
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - Controller and PHY initialize.
 - Read-only capacity, GPT and known-block checks match the device.
 - The configured OS volume mounts and launchd starts.
 - A verified APFS install on the former Android data extent boots with writes bounded to the selected partition.
 
-### Current limits
+### Current limits {#storage-limits}
 
 - The macOS BaseSystem and three ISC volumes mount on the physical tablet. The XNU root path uses read-only UFS media, with a bounded volatile overlay for ISC. The opt-in r66 probe verified a single native 4 KiB write and restoration in the Recovery partition.
 - The existing 2 GiB ARMADA\_BACKUP is an empty iPadOS test window. LUN 0 iPadOS root publication remains unqualified.
 - The install device's multi-block write and cache flush path has host evidence. Device publication, persistent APFS writes, installer operation, and physical power-loss recovery remain unqualified.
 
-### Next action
+### Next action {#storage-next_action}
 
 - Populate the verified scratch APFS group with the matching Data template and cryptexes and exercise installed boot in QEMU.
 - RAM-boot Inspect macOS Install Target and verify the read-only block device reports the exact LUN 0 userdata extent.
 - Qualify extent-bounded persistent APFS writes and flush readback before installing on the former Android data extent.
 
-### Evidence
+### Evidence {#storage-evidence}
 
 - `host`: [One 32 GiB container with paired System and Data, Preboot and VM was verified read-only at checkpoint 703. The System mount retained its original ownership and exposed launchd, the Data template and firmlinks. The image has no System snapshot, populated Data or integrated cryptexes. No tablet storage was accessed.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/docs/MACOS-RECOVERY-BRINGUP.md)
   Command: <code>Inspect the 25F71 scratch image through its APFS object map, then run diskutil apfs listVolumeGroups and diskutil verifyVolume on the MacBook</code>. Revision: `6f71d1dc8aaef6e71d298074d3350bdc23135269`.
@@ -579,44 +579,44 @@ Components: `ShengUfs`.
 
 `implemented`
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - 1904x3040 bonded dual-DSI panel with DSC.
 - UEFI GOP framebuffer and splash reservation.
 - SM8750 DPU/DSI/PHY and backlight sequencing.
 
-### Configuration
+### Configuration {#display-configuration}
 
 - The phase 1 menu renders through UEFI GOP.
 - The separate macOS 26.5 build includes an opt-in Elden GOP profile and preserves the firmware scanout.
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Keep display handoff on GOP for the first kernel milestone.
 - Record a visible checkpoint after DarwinBoot.
 - Add DPU/DSI only after kernel entry is stable.
 
-### Development findings
+### Development findings {#display-findings}
 
 - GOP display is device-verified in the UniXNU menu.
 - The running Elden Linux MSM DRM driver reports a 1904x3040 internal panel, 118x190 mm active area and a 7680-byte framebuffer stride.
 - The recorded UEFI handoff reports base 0xFC800000, row 7616, 1904x3040 and depth 32. The macOS profile checks that the boot-time scanout fits the board's reserved aperture before mapping it.
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - XNU paints a known pattern through a declared framebuffer handoff.
 - Userland presentation and backlight transitions work.
 
-### Current limits
+### Current limits {#display-limits}
 
 - The Elden macOS profile uses inherited GOP scanout with CPU copies.
 - Native DPU/DSI modesetting and backlight control require separate validation.
 
-### Next action
+### Next action {#display-next_action}
 
 - Trace RecoveryOS boot mode selection and Language Chooser startup on the working eight-core software display path.
 
-### Evidence
+### Evidence {#display-evidence}
 
 - `device`: [The lifs RAM candidate started original Boot Picker PID 161 and reached software First frame with all eight cores active. USB captured the run and the tablet returned to fastboot at its managed deadline without a host reset. Physical app pixels are unverified; the final progress report has 246 dropped log bytes and 87 missed events.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/docs/MACOS-RECOVERY-BRINGUP.md)
   Command: <code>RAM-boot the lifs GPUCC Recovery candidate and capture XNU USB through the automatic return</code>. Revision: `0b61f6b3ba77f039db784b44efb01c04c144af0c`.
@@ -682,45 +682,45 @@ Components: `ShengUfs`.
 
 Components: `QcomGeniSpi`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - Novatek SPI touch on SPI4 and GPIO 162 interrupt.
 - Volume and power keys used by the UEFI menu.
 - The installed Linux image names novatek\_ts\_csot\_3k\_fw.bin and specifies a 10 MHz GENI SPI4 bus with GPIO 162 falling-edge interrupts.
 
-### Configuration
+### Configuration {#input-configuration}
 
 - The phase 1 menu accepts volume-key input through UEFI.
 - The NT36536 firmware loader and ten-slot report reader use the shared QcomGeniSpi transfer interface.
 - The opt-in Elden Recovery ADT and IOKit controller bind the local firmware, SPI4 and GPIO 162 raw event latch to the paired IOHIDDevice implementation.
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Boot the verified Recovery RAM image and select Recovery with Touch \(8 cores\).
 - Capture the NT36536 product and version, the first contact and release reports, and the Recovery screen responding to a tap.
 - Verify repeated taps, multi-touch, coordinate orientation and release on stop.
 
-### Development findings
+### Development findings {#input-findings}
 
 - Volume-key menu input is device-verified.
 - The touch-enabled Recovery image passed host prelink, ABI, ADT and packed image checks.
 - The panel and touch controller share board state that must be validated together.
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Touch coordinates map to the display.
 - Contact IDs, releases and multi-touch remain stable.
 - Buttons produce expected HID events in XNU.
 
-### Current limits
+### Current limits {#input-limits}
 
 - The candidate polls the raw falling-edge latch with the GIC and PDC routes disabled. Board clock and pin ownership, firmware startup, delivered HID events and touch suspend/resume need tablet verification.
 
-### Next action
+### Next action {#input-next_action}
 
 - RAM-boot the verified touch image on Elden and compare the contact and release logs with observed input in Recovery. Verify wake and reinitialization after platform suspend is available.
 
-### Evidence
+### Evidence {#input-evidence}
 
 - `host`: [Base revision plus the touch controller and packaging. The 31-module prelink verified 334 authenticated HID vtable slots. The packed image read back its exact firmware provider and the eight-core touch entry. The MacBook copy matched the verified image. Physical touch remains unverified.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/docs/MACOS-RECOVERY-BRINGUP.md)
   Command: <code>Build the ARM64e touch companion, run the GPIO latch and HID frame models with sanitizers, and verify the paired Recovery RAM image</code>. Revision: `8f50a3e9a9205fcfb9a8e6daa635948a2ec33ab0`.
@@ -744,14 +744,14 @@ Components: `QcomGeniSpi`.
 
 `host-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - SM8750 Adreno 830 chip ID 0x44050000.
 - GPU, GMU and GPU SMMU resources measured from the tablet's Linux device tree.
 - Matched gen80000 GMU, SQE, AQE and ZAP firmware identities.
 - The saved Linux kernel and device tree supply the four speed-bin mappings and candidate GPU and GMU OPPs.
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - The GMU loader reuses AdrenoFirmware and constrains destinations to SM8750 GMU address ranges.
 - The reset-held transfer checks 4 KiB IOVA backing, writes and reads back TCM, and synchronizes instruction-cache and scratch payloads for device access.
@@ -764,7 +764,7 @@ Components: `QcomGeniSpi`.
 - The managed clock test calls the SM8750 power controller after both votes and reads the GMU reset and counter through a read-only mapping.
 - The same entry observes the GPU SMMU slots and candidate GMU context bank after the clocks come up.
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - Validate the full firmware image and check every destination before transfer.
 - Read the GPUCC CX power and branch status on a dedicated RAM probe.
@@ -772,31 +772,31 @@ Components: `QcomGeniSpi`.
 - Establish SM8750 power and clock control and ArmSmmu4K ownership of GMU SID 5 before calling the transfer.
 - Bring up A8xx HFI before enabling submission.
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - The tablet's Linux DRM and Turnip stack identifies Adreno 830.
 - The shared loader validated the four expected firmware blocks on the build host and on the tablet under Linux and XNU.
 - The tablet DT places the GMU at 0x03d37000 with a 0x68000-byte aperture. ITCM, DTCM and CM3 reset are at offsets 0x36000, 0x3a000 and 0x47000 within that aperture.
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - GMU firmware starts and responds on HFI under XNU.
 - GPU submissions, fences and mapping work.
 - A known image renders and Metal presentation is visible.
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - GPUCC and command database readback are device-verified. The reset-held firmware transfer remains host-verified only.
 - The transfer needs a powered, clocked and exclusively owned GMU and pinned IOVA backing. The XNU boot hook currently calls the diagnostics only.
 - The HFI adapter produced matching tables in XNU using native database resources and the same-device Linux speed bin. The direct QFPROM probe reset before USB. Hardware HFI exchange remains pending.
 - The rail-hold and clock candidates are built and host-verified. Physical rail votes, GPUCC writes, GMU MMIO, SMMU survey and route attachment, firmware startup, submission and Metal remain pending.
 
-### Next action
+### Next action {#gpu-next_action}
 
 - Run the deferred MX read and active rail hold entries on the tablet. After both acknowledgments and fastboot return, run the managed GPU Clock and SMMU Survey entry and verify the power result, advancing counter, slot validity and candidate bank state.
 - Bind the GMU stream to an ArmSmmu4K context and exercise the cold-start adapter before sending HFI tables on hardware.
 
-### Evidence
+### Evidence {#gpu-evidence}
 
 - `host`: [Base revision plus the read-only GPU SMMU survey. The model exercised masked and exact SID 5 matches, invalid routes, extended IDs and aperture checks. Kernel 48888ED0 and the packed MacBook image passed verification. Tablet execution is pending.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/docs/MACOS-RECOVERY-BRINGUP.md)
   Command: <code>Run test-smmu-survey with ASan and UBSan, prepare the XNU sources, relink the ARM64e kernel and verify the Recovery RAM image</code>. Revision: `3f2401e0c966808668f7668a7da47a6d0604debe`.
@@ -842,45 +842,45 @@ Components: `QcomGeniSpi`.
 
 `host-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - Wi-Fi PCIe function 17cb:110e on the SM8750 root complex.
 - WCN7861 Bluetooth over QUP2 SE6 UART and the three peripheral and two HCI firmware inputs from the saved Linux image.
 - Shared WCN7861 PMU.
 
-### Configuration
+### Configuration {#network-configuration}
 
 - The DTS records the UART and board pin states with the controller disabled.
 - PeachBoot runs the WCN7861 peripheral exchange through the HCI version reply on a powered UART with exclusive ownership.
 
-### Procedure
+### Procedure {#network-procedure}
 
 - Verify PMU rails and BT\_EN on a cold boot.
 - Bind GENI UART clock, DMA and IRQ resources and verify the 115200 to 8 Mbaud transition with HCI version readback.
 - Complete HCI firmware load and connect the paired macOS daemon.
 - Verify PMU and PCIe state before Wi-Fi bring-up.
 
-### Development findings
+### Development findings {#network-findings}
 
 - The compiled UART resources match the saved Linux device tree.
 - The saved Linux boot image supplies all five Bluetooth inputs and seven PEACH hw2.0 firmware and board files.
 - The host peer verifies exact firmware bytes and the expected HCI version tuple after the peripheral startup sequence.
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - Wi-Fi associates and transfers traffic on the tablet.
 - Bluetooth pairs and exchanges data with a peripheral.
 
-### Current limits
+### Current limits {#network-limits}
 
 - The peripheral code compiles for ARM64e and has no XNU runtime caller yet.
 - HCI firmware loading, macOS daemon integration and the Wi-Fi transport still need bring-up.
 
-### Next action
+### Next action {#network-next_action}
 
 - Qualify the shared PMU and QUP2 SE6 clocks, DMA and flow control, then run the peripheral exchange on the tablet.
 
-### Evidence
+### Evidence {#network-evidence}
 
 - `host`: [Base revision plus PeachBoot. Verified 82 patch, four NVM and 234 TME segments, async events, the first HCI version response, already-patched and absent-TME paths, timeout, baud failure and firmware refusal.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/drivers/EldenWcn7861/test-peach-boot.c)
   Command: <code>Run the ASan and UBSan peer with the three private peripheral files and compile PeachBoot.c for arm64e-apple-macos26.5</code>. Revision: `ef956e87097686fbecad20f23ef358161c99d347`.
@@ -895,35 +895,35 @@ Components: `QcomGeniSpi`.
 
 `not-applicable`
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - Audio is outside the current bring-up milestone.
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - No ADSP, GLink, codec or audio component is selected.
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - Revisit after platform, storage and display are stable.
 
-### Development findings
+### Development findings {#audio-findings}
 
 - There is no elden audio log or firmware inventory.
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - Not required for this milestone.
 
-### Current limits
+### Current limits {#audio-limits}
 
 - Speakers, microphone and DSP routing are not implemented or claimed.
 
-### Next action
+### Next action {#audio-next_action}
 
 - Open a separate audio bring-up task with DSP and codec inputs.
 
-### Evidence
+### Evidence {#audio-evidence}
 
 Collect evidence using the next action.
 
@@ -931,23 +931,23 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - PM8550-class PMIC, RPMh resources and device power domains.
 - Volume and power key behavior.
 
-### Configuration
+### Configuration {#power-configuration}
 
 - The first DTS selects only CPU and GIC resources.
 - No platform power component is selected.
 
-### Procedure
+### Procedure {#power-procedure}
 
 - Keep suspend and CPU power management disabled during first XNU entry.
 - Record regulator and clock ownership.
 - Add platform power only after the boot CPU reaches a stable checkpoint.
 
-### Development findings
+### Development findings {#power-findings}
 
 - 2026-11-05 marker menu retains existing reset/shutdown actions and uses a 600-second no-input fallback to reset. No new PMIC write path or device power qualification; see docs/OFFLINE-PAYLOAD-20261105.md.
 - UEFI power and key handling are verified only at the firmware layer.
@@ -955,22 +955,22 @@ Collect evidence using the next action.
 - The final Phase 2.1 ADT was decoded with sleep-disabled=1.
 - The XNU power topology is not complete.
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - Declared power controls match readings.
 - Sleep/resume or shutdown transitions restore dependent peripherals.
 - An installed macOS system resumes from a hybrid hibernation image and restores storage, display, input and radios.
 
-### Current limits
+### Current limits {#power-limits}
 
 - Battery, charging, thermal and sleep are not implemented.
 
-### Next action
+### Next action {#power-next_action}
 
 - Verify PM8550 PON watchdog expiry independently of the kernel scheduler.
 - Audit RPMh resource ownership and PSCI suspend states. Qualify peripheral suspend and resume before testing hybrid hibernation on a writable install.
 
-### Evidence
+### Evidence {#power-evidence}
 
 - `source`: [The GMU context adapter requires the platform to hold power, clock and SMMU ownership before observing a live route. Physical GPUCC readback reports CX power off and stopped GMU/CXO/hub branches; the adapter does not attempt to enable them.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/drivers/Adreno830/EldenAdreno830GmuContext.h)
 - `source`: [The SM8750 GPUCC CX page exposes the readback needed to observe inherited GPU power and AHB, GMU, CXO and hub clock status.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/soc/sm8750/include/Sm8750AdrenoResources.h)
@@ -994,26 +994,26 @@ Collect evidence using the next action.
 
 `device-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - iPad7,1 iPadOS 17.7.11 build 21H461 restore inputs.
 - Target kernelcache, XNU 10063.141.1, DriverKit and TrustCache ABI inputs.
 - Android v3 RAM-boot image, a 4 MiB phase 1 embedded FAT payload and a measured 56 MiB phase 2 candidate.
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - The phase 1 image is produced by the project build script and verified against recorded hashes.
 - Format 2 output is out/elden/ipados-17.7.11-21H461/elden/.
 - The 2.2 prelink output is kernel/kernel.macho and its ADT sidecar; no phase 2 boot image is generated.
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - Run scripts/build\_phase1.py for the accepted firmware path.
 - Fetch the target IPSW components and build the patched 4 KiB XNU.
 - Prelink against the pinned kernelcache and audit Mach-O, ABI, symbols and ADT.
 - Package an isolated near-final-size payload only in Phase 2.3.
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - 2026-11-07: manual120-second poweroff and8-second autostart candidates include unchanged FD/56MiB FAT,6GiB ADT, original TrustCache, RAM Data and session IDs. Independent RSA/data/stock properties and embedded-file audits pass; every boot index stays1738713600@0.
 - 2026-11-06 prerequisites: direct9ebc7b6a and KShimC6af63b3e experiments are signed at exact stock index. A frozen dual11 control rebuild is byte-identical; the48MiB recovery FAT preserves the full stock kernel/initrd and raises the explicit FreeExec copy bound to64MiB. Source runtime and old signed artifacts are preserved.
@@ -1031,24 +1031,24 @@ Collect evidence using the next action.
 - 2026-11-01: the stage 2.3 embed-payload boot image 3dc8ae9611ec899ff14d50032ecd0ce2dd1035b3af9f9d3183bbab6cd41bcd93 reached the DarwinBoot hand-off in two RAM cold boots: the screen printed the ARM64, video and inputs-validated lines and the Entry.S green band, so EL1, the 256 MiB window at 0xB927C000 and ExitBootServices are device-verified. The green band is the loader breadcrumb; it does not prove that the XNU entry instruction ran.
 - The stage 2.5 entry probe appends an r-x LC\_SEGMENT\_64 after Kernel.End, rewrites the entry B to branch into it and draws a blue band from boot\_args-&gt;Video before branching back to the original target; scripts/darwinboot\_preflight.py replays ParseKernel/AdtNode on the host \(16 segments, span 0x4310000, window 0x10000000\) and the 12,738,560-byte image a4ad1fc74abef35da9f947c350ff5763f2b8dea61da5adeee72aefcd0a67abf7 passes the stage 2.3 verifier with probe kernel a8f04b455996a4656a3055254c127e42f0676187c9550aa0b5fa57bbbe94e2d9.
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - All format 2 build steps run from the resolved output directory.
 - The payload contains the kernel, ADT and declared optional inputs.
 - The boot image matches the ABL header and size limits.
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - The three 2026-10-31 device failures \(two v3 probe boots, one v4 boot\) share the broken FAT32 probe volume, so they do not disprove the ABL ramdisk handoff; that channel is unproven rather than closed, and reopening it needs firmware that still contains UniXNURamDiskDxe. The embed\_payload channel that replaced it is device-verified; see docs/PHASE2.3-STATUS.md.
 - The current 4 MiB board payload belongs to the accepted phase 1 build; the phase 2 payload is 56 MiB and is only used by the separate out/phase2.3 candidate.
 - The 2.2 host build used Command Line Tools with an iPhone platform shim because full Xcode is absent; release rebuilding still requires the official Xcode/iPhoneOS SDK.
 - The entry-probe kernel is a diagnostic artifact for out/phase2.4 only; it is not the release kernel and must not replace the phase 2.3 payload in a final image.
 
-### Next action
+### Next action {#packaging-next_action}
 
 - Use the manual startup image first; autostart is not a qualified unattended fastboot recovery loop.
 
-### Evidence
+### Evidence {#packaging-evidence}
 
 - `device`: [The lifs RAM candidate started original Boot Picker PID 161 and reached software First frame with all eight cores active. USB captured the run and the tablet returned to fastboot at its managed deadline without a host reset. Physical app pixels are unverified; the final progress report has 246 dropped log bytes and 87 missed events.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/docs/MACOS-RECOVERY-BRINGUP.md)
   Command: <code>RAM-boot the lifs GPUCC Recovery candidate and capture XNU USB through the automatic return</code>. Revision: `0b61f6b3ba77f039db784b44efb01c04c144af0c`.
@@ -1215,25 +1215,25 @@ Collect evidence using the next action.
 
 `device-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - RAM-only owner-operated boot procedure.
 - Build and artifact SHA-256 values.
 - UEFI screen output and recovery path.
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - verify\_artifact.py checks the FD, Android image and embedded FAT.
 - build.json records artifact sizes and hashes.
 - The phase 1 acceptance requires two consecutive cold boots.
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - Build and verify the image.
 - Owner runs fastboot boot twice and records the visible result.
 - Power off and confirm stock Android before further work.
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - 2026-11-07: panic duplication is fixed and device-confirmed. New generic MIT DWC3 core plus guarded elden adapter, nonblocking console ring, bounded panic drain, session-bound status and PID1 EL0 syscall observation are built; CDC hardware remains unqualified.
 - 2026-11-06 prerequisites: final EFI31744-byte application passes FDT mailbox, parent metadata and memory-report contracts, and reaches the same XNU registration return1 through the neutral-debug AAVMF driver. Known-read expectations are prepared but were not sampled on the tablet.
@@ -1248,24 +1248,24 @@ Collect evidence using the next action.
 - 2026-11-01: the two phase 2.3 embed-payload images both reached the UniXNU menu with the green payload checkpoint and printed config: \\EFI\\UniXNU\\unixnu.toml, so a visible menu no longer depends on the ABL ramdisk.
 - 2026-11-01: choosing xnu on the stage 2.3 boot image printed the DarwinBoot ARM64/video/inputs-validated lines twice and painted the Entry.S green band. This is loader evidence; the entry probe now supplies the first kernel-side checkpoint.
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - Every claimed checkpoint has a reproducible command, image hash and visible result.
 - Failures reach a diagnosable screen or log instead of a silent hang.
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
 - The DarwinBoot hand-off and ADT acceptance are device-verified, but there is no XNU console or serial log yet; the entry probe is the first kernel-side checkpoint and still needs a device result.
 - The generated hardware ADT input is a minimal host candidate. The separate firmware memory description contains the source-derived reservation map, but neither is a live device FDT.
 - The historical accepted image bytes are absent from the workspace, so they cannot be booted or byte-compared locally.
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - Build and test the 4 KiB ARM64e macOS kernel handoff after the passing standalone translation and PAC probes.
 - Qualify the opt-in UniXNU firmware command menu over a physical EFI serial port, then bring up a pre-boot USB CDC transport for the MacBook cable.
 - Run the PC CDC logger before boot. Require actual bytes, matching session, both mount results and repeated PID1 user-trap status; do not infer success from a launchd filename.
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
 - `device`: [The lifs RAM candidate started original Boot Picker PID 161 and reached software First frame with all eight cores active. USB captured the run and the tablet returned to fastboot at its managed deadline without a host reset. Physical app pixels are unverified; the final progress report has 246 dropped log bytes and 87 missed events.](https://github.com/TAY0123/UNIXNU_elden/blob/fdd0265b75040bbf764b839bc96e90431b6a5b0b/docs/MACOS-RECOVERY-BRINGUP.md)
   Command: <code>RAM-boot the lifs GPUCC Recovery candidate and capture XNU USB through the automatic return</code>. Revision: `0b61f6b3ba77f039db784b44efb01c04c144af0c`.

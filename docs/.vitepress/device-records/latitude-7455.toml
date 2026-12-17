@@ -1,0 +1,406 @@
+schema_version = 1
+
+[device]
+name = "latitude-7455"
+soc = "X1E-80-100"
+os_profile = "macos-27.3-26C5035r"
+summary = "Dell Latitude 7455 (X1E-80-100, Adreno X1-85): Stage 1 Format 2 macOS 27.3 bring-up repository via native ARM64 UEFI, derived from the ccmd16 UniXNU-yoga-slim7x baseline."
+
+# All areas are "planned": no Latitude 7455 hardware has been tested yet.
+# Board facts come from mainline Linux x1-dell-thena.dtsi and the mcclory/ubuntu-latitude-7455
+# field notes; baseline behavior is inherited from the same-SoC Yoga Slim 7x port.
+
+[[area]]
+id = "configuration"
+status = "planned"
+components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot"]
+paths = ["patches/xnu/series", "patches/xnu/yoga-macos-startup.patch", "board.toml", "feeds.toml", "configs/**", ".github/**", ".gitignore", "local.toml.example", "scripts/build-yoga-stage1-stubs.py", "patches/xnu/macos-4k-stack-alignment.patch"]
+inputs = [
+    "Dell Latitude 7455 (Qualcomm Snapdragon X Elite X1E-80-100, 12x Oryon v1, Adreno X1-85 0x43050c01, up to 32 GiB RAM, stock ARM64 UEFI + GOP).",
+    "Mainline Linux device files arch/arm64/boot/dts/qcom/x1e80100-dell-latitude-7455.dts and x1-dell-thena.dtsi as board evidence.",
+    "mcclory/ubuntu-latitude-7455 field notes (Ubuntu 26.10 Concept kernel, BIOS 2.16.0) as hardware reference."
+]
+configuration = [
+    "Format 2 board.toml targets macos-27.3-26C5035r with latitude_7455_macos_defconfig on the same sm8750 SoC feed as the Yoga Slim 7x baseline.",
+    "Component set, kernel arguments and the chosen yoga-gpu node are inherited verbatim from the verified ccmd16/UniXNU-yoga-slim7x baseline (same hamoa SoC, same Adreno X1-85)."
+]
+procedure = [
+    "Validate configuration with ./unixnu defconfig latitude_7455_macos_defconfig -D ../UniXNU-latitude-7455 and porting-record.py check.",
+    "Let .github/workflows/stage1-kernel.yml build the full Stage 1 USB root ESP on every push to main."
+]
+findings = [
+    "Release flow: stage1-kernel.yml also runs on v* tags (contents: write) and publishes a pre-release with the ESP zip, SHA256SUMS, prelinked kernel, prelink report and a logs tarball, so contributors can download without a GitHub login.",
+    "CI: the NativeMetal GPU addon stage now runs with continue-on-error, so a failure of that optional stage no longer blocks the ESP; the run summary records its outcome (stage1-kernel.yml, run 49690796962).",
+    "CI cache fix: the XNU-object cache saved by a successful run was incomplete (missing build/xnu/ios-obj/.../iokit/DEVELOPMENT) while its .cache/xnu-work marker told the builder to skip the bootstrap pass, failing the ArmDTPlatform component build; bumped the cache key to latitude-xnu-v2 to force one clean rebuild (run 49676135555 diagnosis).",
+    "CI fix: the prelink closure check required the canonical bundle id com.apple.iokit.IOStorageFamily; a miscased copy of the inherited heredoc failed the first full build after a healthy 0-unresolved prelink (run 49594685949).",
+    "The Stage 1 board differs from the Yoga baseline only in board identity (name, DTS, defconfig, payload volume/title) and the X1E-80-100 SoC string; all SoC-level patches (hamoa-series) apply unchanged.",
+    "The SM8750 Oryon kernel fragment and the Sm8550Platform kit pin from the Yoga repository are reused because X1E-80-100 is the same die family as X1E-78-100 (12 cores, three clusters, same GIC layout).",
+    "The thena DTSI keeps keyboard@5 and touchpad@2c on i2c0 with HID descriptor register 0x20, different from the Yoga Slim 7x addresses; Stage 1 does not describe them yet.",
+    "The touchscreen on this board enumerates at I2C 0x34 with VID:PID 1FD2:B011 instead of the DT-declared 0x09 (LXST2021), per the Ubuntu field notes (LP #2171354); a Stage 1+ bring-up must probe instead of trusting the DT address."
+]
+completion = [
+    "Source pins resolve cleanly, porting-record check passes, and the Stage 1 macOS 27.3 kernel + USB root ESP builds green in CI."
+]
+limits = [
+    "Hardware: NOT RUN. Every board value is inherited from the Yoga Slim 7x baseline or derived from Linux device trees; nothing has been observed on a real Latitude 7455 yet."
+]
+next_action = [
+    "Collect the first real boot attempt (photo of the GOP console or yoga-boot.log) from a Latitude 7455 owner."
+]
+evidence = []
+
+[[area]]
+id = "firmware"
+status = "planned"
+components = ["DarwinBoot"]
+paths = ["proprietary-files.txt", "dts/**", "tools/patch-darwinboot-el2.py", "tools/pack-stage1-esp.py"]
+inputs = [
+    "Stock Dell ARM64 UEFI (Insyde, BIOS 2.16.0 observed in the field notes) with GOP framebuffer and external USB ESP boot.",
+    "Qualcomm board firmware extracted from the Windows DriverStore (qcom/x1e80100/dell/latitude-7455/): qcdxkmsuc8380.mbn (GPU ZAP), qcadsp8380.mbn + adsp_dtbs.elf, qccdsp8380.mbn + cdsp_dtbs.elf, qcvss8380.mbn (Iris)."
+]
+configuration = [
+    "Boot UniXNU.efi / Payloads/DarwinBoot.efi from an external USB ESP selected through the UEFI one-time boot menu; never touch the internal NVMe."
+]
+procedure = [
+    "Rebuild DarwinBoot.efi with tools/patch-darwinboot-el2.py so a firmware entry at EL2 drops cleanly to EL1h before XNU.",
+    "Capture the first UEFI handoff log from ESP EFI/UniXNU/yoga-boot.log."
+]
+findings = [
+    "Firmware for this board comes from the Windows DriverStore; qcom-firmware-extract v20 needs the search-path guard patch and the missing qcvss8380.mbn list entry (LP #2171350, LP #2171351) per the Ubuntu field notes.",
+    "The APSS watchdog, EFI boot log and EL2-to-EL1 handoff helpers are SoC-generic (hamoa) and reused unchanged from the Yoga baseline; the APSS base 0x17410000 is shared by all X1E boards."
+]
+completion = [
+    "DarwinBoot validates kernel/ADT/trustcache and hands off at EL1 with the GOP framebuffer active on a real Latitude 7455."
+]
+limits = [
+    "Hardware: NOT RUN. The Dell UEFI memory map and CurrentEL behavior at ExitBootServices are unknown."
+]
+next_action = [
+    "Ask a contributor for one UEFI boot to the UniXNU.efi menu plus a photo of the first panic or console line, to learn the entry exception level and memory map."
+]
+evidence = []
+
+[[area]]
+id = "cpu"
+status = "planned"
+components = ["ArmCpu", "ArmDTPlatform"]
+paths = ["package/yoga-usb/YogaTelemetry.h", "patches/xnu/yoga-launch-progress.patch", "board.toml", "feeds.toml", "dts/latitude_7455.dts", "configs/latitude_7455_macos_defconfig", "patches/xnu/hamoa*", "patches/armcpu/**"]
+inputs = [
+    "Snapdragon X Elite X1E-80-100: 12x Oryon v1 cores in three clusters (MPIDR 0x0/0x10000/0x20000 + steps of 0x100), dual-core boost up to 4.0 GHz."
+]
+configuration = [
+    "dts/latitude_7455.dts describes the 12 CPUs with PSCI smc enable-method; the hamoa-12-cpu ArmCpu overlay and hamoa-oryon-smp XNU patch come from the shared X1E baseline."
+]
+procedure = [
+    "Apply patches/armcpu/hamoa-12-cpu.patch before the kernel build in CI (done by stage1-kernel.yml)."
+]
+findings = [
+    "The CPU topology, GICv3 base 0x17000000, redistributors 0x17080000 (stride 0x40000) and the 19.2 MHz timebase are identical to the Yoga Slim 7x because both boards are the same hamoa SoC; the only known difference between X1E-80-100 and X1E-78-100 is the frequency bin."
+]
+completion = [
+    "12 CPUs online with IPIs working, confirmed from a real boot log or hw.ncpu output on hardware."
+]
+limits = [
+    "Hardware: NOT RUN. Cluster release timing and the timebase-hz=24000000 kernel-argument quirk are unverified on X1E-80-100."
+]
+next_action = [
+    "Verify online core count and scheduler ticks from the first hardware boot log."
+]
+evidence = []
+
+[[area]]
+id = "display"
+status = "planned"
+components = ["GopFramebuffer"]
+paths = ["patches/xnu/yoga-gui-progress.patch", "patches/xnu/yoga-console-scroll.patch", "package/yoga-usb/YogaDisplay.cpp", "scripts/build-yoga-display.py", "dts/latitude_7455.dts", "tools/pack-stage1-esp.py", "tools/uefi-font/**", "patches/unixnu/**", "patches/xnu/yoga-arm-init-markers.patch"]
+inputs = [
+    "14-inch 2560x1600 touch eDP panel behind mdss_dp3; panel ID LGD 0x0754 (not in the panel-edp table), reported as using conservative timings on Linux."
+]
+configuration = [
+    "Stage 1 uses the stock UEFI GOP framebuffer through GopFramebuffer (no DPU programming), exactly like the Yoga baseline."
+]
+procedure = [
+    "Confirm console text renders through the GOP extent at the first boot."
+]
+findings = [
+    "On Linux the dp_aux_backlight device exists with max_brightness 0 (brightness broken, LP #2159387 family); Stage 1 does not attempt backlight control, and GopFramebuffer scanout does not depend on it.",
+    "The thena DTSI drives the panel with enable-gpios tlmm 74 and vreg_edp_3p3, where the fixed regulator has regulator-boot-on but not regulator-always-on; keep this difference in mind when display mode-set work starts.",
+    "The Dell GOP resolution (2560x1600) differs from the Yoga panel (2944x1840); all GopFramebuffer behavior is resolution-independent per the baseline."
+]
+completion = [
+    "vc-text=1 console visible and legible on the internal panel at the first boot."
+]
+limits = [
+    "Hardware: NOT RUN. No brightness control, no DPU mode-set, no touch digitizer in Stage 1."
+]
+next_action = [
+    "Photo of the first console output on the internal panel."
+]
+evidence = []
+
+[[area]]
+id = "storage"
+status = "planned"
+components = ["ShengUfs", "RamBlock", "VerifiedRoot", "VirtioMmioBlock"]
+paths = ["patches/xnu/yoga-macos-startup.patch", "tests/yoga-isc.cpp", "tools/pack-yoga-isc.py", "tests/yoga-data-telemetry.cpp", "package/**", ".github/workflows/macos-data-seed.yml", "tools/build-usb-root.py", "tools/prepare-usb-root-ci.py", "tools/deploy-usb-root.ps1", "scripts/build-yoga-usb-storage.py", "patches/xnu/yoga-usb-storage-runtime.patch", "patches/xnu/defer-early-media-publication.patch"]
+inputs = [
+    "Internal NVMe SSD on pcie6a (a 512 GB Kioxia unit observed in the field notes); external USB disk for the Stage 1 root."
+]
+configuration = [
+    "Stage 1 boots the macOS System/Data fileset from an external USB root through the inherited ShengUfs source-storage runtime; the internal NVMe is never written."
+]
+procedure = [
+    "Deploy the latitude-7455-usb-root-esp artifact to a FAT32 ESP on an external USB disk, boot it, and verify APFS mounts through the USB block path."
+]
+findings = [
+    "Linux runs the same NVMe (pcie6a) and USB stack from first boot on this board, so the UniXNU USB storage path inherited from Yoga has a good chance to work unchanged.",
+    "The field notes report USB-C PD charging at 29-32 W on both ports, so an externally powered USB root disk is not required."
+]
+completion = [
+    "macOS base system boots from the external USB root with APFS volumes mounted read-only as designed."
+]
+limits = [
+    "Hardware: NOT RUN. The internal NVMe is intentionally out of scope for Stage 1."
+]
+next_action = [
+    "Get the first USB root boot log showing the root storage return line."
+]
+evidence = []
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = ["Adreno740", "AdrenoMetal", "ArmSmmu4K", "AdrenoPM4", "AdrenoFirmware", "Sm8550Platform"]
+paths = ["patches/xnu/yoga-mmio-guard.patch", "package/yoga-usb/YogaAdrenoRuntime.cpp", "package/yoga-usb/YogaGpuBringup.h", "package/yoga-usb/YogaCxVote.h", "package/yoga-usb/YogaPlatform.h", "package/yoga-usb/YogaAdreno.h", "package/yoga-usb/YogaUsbTransport.cpp", "scripts/build-yoga-adreno.py", "tools/fetch-yoga-gpu-fw.py", "board.toml", "package/*Adreno*"]
+inputs = [
+    "Adreno X1-85 (A7xx architecture, chip id 0x43050c01) driven through UniXNU Adreno740 + NativeMetal on the same hardware as the Yoga baseline.",
+    "Board-specific GPU ZAP firmware qcom/x1e80100/dell/latitude-7455/qcdxkmsuc8380.mbn from the Windows DriverStore."
+]
+configuration = [
+    "The Stage 1 kernel embeds Adreno740 with the inherited yoga-gpu chosen node (chip-id 0x43050c01, gpu/gmu/smmu/gpucc bases); GPU acceleration is packaged as the CI-built NativeMetal addon."
+]
+procedure = [
+    "Build the GPU addon with tools/build-yoga-gpu-addon-ci.py in CI and package it as kernel.macho.gpuaddon."
+]
+findings = [
+    "The GPU registers, SPIs, SIDs and the gen70500 firmware are identical to the Yoga Slim 7x because it is the same X1-85 core; only the ZAP shader blob is board-specific and Dell needs its own driver-store copy.",
+    "The iris video firmware qcvss8380.mbn on this board is also Dell-branded (dell/latitude-7455/) per the thena DTSI firmware-name properties."
+]
+completion = [
+    "Metal plugin loads with hardware acceleration on hardware."
+]
+limits = [
+    "Hardware: NOT RUN. The GPU addon is built and packaged in CI only.",
+    "The Dell ZAP firmware has not been provided by any contributor yet; nothing GPU-related can be verified before that."
+]
+next_action = [
+    "Collect qcdxkmsuc8380.mbn from a Latitude 7455 DriverStore backup and record its SHA-256 in proprietary-files.txt."
+]
+evidence = []
+
+[[area]]
+id = "memory"
+status = "planned"
+components = []
+paths = ["patches/xnu/yoga-user-l0.patch", "tests/user-l0-qemu.sh", "board.toml", "dts/**", "patches/xnu/yoga-macos-4k-va.patch", "tests/va39-qemu.sh"]
+inputs = [
+    "Up to 32 GiB LPDDR5X on the hamoa memory map: low bank from 0x80000000 and a high window around 0x8_8000_4000, as on the Yoga Slim 7x."
+]
+configuration = [
+    "dts/latitude_7455.dts keeps the inherited 64 GiB addressing span memory@80000000 so XNU recognizes owned DRAM including the high window."
+]
+procedure = [
+    "Compare the DarwinBoot-reported physical base and usable window against the Yoga observations (MIDR 0x512F0011, base 0x880004000) on the first boot log."
+]
+findings = [
+    "The owned-memory window (0x180000000) and vmm-present defaults are inherited from the Yoga baseline; hamoa shares one DRAM layout across X1E bins."
+]
+completion = [
+    "hw.memsize reports the expected RAM and no WIMG fallbacks appear in the boot log on hardware."
+]
+limits = [
+    "Hardware: NOT RUN. The exact usable DRAM window on this BIOS version is unknown."
+]
+next_action = [
+    "Record the DarwinBoot memory map line from the first real boot."
+]
+evidence = []
+
+[[area]]
+id = "input"
+status = "planned"
+components = []
+paths = ["package/*Input*"]
+inputs = [
+    "HID-over-I2C keyboard at i2c0 0x5 (descriptor register 0x20) and touchpad at i2c0 0x2c (descriptor register 0x20); touchscreen at i2c8 physical address 0x34, VID:PID 1FD2:B011."
+]
+configuration = [
+    "No input drivers are included in Stage 1; the keyboard/touchpad bring-up reuses the shared X1E I2C-HID approach from the Yoga baseline with thena addresses."
+]
+procedure = [
+    "Once hardware logs exist, add the i2c0 nodes with the thena addresses to the Stage 1+ DTS and re-run CI."
+]
+findings = [
+    "Notable board difference: the Yoga input devices use descriptor register 0x1 at addresses 0x15/0x3a/0x2c, while the thena keyboard/touchpad sit at 0x5/0x2c with descriptor register 0x20; only the touchpad address 0x2c coincides.",
+    "The touchscreen reports at 0x34 with a zero-based descriptor register on this board (LP #2171354), a different controller than the Yoga Goodix 27C6:0123; treat the DT entry in thena as wrong until probed."
+]
+completion = [
+    "Built-in keyboard and touchpad usable in macOS."
+]
+limits = [
+    "Hardware: NOT RUN. Stage 1 targets console output only."
+]
+next_action = [
+    "Collect the report descriptors for keyboard@5 and touchpad@2c from a Linux dump to prepare the first input patch."
+]
+evidence = []
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["package/*Wifi*", "package/*Bluetooth*"]
+inputs = [
+    "Qualcomm WCN7850 Wi-Fi 7 (PCI id 17cb:1107 behind pcie4) and WCN7850 Bluetooth on uart14, identical to the Yoga baseline."
+]
+configuration = [
+    "No Wi-Fi or Bluetooth components are selected in Stage 1; networking is intentionally deferred."
+]
+procedure = [
+    "Port Ath12kWifi/QcaBluetooth from the Yoga baseline in a later stage, keeping the same pcie4/uart14 wiring."
+]
+findings = [
+    "The thena DTSI describes the same WCN7850 PMU wiring and supplies as the Yoga DTS, so the future port is expected to be address-compatible.",
+    "The public X1E Wi-Fi stack in the reference projects is incomplete (see the sqlsec repository issue tracker); real Wi-Fi bring-up needs the upstream UniXNU Ath12kWifi work, not the Yoga repository alone."
+]
+completion = [
+    "Wi-Fi scan and WPA2 association work from the macOS menu."
+]
+limits = [
+    "Hardware: NOT RUN. No network in Stage 1."
+]
+next_action = [
+    "Track the upstream UniXNU Ath12kWifi component availability before scheduling this area."
+]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["package/*Audio*"]
+inputs = [
+    "Four WSA8845 amplifiers on swr0/swr3 (woofer/tweeter per side, port maps 1 2 3 7 10 13 and 4 5 6 7 11 13), a WCD9385 codec on swr1/swr2 for the 3.5 mm jack, and VA DMIC microphones."
+]
+configuration = [
+    "No audio components are selected in Stage 1."
+]
+procedure = [
+    "Re-use the Yoga WSA8845 SoundWire bring-up verbatim (identical amplifier topology), then add the swr1/swr2 WCD9385 headphone path as a Dell-specific stage."
+]
+findings = [
+    "This is the only X1E board of the three public ports with a WCD9385 headphone codec: the Yoga Slim 7x has no 3.5 mm jack and skips the codec entirely, so the headphone path has no baseline to inherit.",
+    "The WSA8845 speaker topology, supplies (vreg_l15b_1p8, vreg_l12b_1p2) and port maps in the thena DTSI are byte-identical to the Yoga Slim 7x DTS.",
+    "The ADSP audio topology on this board ships in dell/latitude-7455/adsp_dtbs.elf; the AudioReach subgraph IDs must be re-derived from the Dell blob."
+]
+completion = [
+    "Speakers and microphone usable in macOS."
+]
+limits = [
+    "Hardware: NOT RUN. Audio is out of Stage 1 scope."
+]
+next_action = [
+    "Collect the Dell adsp_dtbs.elf and cdsp_dtbs.elf from a DriverStore backup."
+]
+evidence = []
+
+[[area]]
+id = "power"
+status = "planned"
+components = []
+paths = ["package/yoga-usb/YogaTelemetry.h", "package/yoga-usb/YogaUsbTransport.cpp", "package/*Power*"]
+inputs = [
+    "Battery and charging managed through pmic-glink and the ADSP; USB-C PD observed at 29-32 W on both ports in the field notes."
+]
+configuration = [
+    "sleep-disabled=1 defaults are inherited from the baseline; no battery reporting in Stage 1."
+]
+procedure = [
+    "Once hardware boots, add battery reporting and evaluate the APSS watchdog arming behavior observed during EL2 handoff."
+]
+findings = [
+    "Linux on this board reports working deep suspend with Wi-Fi resume on the Concept kernel, evidence the pmic-glink path is functional; nothing is inherited for macOS yet."
+]
+completion = [
+    "Battery percentage visible and stable in macOS."
+]
+limits = [
+    "Hardware: NOT RUN."
+]
+next_action = [
+    "Record the pmic-glink battery endpoints from a Linux dump as reference material."
+]
+evidence = []
+
+[[area]]
+id = "diagnostics"
+status = "planned"
+components = []
+paths = ["package/yoga-usb/YogaWatchdog*", "tests/yoga-worker*", "package/yoga-usb/YogaKeySession.h", "patches/xnu/yoga-console-scroll.patch", "patches/xnu/yoga-macos-startup.patch", "package/yoga-usb/YogaKeyEvents.cpp", "patches/xnu/yoga-launch-progress.patch", "package/yoga-usb/YogaBootLog.cpp", "scripts/*diag*", "tools/patch-darwinboot-el2.py", "tools/pack-stage1-esp.py", "tools/read-yoga-boot-log.py", "tools/capture-yoga-cdc.ps1", "package/yoga-cdc/*", "patches/unixnu/**", "patches/xnu/series", "patches/xnu/yoga-arm-init-markers.patch", "patches/xnu/yoga-early-boot-log.patch", "patches/xnu/yoga-boot-diagnostics.patch"]
+inputs = [
+    "UEFI boot log at ESP EFI/UniXNU/yoga-boot.log and XNU kernel log volume from the Yoga baseline tooling."
+]
+configuration = [
+    "tools/read-yoga-boot-log.py decodes kernel-boot-log.bin; tools/capture-yoga-cdc.ps1 captures the early USB CDC console inherited from the baseline."
+]
+procedure = [
+    "Ask every hardware tester to attach: a photo of the first console frame, EFI/UniXNU/yoga-boot.log and the kernel-boot-log.bin from the data volume."
+]
+findings = [
+    "The CDC console switch (yoga-usb-cdc=1, yoga-early-usb-debug=1) is a Yoga-mechanism that writes through the same DWC3 controller present on this board and is expected to transfer.",
+    "All inherited identifiers (yoga-gpu chosen node, yoga-* boot arguments) are SoC-generic names kept for patch compatibility; they do not describe Lenovo-specific behavior."
+]
+completion = [
+    "A contributor can reproduce a boot and hand back complete logs through the issue template."
+]
+limits = [
+    "No diagnostics have run on real hardware."
+]
+next_action = [
+    "First field boot attempt with log collection."
+]
+evidence = []
+
+[[area]]
+id = "packaging"
+status = "planned"
+components = ["XnuPrelink"]
+paths = ["tests/yoga-launch-policy.py", "scripts/build-yoga-usb-storage.py", "tools/pack-yoga-isc.py", "scripts/package.sh", ".github/workflows/package.yml", ".github/workflows/stage1-kernel.yml", "tools/**", "patches/armcpu/**", "patches/unixnu/**"]
+inputs = [
+    "macOS 27.3 26C5035r IPSW components fetched in CI; the Yoga USB root packaging pipeline."
+]
+configuration = [
+    "tools/pack-stage1-esp.py assembles the latitude-7455-usb-root-esp artifact: UniXNU.efi, EL2-capable DarwinBoot.efi, prelinked kernel, ADT from dts/latitude_7455.dts, trust caches, root policies, Data seed and GPU addon."
+]
+procedure = [
+    "Run the stage1-kernel.yml workflow end-to-end and download the artifact zip for deployment."
+]
+findings = [
+    "Release assets are produced by the same run that builds them: the tag-triggered job uploads latitude-7455-usb-root-esp.zip (176 MB) plus SHA256SUMS, kernel.prelinked.macho, prelink-report.json and a logs tarball to the pre-release; RELEASE-NOTES-STAGE1.md is the bilingual release body.",
+    "CI fix: the Mesa build tree was cached but its generated Meson cross file tree/build/mesa-tu-macos27.cross was not, so a cache hit failed with FileNotFoundError on that path (run 49690796962); the cache now stores the cross file and the key moved to latitude-nativemetal-v3 to rebuild the tree once cleanly.",
+    "The GPU addon is optional at packaging time: pack-stage1-esp.py receives --gpu-addon and the owner TrustCache only when the addon step succeeded, otherwise it packs the baseline TrustCache (no owner module) and the ESP stays deployable without Adreno acceleration.",
+    "CI cache key bumped to v2 in stage1-kernel.yml; the build compiles from scratch once and re-saves a consistent object tree. Keep the v1 cache untouched as a fallback if v2 ever regresses.",
+    "CI fix: stage1-kernel.yml now matches the upstream yoga workflow closure check verbatim; confirmed against ccmd16 baseline run 49357589201 logs.",
+    "The packer, deploy script and log reader are inherited from the Yoga baseline with only the DTS path, DTB name and artifact names changed."
+]
+completion = [
+    "CI produces a sha-verified ESP zip on every push to main."
+]
+limits = [
+    "The artifact has never been deployed to real hardware."
+]
+next_action = [
+    "Deploy the first artifact on a contributor machine."
+]
+evidence = []
+

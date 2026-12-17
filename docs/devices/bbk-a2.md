@@ -4,4 +4,4 @@
 
 Complete and validate [porting.toml](/porting/records) in the device repository to publish its subsystem record.
 
-Unescaped '\\' in a string \(at line 30, column 317\)
+woshimaniubi8/unixnu-eebbk-a2\_x2-ums512/display: invalid status

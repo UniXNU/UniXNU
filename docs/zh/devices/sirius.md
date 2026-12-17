@@ -33,27 +33,27 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 组件: `ArmDTPlatform`, `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - SoC: SDM710 \(Kryo 360, 2x Cortex-A75 + 6x Cortex-A55\), GIC-500 GICv3, 19.2 MHz Qualcomm XO counter, PSCI over SMC.
 - DRAM: 6 GiB model, 2 GiB at 0x80000000 plus 0xfd6c0000 at 0x100000000, 0x17d6c0000 usable.
 - Target OS: the unchanged iPad7,1 iPadOS 17.7.11 \(21H461\) restore image, the same kernelcache as fajita and sheng.
 - Hardware sources: mainline sdm670.dtsi, the vendor kernel tree and measurements on the phone.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - board.toml is format 2 \(schema\_version = 2\) and selects soc\_source = sdm710 and os\_profile = ipados-17.7.11-21H461.
 - dts/sirius.dts describes memory, the eight cores and their affinities, and includes the SoC DTSI for the GIC, PSCI and counter.
 - configs/sirius\_defconfig keeps the first-console kernel configuration and turns off the profile settings the image does not use yet.
 - The prelink roots, slide, early security initializer and Apple device-tree identity come from the OS profile; the board adds sleep-disabled, the product model and the button set.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - From a UniXNU checkout: ./unixnu defconfig sirius\_defconfig -D ../UniXNU-sirius.
 - Then ./unixnu fetch, ./unixnu status --json and ./unixnu tree; the output is out/sirius/ipados-17.7.11-21H461/sirius/.
 - Compile the hardware tree through the payload step \(prototype: dtc -I dts -O dtb -i &lt;soc&gt;/dts dts/sirius.dts\).
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - board.toml gained build-sirius-emmc.py in the archive list next to the USB console entry.
 - board.toml lists build-sirius-emmc.py alongside the other archives, because the SDCC1 probe is compiled the same way as the USB console and joins the same force-loaded archive.
@@ -61,22 +61,22 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 - The arm-io base is derived from the exported nodes, not written by hand: the GIC at 0x17a00000 makes the window start at 0x17000000, which XNU reads as the SoC base.
 - The legacy port set ipad\_identity = true; in format 2 the same identity is the OS profile's \[adt\] tables, so the board only states its deviations.
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - status --json resolves the ARM64, sdm710, iPadOS and device layers, prints a non-empty patch order and shows the device package as kits/sirius.
 - The compiled hardware tree carries one contiguous memory range equal to payload.dram\_size, eight enabled CPUs and a PSCI method.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - The SoC profile is new: only the GIC, PSCI, counter and the timer INTID are shared, everything else is still board-local.
 - No device-verified configuration has been recorded against a commit of this repository yet; the evidence is the legacy port's handoff document.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Run status --json and tree against this repository and commit the resulting unixnu.lock.
 - Rebuild the payload from dts/sirius.dts and compare the generated ADT with the legacy one before the next hardware boot.
 
-### 证据
+### 证据 {#configuration-evidence}
 
 - `source`: [Hardware values, the boot chain and the bring-up history of the legacy port, from which this configuration is carried over.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
 
@@ -86,43 +86,43 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 组件: `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - The device runs sirius-distro \(mainline Linux\) and its boot partition carries U-Boot 2026.07 with EFI\_LOADER, the UEFI boot manager, GOP through vidconsole and EFI block volumes over FAT.
 - UniXNU.efi is built on the host by ./unixnu build package; DarwinBoot.efi is built from drivers/DarwinBoot.
 - The payload volume goes to the unused vendor partition mmcblk0p80 \(3 GiB\) and is selected by a marker file.
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - board.toml has no \[firmware\] table: there is no Mu-Silicium firmware and no boot image on this port.
 - \[payload\] loader = "payload" makes the generated unixnu.toml load Payloads/DarwinBoot.efi as a \[\[driver\]\] instead of expecting it in the firmware volume.
 - scripts/make-uboot-payload.py adds \\EFI\\BOOT\\BOOTAA64.EFI \(UniXNU.efi\) and the DarwinBoot.efi driver to the payload FAT volume.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - fastboot flash boot the U-Boot image, fastboot flash vendor the finished payload volume, then select the UniXNU menu entry in U-Boot.
 - U-Boot boots UniXNU when /EFI/UniXNU/BOOTUNIXNU exists on the vendor partition and boots Linux otherwise.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - The eMMC work adds no firmware component: the payload still boots through U-Boot with the same marker file.
 - U-Boot's UEFI services are enough for UniXNU, DarwinBoot and XNU: no Mu-Silicium platform port is needed for this board.
 - DarwinBoot's GIC-500 pre-configuration \(the iBoot role\) is what lets the kernel pass lockdown and start kexts on this SoC.
 - The pre-configuration must not enable the EL1 virtual timer PPI early: on SDM710 that is INTID 19 and it fires before ArmCpu installs its handler.
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - U-Boot starts UniXNU from the FAT volume, the menu lists the xnu entry, and DarwinBoot hands control to the kernel with the device tree, framebuffer and command line.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - The boot chain is U-Boot specific: it is not reproducible with the Mu-Silicium flow of the other ports and is not covered by ./unixnu firmware or ./unixnu bootimg.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Keep the U-Boot side \(sirius-distro\) pinned by revision in the handoff document; it is the firmware for this port.
 
-### 证据
+### 证据 {#firmware-evidence}
 
 - `source`: [Boot-chain diagram, the marker-file boot rule and the DarwinBoot GIC pre-configuration rationale.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
 
@@ -132,42 +132,42 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 组件: `ArmCpu`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - Eight Kryo 360 cores at Affinity1 0x000..0x700, boot CPU cpu0; cpu0-5 Cortex-A55, cpu6-7 Cortex-A75.
 - GIC-500 distributor 0x17a00000/0x10000, redistributor 0x17a60000/0x100000, stride 0x20000.
 - The EL1 virtual timer is GIC PPI 3 / INTID 19 \(Apple uses PPI 11 / INTID 27\); the SoC counter runs at 19.2 MHz.
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - dts/sirius.dts lists all eight cores in boot order with their compatible strings; the ADT carries the same order.
 - The kernel command line selects the board behaviour: sheng-smp=1, cpus=8, armcpu-self-ipi=1, armcpu-timer-intid=19.
 - drivers/ArmCpu/ArmCpu.cpp is the board copy of the component: it adds the non-Apple timer INTID, the /cpus probe counters and the sheng-smp claim path.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Build the kernel, then read the boot-progress TOPO line to confirm the topology and the probe decision.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - The eMMC bring-up does not touch the CPU selection or the ArmCpu driver; board.toml only gained an archive entry.
 - The boot-progress TOPO row confirms the kernel topology on hardware: boot=0 max=7 nums=01234567.
 - With sheng-smp=1 the native ArmCpu claims every /cpus nub; without it the kernelcache AppleARMCPU takes the nubs and panics with "CPU configuration in device tree is invalid" because it requires /cpus/max\_cpus.
 - AppleARMCPU still wins the nubs at the current stage, which is the open IOKit blocker.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU with the board INTID.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - IOKit attach of the native ArmCpu is not yet proven; the last trusted snapshot shows AppleARMCPU holding /cpus.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Stop pre-enabling the timer PPI in DarwinBoot, re-read the probe row, and confirm ArmCpu installs its IRQ handler before the timer fires.
 
-### 证据
+### 证据 {#cpu-evidence}
 
 - `source`: [Timer INTID measurement, the TOPO checkpoint and the AppleARMCPU panic analysis.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
 
@@ -175,38 +175,38 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - Usable DRAM 0x17d6c0000 from 0x80000000 \(6 GiB model: 2 GiB then 0xfd6c0000 at 0x100000000\).
 - The framebuffer handed over by U-Boot sits at 0x9c000000 \(1080x2240 splash\).
 
-### 配置
+### 配置 {#memory-configuration}
 
 - The DTS memory node is a single contiguous range and board.toml repeats the size as \[payload\] dram\_size; the driver refuses a mismatch.
 - The ADT receives dram-base, dram-size and the CHRP NVRAM proxy from the payload step.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Read the MEM row of the boot-progress panel and compare it with the DTS range.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - The eMMC probe maps two register windows \(GCC and SDCC1\) and reads only; the payload memory map is unchanged.
 - The single contiguous range is what DarwinBoot's window allocation and the ADT handoff require; the two physical banks are described as one range on purpose.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - The kernel memory map accounts for every handoff region, and no DMA engine or framebuffer range overlaps the kernel window.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - DMA and SMMU behaviour is untested: there is no storage or GPU driver yet.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Capture the kernel's memory map row after the next IOKit break-through and reconcile it with the DTS.
 
-### 证据
+### 证据 {#memory-evidence}
 
 - `source`: [DRAM split, framebuffer address and the memory-map checkpoint.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
 
@@ -214,22 +214,22 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - The reference unit is eMMC, not UFS: the UFS transport and its sheng integration points do not apply to this board.
 - The original kernelcache is the only source of IOStorageFamily's addresses; its kext images carry no symbol table, so they are derived from the dispatch table itself.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - board.toml lists build-sirius-emmc.py \(the SDCC1 probe\) and build-native-emmc.py \(the IOKit block driver\) in \[kernel\] archives; CONFIG\_XNU\_NATIVE\_UFS stays off.
 - \[userdata\] carries the 512-byte geometry and the OS/SystemOS windows read from the device's own GPT.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Build the kernel with that archive list: the driver's storage imports are bound at the prelink slide and archived with it.
 - Read the evidence off the boot-progress console: the probe prints the GPT rows, the driver logs the block count it publishes.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - The data path works: ADMA2 reads return EFI PART from LBA 1, the GPT header parses \(entries\_lba=2, count=84, size=128\) and 81 partitions with geometry are listed; boot 1179648..1310719, vendor 11010048..17301503, userdata 17301504..122142686.
 - Five conditions had to hold at once: the RCG2 encoding \(CFG=0x2017, M=1, N=0xfc, D=0xfb\), 1.8 V I/O \(the board's vqmmc\), the 32-bit interrupt/error map at 0x30/0x32/0x36, the ADMA descriptor address at 0x58/0x5c rather than 0x00, and cache maintenance \(flush\_dcache64\) because the engine reads memory and not the CPU cache.
@@ -250,25 +250,25 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 - The init exec returns 0 and then nothing asks the driver for another block: reads stop at 0x10D \(269 requests, 0x98F blocks\) while the heartbeat keeps counting, so the wait is past the storage stack. The caller side is now instrumented \(sirius-post-exec-trace.patch\): the exec thread-switch state, every new user thread start at thread\_bootstrap\_return, the first pid 1 syscalls with their returns, each bsd\_ast for pid 1 and the first user faults after the exec, all written to the same USB ring and summarised by the heartbeat.
 - The caller-side probe closes that question: the pid 1 thread stays in load\_init\_program\_at\_path, inside copyout\(\) of the launchd path, and takes 62.6 million faults in about a minute. The stall is a fault loop in the exec path, not a storage wait.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - The eMMC registers, GPT and the SHNGROOT windows are correct; APFS mounts the OS volume, bsd\_init completes, init execs /sbin/launchd and execve returns 0.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - Read-only: the transfer path has no write command and reportWriteProtection\(\) says so.
 - After the successful execve of launchd the driver receives no further requests: the remaining wait is past the storage stack, not in it.
 - The card clock is still the identification rate \(400 kHz, about 550 blocks/s measured\); nothing raises it to high speed yet.
 - The exec policy no longer needs a boot argument: the payload carries the original trust-cache bundle and the kernel initialises its runtime at startup. The sirius-skip-cs bypass is kept in the patch series, unused, in case a future image falls outside the bundle.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Verify the 25 MHz switch \(sirius\_emmc\_hs=1\) reads the GPT signature back and measure the new block rate; then decide whether the CMD6 high-speed switch to 50 MHz is worth it.
 - Keep the trust-cache bundle in step with the OS build when the IPSW changes \(its sha256 is pinned in board.toml \[payload\] trust\_cache\_sha256\).
 - Boot the post-exec-probe kernel and read the counters: two SIRIUS user thread start lines mean the exec'd thread was scheduled, and the last init syscall enter without a matching return names the call it never comes back from.
 - Raise the SDCC1 clock out of identification speed \(GCC root clock plus the card's high-speed mode\).
 
-### 证据
+### 证据 {#storage-evidence}
 
 - `device`: [NativeEmmc starts from bsd\_init, publishes 0x747BFDF blocks of 512 bytes, and IOStorageFamily reads block 0, block 1 and block 2 with 21 sectors \(the 84 GPT entries\) through doAsyncReadWrite; the heartbeat keeps ticking with the transfer count fixed at seven, so the boot ends at the root-device wait. Log in docs/HANDOFF.zh-CN.md.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
   Command: <code>fastboot flash vendor sirius-obs.img; fastboot reboot; capture-usb-console.py --duration 240</code>. Revision: `d867b1d6498dc4d0f4ae4e18060762dcae6c5847`.
@@ -282,40 +282,40 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - U-Boot hands over a 1080x2240 splash framebuffer at 0x9c000000 through GOP \(vidconsole\).
 - The panel is 1080x2244 DSI; there is no backlight or display driver in the kernel yet.
 
-### 配置
+### 配置 {#display-configuration}
 
 - CONFIG\_XNU\_BOOT\_PROGRESS=y links the boot-progress layer; boot-progress=2 on the command line draws the kernel console lines.
 - package/Font.h is vendored from Mu-Silicium, so the archive builds without a UEFI checkout.
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Build kernel, payload and volume, boot, and read the panel: stage lines, TOPO, PROBE, MEM and panic text.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - The panel gained an EMMC row \(step, version, capabilities, state, clock, power, clock-branch halts\) next to the USB row, so the storage bring-up is visible without a serial link.
 - The USB row \(drawn by this panel\) labels its six values after what they now carry - step, txev, rxev, chars, echo, poll - because they were first wired to register names and had drifted.
 - The panel is the readable kernel log of this port: it renders the console, the TOPO/PROBE rows and panic\(\) output.
 - Since the panic snapshot patch the panel re-renders at panic time, so the rows are not a stale frame.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - A known frame appears with correct geometry, and the kernel console and panic output stay readable on the panel.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - This is a firmware framebuffer text surface, not a Darwin display driver: no IOMobileFramebuffer, no backlight, no modesetting.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Keep the panel as the diagnostic surface until a display provider exists, and record each new row it prints.
 
-### 证据
+### 证据 {#display-evidence}
 
 - `source`: [Boot-progress panel behaviour, the panic snapshot fix and the geometry of the U-Boot framebuffer.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
 
@@ -323,37 +323,37 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - The board has no Home button; volume keys are reported by the button node of the ADT.
 - The touch controller is not identified for this unit yet.
 
-### 配置
+### 配置 {#input-configuration}
 
 - board.toml writes \[adt.buttons\] with hold, voldown, volup and home-button-type = 2.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Follow the input guide once a touch controller is known, then select an implementation.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - The SDCC1 probe does not touch the ADT buttons, so the input row and its hold/voldown/volup mapping are unchanged.
 - No input component is selected; the button node exists so that BSPlatform and MobileGestalt read a coherent product.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Touches map to the display with stable contacts and the volume keys produce the expected HID reports.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - No touch support and no IOHIDDevice provider.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Identify the touch controller from the vendor DTS and the panel firmware.
 
-### 证据
+### 证据 {#input-evidence}
 
 按下一步操作收集证据。
 
@@ -361,35 +361,35 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - Adreno 616 with the SDM710 GPU firmware; no GPU component is selected yet.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - Nothing is configured: the CPU renders the boot-progress panel through the firmware framebuffer.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Follow the GPU guide to evaluate Adreno740/AdrenoMetal for this revision; the A616 is not the A740 the component targets.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - The Adreno family components in the catalog target the A740 of SM8550; a different implementation would be needed here.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - GPU submissions complete, fences work and a known image renders.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - No GPU bring-up has been attempted on this port.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - Decide whether an A616 implementation is in scope after IOKit and storage; do not assume the A740 path applies.
 
-### 证据
+### 证据 {#gpu-evidence}
 
 按下一步操作收集证据。
 
@@ -397,35 +397,35 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - The Wi-Fi chip of this unit is not identified in the port record yet.
 
-### 配置
+### 配置 {#network-configuration}
 
 - No network component is selected.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Follow the network guide once the chip and its firmware are known.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - No network work has started; the first console image does not need it.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - Scanning, association and sustained traffic pass with the selected firmware.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - No network support at any layer.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Identify the WCN chip from the vendor DTS and the firmware partition before selecting a driver.
 
-### 证据
+### 证据 {#network-evidence}
 
 按下一步操作收集证据。
 
@@ -433,35 +433,35 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - No audio path is documented for this unit yet.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - No audio component is selected.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Follow the audio guide once the codec and DSP path are known.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - No audio work has started.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Each declared route carries the selected format through playback or capture.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - No audio support at any layer.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Inventory the codec and the DSP layout from the vendor tree.
 
-### 证据
+### 证据 {#audio-evidence}
 
 按下一步操作收集证据。
 
@@ -469,37 +469,37 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - No suspend/resume path exists; the boot-progress panel is the only power-facing behaviour so far.
 
-### 配置
+### 配置 {#power-configuration}
 
 - board.toml writes \[adt.defaults\] sleep-disabled = 1 so the CPU does not park forever.
 - PSCI is declared in the SoC DTSI and used for reset and secondary-core start.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Follow the power guide to add the PMIC and battery controls once the platform expert is stable.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - The eMMC probe does not vote any RPMH resource; it re-enables the GCC SDCC1 branches that the boot chain had already set.
 - Reset works through PSCI \(the stage-3 reset loop proved it\).
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - Declared power controls and battery readings match observations and sleep/resume restores the dependent peripherals.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - No battery reporting, no CPU frequency policy and no PMIC driver.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Defer until IOKit and storage are stable; keep sleep-disabled until a resume path exists.
 
-### 证据
+### 证据 {#power-evidence}
 
 - `source`: [PSCI reset evidence and the reason sleep is disabled.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
 
@@ -509,21 +509,21 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 组件: `XnuPrelink`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - The payload FAT volume is the flashed artifact of this port; there is no boot.img.
 - The prelink inputs \(kernel path, roots, slide, early security initializer\) come from the OS profile; the board does not override them.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - \[payload\] sets volume SIRIUSESP, 256 MiB, loader = payload, dram\_size and the kernel command line.
 - \[payload.adt\] keeps only chip\_id: the platform seed is supplied per build with --unique-chip-id when the userland stages need it.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - ./unixnu build kernel, ./unixnu build package, then bash scripts/build-darwinboot.sh \(or the CI workflow\), ./unixnu build payload, and finally make-uboot-payload.py --output the volume to flash.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - The eMMC probe ships in the same force-loaded archive as the USB console, so the package list and payload layout are unchanged.
 - Format 2 generates kernel.macho.adt from the DTS, so the legacy ADT script is retired; make-uboot-payload.py still finishes the volume because U-Boot needs the EFI binaries inside it.
@@ -542,20 +542,20 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 - AMFI is cleared without touching the target kernel: the nub helpers behind AMFI's readAon/writeAon return 0 when the provider stored at nub+0x88 is NULL, so publishing a real but provider-less ApplePMGRNub satisfies the latch \(read 0, OR 4, write no-op\). package/SiriusPmgr.cpp allocates the class through OSMetaClass::getMetaClassWithName + alloc + init, attaches it to the platform and registers it from the sheng\_pmgr\_run hook in bsd\_init \(CONFIG\_XNU\_SHENG\_PMGR=1, sheng-pmgr=2\), and its build script writes the archive to build/sheng-platform-power/libShengPlatformPower.a because build-xnu-4k-baseline.sh force-loads exactly that path.
 - With AMFI satisfied the boot passes bsd\_init and stops at 'Failed to mount root device' @IOKitBSDInit.cpp:984 with 8 CPUs, IRQ=2145, 61 s of live uptime: the kernel now runs to the point where it needs a storage driver and a root filesystem, which this board does not have yet \(no UFS or VirtIO block component, no APFS container on the payload volume\).
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - The kernel prelinks against the pinned 21H461 kernelcache, the payload contains the kernel, the ADT and the DarwinBoot driver, and the flashed volume boots from U-Boot.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - The kernel step needs macOS and Xcode, or the container image with UniXNU's Linux toolchain; the board script must be re-based on the upstream script when UniXNU changes it.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Run the new payload once and diff the generated ADT against the legacy one before flashing.
 - Boot the prelinked kernel on the phone and record the stage rows; the build side is now reproducible on Linux \(container image, see downloads\).
 
-### 证据
+### 证据 {#packaging-evidence}
 
 - `source`: [Build and deploy loop, the CI kernel artifact and the payload layout on the vendor partition.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
 
@@ -563,20 +563,20 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - The panel and the serial console are the two evidence channels; since the DWC3 CDC console works, the host captures the kernel log directly and photographs are only a fallback.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - panic\_screen = true patches the entry probe and the panic screen into the payload kernel.
 - boot-progress=2 draws the kernel console lines; debug=0x14e keeps the debug output on.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - Record the last checkpoint printed on the panel and in the U-Boot/XNU log for every boot, with the kernel and payload hashes of that run.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - A register write-and-read-back test is the next diagnostic for the eMMC data phase, because SDHCI\_TRANSFER\_MODE reads back 0x33 after writing 0x13, which separates a write the vendor layer ignores from a command that is never sent.
 - The eMMC probe reports every step \(controller registers, the clock tree, the response registers around CMD0/CMD1 and each failure\) into the USB console ring, which is how the card clock and CMD2 findings above were obtained without a photograph.
@@ -594,19 +594,19 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 - Both loops have the same shape: vm\_fault opens the page in thread-&gt;map's pmap and returns KERN\_SUCCESS, while the CPU keeps taking the fault. AT S1E1W and pmap\_find\_phys disagree about the physical page behind 0x1000, which points at the CPU running with a pmap that is not the thread's after the exec task switch.
 - A payload built without --trust-cache leaves the ring reporting no external trust caches found and AMFI kills launchd with namespace 9 \(OS\_REASON\_EXEC\) code 8; the same kernel with the bundle present reaches execve activate 0 without an exec-policy line, so that panic is a build-argument slip, not a regression.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source and image revision and an accessible result.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - The CDC console delivers the console ring as it stood when the host attached; making the whole boot stream live is the remaining work.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Add the boot row and hash triple to every hardware result recorded here, and attach the captured console log rather than a photograph whenever one exists.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
 - `source`: [Entry probe, panic screen, panel rows and the evidence convention of the port.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
 - `device`: [3813 bytes of kernel log read from /dev/ttyACM0 over the DWC3 CDC console.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/evidence/sirius-usb-console-20261026-1605.log)
@@ -616,25 +616,25 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#boot-chain-inputs}
 
 - Boot chain: ABL -&gt; U-Boot \(boot partition\) -&gt; UEFI -&gt; UniXNU.efi on the vendor partition -&gt; DarwinBoot.efi -&gt; XNU.
 - The U-Boot fork github.com/57UU/u-boot branch sirius/v2.0 carries the board support for sdm710-xiaomi-sirius and sirius-build.sh's ENV\_FILE option; the UniXNU boot chain itself is environment text, not source.
 - The EDK II package that builds UniXNU.efi, the DXE drivers and DarwinBoot comes from the UniXNU framework's package/ directory.
 
-### 配置
+### 配置 {#boot-chain-configuration}
 
 - uboot/src is a submodule of that fork at branch sirius/v2.0 \(shallow\), pinned to a2a847b1a84.
 - uboot/unixnu-sirius.env is the board's stock default environment plus unixnu\_boot/unixnu\_check, the bootmenu entry they need and the bootcmd chain; uboot/build.sh builds boot-unixnu.img from the submodule and that file.
 - efi/ is a vendored copy of the framework's package/ \(UniXNUPkg, Scripts, build.sh\) taken at f85b5a6, so the repository can build the whole chain on its own.
 
-### 操作步骤
+### 操作步骤 {#boot-chain-procedure}
 
 - U-Boot: git submodule update --init --depth 1 uboot/src, then uboot/build.sh \(needs CROSS\_COMPILE and mkbootimg\); fastboot flash boot uboot/boot-unixnu.img.
 - Payload: assemble the kernel, efi/ and the EDK II build output with scripts/make-uboot-payload.py --marker, then fastboot flash vendor.
 - Recovery: flash sirius-distro's build/boot.img, which ignores the marker and boots Linux.
 
-### 开发经验
+### 开发经验 {#boot-chain-findings}
 
 - U-Boot needs no source change for this port: with the environment file above, bootcmd runs unixnu\_check first and falls back to the Linux path when /EFI/UniXNU/BOOTUNIXNU is absent on p80.
 - mmc 0:50 is a hexadecimal partition number \(0x50 = 80 = the vendor partition\); 0:80 is read as 0x80 = 128 and fails with 'Invalid partition 128'.
@@ -644,22 +644,22 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 - Writing the BCB command 'uboot-fastboot' before booting UniXNU does bring the next start into U-Boot's own fastboot on the phone, so entering it is solved while flashing from it is not; the PMIC spare ABL actually reads \(PON\_SOFT\_RB\_SPARE, 0x88f = 0x04 in U-Boot's PID/offset encoding\) still needs CONFIG\_CMD\_PMIC and a verified pmic device name.
 - U-Boot's fastboot reports slot a, so the host appends \_a to every partition name it flashes; fastboot\_partition\_alias\_&lt;name&gt;\_a=&lt;name&gt; in the environment maps both spellings onto the real GPT names.
 
-### 完成条件
+### 完成条件 {#boot-chain-completion}
 
 - uboot/build.sh reproduces boot-unixnu.img from a fresh clone; with the marker in the payload U-Boot starts UniXNU.efi, and without it the phone boots Linux.
 - The payload volume holds UniXNU.efi, DarwinBoot.efi, kernel.macho, kernel.macho.trustcache and the marker.
 
-### 当前范围
+### 当前范围 {#boot-chain-limits}
 
 - The EDK II package is a copy, not a submodule: keeping it in step with the framework is a manual diff of package/.
 - The U-Boot submodule is shallow and pinned by commit; rebasing onto a newer sirius/v2.0 is a deliberate update.
 
-### 下一步
+### 下一步 {#boot-chain-next_action}
 
 - Test the f\_fastboot dequeue removal end to end: after a power cycle, flash boot from U-Boot's own fastboot and, if that works, arm the BCB before booting UniXNU so a hung run comes back to a usable fastboot without the chord.
 - Build UniXNU.efi from efi/ once and compare it with the framework's output, so the vendored copy is known good rather than assumed.
 
-### 证据
+### 证据 {#boot-chain-evidence}
 
 - `source`: [The build recipe, the four environment lines that add the UniXNU chain, and the two partition/short-scan traps.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/uboot/README.md)
 - `source`: [Provenance of the vendored EDK II package \(framework commit f85b5a6\) and what the payload takes from it.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/efi/README.md)

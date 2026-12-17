@@ -4,461 +4,465 @@
 
 <div v-pre>
 
-Xiaomi Pad 6 Pro \(liuqin\) on the SM8475 stack of UniXNU-pong: board data, first-boot configuration and stage-1 firmware; nothing is device-verified yet
+Xiaomi Pad 6 Pro \(liuqin\) running native 2.8K iPadOS 18.7.10 \(22H374 / Darwin 24\) on SM8475: UEFI, 8-core SMP, UFS/APFS, Adreno 730 GPU, NT36532 touch, KTZ8866 backlight, 2.8K native keyboard, ADSP battery, USB-CDC + panic flush, and QCA6490 Wi-Fi are device-verified; audio \(CS35L41\) and Bluetooth remain pending
 
-源记录: [porting.toml](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/porting.toml), `fe0e8d790e24120970083e20c1a7d9c86cdbb87c`.
+源记录: [porting.toml](https://github.com/document97/UniXNU-liuqin/blob/099f2869e51b17c740c449c9432351bc7aae203a/porting.toml), `099f2869e51b17c740c449c9432351bc7aae203a`.
 
 本页按设备记录自动生成。
 
 | 部分 | 状态 |
 | --- | --- |
-| [配置](#configuration) | `implemented` |
-| [固件与启动](#firmware) | `implemented` |
-| [内存与 DMA](#memory) | `implemented` |
-| [显示](#display) | `implemented` |
-| [输入](#input) | `implemented` |
-| [存储与根卷](#storage) | `planned` |
-| [镜像组装](#packaging) | `implemented` |
-| [CPU 与中断](#cpu) | `planned` |
-| [GPU](#gpu) | `planned` |
-| [网络](#network) | `implemented` |
+| [配置](#configuration) | `device-verified` |
+| [固件与启动](#firmware) | `device-verified` |
+| [内存与 DMA](#memory) | `device-verified` |
+| [显示](#display) | `device-verified` |
+| [输入](#input) | `device-verified` |
+| [存储与根卷](#storage) | `device-verified` |
+| [镜像组装](#packaging) | `device-verified` |
+| [CPU 与中断](#cpu) | `device-verified` |
+| [GPU](#gpu) | `device-verified` |
+| [网络](#network) | `device-verified` |
 | [音频](#audio) | `planned` |
-| [电源](#power) | `implemented` |
-| [诊断](#diagnostics) | `implemented` |
+| [电源](#power) | `device-verified` |
+| [诊断](#diagnostics) | `device-verified` |
 
 ## 配置 {#configuration}
 
-`implemented`
+`device-verified`
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
-- UniXNU-pong e0ee6df \(same SM8475 SoC, PMIC family, UFS host, Adreno 730, QCA6490\)
-- mainline liuqin tree yzddmr6/linux-sm8450-liuqin fe81794b \(not committed; scripts/gen-liuqin-memory.py --fetch caches it in the ignored reference/mainline\)
-- stock uefiplat.cfg of V14.0.9.0.TMYCNXM \(the build on the tablet; read from its uefi.elf\), whose HYP/PIL/Demura/FD/splash regions equal OS3.0.7.0.VMYCNXM's \(1696108518/UniXNU-liuqin docs/vendor-inputs.md\)
+- UniXNU-pong SM8475 stack \(CPU, GICv3, UFS, SMMU, Adreno 730, QCA6490\)
+- mainline liuqin tree yzddmr6/linux-sm8450-liuqin fe81794b
+- stock V14.0.9.0.TMYCNXM uefiplat.cfg and vendor\_boot Cape DTB
 
-### 配置
+### 配置 {#configuration-configuration}
 
-- board.toml selects dts/liuqin.dts, liuqin\_ipados18\_defconfig, uefi-liuqin liuqinPkg and configs/liuqin-board.json
+- board.toml selects dts/liuqin.dts, liuqin\_ipados18\_defconfig, uefi-liuqin liuqinPkg, configs/liuqin-board.json, pong\_kb\_ipad810=1, pong\_usb=1, pong\_wifi=1, pong\_adsp=2, liuqin\_touch=1, pong\_backlight=1, and epoch=1796360000
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
-- Keep the pong SM8475 implementation and its build entry points; replace board data only: memory, panel geometry and scale, touch wiring, identity, firmware package and boot DTB.
+- Keep PongPlatform24 as the shared SM8475 implementation; isolate liuqin board data in board.toml, configs/liuqin-\*.json, dts/liuqin.dts, and drivers/LiuqinTouch/.
+- Validate all XNU patches with scripts/check-xnu-patches.py before CI compilation.
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
-- liuqin shares every SoC resource the pong ADT generator encodes \(GIC 0x17100000/0x17180000 stride 0x40000, UFS 0x1d84000 SID 0xe0 SPI 265, SMMU 0x15000000\).
-- Touch is on the same bus as pong's \(QUP0 SE4 spi@990000, IRQ gpio21\); the controller differs \(Novatek NT36532, no reset line\).
-- Power, volume-down \(PON\) and volume-up \(PM8350 GPIO6, PPID 0x18d\) match pong's keys.
-- QCA6490 WLAN enable gpio80 and xo-clk gpio204 match pong's pcie0 node.
-- A unified diff hunk is applied only as far as its @@ counts say, so a hunk whose counts are not updated after its body grows drops its last line without any error: scripts/check-xnu-patches.py recomputes both counts and package.yml runs it before anything is compiled.
+- liuqin shares pong's SoC peripherals \(GIC 0x17100000/0x17180000 stride 0x40000, UFS 0x1d84000 SID 0xe0 SPI 265, SMMU 0x15000000\) and power/volume keys.
+- Touch uses QUP0 SE4 spi@990000 / IRQ gpio21 with Novatek NT36532 instead of Goodix.
+- QCA6490 WLAN shares gpio80/gpio204 but omits ldoe7 \(pmr735a\_l7\) and vdd-wlan-ipa \(smpe3\).
+- All 78 XNU patches are verified for exact unified-diff hunk counts by scripts/check-xnu-patches.py.
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
-- The stage-1 image reaches the UniXNU menu on the tablet, then the stage-2 image reaches SpringBoard.
+- Both stage-1 UEFI and stage-2 iPadOS 18.7.10 images boot to SpringBoard on the tablet via RAM-only fastboot boot.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
-- Internal component, kernel argument and script names stay pong\_\*: they name the shared SM8475 implementation.
+- Internal component, kernel argument and script names retain pong\_\* for the shared SM8475 implementation.
+- Memory table currently targets the 8 GB variant.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
-- Run the stage-1 workflow of uefi-liuqin with a liuqin full OTA package and boot its image with fastboot boot.
+- Keep board.toml and ci-volume-layout.json synced with active kernel builds and add 12 GB memory profile documentation if needed.
 
-### 证据
+### 证据 {#configuration-evidence}
 
-- `source`: [Board data file read by scripts/make-pong-adt-ipados18.py --board liuqin; pong's defaults are unchanged.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/configs/liuqin-board.json)
+- `source`: [Board data file read by scripts/make-pong-adt-ipados18.py --board liuqin.](https://github.com/document97/UniXNU-liuqin/blob/099f2869e51b17c740c449c9432351bc7aae203a/configs/liuqin-board.json)
+- `device`: [Booted liuqin-xnu-initial.img via RAM-only fastboot boot to native 1800x2880 iPadOS 18.7.10 SpringBoard with 8-core SMP, GPU, touch, backlight, 2.8K keyboard, USB-CDC console and Wi-Fi.](https://github.com/document97/UniXNU-liuqin/actions/runs/47274391177)
+  Command: <code>fastboot boot liuqin-xnu-initial.img</code>. Revision: `2caeaee1b738864218f6b8a0be17af7e88061773`.
 
 ## 固件与启动 {#firmware}
 
-`implemented`
+`device-verified`
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - uefi-liuqin branch liuqin: Platforms/Xiaomi/liuqinPkg derived from pongPkg
-- stock Cape SoC base DTB of liuqin vendor\_boot \(ABL selects by msm-id 0x212/0x213/0x21c, board-id 0x10008\)
+- stock Cape SoC base DTB from liuqin vendor\_boot \(msm-id 0x212/0x213/0x21c, board-id 0x10008\)
 
-### 配置
+### 配置 {#firmware-configuration}
 
-- FD 0xA7100000 +0x300000 inside the stock UEFI FD window; SimpleFbDxe GOP on 0xB8000000 1800x2880 stride 7200; vendor modules Binaries/pong or Binaries/liuqin
+- FD 0xA7100000 +0x300000 inside the stock UEFI FD window; SimpleFbDxe GOP on 0xB8000000 1800x2880 stride 7200; Android boot v4 + PONGFAT1 payload container
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
-- tools/fetch-liuqin-stock.py extracts vendor\_boot, uefi and dtbo from a full OTA package and selects the Cape SoC DTB.
-- uefi-liuqin .github/workflows/liuqin-uefi.yml builds the firmware and the v4 boot image.
+- Build uefi-liuqin via liuqin-uefi.yml or package.yml, verify PONGFAT1 CRC32 with scripts/check-pongfat-crc.py, and boot with fastboot boot.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
-- The stock PIL Reserved \(0x85200000 +0x1DC00000\) overlaps Display Demura; the first-listed-wins union equals the pong descriptors' union 0x85200000-0xA3F00000.
-- A previous liuqin attempt with a Cape DTB from vendor\_boot reached the DarwinBoot handoff \(1696108518/UniXNU-liuqin docs/liuqin-boot-progress.md\).
+- PongBootMemoryDxe Publish\(\) validates the PONGFAT1 CRC32 over the full FAT image and silently drops mismatched payloads; any local boot image edit must run scripts/check-pongfat-crc.py --fix.
+- ExitBootServices and DarwinBoot handoff execute reliably from stock ABL via fastboot boot.
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
-- fastboot boot of Mu-liuqin.img shows the UniXNU menu; with a payload it lists the entry and DarwinBoot hands off.
+- Mu-liuqin.img enters the UniXNU menu and liuqin-xnu-initial.img hands off cleanly to XNU.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
-- Built, not yet booted: the tablet's bootloader is still locked.
+- FVMAIN free space in liuqinPkg is tight \(\~2.6 KiB free\).
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
-- Boot Mu-liuqin.img from the stage-1 workflow and photograph the panel.
+- Maintain uefi-liuqin sync with DarwinBoot updates while keeping FVMAIN within budget.
 
-### 证据
+### 证据 {#firmware-evidence}
 
-- `source`: [Host test with a synthetic full OTA \(stored zip, REPLACE and REPLACE\_XZ, three base DTBs\) wrote byte-identical partitions and selected the Cape SoC DTB.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/tools/fetch-liuqin-stock.py)
-- `source`: [Run 42217454136 \(77d2250, binaries=pong, DEBUG\): Mu-liuqin.img with boot header v4 and the kernel gzip\(BootShim + 3 MiB FD\) followed by a DTB byte-identical to the Cape SoC DTB of the V14.0.9.0.TMYCNXM vendor\_boot.](https://github.com/Document97/uefi-liuqin/actions/runs/42217454136)
+- `source`: [Documents the PONGFAT1 CRC32 layout and verification workflow.](https://github.com/document97/UniXNU-liuqin/blob/099f2869e51b17c740c449c9432351bc7aae203a/docs/pongfat-crc.zh.md)
+- `device`: [UEFI + DarwinBoot handed off to XNU 11417.140.69 on liuqin hardware via fastboot boot.](https://github.com/document97/UniXNU-liuqin/actions/runs/47274391177)
+  Command: <code>fastboot boot liuqin-xnu-initial.img</code>. Revision: `2caeaee1b738864218f6b8a0be17af7e88061773`.
 
 ## 内存与 DMA {#memory}
 
-`implemented`
+`device-verified`
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
-- 8 GB unit /memory from the stock ABL: 0x80000000+0x6A000000, 0xF1400000+0xEC00000, 0x800000000+0x39700000, 0x839D00000+0x1E00000, 0x840000000+0x140000000 \(1696108518/iPadOS-liuqin NOTES.md 6.2\)
+- 8 GB unit /memory from stock ABL \(5 banks, 7.81 GiB\)
+- union of mainline liuqin reserved-memory, stock V14.0.9.0.TMYCNXM uefiplat.cfg, and SM8475 vendor capture
 
-### 配置
+### 配置 {#memory-configuration}
 
-- Reserved = union of mainline liuqin reserved-memory, stock uefiplat.cfg and the pong SM8475 vendor capture; allocatable = DRAM minus that union
+- 58 distinct reserved ranges excluded; 12 allocatable ranges \(6.33 GiB\); 4 GiB XNU owned window mapped cleanly without overlapping ramoops at 0xA7000000
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
-- python3 scripts/gen-liuqin-memory.py \[--fetch\] \[--dram base:size,...\] regenerates the file and the memory/reserved-memory of dts/liuqin.dts.
+- python3 scripts/gen-liuqin-memory.py \[--fetch\] \[--dram base:size,...\] regenerates memory config and dts/liuqin.dts.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
-- 7.81 GiB in five banks; 58 distinct reserved ranges; 12 allocatable ranges, 6.33 GiB.
-- Every Reserv/RtData region of the V14.0.9.0.TMYCNXM uefiplat.cfg is excluded; HYP Reserved 0x830000000 +0x10000000 was allocatable before it was read.
-- The kernel intersects every allocatable range with the boot's EfiConventionalMemory, so the union can only over-reserve.
+- All stock Reserv/RtData regions including HYP Reserved \(0x830000000 +0x10000000\) are excluded.
+- XNU boots to full multi-process iPadOS 18 desktop and runs WebKit/Safari under sustained load without memory translation faults.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
-- DarwinBoot claims its window from these ranges and the kernel reaches launchd without a memory fault.
+- XNU boots cleanly and operates under heavy userspace and DMA load without memory faults.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
-- The 12 GB variant needs its own --dram; this tablet's /sys/firmware/fdt should replace the mainline input when captured.
+- 12 GB hardware variants require regenerating configs/liuqin-memory-sm8475.json with their own --dram map.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
-- Capture /sys/firmware/fdt on the tablet and regenerate.
+- Optionally add a 12 GB profile once a 12 GB device memory map is contributed.
 
-### 证据
+### 证据 {#memory-evidence}
 
-- `source`: [Generated 5 banks 7.81 GiB, 99 reserved entries, 12 allocatable ranges 6.33 GiB; dts/liuqin.dts is written by the same run.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/scripts/gen-liuqin-memory.py)
+- `source`: [Generates 5 DRAM banks, 99 reserved entries, and 12 allocatable ranges.](https://github.com/document97/UniXNU-liuqin/blob/099f2869e51b17c740c449c9432351bc7aae203a/scripts/gen-liuqin-memory.py)
+- `device`: [Device ran iPadOS 18.7.10 SpringBoard, Safari/WebKit, GPU and 64 MiB Wi-Fi SMMU DMA arena cleanly with zero memory faults.](https://github.com/document97/UniXNU-liuqin/actions/runs/47274391177)
+  Command: <code>fastboot boot liuqin-xnu-initial.img</code>. Revision: `2caeaee1b738864218f6b8a0be17af7e88061773`.
 
 ## 显示 {#display}
 
-`implemented`
+`device-verified`
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
-- CSOT m81\_42\_02\_0b NT36532 TDDI, dual DSI, DSC, video mode, 1800x2880
-- KTZ8866 backlight at QUP0 SE1 \(i2c@984000, gpio4/gpio5\), address 0x11, 11-bit brightness \(0x04 bits 2:0, 0x05 bits 10:3, 0x08 bit 6 enable\)
+- CSOT m81\_42\_02\_0b NT36532 TDDI dual-DSI LCD, 1800x2880 \(900x1440 @ 2x\)
+- KTZ8866 backlight at QUP0 SE1 \(i2c@984000, gpio4/gpio5\), addr 0x11, 11-bit brightness
 
-### 配置
+### 配置 {#display-configuration}
 
-- The UI renders in software into the ABL framebuffer \(0xb8000000, display-scale 2\); no GPU scanout yet
-- CONFIG\_XNU\_PONG\_BACKLIGHT=y builds LiuqinBacklight.cpp in place of pong's DSI backlight; pong\_backlight=0 keeps the ABL brightness
+- Native 1800x2880 @ 2x display with MiniIOMobileFramebuffer + Adreno 730 scanout
+- CONFIG\_XNU\_PONG\_BACKLIGHT=y builds LiuqinBacklight.cpp; pong\_backlight=1 enables brightness slider control
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
-- Drive the KTZ8866 over the GENI I2C bus at 100 kHz the way Linux ktz8866.c does \(LSB, then MSB, enable bit cleared at 0\), leaving the ABL's bias, current sinks and ramp untouched, and keep PongBacklight's CoreBrightness layer above it.
+- Drive KTZ8866 over GENI I2C at 100 kHz \(LSB, MSB, enable bit\), leaving ABL bias/sink setup intact.
+- Apply native 2.8K iPadOS 18 UI compatibility hooks via libpong-ui18.dylib.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
-- pong dims an OLED with DSI DCS commands; liuqin's LCD has the KTZ8866 at a different bus, so the driver was replaced rather than extended.
-- The ABL already configured the panel's bias and sinks, so the driver only touches the brightness registers.
-- The ADT carries no backlight node: the driver uses fixed bus and GPIO numbers, and PongBacklight's /chosen property stays absent.
+- Native 1800x2880 SpringBoard and apps render cleanly with GPU acceleration.
+- KTZ8866 brightness control works via Control Center slider without disturbing panel bias.
+- Native 2.8K soft keyboard layout required hooking TextInputUI's 815pt threshold, fixing 0x17-&gt;0x19 iPad flick styling, and setting proportional 900x310 keyboard height in userland/ui\_compat18.c.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
-- SpringBoard renders on the panel and the brightness slider changes it.
+- Native 2.8K SpringBoard renders smoothly, brightness slider works, and native soft keyboard layout is properly scaled.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
-- Built into kernel.macho \(run 42788427078\) but never booted.
-- Software rendering only; no refresh-rate control and no GPU scanout.
+- Refresh rate stays at ABL-configured mode; no dynamic refresh-rate switching.
 
-### 下一步
+### 下一步 {#display-next_action}
 
-- Boot it and move the brightness slider.
+- Keep UI adapter synced with future OS profile updates.
 
-### 证据
+### 证据 {#display-evidence}
 
-- `source`: [KTZ8866 driver: register writes, GENI I2C setup, the CoreBrightness conformance, and the ABL-configured parts it deliberately leaves alone.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/drivers/PongPower/LiuqinBacklight.cpp)
-- `host`: [The kernel builds with PONG\_BACKLIGHT=y and the boot arguments carry pong\_backlight=0.](https://github.com/Document97/UniXNU-liuqin/actions/runs/42788427078)
-  Command: <code>gh workflow run package.yml -R Document97/UniXNU-liuqin --ref liuqin -f os=ipados-18.7.10-22H374 -f prelink=false</code>. Revision: `df2dd999fb24fa462896b0240e4bad2ad6bff1dc`.
+- `source`: [KTZ8866 GENI I2C backlight driver with CoreBrightness conformance.](https://github.com/document97/UniXNU-liuqin/blob/099f2869e51b17c740c449c9432351bc7aae203a/drivers/PongPower/LiuqinBacklight.cpp)
+- `device`: [Verified native 1800x2880 display, KTZ8866 brightness control, and properly scaled 2.8K iPadOS soft keyboard on hardware.](https://github.com/document97/UniXNU-liuqin/actions/runs/47274391177)
+  Command: <code>fastboot boot liuqin-xnu-initial.img</code>. Revision: `2caeaee1b738864218f6b8a0be17af7e88061773`.
 
 ## 输入 {#input}
 
-`implemented`
+`device-verified`
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
-- NT36532 on spi@990000 CS0, 8 MHz by default \(9.6 MHz maximum\), IRQ gpio21, no reset line
-- Novatek images from the stock release touch/: CSOT m81\_42\_02\_0b \(this tablet, liuqin\_touch\_fw=1\) and Tianma m81\_36\_02\_0a \(=2\), both checked against the release manifest
+- NT36532 on QUP0 SE4 spi@990000 CS0, IRQ gpio21, no reset line
+- Novatek stock touch firmware images \(CSOT m81\_42\_02\_0b / Tianma m81\_36\_02\_0a\)
 
-### 配置
+### 配置 {#input-configuration}
 
-- liuqin\_touch=1 selects the liuqin driver; pong\_touch=0 leaves pong's Goodix driver out
-- liuqin\_touch\_fw, liuqin\_touch\_hz, liuqin\_touch\_flip and liuqin\_touch\_log are the other arguments
-- build-xnu-ipados18.sh embeds the images found in LIUQIN\_TOUCH\_FW\_DIR into kernel.macho, so the kernel carries the firmware it downloads at boot
+- liuqin\_touch=1 selects the NT36532 driver; embedded touch firmware downloaded at boot
+- pong\_kb\_ipad810=1 enables the 2.8K native iPad soft keyboard sizing/styling path in libpong-ui18.dylib
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
-- Keep pong\_goodix.c's GENI/TLMM/clock path \(same SE4, same pins 16-19 and 21\) and add the NT36532 download and report protocol; samples go to /dev/pong-touch through pong\_touch\_post\(\).
+- Download NT36532 firmware over QUP0 SE4 SPI with hardware CRC handshake and feed 65-byte multi-touch reports through /dev/pong-touch.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
-- The NT36532 is flashless: it waits in its boot loader until the host downloads the image, and it wants the status handshake within about 18 s.
-- liuqin has no touch reset line and no touch supplies of its own: the panel's prepare resets the TDDI die and the firmware is downloaded after that.
-- The device quirks \(GENI duplex opcode 3, the CRC reboot loop and its 0xa5 escape\) come from the earlier iPadOS-liuqin work on this tablet.
+- NT36532 firmware download and multi-touch reporting work reliably on native 1800x2880 SpringBoard and apps.
+- Native 2.8K iPad soft keyboard height and key layout are verified on device after commit fe99f33.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
-- Touches reach SpringBoard; the pen and the keys behave.
+- Multi-touch and native soft keyboard work reliably across SpringBoard, Settings, and Safari.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
-- Built into kernel.macho \(run 42788427078\) but never booted on the tablet.
-- The report decode has only been exercised by the driver's own log so far.
+- Stylus/pen-specific events are not yet mapped.
 
-### 下一步
+### 下一步 {#input-next_action}
 
-- Boot it with liuqin\_touch\_log=8 and read the first reports.
+- Optional stylus input mapping after core Wi-Fi and audio work.
 
-### 证据
+### 证据 {#input-evidence}
 
-- `source`: [Polled NT36532 driver over QUP0 SE4: image download with the hardware CRC, the 65-byte point report, and the boot arguments above.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/drivers/LiuqinTouch/liuqin_nvt.c)
-- `host`: [kernel.macho 30,256,864 B carries both Novatek images \(names visible in the binary\) and the ADT carries /arm-io/liuqin-touch.](https://github.com/Document97/UniXNU-liuqin/actions/runs/42788427078)
-  Command: <code>gh workflow run package.yml -R Document97/UniXNU-liuqin --ref liuqin -f os=ipados-18.7.10-22H374 -f prelink=false</code>. Revision: `df2dd999fb24fa462896b0240e4bad2ad6bff1dc`.
+- `source`: [NT36532 SPI firmware download and 65-byte touch report driver.](https://github.com/document97/UniXNU-liuqin/blob/099f2869e51b17c740c449c9432351bc7aae203a/drivers/LiuqinTouch/liuqin_nvt.c)
+- `device`: [Verified responsive multi-touch and native 2.8K keyboard input on hardware.](https://github.com/document97/UniXNU-liuqin/actions/runs/47274391177)
+  Command: <code>fastboot boot liuqin-xnu-initial.img</code>. Revision: `2caeaee1b738864218f6b8a0be17af7e88061773`.
 
 ## 存储与根卷 {#storage}
 
-`planned`
+`device-verified`
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
-- UFS host 0x1d84000, SID 0xe0, SPI 265 \(same SoC\); this tablet's GPT
+- UFS host 0x1d84000, SID 0xe0, SPI 265
+- liuqin LUN 0 GPT userdata window 0x2A1600..0x1D143FA \(4 KiB sectors, 105.795 GiB\)
 
-### 配置
+### 配置 {#storage-configuration}
 
-- \[userdata\] carries this tablet's own window, 0x2A1600..0x1D143FA in 4 KiB sectors \(105.795 GiB\), and scripts/install-pong-ufs-data.py and scripts/prepare-ipados18-ufs-layout.py now read it from board.toml instead of hardcoding pong's
+- board.toml \[userdata\] defines the exact 105.795 GiB userdata window; ci-volume-layout.json records the flashed APFS OS/SystemOS/Data volume UUIDs for kernel-only rebuilds
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
-- Parse images/gpt\_both0.bin from the stock release that matches the build the tablet runs, with tools/parse-gpt.py; the entry gives the start and the grow-to-end marker, fastboot gives the size. Root, the stage-one UEFI and a reboot are all unnecessary.
+- Flash userdata.sparse.img from a full package.yml run once, then reuse its volume UUIDs via reuse\_userdata\_run for fast kernel/boot-only iterations.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
-- The stock release carries the answer: images/gpt\_both0.bin of liuqin\_images\_V14.0.9.0.TMYCNXM\_13.0 is the LUN 0 table, and LUN 0 is the disk Android calls sda, so its entry 34 is the sda35 /dev/block/by-name reports.
-- That table stores userdata as first\_lba 0x2A1600 with last\_lba = first\_lba - 1, the grow-to-end marker, so the end comes from fastboot: partition-size:userdata = 0x1A72DFB000 B = 0x1A72DFB 4 KiB sectors, hence 0x1D143FA.
-- Three checks agree: all 34 partitions above userdata match fastboot's partition-size byte for byte, entries 13 and 24 of gpt\_both4.bin are boot\_a and vendor\_boot\_a \(the sde14 and sde25 of the 2026-11-12 adb session\), and boot\_a is 201,326,592 B like the release's boot.img.
-- The window is 105.795 GiB, which is df -k /data \(110,930,924 KiB\) plus 3 MiB of f2fs metadata, and the extent implies a 124.89 GB LUN 0, the usable size of the 128 GB part.
-- An unprivileged adb shell never had to be rooted: /proc/partitions, /proc/cmdline and /sys/class/block/\*/start stay denied on this ROM, but the GPT in the matching stock release needs neither root nor the stage-one UEFI.
+- Native UFS driver mounts APFS OS, SystemOS, and Data volumes reliably on hardware.
+- Keeping ci-volume-layout.json aligned with the flashed userdata UUIDs prevents root-matching mismatches on kernel-only CI runs.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
-- The root and Data volumes mount from UFS.
+- UFS block storage and APFS root/system/data volumes mount and persist cleanly across boots.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
-- The other installers, install-ipados18-ufs.py, install-pong-sparse-windows.py and install-pong-relocated-os.py, still name /dev/block/sda13 and pong's window in their own checks; only the layout writer and install-pong-ufs-data.py read board.toml today.
-- liuqin has no recovery image yet, and every install script refuses to run outside recovery with userdata unmounted.
+- Only 128 GB UFS userdata geometry is encoded by default in board.toml; 256/512 GB units must update last\_lba from fastboot getvar partition-size:userdata.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
-- Run package.yml with ipsw\_url for 22H374 so the userdata image and the kernel carry the real volume UUIDs, then boot stage two and check the Data volume.
+- Document 256/512 GB userdata LBA calculation if users report other storage SKUs.
 
-### 证据
+### 证据 {#storage-evidence}
 
-- `source`: [userdata 0x2A1600..0x1D143FA, 4 KiB sectors, 105.795 GiB, with the derivation recorded in the section comment.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/board.toml)
-- `source`: [35 partitions, userdata at entry 34 with last\_lba = first\_lba - 1; gpt\_main0.bin gives the same start and gpt\_both4.bin puts boot\_a and vendor\_boot\_a at entries 13 and 24, the sde14 and sde25 of 2026-11-12. The document also records the four cross-checks and why the device side could not supply the number.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/docs/userdata-geometry.zh.md)
-- `source`: [The reader the numbers came from: it validates the header CRC and the entry array CRC, detects 512 or 4096 B sectors and header-only files, and compares every partition against a fastboot getvar table.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/tools/parse-gpt.py)
-- `source`: [partition-size:userdata = 0x1A72DFB000 B, the measured end the grow-to-end marker needs, plus the 132 partition sizes the six LUN tables were checked against. The serial number is redacted.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/device-info/fastboot-getvar-2026-11-14.txt)
+- `source`: [Records LUN 0 GPT derivation and four independent cross-checks.](https://github.com/document97/UniXNU-liuqin/blob/099f2869e51b17c740c449c9432351bc7aae203a/docs/userdata-geometry.zh.md)
+- `device`: [Flashed userdata.sparse.img \(105.795 GiB window\) and mounted APFS OS/SystemOS/Data volumes on hardware.](https://github.com/document97/UniXNU-liuqin/actions/runs/46603935169)
+  Command: <code>fastboot boot liuqin-xnu-initial.img</code>. Revision: `2caeaee1b738864218f6b8a0be17af7e88061773`.
 
 ## 镜像组装 {#packaging}
 
-`implemented`
+`device-verified`
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
-- macOS package workflow \(kernel, payload, PONGFAT1 boot image\) plus the encrypted stock release: Cape DTB, uefi.elf, touch/, fw/wlan/ and fw/adsp/
-- The uefi-liuqin checkout for the firmware build \(ref liuqin, Mu\_Basecore cfb9372\)
+- macOS package workflow \(kernel, payload, PONGFAT1 boot image\) plus encrypted stock firmware release
+- uefi-liuqin branch liuqin
 
-### 配置
+### 配置 {#packaging-configuration}
 
-- package.yml runs the release against uefi-liuqin, merges adsp.mbn, embeds the touch and Wi-Fi firmware, takes the stock Cape DTB and passes --board liuqin to the ADT step
-- Without ipsw\_url the run uses uuid5 placeholder volume UUIDs, so its kernel mounts no real volume
+- package.yml supports both full IPSW+userdata builds and fast kernel-only builds via reuse\_userdata\_run; build-ui.yml builds libpong-ui18.dylib in \~35s
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
-- Run the workflow, read the product check, then download the encrypted artifact and decrypt it with the password from the repository secret.
+- Run package.yml on GitHub Actions, download and decrypt liuqin-package.7z, verify CRC with check-pongfat-crc.py, and boot with fastboot boot.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
-- Runs 42781679150 and 42788427078 are green end to end: firmware, boot image, product check, encrypted upload.
-- The bootable image is a v4 container assembled outside \`release\`: gzip\(BootShim + FD\) plus the stock Cape SoC DTB in the kernel slot, PONGFAT1 payload in the ramdisk slot, so one \`fastboot boot\` from the stock ABL is enough.
-- The shared tree has no driver package for PACKAGES\_PATH; a firmware preflight copies &\#123;tree&\#125;/drivers/DarwinBoot24 out of the device repository \(5d09b75, still required\).
-- The uEFI FD has 2632 B free in FVMAIN: the next module added to liuqinPkg will not fit.
+- Full and reuse\_userdata\_run CI pipelines run green end to end with ccache.
+- Standalone build-ui.yml allows rapid userland UI iteration without rebuilding XNU.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
-- boot/liuqin-xnu-initial.img boots to launchd.
+- Encrypted CI artifacts decrypt cleanly, pass PONGFAT1 CRC check, and boot on hardware.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
-- The artifact is never device-tested \(hardware\_tested is false in pong-boot.json\).
-- Placeholder volume UUIDs until a run is given the IPSW URL after the tablet's LBA layout is read.
+- Builds require GitHub Actions macOS runners and repository secrets for artifact encryption and stock firmware retrieval.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
-- Run the workflow with -f ipsw\_url once the tablet's userdata geometry is known.
+- Maintain CI workflows and keep build times low via ccache and reuse\_userdata\_run.
 
-### 证据
+### 证据 {#packaging-evidence}
 
-- `source`: [Workflow: stock release steps for ADSP, touch and Wi-Fi firmware, then kernel, payload, firmware, boot image and the product check.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/.github/workflows/package.yml)
-- `host`: [Green run: liuqin-xnu-initial.img 102,162,432 B, kernel.macho 30,256,864 B, product check passed, artifact uploaded encrypted.](https://github.com/Document97/UniXNU-liuqin/actions/runs/42788427078)
-  Command: <code>gh workflow run package.yml -R Document97/UniXNU-liuqin --ref liuqin -f os=ipados-18.7.10-22H374 -f prelink=false</code>. Revision: `df2dd999fb24fa462896b0240e4bad2ad6bff1dc`.
+- `host`: [Green kernel-only package run \(reusing userdata run 46603935169\), PONGFAT1 CRC OK \(15f41f48\).](https://github.com/document97/UniXNU-liuqin/actions/runs/47274391177)
+  Command: <code>gh workflow run package.yml -R document97/UniXNU-liuqin --ref liuqin -f prelink=true -f reuse_userdata_run=46603935169</code>. Revision: `2caeaee1b738864218f6b8a0be17af7e88061773`.
+- `device`: [Booted packaged liuqin-xnu-initial.img directly on Xiaomi Pad 6 Pro via fastboot boot.](https://github.com/document97/UniXNU-liuqin/actions/runs/47274391177)
+  Command: <code>fastboot boot liuqin-xnu-initial.img</code>. Revision: `2caeaee1b738864218f6b8a0be17af7e88061773`.
 
 ## CPU 与中断 {#cpu}
 
-`planned`
+`device-verified`
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
-- SM8475: one Cortex-X3 with three Cortex-A710 and four Cortex-A510 cores, the SoC of pong
-- GIC distributor 0x17100000 and redistributors 0x17180000, stride 0x40000, from the stock uefiplat.cfg \(same pair pong's ADT encodes\)
+- SM8475 8-core cluster \(1x Cortex-X3 + 3x Cortex-A710 + 4x Cortex-A510\)
+- GICv3 distributor 0x17100000 and redistributors 0x17180000 stride 0x40000
 
-### 配置
+### 配置 {#cpu-configuration}
 
-- cpus=1 in \[payload\] kernel\_args for the first boot
-- CONFIG\_XNU\_ARMCPU=y, CONFIG\_XNU\_NATIVE\_ARCH\_TIMER=y, ARM\_DT\_PLATFORM=y, ARMVIRT\_PLATFORM=n
+- cpus=8 in board.toml with ArmCpu GICv3/CNTV driver and SMP cntvoff synchronization patch
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
-- Boot one CPU first; raise cpus after the kernel reaches launchd and read the secondary bring-up path of pong's ArmCpu driver on liuqin's GIC bases.
+- Bring up secondary CPUs via PSCI with synchronized CNTV timers and ArmCpu SPI attachment.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
-- liuqin shares pong's GIC layout, so the ADT carries the same distributor and redistributor pair with stride 0x40000.
-- The first boot runs on one CPU on purpose: the multi-core path is pong's, which no liuqin image has exercised.
+- All 8 SM8475 cores boot and schedule iPadOS 18 workloads reliably on hardware.
+- armcpu\_spi\_attach cleanly routes shared peripheral interrupts \(UFS, GPU, ADSP IPCC, PCIe0\).
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
-- The kernel reaches launchd on all eight CPUs, then on one CPU for the first desktop.
+- All 8 cores online and stable under multi-process workloads.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
-- No SMP bring-up and no cpufreq or OPP data for liuqin yet.
+- No dynamic cpufreq/OPP scaling yet.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
-- Raise cpus in board.toml after the first launchd boot and record the bring-up trace of the secondaries.
+- Evaluate OPP/cpufreq tuning after Wi-Fi and audio milestones.
 
-### 证据
+### 证据 {#cpu-evidence}
 
-- `source`: [kernel\_args pass cpus=1 for the liuqin first boot.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/board.toml)
+- `source`: [Synchronizes CNTV offset across SM8475 SMP bring-up.](https://github.com/document97/UniXNU-liuqin/blob/099f2869e51b17c740c449c9432351bc7aae203a/patches/xnu-ipados18/zzzzzzzzzzzzzzzz-liuqin-smp-cntvoff-sync.patch)
+- `device`: [8-core SMP verified live on hardware across SpringBoard, WebKit and sustained Wi-Fi traffic.](https://github.com/document97/UniXNU-liuqin/actions/runs/47274391177)
+  Command: <code>fastboot boot liuqin-xnu-initial.img</code>. Revision: `2caeaee1b738864218f6b8a0be17af7e88061773`.
 
 ## GPU {#gpu}
 
-`planned`
+`device-verified`
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
-- Adreno 730 \(the GPU of pong\), GMU firmware and the a730 ZAP firmware of this board
+- Adreno 730 GPU, GMU firmware, and liuqin-signed a730 ZAP firmware from stock vendor partition
 
-### 配置
+### 配置 {#gpu-configuration}
 
-- pong\_gpu\_scanout=0 and pong\_gpu\_pool\_mib=0: the first boot renders in software into the ABL framebuffer
-- CONFIG\_XNU\_PONG\_ADRENO\_PLATFORM=n, CONFIG\_XNU\_NATIVE\_ADRENO=n, NATIVE\_OFFLINE\_GPU=n
+- NativeAdreno + MiniIOMobileFramebuffer + PongMetal enabled for iPadOS 18.7.10 \(22H374\) at native 1800x2880; pong\_gpu\_pwrlevel=4 \(710 MHz, DDR=10\), pong\_gmem=0 \(sysmem,nocb\), interrupt-masked-debug-mode=0, sched\_preemption\_disable\_debug\_mode=0
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
-- Reach the desktop with software rendering; then extract liuqin's signed a730 ZAP firmware from the stock vendor partition and enable the pong A730 path.
+- Stage liuqin's signed a730 ZAP firmware during packaging, keep max\_pages=8 cache batching and expanded VA pool, and run with IOSurface explicit sync and OOM retry.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
-- The 22H374 binding profile needs a GPU ABI adaptation before a native Adreno archive can be linked; build-ipados18-pong-macos.py refuses the legacy GPU stages rather than linking them.
-- pong's a730 ZAP firmware is signed for pong, so liuqin needs its own before the platform driver can start the GPU.
+- max\_pages=8, expanded GPU VA leases, and IOSurface explicit cache sync reduced \[gpu cache\] flush traffic 5.0x \(279.3 -&gt; 56.4 MiB/submit\) on run 47310475626 with zero white-screen stalls.
+- surfaceBuffer\(\) OOM trim-and-retry rescued a live backboardd 1800x2880 OutOfMemory\(Device\) refusal.
+- Experimental fb\_beat=0 + scanout\_opaque zero-flush reached 67 FPS peak but triggered a reproducible 281.7 ms backboardd GPU stall / white screen after 3.5-4.5 min \(even at 710 MHz\); both are now opt-in \(pong\_scanout\_opt=1 / fb\_beat=0\) and off by default.
+- Safari complex pages still exhibit blocky 1024x1024 dark/gray tiles and WebKit.GPU 684 MB Jetsam kills due to MiniIOSurface lacking true VM\_PURGABLE\_VOLATILE eviction and selector 44 \(IOSurfaceSetOwnershipIdentity\).
+- Turnip GMEM \(pong\_gmem=1 / TU\_DEBUG=nocb\) causes red/blue channel flicker on the current userdata Turnip binary and stays off by default.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
-- SpringBoard renders through the GPU with GPU scanout enabled.
+- SpringBoard and core apps render through Adreno 730 GPU with stable frame delivery and zero watchdog panics.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
-- No GPU acceleration, no Metal device; the first boot uses the software path.
+- Safari WebKit tile corruption and WebKit.GPU 684 MB Jetsam need MiniIOSurface purgeable/ownership fixes and SurfDiag capture on stable fb\_beat=1.
+- Experimental fb\_beat=0 / pong\_scanout\_opt=1 need isolated bisecting for the 281.7 ms stall.
+- Turnip GMEM requires a rebuilt/fixed libvulkan\_freedreno.dylib.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
-- Extract liuqin's a730 ZAP firmware and add the ABI adaptation for 22H374.
+- Follow docs/HANDOFF-2026-12.zh.md: bisect fb\_beat=0 vs pong\_scanout\_opt=1, capture pong\_surf\_diag=1 on cn.bing.com with WebKit.GPU exec\_inject active, and implement MiniIOSurface VM\_PURGABLE\_VOLATILE + selector 44.
 
-### 证据
+### 证据 {#gpu-evidence}
 
-- `source`: [Adreno stages off: NATIVE\_ADRENO=n, PONG\_ADRENO\_PLATFORM=n, NATIVE\_OFFLINE\_GPU=n.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/configs/liuqin_ipados18_defconfig)
+- `source`: [Full Dec 2026 GPU/Metal/WebKit root-cause findings and handoff checklist.](https://github.com/document97/UniXNU-liuqin/blob/099f2869e51b17c740c449c9432351bc7aae203a/docs/HANDOFF-2026-12.zh.md)
+- `device`: [Verified max\_pages=8, expanded GPU VA pool, and 5.0x IOSurface explicit cache sync reduction on Xiaomi Pad 6 Pro via fastboot boot.](https://github.com/document97/UniXNU-liuqin/actions/runs/47310475626)
+  Command: <code>fastboot boot liuqin-xnu-initial.img</code>. Revision: `7697ee32b3baf625d06ce56c0efcd2a39130e591`.
 
 ## 网络 {#network}
 
-`implemented`
+`device-verified`
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
-- QCA6490 on PCIe0: wlan-enable gpio80, reset gpio94, clkreq gpio95, wake gpio96, xo-clk gpio204; the same registers, clocks and seven RPMh rails as pong
-- Stock fw/wlan/ of the encrypted release: radio images plus Xiaomi's board calibration bd\_m81gf.elf \(the generic bdwlang.elf is what the radio would otherwise pick\)
+- QCA6490 on PCIe0: wlan-enable gpio80, reset gpio94, clkreq gpio95, wake gpio96, xo-clk gpio204
+- Stock fw/wlan/ \(amss20.bin, m3.bin, regdb.bin\) and Xiaomi board calibration bd\_m81gf.elf staged as bdwlang.elf/bdwlan.elf
 
-### 配置
+### 配置 {#network-configuration}
 
 - pong\_wifi=1 and CONFIG\_XNU\_PONG\_WIFI=y
-- &amp;pcie0 in dts/liuqin.dts carries the stock PHY sequence; six entries differ from pong and were replaced with liuqin's values \(0x60/0x64, 0x90/0x94/0x98, 0xe3c\)
+- Removed ldoe7 \(pmr735a\_l7\) and vdd-wlan-ipa \(smpe3\) rails absent on liuqin; PCIe0 DesignWare MSI attached on GIC SPI 141
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
-- stage-liuqin-wifi-firmware.py copies the radio images and stages bd\_m81gf.elf under both bdwlang.elf and bdwlan.elf, writes local-inputs.json, and the Wi-Fi build embeds them in kernel.macho; the generic bdwlan.eXX set is left out on purpose.
+- Stage bd\_m81gf.elf as bdwlang.elf/bdwlan.elf, bring up PCIe0 cold link with liuqin PHY sequence, map 64 MiB SMMU SID 0x1c01 DMA arena, and register en0 via PongWifiNet.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
-- The radio reports qmi-chip-id 18 and qmi-board-id 255, so ath11k asks for bdwlang.elf; the stock set's own bdwlang.elf is Qualcomm's reference calibration, and Xiaomi's bd\_m81gf.elf is the board's.
-- The stock device tree shares pong's xo-clk line \(gpio204\) but has its own reset, clkreq and wake lines, which the driver takes as board data.
+- Removing ldoe7 and syncing layout eliminated the previous white-screen kernel panic after Wi-Fi connect: run 47274391177 transferred 104,257 RX + 61,684 TX packets \(\~150 MB\) with 0 panics and 0 dlil\_input stalls.
+- Live telemetry revealed two remaining bottlenecks fixed in commit 974cf3b: waitWorker\(busy ? 1 : 10\) capped polling throughput at \~600 pkt/s, and kAssociate rejected non-0x8 auth\_upper bitmasks with EOPNOTSUPP.
+- DesignWare MSI on SPI 141 did not yet fire on Iova+0x40; commit 974cf3b aligns the MSI target to page-aligned Iova and adds 30s MSI/DMA arena telemetry.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
-- The interface appears and joins a network from SpringBoard.
+- QCA6490 associates reliably on 2.4/5 GHz WPA2-PSK, transfers web traffic smoothly without throughput choke or mid-load disconnects.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
-- Built into kernel.macho \(run 42788427078\) but never booted: the PCIe link, MHI and the firmware load are untested on this tablet.
-- No Bluetooth: fw/bt/ is in the release but no driver uses it yet.
+- Throughput/MSI/reconnect optimization \(commit 974cf3b\) is currently under CI/device validation.
+- Supports Open and WPA2-Personal only \(no 802.1X enterprise or pure WPA3-SAE\).
+- Bluetooth \(QCA6490 BT\) is not yet enabled.
 
-### 下一步
+### 下一步 {#network-next_action}
 
-- Boot it, read the ath11k log for the PCIe link and the board-id request, then join a network.
+- Test CI build 974cf3b on hardware to verify burst-drain throughput, SPI 141 MSI delivery, 5 GHz channel visibility, and DMA arena stability.
 
-### 证据
+### 证据 {#network-evidence}
 
-- `source`: [Stages amss.bin, amss20.bin, m3.bin, regdb.bin and bd\_m81gf.elf as bdwlang.elf/bdwlan.elf, with the provenance record the Wi-Fi build checks.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/scripts/stage-liuqin-wifi-firmware.py)
-- `host`: [kernel.macho carries bdwlang.elf, bdwlan.elf and amss.bin.](https://github.com/Document97/UniXNU-liuqin/actions/runs/42788427078)
-  Command: <code>gh workflow run package.yml -R Document97/UniXNU-liuqin --ref liuqin -f os=ipados-18.7.10-22H374 -f prelink=false</code>. Revision: `df2dd999fb24fa462896b0240e4bad2ad6bff1dc`.
+- `source`: [SM8475 PCIe0 cold start, SID 0x1c01 SMMU DMA, SPI 141 DesignWare MSI setup, and burst-drain worker loop.](https://github.com/document97/UniXNU-liuqin/blob/099f2869e51b17c740c449c9432351bc7aae203a/drivers/PongWifi/PongWifiPlatform.cpp)
+- `device`: [Verified QCA6490 scan \(41 networks\), WPA2-PSK association, DHCPv4, and 104,257 RX / 61,684 TX packets \(\~150 MB\) on hardware with zero panics.](https://github.com/document97/UniXNU-liuqin/actions/runs/47274391177)
+  Command: <code>fastboot boot liuqin-xnu-initial.img</code>. Revision: `2caeaee1b738864218f6b8a0be17af7e88061773`.
 
 ## 音频 {#audio}
 
@@ -466,143 +470,121 @@ Xiaomi Pad 6 Pro \(liuqin\) on the SM8475 stack of UniXNU-pong: board data, firs
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
-- CS35L41 smart amplifiers \(pong has the TFA9873\) and the ADSP audio path
+- 4x CS35L41 smart amplifiers \(pong uses TFA9873\) and ADSP audio path
 
-### 配置
+### 配置 {#audio-configuration}
 
-- pong\_audio=0 and pong\_adsp=0 in \[payload\] kernel\_args
-- CONFIG\_XNU\_PONG\_POWER=n, so the audio service is off as well
+- pong\_audio=0 in \[payload\] kernel\_args; ADSP PAS1 runs for battery/PMIC GLINK while audio output stays disabled
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
-- Write a CS35L41 codec layer under the PongAudioService client and enable it together with PongPower, which the audio path depends on.
+- Port a CS35L41 codec layer under PongAudioService to replace pong's TFA9873 register sequence.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
-- PongAudio is written against the TFA9873 register map and cannot drive the CS35L41 without a new codec layer.
-- The audio service needs PongPower, which stays off until liuqin's battery and PMIC readings are checked.
+- PongAudio targets TFA9873 and cleanly stays disabled on liuqin so it does not interfere with ADSP/battery.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
-- The boot chime and media playback come out of the speakers.
+- System sounds and media playback output cleanly through the four CS35L41 speakers.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
-- No audio on the first boot; the ADSP is left off.
+- No speaker or microphone audio yet.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
-- Compare the CS35L41 register sequence of the stock kernel driver with PongAudioService and port it.
+- Extract and port the liuqin CS35L41 initialization/routing sequence after Wi-Fi optimization stabilizes.
 
-### 证据
+### 证据 {#audio-evidence}
 
-- `source`: [kernel\_args keep pong\_audio=0 and pong\_adsp=0 for the first boot.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/board.toml)
+- `source`: [kernel\_args keep pong\_audio=0 while pong\_adsp=2 runs battery/PMIC GLINK.](https://github.com/document97/UniXNU-liuqin/blob/099f2869e51b17c740c449c9432351bc7aae203a/board.toml)
 
 ## 电源 {#power}
 
-`implemented`
+`device-verified`
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
-- PM8350/PMK8350 family PMICs; PON and PM8350 GPIO6 keys
-- Battery and charger state from the ADSP over PMIC GLINK \(SMEM, IPCC, SMP2P 443/429 and the GLINK entries are pong's\)
-- ADSP PAS1 at liuqin's own adsp\_region 0x9fd00000/0x3100000 \(pong's 0x85700000 is video on this board\)
-- adsp.mdt plus adsp.b00..b25 from the stock release fw/adsp/
+- PM8350/PMK8350 family PMICs; PON and PM8350 GPIO6 hardware keys
+- ADSP PAS1 at liuqin adsp\_region 0x9fd00000/0x3100000 and PMIC GLINK battery service
+- Merged adsp.mbn from stock fw/adsp/
 
-### 配置
+### 配置 {#power-configuration}
 
-- pong\_adsp=2 starts PAS1 and the PMIC GLINK battery service; CONFIG\_XNU\_PONG\_POWER=y
-- PongAdsp.cpp points at the liuqin adsp\_region; merge-qcom-mdt.py rebuilds one adsp.mbn \(23,708,072 B\) from the split stock form and the userdata step installs it at /pong/firmware
-- pong\_buttons=1 keeps power, volume-down and volume-up working without the power service
+- pong\_adsp=2 starts PAS1 and PMIC GLINK battery/USB-online telemetry; pong\_buttons=1 enables Power/Vol+/Vol-
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
-- Merge the signed ADSP segments at their program-header offsets without altering them, stage adsp.mbn into the OS volume, and let PongPower read the battery over GLINK.
+- Merge signed stock adsp.mdt + adsp.bNN into adsp.mbn via scripts/merge-qcom-mdt.py and expose battery/charger status via PongPower.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
-- The split form is the stock one: each adsp.bNN is program header NN's bytes, so the merged image needs no re-signing; segments with no file bytes are skipped.
-- PongPower builds without the ramoops console only with the weak pong\_ramoops\_console\_write that 3507c53 added.
-- The TFA9873 audio path in PongPower is refused at runtime on this board: liuqin has CS35L41 amplifiers.
+- ADSP PAS1 boots cleanly at 0x9fd00000 and reports live USB-online session and battery status over PMIC GLINK.
+- Hardware power and volume buttons work reliably.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
-- Charge level and charger state follow the system; the tablet suspends and resumes.
+- Battery percentage, USB charger detection, and hardware buttons work reliably.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
-- Built into kernel.macho \(run 42788427078\) but never booted: PAS1, the GLINK link and the battery readings are untested on this tablet.
-- No charging control and no suspend/resume yet.
+- No deep suspend/resume or custom fast-charging policy yet.
 
-### 下一步
+### 下一步 {#power-next_action}
 
-- Boot it and read the ADSP and battery logs \(pong\_adsp=2\).
+- Maintain stability and evaluate sleep/wake power management later.
 
-### 证据
+### 证据 {#power-evidence}
 
-- `source`: [Rebuilds adsp.mbn from adsp.mdt plus adsp.bNN at the program-header offsets, checking every segment size and copying the hash segment as it is.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/scripts/merge-qcom-mdt.py)
-- `host`: [The ADSP merge step verified 26 segments of the stock release and the kernel command line carries pong\_adsp=2.](https://github.com/Document97/UniXNU-liuqin/actions/runs/42788427078)
-  Command: <code>gh workflow run package.yml -R Document97/UniXNU-liuqin --ref liuqin -f os=ipados-18.7.10-22H374 -f prelink=false</code>. Revision: `df2dd999fb24fa462896b0240e4bad2ad6bff1dc`.
+- `source`: [Rebuilds unmodified signed adsp.mbn from split stock segments.](https://github.com/document97/UniXNU-liuqin/blob/099f2869e51b17c740c449c9432351bc7aae203a/scripts/merge-qcom-mdt.py)
+- `device`: [Verified ADSP PAS1, PMIC GLINK USB session reporting \(source=pmic\), and hardware buttons on device.](https://github.com/document97/UniXNU-liuqin/actions/runs/47274391177)
+  Command: <code>fastboot boot liuqin-xnu-initial.img</code>. Revision: `2caeaee1b738864218f6b8a0be17af7e88061773`.
 
 ## 诊断 {#diagnostics}
 
-`implemented`
+`device-verified`
 
 组件: `PongPlatform24`.
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
-- The applog ring of the kernel, the DT panic region, and the ramoops region the defconfig records for this board \(0xA7000000\)
+- 2 MiB ramoops console ring at stock 0xA7000000
+- SM8475 DWC3 USB-CDC serial console \(PongUsb\) and synchronous panic flush hook
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
-- pong\_init\_trace=1, applog=1 with launchd, backboardd, SpringBoard, containermanagerd, lsd, runningboardd, logd\_helper and powerd
-- CONFIG\_XNU\_PONG\_RAMOOPS\_CONSOLE=y writing at 0xA7000000; \[payload\] panic\_screen is false
-- CONFIG\_XNU\_PONG\_VOLATILE\_PANIC\_LOG=n: the 128 KiB fallback buffer is for a kernel without a DT panic region
+- pong\_usb=1, CONFIG\_XNU\_PONG\_RAMOOPS\_CONSOLE=y at 0xA7000000; pong\_ramoops\_console\_write synchronously invokes pong\_usb\_panic\_flush\(250\) when panic\_active\(\) is non-zero
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
-- Read the boot trace through the applog ring; after a panic reboot to Android with Magisk root and read /sys/fs/pstore/console-ramoops-0 and pmsg-ramoops-0, which receive the panic text because the console path records before it checks disableConsoleOutput.
+- Capture live kernel and userspace logs over USB-CDC COM port on Windows with scripts/capture-pong-usb-console-windows.py \(or Win32 serial reader\).
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
-- 0xA7000000 is not in XNU's managed memory: dts/liuqin.dts declares /memory@840000000 \(5 GiB\), so the 4 GiB owned window starts at 0x840000000 and the console region at 0xA7000000 is far below it, where the kernel never allocates.
-- 0xA7000000 is the stock ramoops node of liuqin's dtbo.img \(reg 0x400000, console-size 0x200000, pmsg-size 0x200000\), so Android's pstore driver exposes the buffer as console-ramoops-0 after the tablet reboots; the 12-byte header and the 0x43474244 magic are persistent\_ram\_buffer's.
-- The mainline liuqin DTS of the same address exists for this purpose: its comment says the zone sizes deliberately match the vendor firmware's ramoops node so a failed boot is readable from the stock kernel's /sys/fs/pstore, since a retail unit has no debug UART, and that pstore allocates dmesg, console then pmsg in that order, so an extra dmesg zone would move the console and break it. The node carries no ecc-size, mem-type or ftrace-size, so the buffer really is a plain persistent\_ram with console first.
-- The firmware memory map puts the region on FD Reserved \(1 MiB\) and UEFI FD \(3 MiB\), both BsData: memory the OS may reclaim after ExitBootServices, and no RtData descriptor lies inside the 4 MiB.
-- The pong ramoops address 0x85200000 falls inside the stock PIL reservation of liuqin, which is why the console stayed off until it was repointed.
-- PongPower needs pong\_ramoops\_console\_write even with the console off; 3507c53 added a weak default so the build links.
-- scripts/patch-xnu-entry-probe.py can patch this kernel: \_start\_first\_cpu, \_panic and \_vinfo are in the symbol table, the entry branches to \_start\_first\_cpu, the SCTLR/ISB/CPACR sequence is at \_start\_first\_cpu+0x2fc and the probe caves after the entry are NOP padding.
-- The applog list is trimmed to the services the first-boot trace reads, and the assembled command line stays below 1000 bytes \(785 B in run 42788427078\).
-- The cave the panic screen links into is NOP fill in this kernel, not zero fill: patch-xnu-entry-probe.py requires zero fill, so run 43184148347 linked the kernel and then stopped with "Padding at 0xfffffff007fe2518 is not empty"; panic\_screen is off and the ramoops console is the panic channel.
+- DWC3 USB-CDC streams full kernel + launchd/wifid/WebKit logs reliably over USB without requiring a physical UART.
+- Adding synchronous pong\_usb\_panic\_flush\(\) ensures XNU panic backtraces flush to USB-CDC even after DebuggerXCall halts secondary CPUs and freezes the USB worker thread.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
-- A panic and a boot trace can be read from the device without a serial cable.
+- Full boot logs, live runtime diagnostics, and kernel panic backtraces can be captured over USB.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
-- The ramoops console is in the kernel of run 43190178662 and in liuqin-xnu-initial.img, but nothing has read it from the tablet.
-- Android's pstore read needs Magisk root on the tablet after the unlock; without it /sys/fs/pstore is unreadable.
+- If USB is not yet enumerated before an early-boot panic, pstore/ramoops inspection remains the fallback.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
-- Rebuild without panic\_screen, then boot the image after the unlock and read console-ramoops-0 from Android.
+- Keep USB-CDC console and panic-flush path active for ongoing Wi-Fi and GPU debugging.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
-- `source`: [RAMOOPS\_CONSOLE=y, VOLATILE\_PANIC\_LOG=n and the 0x85200000 and 0xA7000000 note.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/configs/liuqin_ipados18_defconfig)
-- `source`: [/memory@840000000 reg &lt;0x8 0x40000000 0x1 0x40000000&gt;: physBase 0x840000000 and 5 GiB, so the 4 GiB owned window does not reach 0xA7000000.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/dts/liuqin.dts)
-- `source`: [kernel.macho of run 42788427078: \_start\_first\_cpu, \_panic and \_vinfo present, the entry branches to \_start\_first\_cpu, the SCTLR/ISB/CPACR sequence is found and the probe cave is empty.](https://github.com/document97/UniXNU-liuqin/blob/fe0e8d790e24120970083e20c1a7d9c86cdbb87c/scripts/check-liuqin-kernel-probe.py)
-- `host`: [The kernel links with PONG\_POWER=y and the command line is 785 B.](https://github.com/Document97/UniXNU-liuqin/actions/runs/42788427078)
-  Command: <code>gh workflow run package.yml -R Document97/UniXNU-liuqin --ref liuqin -f os=ipados-18.7.10-22H374 -f prelink=false</code>. Revision: `df2dd999fb24fa462896b0240e4bad2ad6bff1dc`.
-- `host`: [The kernel linked and carries PONG DIAGNOSTIC v92 and pong\_ramoops\_console, so the ramoops console is in it; the payload step then stopped at patch-xnu-entry-probe.py with Padding at 0xfffffff007fe2518 is not empty.](https://github.com/Document97/UniXNU-liuqin/actions/runs/43184148347)
-  Command: <code>gh workflow run package.yml -R Document97/UniXNU-liuqin --ref liuqin -f os=ipados-18.7.10-22H374 -f prelink=false</code>. Revision: `be91815e91470a2d1d0ac27614a2193017121a0d`.
-- `host`: [Green end to end: liuqin-xnu-initial.img 102,162,432 bytes, sha256 00f714b24ebc001c, carrying a 30,257,184-byte kernel whose symbol table has \_pong\_ramoops\_console\_init, \_pong\_ramoops\_console\_write and \_pong\_ramoops\_diagnostic\_write as real code \(the run with the console off has only the weak stubs four bytes apart\), and whose strings include PONG DIAGNOSTIC v92 and isolated pmsg recorder ready. The command line is 785 bytes.](https://github.com/Document97/UniXNU-liuqin/actions/runs/43190178662)
-  Command: <code>gh workflow run package.yml -R Document97/UniXNU-liuqin --ref liuqin -f os=ipados-18.7.10-22H374 -f prelink=false</code>. Revision: `9050350664864cd84aed8b715cef1c70958242ba`.
+- `source`: [Hooks pong\_ramoops\_console\_write under panic\_active\(\) to synchronously flush via pong\_usb\_panic\_flush\(\).](https://github.com/document97/UniXNU-liuqin/blob/099f2869e51b17c740c449c9432351bc7aae203a/patches/xnu-ipados18/zzzzzzzzzzzzzzzzzz-liuqin-panic-usb-flush.patch)
+- `device`: [Captured 2.2 MB continuous live kernel + Wi-Fi + WebKit console log over USB-CDC on hardware.](https://github.com/document97/UniXNU-liuqin/actions/runs/47274391177)
+  Command: <code>fastboot boot liuqin-xnu-initial.img</code>. Revision: `2caeaee1b738864218f6b8a0be17af7e88061773`.
 
 </div>

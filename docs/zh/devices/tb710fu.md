@@ -32,19 +32,19 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 组件: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - SM8650 shared support from loolooc/UniXNU-sm8650-common \(pinned commit\); arm64 iPadOS 17.7.11 profile as on houji and caihong.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - board.toml: soc\_source sm8650, os\_profile ipados-17.7.11-21H461, defconfig tb710fu\_defconfig \(meizu21 values\), payload 64 MiB, owned\_memory\_size 0x80000000.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - ./unixnu defconfig tb710fu\_defconfig -D ../UniXNU-tb710fu; ./unixnu fetch; ./unixnu status --json; CI build.yml kernel job on macos-26.
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - The configuration resolves and the XNU kernel \(xnu-10063.141.1 with the SM8650 patch series\) builds and prelinks against the iPadOS 17.7.11 kernelcache in about 10 minutes.
 - The bootstrap pass ends in an expected link error \(mockfs symbols\) before the archives exist; the step result is the final build.
@@ -52,19 +52,19 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 - kernel\_args add ramoops=0xac340000 and ramoops\_reset\_after=120; CI runs tests/run-ramoops-test.sh.
 - logs/ \(pulled ramoops/pstore logs\) is ignored by git, like firmware-dump/ and images/.
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - All source pins resolve; every selected component has a record; status shows the intended overrides and patch order.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - macOS needs a separate OS profile \(macOS-ForSheng approach\); no SM8650 macOS profile exists.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Boot the images on the unlocked device; switch the OS profile after storage and display work.
 
-### 证据
+### 证据 {#configuration-evidence}
 
 - `host`: [kernel job success; kernel.macho Mach-O sha256 edb98193a248...](https://github.com/bmk-mikufan/UniXNU-tb710fu/actions/runs/42738403553)
   Command: <code>./unixnu build kernel -j $(sysctl -n hw.ncpu)</code>. Revision: `a28f8b97df73988506594c8ccca3c67f461b418c`.
@@ -73,21 +73,21 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - Device partitions dumped read-only over adb \(uefi\_a, xbl\_a, xbl\_config\_a, abl\_a, imagefv\_a, uefisecapp\_a, vendor\_boot\_a, boot\_a, dtbo\_a\) with sizes checked against the block devices.
 - uefi\_a: ELF with one FV, BOOT.MXF.2.1-02000-LANAI-1; 100 DXE INFs extracted with UEFIReader \(duplicate Ebl renamed instead of aborting\).
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - uefi/Platforms/Lenovo/tb710fuPkg from Mu-Silicium giulia \(SM8650, LanaiPkg\); Lenovo SMBIOS; framebuffer 3200x2000 \(mainline NT36532 panel\); SOC\_TYPE only selects SMBIOS strings.
 - UniXNU.inf, UniXNUDxe, UniXNURamDiskDxe, DarwinBoot in DSC and FDF; UniXNULib and FdtLib mapped; built on UniXNU/uefi-sheng for the SEC FDT handoff.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - UEFIReader uefi\_a.img tb710fu; copy uefi/ over uefi-sheng; ./unixnu build firmware --uefi ../uefi-tb710fu.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - The giulia references resolve against the TB710FU blobs except OplusProject and OnePlus panel XMLs, which were dropped.
 - uefiplat.cfg matches giulia's configuration map except EnableDisplayThread/EnableDisplayImageFv \(kept 0 as in Silicium\).
@@ -97,19 +97,19 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 - TB710FU\_VENDOR\_HW \(DSC, default 0\) gates every Binaries/tb710fu DXE and RamManagerDxe and sets PcdBuildXblHobs FALSE, as in sheng. Without RamManagerDxe, the UEFI has only the MemoryMapLib DXE\_Heap \(432 MiB\) as conventional memory.
 - With TB710FU\_VENDOR\_HW = 0 the device reaches the UniXNU menu with the payload \(kits 0, drivers 0 is normal\), and the 3 s timeout starts the xnu entry. DarwinBoot then returned Out of Resources: the 2 GiB owned window had no conventional run. MemoryMapLib therefore maps RAM\_High \(0x8C0000000 + 3 GiB, DDR in the live FDT\) as Conv. Buttons do nothing without the vendor PMIC drivers.
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - The vendor-driver build blanks the panel; the Mu-only build has no UFS, USB or clocks in UEFI. Firmware blobs are not redistributed.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Boot the TB710FU\_VENDOR\_HW = 0 image from slot b; check the UniXNU menu and the payload line; then re-add vendor drivers in groups to find the one that blanks the panel.
 
-### 证据
+### 证据 {#firmware-evidence}
 
 - `source`: [board package with UniXNU integration](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/uefi/Platforms/Lenovo/tb710fuPkg/tb710fu.dsc)
 
@@ -117,35 +117,35 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - Identify the cpu and interrupts hardware, resources and existing component interfaces for this board.
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for cpu and interrupts.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Follow the cpu and interrupts stage in the porting guide and record the actual commands.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - Collect the first cpu and interrupts observation, its cause when established, and the resulting implementation decision.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Inventory the required cpu and interrupts inputs before implementation.
 
-### 证据
+### 证据 {#cpu-evidence}
 
 按下一步操作收集证据。
 
@@ -153,38 +153,38 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - Reserved memory from the mainline sm8650-lenovo-tb710fu.dtb; stock UEFI memory map from the DTB embedded in xbl\_config; DDR banks from /sys/firmware/fdt.
 
-### 配置
+### 配置 {#memory-configuration}
 
 - dts/tb710fu.dts generated by scripts/gen-board-dts.py: 37 mainline regions plus display-demura@a3600000 and display-reserved@d5100000; /memory = 0x8c0000000 + 5 GiB.
 - MemoryMapLib: PIL\_Reserved 0x16F80000 and Display\_Demura from the stock map; DXE\_Heap ends at 0xD3000000.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - scripts/gen-board-dts.py LINUX\_DTB LIVE\_FDT; scripts/stock-memory-map.py xbl\_config\_a.img MemoryMapLib.c; scripts/check-memory-map.py.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - DDR is split: 2 GiB at 0x80000000 and 6 GiB at 0x880000000 with secure holes \(MemTotal 7.4 GiB, 8 GB SKU\). XNU manages one contiguous window, so the largest run 0x8c0000000-0xa00000000 is the /memory node.
 - The mainline board DT puts rmtfs at 0xd3000000, inside the stock DXE heap \(stock Android allocates rmtfs dynamically\).
 - Display\_Demura \(0xA3600000, 43 MiB\) exists only in the stock UEFI map; mainline does not reserve it.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - The 2 GiB owned window is the caihong value; the UEFI free map on this device is not observed yet.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Read the DarwinBoot window address on the first boot; try a larger owned\_memory\_size after root works.
 
-### 证据
+### 证据 {#memory-evidence}
 
 - `source`: [generated board DTS; compiles against the SoC DTSI in CI](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/dts/tb710fu.dts)
 
@@ -192,37 +192,37 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - Identify the storage and root hardware, resources and existing component interfaces for this board.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for storage and root.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Follow the storage and root stage in the porting guide and record the actual commands.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - Collect the first storage and root observation, its cause when established, and the resulting implementation decision.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory.
 - Reads: SCSI capacity, GPT and known blocks are correct; OS/SystemOS windows stay within userdata.
 - Root: the configured volume mounts and launchd starts. Persistence: writes survive reboot within the allocated Data region.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Inventory the required storage and root inputs before implementation.
 
-### 证据
+### 证据 {#storage-evidence}
 
 按下一步操作收集证据。
 
@@ -230,35 +230,35 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - Identify the display hardware, resources and existing component interfaces for this board.
 
-### 配置
+### 配置 {#display-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for display.
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Follow the display stage in the porting guide and record the actual commands.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - Collect the first display observation, its cause when established, and the resulting implementation decision.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Inventory the required display inputs before implementation.
 
-### 证据
+### 证据 {#display-evidence}
 
 按下一步操作收集证据。
 
@@ -266,35 +266,35 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - Identify the input hardware, resources and existing component interfaces for this board.
 
-### 配置
+### 配置 {#input-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for input.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Follow the input stage in the porting guide and record the actual commands.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - Collect the first input observation, its cause when established, and the resulting implementation decision.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Inventory the required input inputs before implementation.
 
-### 证据
+### 证据 {#input-evidence}
 
 按下一步操作收集证据。
 
@@ -302,35 +302,35 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - Identify the gpu hardware, resources and existing component interfaces for this board.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for gpu.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Follow the gpu stage in the porting guide and record the actual commands.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - Collect the first gpu observation, its cause when established, and the resulting implementation decision.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - Inventory the required gpu inputs before implementation.
 
-### 证据
+### 证据 {#gpu-evidence}
 
 按下一步操作收集证据。
 
@@ -338,35 +338,35 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - Identify the network hardware, resources and existing component interfaces for this board.
 
-### 配置
+### 配置 {#network-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for network.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Follow the network stage in the porting guide and record the actual commands.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - Collect the first network observation, its cause when established, and the resulting implementation decision.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Inventory the required network inputs before implementation.
 
-### 证据
+### 证据 {#network-evidence}
 
 按下一步操作收集证据。
 
@@ -374,35 +374,35 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - Identify the audio hardware, resources and existing component interfaces for this board.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for audio.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Follow the audio stage in the porting guide and record the actual commands.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - Collect the first audio observation, its cause when established, and the resulting implementation decision.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Inventory the required audio inputs before implementation.
 
-### 证据
+### 证据 {#audio-evidence}
 
 按下一步操作收集证据。
 
@@ -410,35 +410,35 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - Identify the power hardware, resources and existing component interfaces for this board.
 
-### 配置
+### 配置 {#power-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for power.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Follow the power stage in the porting guide and record the actual commands.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - Collect the first power observation, its cause when established, and the resulting implementation decision.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Inventory the required power inputs before implementation.
 
-### 证据
+### 证据 {#power-evidence}
 
 按下一步操作收集证据。
 
@@ -446,21 +446,21 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - Stock boot\_a: header v4, ramdisk 0 \(GKI\). Stock vendor\_boot\_a: header v4, ramdisk at 0x1000000, DTB 0x317e5d bytes at 0x1f00000.
 - Bootloader stays locked \(LTBox root\). Stock vbmeta is signed with the AOSP testkey \(2597c218...\); it chains boot \(rollback location 3\) to the testkey and carries a hash descriptor for vendor\_boot.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - Payload in vendor\_boot with --ramdisk-addr 0x2400000; boot.img with --ramdisk none and the live FDT as firmware DTB.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - ./unixnu build payload; ./unixnu vendor\_boot --stock vendor\_boot\_a.img --ramdisk payload.img --ramdisk-addr 0x2400000; ./unixnu bootimg --uefi ../uefi-tb710fu --dtb live-fdt.dtb --ramdisk none.
 - scripts/sign-images.sh firmware-dump images -&gt; images/slot-b; scripts/flash-slot-b.sh images/slot-b \[--write\].
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - boot.img 2228224 bytes; vendor\_boot.img 100663296 bytes \(the partition size\) with the 64 MiB payload; the payload holds kernel.macho and kernel.macho.adt, no trust cache or Data seed yet.
 - A locked bootloader refuses fastboot boot and flash, so the images are signed for the testkey path and written to slot b from rooted Android \(LTBox EDL partition writes are the recovery path\).
@@ -474,21 +474,21 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 - PVMFW\_BCC ABL builds add pvmfw to the avb\_slot\_verify request when the partition holds an image \(HasPvmFw\); its hash descriptor is in vbmeta\_system, so copying vbmeta\_system\_a without pvmfw\_a fails verification \(tb710fu-arch-linux found it; their E1 then passed ABL on the device\). The flash path copies pvmfw from slot a; the build/avbverify harness returns ERROR\_VERIFICATION for UniXNU slot b with the old pvmfw\_b and OK with pvmfw\_a.
 - After AVB, ABL's UpdateDeviceTree\(\) fails BootLinux \(fastboot fallback\) when the selected DTB lacks /, /memory, /chosen, /reserved-memory or /soc/cache-controller \(LLCC, SCT DDR\); the mainline DTB names it system-cache-controller and stalled the Linux E2 boot. UniXNU keeps the stock vendor\_boot DTBs: tb710fu-arch-linux build/dtcheck.py passes on the msm-id 0x2b8 entry ABL selects.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - The signed images boot from slot b, the menu lists the xnu entry and DarwinBoot hands off.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - Not booted. Slot b currently holds the tb710fu-arch-linux E2 set \(written 18:31, after the UniXNU writes\); UniXNU images are written again only after the user assigns slot b.
 - ABL loads a 70365184-byte vendor\_boot \(stock 11.9 MB, mostly the 64 MiB FAT payload\); whether ABL caps the vendor ramdisk size is unknown, and libavb success does not cover ABL's image loading \(a header-v2 boot passed libavb yet was rejected\).
 - The GKI init\_boot ramdisk is appended after the 64 MiB FAT payload; UniXNURamDiskDxe reads the FAT from initrd-start, but this is unverified on TB710FU.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Agree slot-b ownership with the Linux session, then scripts/flash-slot-b.sh \(dry run\), scripts/flash-slot-b.sh images/slot-b --write; the user activates slot b.
 
-### 证据
+### 证据 {#packaging-evidence}
 
 - `source`: [build, signing and test commands](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/README.md)
 - `source`: [selftest covers footer, rekey and rehash](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/scripts/avb/avbsign.py)
@@ -497,37 +497,37 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - Host-side checks for the hardware description.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - scripts/check-memory-map.py fails when a UEFI Conv region overlaps a no-map DTS region; every script carries a --selftest run in CI.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - python3 scripts/check-memory-map.py; CI build.yml checks job.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - The check caught the giulia DXE\_Heap overlapping the TB710FU rmtfs at 0xd3000000.
 - Kernel console mirrored into the stock Android ramoops console zone \(live DT ramoops\_region 0xac300000, 1 MiB, console 0x40000 at 0xac340000 after the dmesg zone, ecc-size 16\) in the fs/pstore/ram\_core.c format: DBGC header, ring, RS\(255\) parity per 128-byte block plus header parity \(poly 0x11d, fcr 0, prim 1\). Hooked at \_cnputc, so console, printf and panic text all reach it; output before arm\_vm\_init is buffered \(4 KiB\) and replayed. A panic flushes, waits ramoops\_panic\_delay and issues PSCI SYSTEM\_RESET; ramoops\_reset\_after resets a hung boot. tests/run-ramoops-test.sh builds the writer from the patch with ASan/UBSan and checks every codeword has zero syndromes, append across boots, ring wrap and no-ECC mode.
 - scripts/read-ramoops.sh reads /sys/fs/pstore from rooted Android; --check prints the stock ramoops module parameters, --mark proves a reset keeps the zone. Not run on the device yet.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Every check runs in CI and fails on a regression.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - No device-side diagnostics yet.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Add log capture once the UniXNU menu runs on the device.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
 - `source`: [overlap check with selftest](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/scripts/check-memory-map.py)
 

@@ -30,19 +30,19 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - Board identity, SM7475 SoC profile, iPadOS 17.7.11 OS profile, component selection and external source pins.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - board.toml selects soc\_source=sm7475, kit=marble and the iPadOS 17.7.11 profile. The SM7475 DTSI and SMP/cluster patches are pinned through feeds.toml from the sibling UniXNU-sm7475-common repository.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - Run ./unixnu defconfig marble\_defconfig, fetch, status and tree from the main UniXNU checkout; inspect the resolved sources and output path.
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - The legacy ios-port-marble tree is an iOS 16 / XNU 8796 / 16 KiB-page shim port; this repository is a source-backed Format-2 migration to the upstream iPadOS 17 / XNU 10063 / 4 KiB UEFI profile. The subsystem-by-subsystem mapping and the deliberately unported audio/GPU/touch work are recorded in docs/MIGRATION.md.
 - The common ADT generator now emits AAPL,phandle instead of the FDT spelling phandle. XNU's AddPHandle/IODTFindInterruptParent look up AAPL,phandle; without the rename the UFS interrupt-parent resolved to NULL and IODTGetICellCounts\(\) data-aborted at PC 0xfffffff0078ec2d4 \(ESR 0x96000005, FAR 0\).
@@ -50,19 +50,19 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 - The apps-SMMU stream from the vendor DT is 0xE0, while upstream ShengUfs programs 0x60. The local drivers/ShengUfs fork adds native-ufs-stream with a 0xE0 default.
 - The stock marble UEFI port provides Resources/DTBs/marble.dtb. The port adds Resources/DTBs/marble-unixnu.dtb with the stale /chosen initrd properties removed, keeping the splash region, so the bootloader can publish the actual payload range and the board does not add a duplicate \[\[bootimg.dtb\_node\]\].
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - All source pins resolve; status shows the intended SoC, OS and device layers; the device tree compiles.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - The SM7475 shared repository is published at https://github.com/MiLacy/UniXNU-sm7475-common and pinned to fc78deda27304248186fec2320c5678c45d8e431.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Run the status check on a clean clone of the published repositories.
 
-### 证据
+### 证据 {#configuration-evidence}
 
 - `source`: [Board identity, component selection, firmware paths and payload inputs.](https://github.com/MiLacy/UniXNU-marble/blob/78f4e7bf00e88129f8b6ef5680d81770d386832d/board.toml)
 - `source`: [Board memory, splash reservation and CPU cluster tags.](https://github.com/MiLacy/UniXNU-marble/blob/78f4e7bf00e88129f8b6ef5680d81770d386832d/dts/marble.dts)
@@ -75,19 +75,19 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 
 组件: `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - Mu-Silicium-marble Platforms/Xiaomi/marblePkg, Resources/Configs/marble.toml, the stock Resources/DTBs/marble.dtb and the derived Resources/DTBs/marble-unixnu.dtb, and the four Mu edk2 patches.
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - \[firmware\] selects config=marble, the marble DSC, the 3 MiB FD path and the four Mu patches. UniXNU, UniXNUDxe, UniXNURamDiskDxe and DarwinBoot are listed in the DSC and DXE.inc.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - Build the firmware with ./unixnu build firmware, then pack an empty-ramdisk boot.img with the marble DTB and boot it with fastboot boot.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - The stock marble DSC already includes DiskIoDxe, PartitionDxe, Fat and EnglishDxe; the UniXNU integration adds the four modules and the UniXNULib, FdtLib and HobLib mappings.
 - The FD is 3 MiB at 0xA7100000, the same window the stock Mu-Silicium marble port uses.
@@ -96,19 +96,19 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 - The marble SEC did not save the previous stage's x0 or build gSiliciumEntryArgHobGuid, so UniXNURamDiskDxe could not publish the payload volume and the menu reported no boot entry found. ModuleEntryPoint.S now keeps x0 in x19 and passes it as the third CEntryPoint argument; Sec.c builds the HOB after InitializeMemory. The GUID is present in the FD. DarwinBoot also detects EL2 and returns to EL1h \(SPSR\_EL2/ELR\_EL2 eret, HCR\_EL2.RW=1, CNTHCTL\_EL2=3, CNTVOFF\_EL2=0, CPTR\_EL2=0, CPACR\_EL1 FPEN\) as a defensive guard. The observed fiq\_context\_init panic was already at EL1 and persisted with that guard; the actual cause is Gunyah trapping the EL1 \`CNTP\_CTL\_EL0\` write as UNDEF \(instr d51be228, PC 0xfffffff0074204fc\), fixed by the device kernel patch marble-virtual-timer-only.patch.
 - Resources/DTBs/marble-unixnu.dtb removes the stock /chosen linux,initrd-start/end values so the bootloader's real payload range is the only one the driver sees.
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - Firmware volume builds at the configured size and contains UniXNU, UniXNUDxe, UniXNURamDiskDxe and DarwinBoot; the menu appears on the phone.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - The DEBUG FVMAIN is 99% full; a later module needs RELEASE or removal of an unused vendor driver. The console image deliberately has no UFS or root device.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Build the unverified UFS root image, then decide whether to flash userdata for the root stage.
 
-### 证据
+### 证据 {#firmware-evidence}
 
 - `host`: [DEBUG FD built at 0x300000 bytes from upstream fc9e410d plus the integration patch; build log and FVMAIN.inf list UniXNU.efi, UniXNUDxe.efi, UniXNURamDiskDxe.efi and DarwinBoot.efi; the SEC entry-argument HOB GUID is present in Sec.efi.](https://github.com/MiLacy/UniXNU-marble/blob/78f4e7bf00e88129f8b6ef5680d81770d386832d/firmware/README.md)
   Command: <code>./unixnu build firmware -D ../UniXNU-marble --uefi ../uefi-marble --edk2 ../uefi-marble/Mu_Basecore</code>. Revision: `d1f18525135544426fae87c9497155df7f9e1fc7`.
@@ -121,38 +121,38 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 
 组件: `ArmDTPlatform`, `ArmCpu`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - Eight CPU affinities, PSCI smc, GIC distributor 0x17100000/0x10000, redistributors 0x17180000/0x200000, stride 0x40000, 19.2 MHz timer.
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - sm7475.dtsi declares cpu0-7, the GIC and the PSCI node. marble.dts tags cpu0-3 E and cpu4-7 P. The SoC patch series adds MAX\_CPUS=8, MAX\_CPU\_CLUSTERS=2 and the Edge scheduler policy.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Apply the SoC patch series, build the kernel and payload, boot the phone and read the ArmCpu SMP counters and per-CPU work rows.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - The vendored stock DT reports Affinity1 core numbers 0x000 through 0x700, so the native-smp-secondary patch is required for secondary CPUs.
 - The UFS interrupt specifier now resolves to the GIC: the ADT GIC node carries AAPL,phandle=1 and ufshc interrupt-parent=1. IODTMapInterruptsSharing no longer calls IODTGetICellCounts\(NULL\).
 - Gunyah traps the EL1 CNTP\_CTL\_EL0 write as UNDEF \(device witness PC 0xfffffff0074204fc, instruction d51be228, @sleh.c:1045\). marble-virtual-timer-only.patch keeps CNTV enabled and removes the CNTP write, matching the legacy marble port. The kernel now passes fiq\_context\_init.
 - The E/P flags must not be enabled without the AMP patch; MAX\_CPU\_CLUSTERS would remain 1 and the topology parser would write past its array.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint; timer interrupts and IPIs work on each core; the P cluster carries the UI workload.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - Only the boot CPU was enabled in the verified console image \(cpus=1\). SMP, IPIs and the P cluster are still untested.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Enable the remaining CPUs and IPI paths, then record per-core counters.
 
-### 证据
+### 证据 {#cpu-evidence}
 
 - `source`: [CPU, GIC and timer values with their vendor-DT source.](https://github.com/MiLacy/UniXNU-marble/blob/78f4e7bf00e88129f8b6ef5680d81770d386832d/docs/HARDWARE.md)
 - `source`: [E/P cluster tags and enabled UFS nodes.](https://github.com/MiLacy/UniXNU-marble/blob/78f4e7bf00e88129f8b6ef5680d81770d386832d/dts/marble.dts)
@@ -161,36 +161,36 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - UEFI memory map, stock DDR banks, PIL/display/TZ reservations and the firmware FD window at 0xA7100000.
 
-### 配置
+### 配置 {#memory-configuration}
 
 - marble.dts declares a 2 GiB handoff memory node at 0x80000000 and the 0x2B00000 splash reservation at 0xB8000000. payload.adt requests a 4 GiB owned window.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Compare the DTS handoff, the UEFI memory map and the DarwinBoot free-memory runs; adjust owned\_memory\_size only after a real-device NO WINDOW or memory-pressure result.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - The stock 12 GiB DTB has six DDR banks, but only the low region is a contiguous 2 GiB handoff. The owned window is separate and is placed by DarwinBoot in free memory.
 - The memory map reserves 0x1C200000 bytes of PIL, 0x2B00000 display/Demura, 0x10000000 kernel, 0x5000000 OEM VM and 0x20000000 MTE space below 4 GiB.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - Memory reservations reconcile with the actual UEFI map; every enabled DMA engine stays inside a mapped range.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - No device memory reading exists; owned\_memory\_size is a conservative 4 GiB choice, not a measured value.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Read the DarwinBoot window and the kernel RAM/free/available counters on the phone before increasing the window.
 
-### 证据
+### 证据 {#memory-evidence}
 
 - `source`: [Memory map and reservation table.](https://github.com/MiLacy/UniXNU-marble/blob/78f4e7bf00e88129f8b6ef5680d81770d386832d/docs/HARDWARE.md)
 
@@ -200,19 +200,19 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 
 组件: `SoftwareAES`, `ShengUfs`, `VirtioMmioBlock`, `RamBlock`, `VerifiedRoot`, `AppleKeyStoreState`.
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - UFS host 0x1d84000/0x3000, PHY 0x1d80000/0x2000, apps SMMU 0x15000000, UFS stream 0xE0, GCC 0x100000, userdata GPT.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - The local ShengUfs fork adds native-ufs-stream with a 0xE0 default, native-ufs-smmu-takeover and NATIVE\_UFS\_PROBE\_ONLY guards. marble\_defconfig selects CONFIG\_XNU\_NATIVE\_UFS and CONFIG\_XNU\_NATIVE\_UFS\_FULL; the full build links NativeUfsBlock against the original IOBlockStorageDevice ABI through scripts/data/native-storage-original-bindings.S and scripts/build-storage-bindings.py. The verified-root and Data chains stay off.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Build the full UFS component with XNU\_NATIVE\_UFS\_FULL=1, boot with native-ufs-stream=0xe0, native-ufs-smmu-takeover=1 and native-ufs-root=1, then read the root-matching line and launchd/authentication result.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - 2026-11-01 verified image: macOS GitHub artifact verified-root-data \(OS policy 04769D26..., SystemOS 8846FE78..., Data seed 6f984785..., owner public key\) was used on Linux to build libVerifiedRootProbe.a and a verified kernel with OS/SystemOS policies and Data. kernel.macho SHA-256 46873b37e857dd9f5e8ec58a1f6e01b5bc0f58af2f38e4c02edfae3821b478ed; payload cdf90334d3076338ff58ed5f1791d420d9b7e387d646779227d9db21903b8c89; boot.img 23592cd6ad4b3b2db96c6c825605dc0bde5e562dc0e9ddc298ba3c3493af9e4d. No device test yet. The macOS-15 workflow run failed at seed-data-grow.py \(No APFS container found on the attached seed\); the image uses the previous successful artifact.
 - 2026-11-01 unverified tail-root build: marble-root\_defconfig enables ShengUfs and links NativeUfsBlock without the verified-root bundle; kernel.macho SHA-256 b1ae430bf1105e433f780ae88c762ddfcb2ab39d96963da4a98ae174f6105918, payload SHA-256 531158dfcc33aed5797ad3bbd9f5c74d4fb16236de39c4bb562f5bee7047a2db, boot.img SHA-256 ce31ab2fa3a8bdf7109ce59c0dc6f653e3fcf05d776b869450c1142538caa611. The userdata image is 9,382,658,048 bytes \(SHA-256 fd43ee7035ce185ce4215ac93fdc006fd784a54b3b7442e21457c226cbe03093\) and is written only at LBA 59589627..61880314, leaving Android ext4 data at the start intact. The payload opts in with native-ufs-allow-unverified=1 and root-unverified=1.
@@ -228,19 +228,19 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 - The controller, GCC and SMMU bases match the SM8550 layout, but the per-controller clock/power state and the UFS PHY ownership are not measured on marble.
 - A probe-only attempt exposed an upstream compile error: timerTicks\(\) and native\_ufs\_read\_ticks were inside the NATIVE\_VERIFIED\_BLOCK guard. The fork moves them outside it so the transport can be compiled without the verified-root bundle.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - UFS registers read, GPT and capacity match, root mounts and launchd starts, Data writes stay inside the measured window.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - The unverified tail root reaches launchd and the SystemOS union; launchd then spawns /sbin/mount as PID 3 and the child exits 66 because no boot-manifest-hash is published. The root remains unauthenticated, there is no Data seed, and no verified-root/owner policy is present.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Provide the verified-root bundle and Data seed, enable XNU\_OWNER\_BOOT\_MANIFEST, then rerun the tail root and record whether mount -P 1 passes. Do not use fastboot flash userdata for this layout.
 
-### 证据
+### 证据 {#storage-evidence}
 
 - `device`: [UFS host/GCC/SMMU takeover and userdata GPT read on marble 2026-10-31; manifest status=1 windows=0.](https://github.com/MiLacy/UniXNU-marble/blob/78f4e7bf00e88129f8b6ef5680d81770d386832d/docs/REAL-DEVICE-TESTS.md)
   Command: <code>fastboot boot boot.img (native-ufs-probe=10)</code>. Revision: `7f9a3e506235bf69479faf8f47dcda663fa9e658`.
@@ -261,36 +261,36 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 
 组件: `GopFramebuffer`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - 1080x2400 GOP framebuffer, splash region 0xB8000000/0x2B00000, UEFI SimpleFbDxe.
 
-### 配置
+### 配置 {#display-configuration}
 
 - GopFramebuffer is selected but CONFIG\_XNU\_NATIVE\_LEGACY\_DISPLAY is off in the first-console defconfig. The legacy archive and board probe are described in docs/FULL-SYSTEM.md.
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Enable the legacy display archive, add offline-legacy-register=1 and offline-legacy-gop=1, then verify geometry, colors and the userland transition.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - The stock Mu-Silicium marble platform publishes a 1080x2400 32-bit GOP on the ABL framebuffer.
 - The sheng/alioth display stack binds the original IOMobileFramebufferLegacy; it is OS-version-specific and must be re-proved against this kernel at build time.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - A known frame appears with correct geometry and colors, then the boot progress and Hello screen present.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - The legacy display archive is not wired into this repository yet; the first console relies on the XNU framebuffer console.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Port the display-only parts of the alioth legacy archive, then test the panel on the phone.
 
-### 证据
+### 证据 {#display-evidence}
 
 - `source`: [Panel and splash values.](https://github.com/MiLacy/UniXNU-marble/blob/78f4e7bf00e88129f8b6ef5680d81770d386832d/docs/HARDWARE.md)
 
@@ -300,36 +300,36 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 
 组件: `QcomGeniSpi`.
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - Goodix GT9916S on SPI 0x990000, SPI 605, IRQ GPIO21, reset GPIO20, GPI 0x900000, clocks 94/134/135.
 
-### 配置
+### 配置 {#input-configuration}
 
 - QcomGeniSpi is selected as the controller component. No Goodix protocol or IOHIDDevice publisher is enabled.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Implement the GENI SPI + GPI DMA + Goodix protocol path, publish IOHID digitizer events and verify contacts and release events.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - The vendor DT gives a complete wiring description, but the GPI/SMMU mapping and the Goodix firmware/config images are not implemented.
 - The legacy port reached register reads and a clock snapshot but no physical touch.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive and Setup is usable.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - No touch driver or firmware image is present. Setup cannot be completed with touch on this image.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Build a minimal Goodix probe that reads the product ID and one touch event before integrating HID.
 
-### 证据
+### 证据 {#input-evidence}
 
 - `source`: [Touch wiring and source values.](https://github.com/MiLacy/UniXNU-marble/blob/78f4e7bf00e88129f8b6ef5680d81770d386832d/docs/HARDWARE.md)
 
@@ -337,35 +337,35 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 
 `not-applicable`
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - Adreno 725 GPU and firmware; no catalog component covers this GPU generation.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - No GPU component is selected. CONFIG\_XNU\_NATIVE\_ADRENO is off.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Inventory the GPU/GMU/firmware and define a submit/fence checkpoint before selecting a driver.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - The catalog Adreno740 component is SM8550-specific and does not cover the Adreno 725.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - A GPU driver matches the Adreno 725 and completes a known submission.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - No GPU acceleration is implemented or claimed.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - Inventory the A725 GMU and SMMU interfaces from the vendor kernel before writing a driver.
 
-### 证据
+### 证据 {#gpu-evidence}
 
 按下一步操作收集证据。
 
@@ -373,35 +373,35 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 
 `not-applicable`
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - Wi-Fi/cellular controller, firmware and transport.
 
-### 配置
+### 配置 {#network-configuration}
 
 - No network component is selected.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Identify the exact WCN/ath12k part and its firmware before implementation.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - No network association or packet transfer is implemented.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - The device associates and transfers packets through the OS interface.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - No network support is claimed.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Identify the Wi-Fi part from the vendor DT and firmware partition.
 
-### 证据
+### 证据 {#network-evidence}
 
 按下一步操作收集证据。
 
@@ -409,35 +409,35 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 
 `not-applicable`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - ADSP firmware, codec, GPR/GLINK/SMEM transport and routes.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - No audio component is selected.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Trace the DSP/codec dependencies and define a playback or loopback checkpoint.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - No DSP/codec route or playback/capture is implemented.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - At least one documented playback or capture route works.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - No audio support is claimed.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Inventory the ADSP and codec firmware before selecting a driver.
 
-### 证据
+### 证据 {#audio-evidence}
 
 按下一步操作收集证据。
 
@@ -445,36 +445,36 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - PMIC, RPMh, battery, charger and CPU frequency domains.
 
-### 配置
+### 配置 {#power-configuration}
 
 - No power component is selected. The first console boots on external power.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Add the PMGR placeholder for AMFI, then implement battery/charger and CPU frequency policy.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - Unmodified AMFI expects an ApplePMGR provider and panics at ConfigurationSettings.cpp:235 with \`No PMGR?\` when none exists. The board package now carries ShengPlatformPower.cpp and scripts/build-platform-power.py; CONFIG\_XNU\_SHENG\_PMGR=y plus sheng-pmgr=2 publishes the guarded placeholder from the original ApplePMGR ABI. It implements no hardware power operation and panics on any power call, so it is a bring-up bridge, not power management.
 - No suspend/resume, battery or charger support exists in this image.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - Rails/clocks are owned, a supported power transition recovers, and battery readings match the device.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - No power management is implemented or claimed.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Run the PMGR-enabled image on hardware and record whether AMFI passes and which root/IOKit checkpoint follows.
 
-### 证据
+### 证据 {#power-evidence}
 
 - `source`: [PMGR placeholder and staged power work.](https://github.com/MiLacy/UniXNU-marble/blob/78f4e7bf00e88129f8b6ef5680d81770d386832d/docs/FULL-SYSTEM.md)
 
@@ -484,19 +484,19 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 
 组件: `XnuPrelink`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - XNU source, iPadOS kernelcache, trust cache, Data seed, firmware DTB and UEFI FD.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - \[kernel\] prelink comes from the iPadOS 17.7.11 profile. \[payload\] selects a 160 MiB FAT16 volume, panic screen and the full UFS root arguments. \[firmware\] supplies the FD path.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - Build kernel, payload and boot image in order; inspect boot.json and payload.json before booting.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - 2026-11-01 on-screen boot log: CONFIG\_XNU\_BOOT\_PROGRESS=y links libBootProgress.a and routes vcputc/PE\_kputc to the GOP framebuffer. The screen-log kernel is SHA-256 51f44694f19cf829a87462f0c431b2dfa00cf7c7914c355fa90a13e074be2716 and its boot.img is 99998e8a5b9b72d2d7143ddab699e785791a2d9a8dcbe9dcad9e5b62cde84f7b; userdata is unchanged. This gives stage and exec lines on screen but still no host log channel.
 - 2026-11-01 unverified tail-root package: 51,146,752-byte kernel b1ae430b..., 160 MiB payload 992815d5..., 169,607,168-byte boot.img ce31ab2f..., and 9,382,658,048-byte userdata image fd43ee70.... The boot image uses cpus=1, native-ufs-root=1, LBA 59589627, 2290688 blocks, stream 0xE0, SMMU takeover, native-ufs-allow-unverified=1 and root-unverified=1.
@@ -511,19 +511,19 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 - Host build 2026-10-31 \(full UFS root\): kernel.macho SHA-256 c3ea36a2b438f2f84bca0e342699b9640dfb61a7631463576674a1b63a1795bd; boot.img 68947968 bytes with the Android v0 header \(SHA-256 ce8b5f6e57c716ecf0605839734bd2806d4ae470c83d96eb829842caff6147cc\); payload.img 64 MiB FAT16 \(historical build\); userdata-root.img 9382658048 bytes \(SHA-256 fd43ee7035ce185ce4215ac93fdc006fd784a54b3b7442e21457c226cbe03093\) with OS/SystemOS windows.
 - The payload FAT volume contains EFI/UniXNU/unixnu.toml, Payloads/kernel.macho, kernel.macho.adt and kernel.macho.trustcache; the packed command line includes native-ufs-stream=0xe0, native-ufs-smmu-takeover=1, native-ufs-root=1 and sheng-pmgr=2.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - Kernel and prelink succeed, the payload contains all declared inputs, and the boot image matches the Android v0 header, the fixed ramdisk range and the userdata partition.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - The console boot image has no UFS/root driver, so it stops at IOKitBSDInit.cpp:984 as expected. The userdata image has not been flashed and no launchd result exists.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Build an unverified root kernel/image first; only then decide whether to back up and flash userdata.
 
-### 证据
+### 证据 {#packaging-evidence}
 
 - `host`: [Stage 1 firmware and empty-ramdisk boot image built and round-trip verified on the host; boot.json records ramdisk\_bytes=0, kernel\_address=0x80008000, hardware\_tested=false.](https://github.com/MiLacy/UniXNU-marble/blob/78f4e7bf00e88129f8b6ef5680d81770d386832d/firmware/README.md)
   Command: <code>./unixnu build firmware -D ../UniXNU-marble --uefi ../uefi-marble --edk2 ../uefi-marble/Mu_Basecore &amp;&amp; ./unixnu bootimg -D ../UniXNU-marble --uefi ../uefi-marble --fd ../uefi-marble/Build/marblePkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd --dtb ../uefi-marble/Resources/DTBs/marble-unixnu.dtb --ramdisk none</code>. Revision: `d1f18525135544426fae87c9497155df7f9e1fc7`.
@@ -542,36 +542,36 @@ Format-2 first-console port for the Redmi Note 12 Turbo / POCO F5 \(SM7475\). Th
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - Serial/UART access, firmware log exporter and panic screen.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - The first-console command line enables -v, serial=3 and debug=0x14e. panic\_screen is true. The firmware log exporter is not added yet.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - Capture the firmware log, the UniXNU menu counts, DarwinBoot output and the panic screen at each stage.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - The phone has no exposed UART; the framebuffer console and panic screen are the primary diagnostics.
 - A QR log exporter is recommended before storage and kernel handoff; it is not integrated into the marble DSC/FDF yet.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, an exact image revision and an accessible log or photo.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - No real-device log has been captured.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Integrate Advanced Logger/AdvancedLogDxe and capture the Stage 1 menu log.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
 按下一步操作收集证据。
 

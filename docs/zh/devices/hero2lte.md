@@ -30,41 +30,41 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 
 `host-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - SM-G935F \(hero2lte\), Exynos 8890, bootloader G935FXXS6ESI4, framebuffer at 0xE2A00000.
 - iPadOS 17.7.11 build 21H461 is the only OS profile in this UniXNU revision.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - board.soc = Exynos 8890; board.soc\_source = exynos8890; board.os\_profile = ipados-17.7.11-21H461; schema\_version = 2.
 - Firmware paths select the DokuroMitsukai/Mu-Silicium hero2lte package and the five Mu\_Basecore patches that package requires.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - Run ./unixnu defconfig hero2lte\_defconfig -D ../UniXNU-hero2lte from UniXNU.
 - Run ./unixnu fetch -D ../UniXNU-hero2lte to resolve base sources and write unixnu.lock.
 - Run ./unixnu status --json -D ../UniXNU-hero2lte and review profiles, components, source pins and patch order.
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - The ARM64, SoC, OS and device tables merge in that order. Ordinary arrays replace inherited arrays, so board.toml repeats the complete component, fragment and patch-series lists.
 - The SM-G935F keeps TWRP on RECOVERY. No configuration step touches that partition.
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - All source pins resolve; every selected component has an area; status shows the intended profiles and patch order.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - The published SoC feed is pinned in feeds.toml and unixnu.lock; fetch succeeds without a local source override.
 - The UEFI checkpoint exists; no XNU kernel, payload or storage checkpoint exists yet.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Keep the published SoC revision synchronized between feeds.toml and unixnu.lock.
 
-### 证据
+### 证据 {#configuration-evidence}
 
 - `source`: [Board identity, component selection, firmware paths and boot image parameters](https://github.com/DokuroMitsukai/UniXNU-hero2lte/blob/33ca6933fc94aeced28610b9e1fe5743e7f172dd/board.toml)
 - `host`: [schema\_version 2 resolved the arch, exynos8890, iPadOS and device profiles with the selected components and patch series](https://github.com/DokuroMitsukai/UniXNU-hero2lte/blob/33ca6933fc94aeced28610b9e1fe5743e7f172dd/unixnu.lock)
@@ -76,24 +76,24 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 
 组件: `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - Mu-Silicium hero2lte firmware, S-Boot framebuffer at 0xE2A00000 with size 0xE10000, UEFI FD base 0xB1200000 and size 0x200000.
 - Firmware version G935FXXS6ESI4 and the five Mu\_Basecore patches used by the package.
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - firmware.config = hero2lte; DSC = Platforms/Samsung/hero2ltePkg/hero2lte.dsc; FD = Build/hero2ltePkg/&\#123;target&\#125;\_CLANGPDB/FV/SILICIUM\_UEFI.fd.
 - The package list mirrors the working Mu-Silicium build and adds &\#123;tree&\#125;/package and &\#123;tree&\#125;/drivers/DarwinBoot for UniXNU.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - The standalone build runs ./build-hero2lte.sh -c at the workspace root; test\_bootshim.py and test\_hero2lte\_keypad.py pass.
 - The DSC and DXE.inc add UniXNU.inf, UniXNUDxe.inf, UniXNURamDiskDxe.inf, DarwinBoot.inf, DiskIoDxe, PartitionDxe, EnglishDxe and Fat behind UNIXNU\_PAYLOAD=1.
 - ./unixnu build firmware --uefi ../Mu-Silicium --target RELEASE -D ../UniXNU-hero2lte applies the five base patches and builds the 2 MiB FD.
 - Flash the 40 MiB Android v0 boot image to BOOT from TWRP, verify the partition readback hash, and boot it.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - The standalone image is an Android v0 header at 0x10000000 with kernel at 0x10008000 and tags at 0x10000100; the kernel field is exactly BootShim plus the 2 MiB FD.
 - S-Boot accepts both the stock-form image with DTBH and footer and the standalone v0 image; both reached the UEFI UI.
@@ -101,20 +101,20 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 - With UNIXNU\_PAYLOAD=1 the UniXNU firmware build links UniXNU, UniXNUDxe, UniXNURamDiskDxe and DarwinBoot. FVMAIN grows from 0x20a000 to 0x235000 inside the 2 MiB FD.
 - The safemem image with FD, stack and heap at 0xB1200000-0xBFF40000 reached UEFI. The bring-up image then toggled the timer block, accepted volume, home and power keys, and advanced the counter.
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - Firmware builds, enters UniXNU, publishes the framebuffer, keeps the payload FAT readable and preserves the reserved-memory ranges.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - The UniXNU-integrated firmware \(UNIXNU\_PAYLOAD=1\) has not been booted; no payload or boot image exists yet.
 - No ARM generic-timer interrupt has been delivered through the XNU path.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Boot each firmware change to the UEFI UI; the next milestone is the XNU handoff with the GICv2 path now implemented.
 
-### 证据
+### 证据 {#firmware-evidence}
 
 - `source`: [hero2lte firmware package, keypad library, host tests and optional UniXNU payload integration](https://github.com/DokuroMitsukai/Mu-Silicium/commit/5790015a98714044d72d5037cea300b40f66a2e0)
 - `host`: [2 MiB SILICIUM\_UEFI.fd contains UniXNU, UniXNUDxe, UniXNURamDiskDxe and DarwinBoot; FVMAIN used 0x235000 and FVMAIN\_COMPACT kept 0x194998 free](https://github.com/DokuroMitsukai/UniXNU-hero2lte/blob/33ca6933fc94aeced28610b9e1fe5743e7f172dd/board.toml)
@@ -128,43 +128,43 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 
 组件: `ArmCpu`, `ArmDTPlatform`, `SoftwareAES`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - Four Mongoose cores at MPIDR 0x0-0x3 and four Cortex-A53 cores at MPIDR 0x100-0x103 with a 26 MHz generic timer.
 - GIC-400 at 0x11001000: distributor 0x11001000, CPU interface 0x11002000, GICH 0x11004000 and GICV 0x11006000; PPIs 13, 14, 11 and 10.
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - exynos8890.dtsi declares all eight CPUs, PSCI 0.2 over SMC, GICv2 and the generic timer. hero2lte.dts enables only cpu0 for the first bring-up.
 - ArmCpu and ArmDTPlatform come from the UniXNU catalog. SoftwareAES keeps the shared ARM64 component set complete.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Compile the board DTS and inspect /cpus, /psci, /arm-io/intc and timebase-frequency in the generated ADT.
 - Record per-CPU entry, timer interrupts and IPI delivery on hardware.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - ArmCpu accepts arm,cortex-a15-gic and maps the distributor plus the banked GICC, uses PPI 27 for the virtual timer, sends SGI 0 through GICD\_SGIR, and leaves GICD\_IGROUPR to firmware. A standalone QEMU GIC-400 test passes the timer and self-SGI path.
 - The stock timer node sets use-clocksource-only and Android uses MCT ticks for events. The architectural timer PPI is unvalidated on hardware.
 - Cluster 0 is Mongoose and cluster 1 is Cortex-A53 on this SoC, the opposite of the usual big-little numbering.
 - UEFI's ArmGicDxe path handled the GIC-400 and timer interrupts during the bring-up test: the probe toggled every 200 ms and key notifies arrived.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer and IPI handling works on each enabled CPU.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - ArmCpu's GICv2 path enables only the boot CPU interface; secondary-core bring-up is not implemented.
 - The XNU kernel handoff and timer delivery through ArmCpu have not been observed on hardware.
 - Only one CPU is enabled.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Boot the built XNU image on the device and observe GICv2 timer and IPI delivery, then extend GICv2 secondary-core startup.
 
-### 证据
+### 证据 {#cpu-evidence}
 
 - `source`: [Board CPU selection on top of the shared exynos8890.dtsi](https://github.com/DokuroMitsukai/UniXNU-hero2lte/blob/33ca6933fc94aeced28610b9e1fe5743e7f172dd/dts/hero2lte.dts)
 - `source`: [UEFI GICv2 and timer interrupt handling observed on hardware; ArmCpu's own GIC path was not used](https://github.com/DokuroMitsukai/UniXNU-hero2lte/blob/33ca6933fc94aeced28610b9e1fe5743e7f172dd/evidence/uefi-bringup-20261026.txt)
@@ -178,40 +178,40 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - RAM ranges from the stock DTB: 0x80000000 with size 0x7e400000 and 0x880000000 with size 0x80000000.
 - S-Boot framebuffer at 0xE2A00000 with size 0xE10000; the DT video\_frame and video\_scaler regions also reserve display buffers.
 
-### 配置
+### 配置 {#memory-configuration}
 
 - hero2lte.dts declares the low 0x7e400000 range as the XNU memory node and the framebuffer as reserved-memory.
 - The upper 2 GiB range is not described yet because the common ADT generator currently expects one contiguous memory node.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Compile the DTS and compare the generated ADT memory range with the stock DTB.
 - Verify that DarwinBoot's owned window excludes the framebuffer and the DT video pools.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - The earlier Mu-Silicium MemoryMapLib overlapped the DT video\_frame and video\_scaler pools. The safemem build now places the UEFI FD, stack and heap in the 0xB1200000-0xBFF40000 gap and reached UEFI on hardware.
 - The framebuffer lies inside the low RAM range, so the XNU PMAP must reserve it before XNU maps RAM.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - Every handoff and reserved range is accounted for and DMA masters use only their allocated windows.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - Upper 2 GiB RAM is unused.
 - The UEFI relocation is validated, but XNU reserved-memory conversion and framebuffer exclusion are unverified.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Decide how the ADT generator represents the second RAM range and the display reservations, then verify the XNU PMAP.
 
-### 证据
+### 证据 {#memory-evidence}
 
 - `source`: [Memory range and framebuffer reservation](https://github.com/DokuroMitsukai/UniXNU-hero2lte/blob/33ca6933fc94aeced28610b9e1fe5743e7f172dd/dts/hero2lte.dts)
 - `device`: [the 0xB1200000-0xBFF40000 UEFI layout reached the logo and missing-OS screen](https://github.com/DokuroMitsukai/UniXNU-hero2lte/blob/33ca6933fc94aeced28610b9e1fe5743e7f172dd/evidence/uefi-bringup-20261026.txt)
@@ -221,40 +221,40 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - UFS controller at 0x155A0000. The GPT uses 4096-byte logical sectors.
 - USERDATA is partition 18, first LBA 2085544, last LBA 7806207.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - The SoC DTSI describes the UFS controller and leaves it disabled.
 - userdata geometry remains absent from board.toml until the storage milestone and wipe approval. EFS and CPEFS backups are now captured and verified.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Capture EFS and CPEFS from TWRP with device-dump/capture-critical.py and verify both SHA-256 digests.
 - Select or implement an Exynos UFS host driver before enabling the node.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - ShengUfs targets Qualcomm UFS and cannot be reused directly.
 - EFS and CPEFS were captured from TWRP and integrity-checked. The EFS images differ only in ext4 superblock counters; e2fsck reports the same 181 files and no errors.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - Host facts match the board; reads return the expected GPT; the configured root volume mounts and launchd starts.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - No storage driver.
 - No wipe or repartition is allowed until the restore procedure is tested.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Select or implement the Exynos UFS host driver, then validate read-only access before any mount or write.
 
-### 证据
+### 证据 {#storage-evidence}
 
 - `source`: [EFS and CPEFS captured from TWRP, hash-verified and checked with e2fsck](https://github.com/DokuroMitsukai/UniXNU-hero2lte/blob/33ca6933fc94aeced28610b9e1fe5743e7f172dd/evidence/efs-cpefs-backup-20261026.txt)
 
@@ -262,39 +262,39 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - s6e3hf4 SVC\_OCTA panel at 1440x2560, 32 bpp, handed over at 0xE2A00000 by S-Boot.
 - The stock DT reserves video\_frame and video\_scaler pools for the display pipeline.
 
-### 配置
+### 配置 {#display-configuration}
 
 - Mu-Silicium SimpleFbDxe publishes a GOP from the S-Boot framebuffer address. No native display driver is selected yet.
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Build the Phase 1 firmware and boot it on the panel.
 - Record geometry, colors and backlight behavior before adding a native driver.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - The standalone firmware rendered the Project Silicium UI and the missing-OS screen on hardware. BringupTestDxe drew its timer, key bars and counter at the expected top-left positions.
 - DECON's trigger register is logged and left untouched because the Exynos 8895 value is not evidence for 8890.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - Only the S-Boot framebuffer path is validated.
 - No brightness, panel power or native scanout driver.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Add panel power and backlight control, then validate a native scanout path.
 
-### 证据
+### 证据 {#display-evidence}
 
 - `device`: [logo, missing-OS screen and the diagnostic timer/key/counter graphics appeared on the panel](https://github.com/DokuroMitsukai/UniXNU-hero2lte/blob/33ca6933fc94aeced28610b9e1fe5743e7f172dd/evidence/uefi-bringup-20261026.txt)
   Command: <code>boot out/boot-uefi-samsung-bringup.img and observe the panel</code>. Revision: `9f984f86636492269fff9297163d98b89c3cea65`.
@@ -303,40 +303,40 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - gpio\_keys from the stock DTB: volume up GPA0-3, volume down GPA0-4, home GPA0-5, power GPA2-4, all active low.
 - The keypad banks are at 0x10580000 with DAT at offset 0x04.
 
-### 配置
+### 配置 {#input-configuration}
 
 - Mu-Silicium KeypadDeviceLib polls the GPA0 and GPA2 data registers, applies a 20 ms debounce and maps press-only events to the menu.
 - The SoC DTSI does not export a pinctrl node because XNU has no Samsung pinctrl driver.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Run Resources/Scripts/test\_hero2lte\_keypad.py in the firmware checkout.
 - Press volume up, volume down, home and power in the Phase 1 firmware and record the response on hardware.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - The keypad host test passes. On hardware each key produced its expected BringupTestDxe bar and advanced the accepted-event counter.
 - Touch needs a separate component and has no driver yet.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - The keypad path is validated only through BringupTestDxe; XNU gpio-keys integration is pending.
 - Touch has no driver.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Add the XNU gpio-keys path and validate release events; then inventory the touch controller.
 
-### 证据
+### 证据 {#input-evidence}
 
 - `device`: [red, green, blue and white bars appeared and the accepted-event counter advanced](https://github.com/DokuroMitsukai/UniXNU-hero2lte/blob/33ca6933fc94aeced28610b9e1fe5743e7f172dd/evidence/uefi-bringup-20261026.txt)
   Command: <code>press Volume Up, Volume Down, Home and Power while BringupTestDxe runs</code>. Revision: `9f984f86636492269fff9297163d98b89c3cea65`.
@@ -345,37 +345,37 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - The stock DT exposes G3D power and DVS nodes but no Mali node.
 - The GPU model, power sequence and SMMU inputs still need to be recorded from the vendor kernel.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - No GPU component is selected. The Adreno components target Qualcomm hardware and do not apply.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Inventory the GPU from the vendor kernel and board files before selecting a component.
 - Record power-domain and SMMU requirements in this area.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - No UniXNU component currently supports the Exynos 8890 GPU.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - GPU submissions complete, mapping and fence handling are correct, a known image renders, and the selected Metal client presents it.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - No GPU inventory, driver or hardware result.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - Identify the GPU and its power and SMMU inputs from the vendor kernel.
 
-### 证据
+### 证据 {#gpu-evidence}
 
 按下一步操作收集证据。
 
@@ -383,36 +383,36 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - The stock boot DT has no wireless controller node; the chip must be identified from the vendor kernel and board files.
 
-### 配置
+### 配置 {#network-configuration}
 
 - No network component is selected.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Inventory the wireless chip, firmware files and bus before selecting a driver.
 - Add firmware paths and hashes to proprietary-files.txt.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - Wi-Fi firmware and driver inputs are not collected yet.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - Scanning, association, address configuration and sustained receive and transmit traffic pass with the selected firmware.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - No wireless inventory or driver.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Identify the wireless chip and its firmware from the vendor kernel.
 
-### 证据
+### 证据 {#network-evidence}
 
 按下一步操作收集证据。
 
@@ -420,35 +420,35 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - The stock boot DT describes no audio route; the codec and DSP inputs still need to be recorded.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - No audio component is selected.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Inventory the codec, DSP and amplifier wiring before selecting a component.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - Audio hardware and firmware inputs are not collected yet.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start and stop correctly.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - No audio inventory or driver.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Identify the audio hardware from the vendor kernel and schematics.
 
-### 证据
+### 证据 {#audio-evidence}
 
 按下一步操作收集证据。
 
@@ -456,37 +456,37 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - The stock DT names max77854 PMIC and MUIC, s2mpb02 sub-PMIC, max77838 and p9220 wireless charger.
 - Battery and charger policy are not yet inventoried.
 
-### 配置
+### 配置 {#power-configuration}
 
 - No power component is selected and no regulator or charger driver runs.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Inventory regulators, charger and battery reporting from the vendor kernel.
 - Record sleep and resume dependencies before claiming a power transition.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - The firmware leaves power management to S-Boot and UEFI defaults.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep or resume transition restores dependent peripherals.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - No battery, charger or power-domain driver.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Inventory the PMIC and charger topology from the vendor kernel.
 
-### 证据
+### 证据 {#power-evidence}
 
 按下一步操作收集证据。
 
@@ -496,43 +496,43 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 
 组件: `XnuPrelink`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - XNU 10063.141.1 and Darwin 23.6.0 from the iPadOS profile.
 - Android v0 boot image: base 0x10000000, kernel 0x10008000, tags 0x10000100, page size 2048.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - patch\_series covers the arch, SoC, OS and device series in that order.
 - kernel.defconfig = hero2lte\_defconfig.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - Run ./unixnu build kernel, ./unixnu build package and ./unixnu build payload once the kernel inputs exist.
 - Pack the image with ./unixnu bootimg and inspect boot.json before flashing.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - The standalone Mu-Silicium boot image uses the v0 layout and passes the BootShim host tests.
 - A 40 MiB standalone image was written to BOOT, read back byte-for-byte and accepted by S-Boot, reaching UEFI.
 - Kernel prelink succeeds against the IPSW kernelcache on both macOS CI and a Linux host, and links the GICv2 ArmCpu.
 - payload.img is 201326592 bytes but BOOT holds 41943040 bytes, so the payload cannot be delivered as an Android ramdisk at the configured size\_mib.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - Kernel and prelink succeed, the payload contains all declared inputs, and the boot image matches the bootloader format and size limit.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - No trust cache or data ramdisk is available.
 - The payload volume \(192 MiB\) is larger than the BOOT partition \(40 MiB\); delivery needs a smaller \[payload\] size\_mib or a partition with room for it.
 - The UniXNU-integrated firmware with the payload has not been built or validated.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Decide the payload delivery \(shrink size\_mib to the BOOT partition or use a larger partition\), then build the UniXNU firmware and boot image for the first XNU hardware checkpoint.
 
-### 证据
+### 证据 {#packaging-evidence}
 
 - `host`: [kernel.macho sha256 680afe58f1c0fc53d387a61d1717827cb510ad59909892822deaba331bb7e58e; payload.img 201326592 bytes, payload sha256 2d9cb7e449c9353a84d55e0547d2a7eb12840035f96890854a01c7b4488162aa, kernel and ADT embedded](https://github.com/DokuroMitsukai/UniXNU/commit/7098f082321552babbec7fb1e1e09b740b90668f)
   Command: <code>./unixnu build kernel -D ../UniXNU-hero2lte; ./unixnu build payload --unique-chip-id &lt;seed&gt; -D ../UniXNU-hero2lte</code>. Revision: `7098f082321552babbec7fb1e1e09b740b90668f`.
@@ -541,38 +541,38 @@ Samsung Galaxy S7 Edge \(SM-G935F\) on Exynos 8890. Phase 1 is a Mu-Silicium UEF
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - Porting record CI, UniXNU status output and firmware or kernel logs.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - The record workflow from the template is kept. unixnu.lock pins the resolved sources.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - Run python3 scripts/porting-record.py check --device ../UniXNU-hero2lte after each record change.
 - Capture the firmware log before kernel handoff once the log exporter is integrated.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - Host build logs exist locally. The UEFI checkpoint was observed on the panel; no persistent firmware log was captured.
 - The bring-up probe provided visual timer, key and counter evidence without a storage or serial log path.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching revision and an accessible result.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - No QR log exporter or persistent capture in the firmware yet.
 - XNU handoff and kernel logs cannot be captured on this board yet.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Add a persistent firmware log path before the first XNU handoff.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
 按下一步操作收集证据。
 

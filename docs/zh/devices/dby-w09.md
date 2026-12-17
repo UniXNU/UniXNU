@@ -31,26 +31,26 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - iPadOS 17.7.11 build 21H461 for iPad7,1 \(chip\_id 0x8011, board\_id 12, device\_class j120ap\).
 - Shared hardware description and drivers resolve through \[components\] plus the two feeds in feeds.toml: the sm8250 SoC feed and the ShengUfs driver replacement.
 - One defconfig, configs/dby\_w09\_defconfig, named by board.toml \[kernel\] defconfig.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - board.toml sets schema\_version = 2, so the profile layers, dts/, the SoC repository and patch\_series are read as format 2.
 - \[board\] kit = dby\_w09 maps package/ to kits/dby\_w09 in the assembled tree.
 - \[ipsw\] pins the restore URL, identity and two root-image member hashes; \[userdata\] records the userdata GPT entry; \[device\_tree\] selects dts/dby\_w09.dts with the SoC include directory, and scripts/unixnu/devicetree.py generates the ADT.
 - feeds.toml pins two sources beyond the base repository: kind = soc sm8250 \(FFT-infra/UniXNU-sm8250-common\) and kind = driver ShengUfs \(FFT-infra/NativeUfs-alioth, the SM8250 stream of the same driver\). ./unixnu fetch clones both at their pinned commits and records them, with every Apple reference source and edk2, in unixnu.lock. Machine paths belong to the ignored local.toml or --local-module.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - Read https://unixnu.com/porting/device-repository and https://unixnu.com/porting/records.
 - From the UniXNU checkout run ./unixnu defconfig dby\_w09\_defconfig -D ../UniXNU-dby\_w09, then ./unixnu status --json -D ../UniXNU-dby\_w09 and ./unixnu tree -D ../UniXNU-dby\_w09.
 - Check that every printed module source is the intended one before building.
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - The iOS flashlight gate is a build-time ADT input: docs/guide/mobilegestalt.md:14-32 lists the /product properties as things the payload writes when the image is built, and scripts/unixnu/devicetree.py:280-287 turns any non-property key of an \[adt.\*\] table into a child node of the same form, so \[adt.product.camera.u32\] flash = 1 emits the node AVFlashlight asks about \(refer/PaganiDrivers/drivers/PaganiTorch/README.md:76: +\[AVFlashlight hasFlashlight\] is MGGetBoolAnswer of camera-flash, which is the property flash of IODeviceTree:/product/camera existing at all\). adt-walk.py over the payload that shipped as ord216 reads /product -&gt; /camera -&gt; flash = 01000000. What is NOT settled is written here rather than left hidden: the mother adds that node from the kernel only when the plug-in is visible and the driver runs, so a static ADT copy also answers camera-flash on a boot where dby-ti is off, and on 2026-11-09 the owner reported that Control Center lists a camera whose opening restarts SpringBoard. Cause is being attributed before any further flash.
 - The catalog name is \`dby-w09\`, not \`dby\_w09\`: scripts/sync-devices.py parses board.toml through board\_data\(\), which returns None unless \[board\] name matches SLUG = \[a-z0-9\]\[a-z0-9-\]\*, so an underscore makes the twice-daily scan discover the repository and then skip it -- none of the registered devices has an underscore, while repository names may keep one \(IssacL04/UniXNU-Pagani\_SM8750 registers as oneplus13t\). porting-record.py:validate requires device.name to match board.toml and config.py:80 builds out/&lt;name&gt;/ from it, so the record name and the two out/ paths in the prose moved with the board name; kit = dby\_w09, configs/dby\_w09\_defconfig, dts/dby\_w09.dts, \[firmware\] config and scripts/check-dby\_w09.py are directory or file names and are unchanged.
@@ -70,20 +70,20 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - The argument line is re-measured every round rather than carried forward, and on 2026-11-09 it paid for the torch. At this commit the joined \`kernel\_args\` are 49 arguments and 989 bytes against the 1000-byte gate, so 11 bytes are free and \` dby-torch=2\` is on the line. The payment came from \`-no\_slto\_panic\`, chosen by enumeration and not by preference: 22 candidate names were searched across this repository, core, the sm8250 SoC feed, the xnu feed and uefi-sheng, and that one has exactly one reader \(\`osfmk/kern/startup.c:473\`, which only clears the \`SECURITY\_READ\_ONLY\_LATE\` \`spinlock\_timeout\_panic\` consulted at \`locks.c:417\`, \`:506\`, \`:599\` and \`:621\`\), is absent from the CRITICAL\_ARGS dict of \`scripts/check-regression.py\`, and no accepted boot console capture has ever printed a spinlock timeout. \`-apfs\_shared\_datavolume\` looked just as spare and is not spendable: it is pinned in that same dict, in \`scripts/regression-baseline.json\`, and in the official provisioned-Data shape at \`core/scripts/check-provisioned-data.py\`. The second rule this swap teaches: \`scripts/check-regression.py\` diffs the shipped line against the recorded baseline list and fails on a vanished argument, so removing one from \`board.toml\` without moving \`scripts/regression-baseline.json\` in the same commit turns the gate against whoever reads it next; both files move together here, the baseline now lists 48 arguments, the shipped line 49, the lost set is empty and the only addition is the torch argument. The visible boot self-test is still not affordable \(\` dby-torch=1\` plus \` dby-torch-test=NNNN\` costs 31 bytes against 11 free\), so what the line arms is the read-only dry run.
 - \`board.toml\` gained a \`patch\_series\` entry this round and nothing else: \`device:patches/xnu/series-torch\` is appended after \`device:patches/xnu/series-audio\`, last, with a comment naming the reason \(both hunks of the torch patch anchor on lines the audio patch inserts\). That is the whole of the ordering rule for this repository - \`scripts/unixnu/patches.py\` prepare\(\) resolves the list and applies it literally, and re-clones the XNU work tree when the series signature changes, so a reordered or renamed entry is a tree that builds differently rather than a comment that can be wrong quietly. \`kernel\_args\` is untouched at 49 arguments and 989 joined bytes, so the torch native arguments are still not on the line and nothing accepted moved.
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - Status resolves without error, every referenced file exists in the repository, and no personal path is required to build.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - The kernel step this board builds with lives in the repository, so its diff against core is maintained by hand.
 - ./unixnu status calls any local.toml module override unpinned, so the reproducibility verdict only holds for the published shape: a machine that adds a local.toml prints not reproducible for this same commit.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Re-run status after any profile, source pin or defconfig change and record the effective module list.
 
-### 证据
+### 证据 {#configuration-evidence}
 
 - `source`: [Board, IPSW identity, userdata geometry, kernel, firmware and payload inputs described in this section](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/board.toml)
 - `source`: [Kernel configuration selected by \[kernel\] defconfig, including the owner data volume UUID](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/configs/dby_w09_defconfig)
@@ -98,23 +98,23 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - UniXNU UEFI \(Silicium mu-derived\) tree exposing Platforms/Huawei/dby\_w09Pkg/dby\_w09.dsc and Resources/Configs/dby\_w09.toml.
 - EDK II base packages and the DarwinBoot driver package, resolved from the build tree.
 - Stock Huawei boot image: the panel, the three physical keys and USB device mode are already usable at the firmware level.
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - board.toml \[firmware\] records config = dby\_w09, the DSC path, Build/dby\_w09Pkg/&\#123;target&\#125;\_CLANGPDB/FV/SILICIUM\_UEFI.fd, preflight scripts/check-dby\_w09.py and the PACKAGES\_PATH list.
 - \[firmware.defines\] sets DEVICE\_MODEL = dby\_w09, ENABLE\_SECUREBOOT = 1, MEMORY\_PROTECTION = TRUE and SHIP\_MODE = FALSE.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - Build the firmware in its own tree, then pass the checkout to the payload build with --uefi.
 - Boot the tablet into fastboot from that firmware and flash the payload; read the screen state after each attempt.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - \`unixnu build firmware\` is now the only firmware entry point used here: \`WQSQW/uefi-dby\_w09@423e222\` built \`Build/dby\_w09Pkg/DEBUG\_CLANGPDB/FV/SILICIUM\_UEFI.fd\` \(8,388,608 bytes\) with 0 \`error:\` lines, 1 upstream warning from \`SiliciumPkg.dsc.inc\(211\)\`, and preflight \`50 memory descriptors checked, 0 static errors\`. The same tree rebuilt an FD that matches the flashed one on 106 of 107 FFS entries, the outlier being the 8-byte CodeView PDB GUID in \`PcdDx\_.ffs\`.
 - ./unixnu build firmware does work against this checkout, contrary to what this area recorded until 2026-11-05: run it from the core checkout with --uefi &lt;uefi tree&gt; --edk2 &lt;core mu\_basecore feed&gt; -D &lt;device repository&gt; --jobs 4 and it produces Build/dby\_w09Pkg/DEBUG\_CLANGPDB/FV/SILICIUM\_UEFI.fd in 103-119 s. edk2 must be the core feed because the Mu\_Basecore checkout has no brotli, and python3 must be 3.11 or newer for tomllib.
@@ -124,19 +124,19 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - The device enters fastboot from the UEFI port, which is the only supported way to write the payload partition.
 - The panel's Error: Image at &lt;base&gt; start failed: Not Found does identify the image: EDK2 prints the load base both in the Loading driver line \(Mu\_Basecore/MdeModulePkg/Core/Dxe/Image/Image.c:869\) and in the start-failure line \(Image.c:1902\), so the address printed next to USB boot desired was MsBootPolicy.efi itself, and the status is what its entry point returned. It only ever runs because this platform registered no boot option for UniXNU: the official recipe in UniXNUPkg/Driver/UniXNUDxe/UniXNUDxe.inf is to put that registrar driver in the same firmware volume as the application, so on dispatch it writes a Boot\#\#\#\# for the app and moves it to the front of BootOrder and the platform BDS starts UniXNU like any other boot option - but dby\_w09.dsc and dby\_w09.fdf shipped only UniXNU.inf. BDS therefore fell through to Silicium's Internal Storage option, which names the MsBootPolicy FV file \(Silicon/Silicium/SiliciumPkg/Library/MsBootOptionsLib/MsBootOptionsLib.c:246\), and that application finds no BOOTAA64.EFI on any SimpleFileSystem \(Common/Mu/PcBdsPkg/MsBootPolicy/MsBootPolicy.c:345, No handles survived filtering\!\) and returns EFI\_NOT\_FOUND at :346. Wiring UniXNUDxe into the same FV is the fix; USB boot desired, but no USB devices found on first attempt is that same MsBootPolicy USB step and was never a USB regression.
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - The firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - The firmware lives in its own repository and is not yet published, so a machine that clones only this repository cannot rebuild the FD that the recorded boot image was made from.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Publish the firmware repository at the commit whose UsbConfigDxe.inf names the vendor binary, so the boot image in README is reproducible from two pinned repositories instead of one plus a workbench.
 
-### 证据
+### 证据 {#firmware-evidence}
 
 - `device`: [Hardware boots this firmware, shows the UniXNU menu, hands the panel over to XNU and re-enters fastboot on request](https://github.com/UniXNU/UniXNU)
   Command: <code>make -C &lt;uefi&gt; (dby_w09Pkg, RELEASE), then fastboot flash preload &lt;payload.img&gt; and power on</code>. Revision: `c37c18deb67df26e7a8394b5a8309ffce339e15c`.
@@ -148,7 +148,7 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 组件: `ArmCpu`, `ArmDTPlatform`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - Eight ARM64 cores \(SM8250 Kryo 585\): four Cortex-A55 \(cpu0-3\) and four Cortex-A77 \(cpu4-7\), MPIDR core number in Affinity1 so the phys ids are 0x000 through 0x700.
 - GICv3 interrupt controller, PSCI through SMC; secondary start is PSCI CPU\_ON, taken from the ArmCpu component.
@@ -157,7 +157,7 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - ArmCpu pinned in feeds.toml to xVanTuring/ArmCpu@a9c4585, the same pin the official SM8250 board uses, for the cluster-aware registration and the completion call described in findings.
 - AppleARMPlatform and ApplePMGR kept in the prelink roots of board.toml \[kernel.prelink\].
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - dts/dby\_w09.dts declares unixnu,cluster-type = "E" on cpu0-3 and "P" on cpu4-7, in the same file that enables the eight cores.
 - \[payload\] kernel\_args enables sheng-smp=1, armcpu-diagnostics=1, armcpu-spi-ipi=1 and armcpu-self-ipi=1, and sheng-cpufreq=3 \(vote every domain that reads enabled its highest non-turbo level\).
@@ -166,14 +166,14 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - ArmCpu is the shared secondary-core and IPI driver, pinned in feeds.toml to xVanTuring/ArmCpu@a9c4585 rather than the directory's UniXNU/ArmCpu@9066b53; ArmDTPlatform publishes the platform description it reads from the handoff device tree. The 19 armcpu\_\* symbols this board's package/kits/scripts read were checked against the fork before the pin moved, so the panel rows are unchanged.
 - board.toml \[kernel\] patch\_series still lists device: before os:, but only for sheng-platform-power now: the two SMP patches moved to their official layer when the sm8250 feed pin moved from 6bb9b02 to a6e7e36.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Build the kernel and payload, boot the device and read the boot-progress checkpoints for the CPU stage.
 - Run scripts/check-smp-topology.py from the device repository before flashing: it exits non-zero for a tree that declares cluster-type tags without the cluster patch, and that combination kills the kernel before the console comes up.
 - Read panel row 39 \(BootProgress.c:342, drawn once native\_cpufreq\_stage reaches 2\): CPUFREQ d0/d1/d2 each with the enable bit, the current level in MHz, the voted LUT index and the level seen before the vote.
 - Where the panel is ambiguous, reproduce the same image in the offline QEMU harness and read the diagnostic counters as text.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - Secondary cores come up only when the IPI path matches what the ADT declares; armcpu-spi-ipi=1 was needed after an early bring-up that reached user space on one core.
 - An SGI does not reach these cores: ArmCpu.cpp:34 records that IPIs are software-pended SPIs, and XNU only enables a core's IPI after that core has itself sent one, so each core has to signal itself in initCPU. The reader is at ArmCpu.cpp:365 and was already linked; the board simply never passed armcpu-self-ipi=1, which the official same-SoC board's cpu record lists as one of four required arguments.
@@ -183,21 +183,21 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - The directory's ArmCpu cannot use that mechanism: at 9066b53 both registration paths \(ArmCpu.cpp:402 for the boot core, :452 for a secondary\) set info.cluster\_type = ml\_get\_boot\_cluster\_type\(\), so all eight cores are declared as the boot cluster and the DTS cluster-type tags never reach the processor record. It also never calls ml\_cpu\_init\_completed\(\); the only call site in this XNU tree is AppleARMSMP.cpp:236, and this board brings secondaries up through ArmCpu, so the Edge scheduler is told nothing about inter-cluster edges -- without them no thread migrates or is stolen across clusters. That is why MAX\_CPU\_CLUSTERS 2 plus cluster tags alone could not have fixed the lag, and why the pin is the official part of this round: xVanTuring/ArmCpu@a9c4585 reads topology-&gt;cpus\[cpu\].cluster\_type per core and calls ml\_cpu\_init\_completed\(\) once every core of the topology has registered, and derives the SPI IPI INTID base from GICD\_TYPER instead of the fixed 1008, which is sheng's number.
 - armcpu-self-ipi=1 is read in both copies \(ArmCpu.cpp:365 sets gSelfIpi, used at :536 and :550 in the pinned copy\), so the argument was never dead code here -- it was simply never passed.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - All cores run, the timer and IPI path is stable, user space is scheduled across them, and the E/P split reaches the scheduler with each EPSS domain voted to its highest non-turbo level.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - CPU idle states are still not ported: no domain is asked to park a core, and the idle path stays whatever the reset default is.
 - The cluster vote and the per-domain frequency readings are wiring plus the official checker in this round; the on-device numbers arrive with the first boot that draws row 39.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Read row 39 and the per-process CPU rows from the UFS log window once package/linux-log exists -- the banner is off by the owner's choice, so the panel no longer shows them. The P cluster \(c4-c7\) should carry the UI workload, which is the alioth record's own success criterion; until rows exist the evidence is his own report that the system is much smoother.
 - Then idle states, which nothing on this board has touched yet.
 
-### 证据
+### 证据 {#cpu-evidence}
 
 - `device`: [Kernel with SMP boots on hardware; boot-progress and panic text are drawn by the panel build](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/board.toml)
   Command: <code>./unixnu build payload -D ../UniXNU-dby_w09 --uefi ../uefi-sheng … &amp;&amp; fastboot flash preload &lt;payload.img&gt;</code>. Revision: `d8b80295118ef25ac3a784134bcf95cd8e88109f`.
@@ -206,23 +206,23 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - LPDDR5 whose size is a per-unit input rather than a board constant: this model ships with 6 or 8 GiB, and the tested unit has 6 GiB \(dram\_size 0x180000000 in \[payload\]\).
 - DarwinBoot contiguous window selected by \[payload.adt\] owned\_memory\_size.
 - Persistent Data overlay pages held by the RAM block device.
 
-### 配置
+### 配置 {#memory-configuration}
 
 - \[payload.adt\] owned\_memory\_size = 0x100000000: the value the same-SoC official board uses. Without it DarwinBoot falls back to its 256 MiB window and XNU sees only 256 MiB.
 - The ADT generator writes the reserved-memory nodes that the stock bootloader expects, including the splash region.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Build the payload, boot and read the memory checkpoints from the panic or diagnostic page.
 - Compare the reported free pages against the window size before concluding a memory shortage.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - The image measured on hardware on 2026-11-05 is payload \`09c3aad671332eee4b0771e3592196d06e2b32a3f167164c1f20722f0934910f\` \(218,103,808 bytes\) over prelinked kernel candidate \`a6382e526e02747b952f45fd4878d194e4796cfa2ead0b6932da87078006b707\` \(125,677,568 bytes\); those are the numbers the 4 GiB register window and the tested unit's dram reg in board.toml were sized against, so any window or seed change restates both.
 - The window size was the first silent limit: the kernel booted, then user space stalled with a memory-shaped failure while 3.7 GiB of the declared RAM was simply unavailable to it.
@@ -230,20 +230,20 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - A sparse Data container is what makes an 8 GiB seed usable: the firmware reads the initrd as one whole File-&gt;Read\(\), so a dense container stalls the loader.
 - DRAM is not a board constant on this model: units ship with 6 or 8 GiB, so dram\_size 0x180000000 and the device tree memory node both record the tested 6 GiB unit, and another unit re-measures that pair rather than reusing it.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - The kernel reports the intended DRAM size and the payload's window reaches user space.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - The 6 GiB figure is the tested unit's, taken from the product specification of that variant; a SMEM RAM table read-out has not been recorded.
 - DRAM size is not fixed on this model, so a unit of the other variant needs dram\_size and the device tree memory node re-recorded together before the payload is built.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Confirm DRAM against a firmware memory map dump and record the reservations actually handed to XNU.
 
-### 证据
+### 证据 {#memory-evidence}
 
 - `device`: [Panic page on hardware reports pages=0xf37fe free=0xed5e1, i.e. the 4 GiB window is published and mostly free](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/board.toml)
   Command: <code>./unixnu build payload -D ../UniXNU-dby_w09 --uefi ../uefi-sheng … &amp;&amp; fastboot flash preload &lt;payload.img&gt;</code>. Revision: `d8b80295118ef25ac3a784134bcf95cd8e88109f`.
@@ -255,7 +255,7 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 组件: `ShengUfs`, `VirtioMmioBlock`, `RamBlock`, `SoftwareAES`, `AppleKeyStoreState`, `VerifiedRoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - UFS on LUN 0 with 4096-byte logical blocks; this model ships with 128 or 256 GiB and the tested unit has 128 GiB, so the capacity is read from the device instead of assumed.
 - Backup GPT read from a full 9008 dump: the userdata entry spans first\_lba 0x29B600 to last\_lba 0x1D455FF, i.e. 27,959,296 blocks = 114,521,276,416 bytes.
@@ -263,19 +263,19 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - OS and Cryptex1,SystemOS root images, mounted read-only as disk windows.
 - A scratch Data volume seed carrying the writable /private/var.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - \[userdata\] records the two windows and the LBA range read from the backup; nothing about the geometry is estimated.
 - \[kernel.prelink\] roots keep com.apple.filesystems.apfs and com.apple.iokit.IOStorageFamily, so offline-apfs-load=1 can resolve the identifier it loads.
 - \[payload.adt\] root\_match\_volume\_uuid and packed\_data\_ramdisk = true describe the delivered form; CONFIG\_XNU\_OWNER\_DATA\_VOLUME\_UUID in the defconfig must equal the seed's volume UUID.
 - The selected components split by role: ShengUfs drives the UFS host on hardware, RamBlock backs the packed Data seed as a block device, VirtioMmioBlock is the root block device of the offline harness, AppleKeyStoreState publishes the key-store events userspace waits for \(package/KeyStoreProbe.cpp, sheng-aks=1\), VerifiedRoot carries the OS and SystemOS root trust and SoftwareAES is chosen because no Qualcomm crypto engine driver is ported.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Build the kernel, then the payload with --data-ramdisk, flash the payload partition and read the Data mount checkpoint.
 - For a seed produced by the official fixture workflow, verify the packed form against \[payload.adt\] packed\_data\_ramdisk before blaming the driver.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - The payload partition choice is a capacity fact, not a preference: the official kernel image is 119 MiB and the cache partition is 104 MiB, so the payload lives in the preload partition. userdata is never imaged because it holds the tablet's own iPadOS root volume.
 - A missing or mismatched Data seed is unambiguous: native\_ram\_block\_volume\_seed\(\) fails, kern\_exec reports the mount error and the boot stops. Growing an existing seed keeps the volume UUID and needs only a payload rebuild; a fresh fixture changes it and forces a kernel rebuild.
@@ -283,20 +283,20 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - Copying the fixture onto a dense container instead of a packed one only moves the failure: the loader stalls on the read instead of the kernel stalling on allocation.
 - UFS capacity is a per-unit input the same way: 128 and 256 GiB units exist, so the userdata range in board.toml is this unit's backup table and is never a number to carry to another device.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - Root and Data volumes mount on hardware, the overlay survives a reboot and no partition other than the payload partition is written.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - The UFS geometry is read from a backup of the factory table rather than from the running device tree, and no vendor UFS calibration blob is used.
 - The recorded userdata range belongs to the 128 GiB unit this record was measured on; a 256 GiB unit has a different table and has to be read before anything is written.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Record the store capacity and wear counters of the overlay once the boot is repeatable.
 
-### 证据
+### 证据 {#storage-evidence}
 
 - `device`: [APFS mounts the OS, SystemOS and Data windows on hardware; the ENOSPC path \(watchdog launch policy failed: 28\) and its reset path were both observed on the panel](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/package/BootWatchdogPolicy.c)
   Command: <code>./unixnu build payload -D ../UniXNU-dby_w09 --uefi ../uefi-sheng --data-ramdisk &lt;seed.dbr&gt; &amp;&amp; fastboot flash preload &lt;payload.img&gt;</code>. Revision: `d8b80295118ef25ac3a784134bcf95cd8e88109f`.
@@ -309,25 +309,25 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 组件: `GopFramebuffer`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - Firmware GOP framebuffer handed over by the UEFI port.
 - Panel mode published through /chosen display-scale.
 - Unmodified IOMobileFramebufferLegacy and IOMobileGraphicsFamily from the donor kernelcache.
 
-### 配置
+### 配置 {#display-configuration}
 
 - \[kernel\] archives build the legacy display backend with build-gop-legacy-display.py and force\_load it.
 - \[payload\] kernel\_args keep the official offline-legacy-\* sequence with offline-legacy-unit-scale=1 and offline-legacy-phase=4.
 - panic\_screen = true patches the panic screen into the payload copy of the kernel.
 - GopFramebuffer is the selected shared component that publishes the firmware framebuffer to that backend.
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Rebuild the payload for an argument change, rebuild the kernel only for a driver change, flash and photograph the panel.
 - Read the display checkpoints \(stage, client calls, swap validation, frame count\) as text from the diagnostic page.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - scripts/build-gop-legacy-display.py binds the legacy backend to a reference kernel image: it takes build/xnu-prelink/native-owner-mobile-graphics-candidate.macho, or the newest native-owner-ufs-cpu-desktop-\*-candidate.macho when that name has been pruned, and writes its original-bindings.S with .globl/.set at the absolute addresses read from it. That directory is written by core scripts/unixnu/kernel.py:prelink, which runs after the link, so the first kernel pass of a fresh clone has no candidate to bind against and the step stops with \`No reference candidate available\` rather than building without a display. The board carries no seed for it: the bindings are only valid for a candidate this panel has already booted, and a committed copy would freeze the kernel identity it was taken from.
 - The display and PMGR builders import native\_prelink from the official kit directory kits/XnuPrelink in the assembled tree. They previously prepended kits/NativePrelink, a name retired upstream, so that path never existed for a fresh clone.
@@ -338,20 +338,20 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - The lock screen with its clock and home indicator is now on the panel on hardware, which is the first presented iPadOS frame observed on this board.
 - scripts/build-gop-legacy-display.py:293 asserted that the only ready reader of native\_battery\_stats\[16\] is the \[battery\] row in BootLog.c and that the row never printed for lack of a producer. The second half was an assumption and the first half is false: BootLog.c is compiled by no builder in this tree, so the row is not in the image \(ar membership, builder grep and symbol table in the diagnostics area\). The comment now states what was measured instead.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - An iPadOS frame is presented and stays presented across a normal idle period.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - A fresh clone needs one kernel pass that produces a prelink candidate before the legacy display archive can link; build/xnu-prelink/ is a build product, not a repository input.
 - No hardware cursor, no vsync-driven swap accounting and no DPU-specific timing on this SoC: the path is a GOP-backed legacy scanout.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Keep the panel with the OS across idle, then make the lock screen passable \(see the input area\).
 
-### 证据
+### 证据 {#display-evidence}
 
 - `device`: [Video of the panel shows the iPadOS lock screen \(clock and home indicator\) alternating only with the diagnostic page, which boot-diag-resume then stopped](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/scripts/build-gop-legacy-display.py)
   Command: <code>./unixnu build kernel -j 2 -D ../UniXNU-dby_w09 --uefi ../uefi-sheng &amp;&amp; ./unixnu build payload … &amp;&amp; fastboot flash preload &lt;payload.img&gt;</code>. Revision: `d8b80295118ef25ac3a784134bcf95cd8e88109f`.
@@ -363,24 +363,24 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 组件: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - Capacitive touch panel \(Novatek N9Z family over TDDI\) and three physical keys \(power, volume up, volume down\), polled on the SE14 GENI SPI bus.
 - The keys are already usable in firmware; the DbyTouch stack reports them in XNU as an HID consumer as well.
 - Touch firmware image for this panel, carried verbatim in package/DbyTouch/DbyTouchFw.h.
 
-### 配置
+### 配置 {#input-configuration}
 
 - \[components\] selects ShengHidInput, ShengNovatekTouch and QcomGeniSpi from the catalog; the board producer DbyTouch reaches the kernel through \[kernel\] archives and scripts/build-dby-touch.py.
 - \[kernel.prelink\] roots already include com.apple.iokit.IOHIDFamily and com.apple.iokit.IOHIDEventDriver, so the OS side of HID is inside the prelink closure.
 - \[payload\] kernel\_args carry the stage ladder: dby-touch=8 dby-touch-se=1 sheng-touch-hid=1 sheng-buttons=1, with offline-hid-input=1 offline-hid-home=1 offline-key-events=1 on the consumer side.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Read https://unixnu.com/porting/input completely before writing board code: transport and sensor, publishing reports through the qualified IOHIDDevice ABI, then physical buttons.
 - Keep the vendor-verified driver sources byte-identical to the accepted implementation, then change one variable per flash and read the stage ladder.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - \`DbyTouch\` is the accepted producer for this panel \(Novatek N9Z, 1600x2560, mode 0\): on hardware it reports points on the lock screen against payload \`09c3aad6…\`, so the earlier no-XNU-HID-device limit is closed. The Home and volume keys go through the board \`KeypadDeviceLib\` in the firmware tree.
 - The stage ladder gates the chip side only: once the SE answers \(dby-touch-se=1\) stage2 chains to stage5, which reads frames and publishes contacts, so dby-touch=2 already reaches the UI. Reading the number as a feature switch misattributes every later failure.
@@ -391,19 +391,19 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - A diagnostic column that never moves is a bug, not a baseline: gTouchUsLoopMin was re-armed to 0 at every publish window while the sample test also accepts gTouchRateN == 0, so every row after the first printed loop=26088/0/26305 -- a minimum of 0 us, which reads as a free loop. It re-arms at 0xFFFFFFFF now.
 - The deferred question -- touch stops working after a while -- did not reproduce at this cadence: the 2026-11-06 capture is 745 lines over a 420 s window and the loop was still publishing when it closed \(n=15936, i.e. 15936 x 26 ms = 414 s of it, rf=0 read failures, IRQ timeouts 0, no panic row\). Whatever killed the earlier streams sat on the 76 ms path, so the silent read-fail backoff stays a hypothesis about the old cadence rather than a measured cause of this one. A second, free measurement on that same boot, taken at 10:35 while the console ring replayed: 89,800 publish cycles in the captured stream \(n=28928 up to n=118750, about 39 minutes at the 26 ms cadence, i.e. roughly 51 minutes of uptime\) and every row still reports chunk=128, cf=1/1/1/0, wait=1 us, IRQ timeouts 0, rf=0, with no \[touch\] link clear row and no panic anywhere in 199807 bytes. So on this cadence the loop does not degrade with age. What the same replay cannot decide: all 360 \[touch\] p= rows in it read h=0 an=0 live=0 cc=0, i.e. no contact was confirmed during that period -- and whether a finger was on the panel is not recoverable from the console, so it stands as an open observation on this line rather than a measured defect. Both captures in this entry were taken on the reverted ladder build, not on the accepted read path, so they describe our own code and not the panel.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - A touch or key event reaches SpringBoard and the lock screen can be dismissed on hardware.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - This area records the accepted DbyTouch stack and the catalog consumer; the hand-built producer that preceded it is retired, so its counters no longer describe the shipped path.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Use working input as the instrument for the next frontier instead of panel photographs, and re-open this area only if a touch regression appears.
 
-### 证据
+### 证据 {#input-evidence}
 
 - `device`: [Accepted on the tablet on 2026-11-04: contacts follow the finger, the swipe clears the lock screen and the three keys report. This is the state committed as e61237a.](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/package/DbyTouch/DbyTouch.cpp)
   Command: <code>./unixnu build kernel &amp;&amp; ./unixnu build payload -D ../UniXNU-dby_w09 --uefi ../uefi-sheng, then fastboot flash preload &lt;payload.img&gt; and reboot</code>. Revision: `e61237a2db62a1a35b57d6cdcec8671ec1878265`.
@@ -412,38 +412,38 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - Adreno 650 \(SM8250\). The shared tree's GPU components target Adreno 740, a different generation.
 - Signed ZAP firmware and GMU/HFI bring-up inputs, neither of which this board has recorded.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - The board selects no GPU component; com.apple.iokit.IOGPUFamily is kept in the prelink roots only because the donor closure requires it.
 - IOCoreSurfaceRoot has to be published for the display stack to complete, which was done without any GPU hardware.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Before porting, confirm an SM8250 GPU path exists upstream or scope the bring-up as its own project; do not adapt an Adreno 740 source line by line.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - Everything currently on the panel is CPU-rendered scanout, so GPU work is an optimization and not the next blocker.
 - The display stack reaching its started state without GPU proves the surface path is separable from rendering.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - A GPU-backed surface presents and the frame counters move without the CPU renderer.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - No GPU code is implemented for this SoC.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - Decide the SM8250 GPU route after the system is usable.
 
-### 证据
+### 证据 {#gpu-evidence}
 
 按下一步操作收集证据。
 
@@ -451,39 +451,39 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - SM8250 Wi-Fi/BT combo plus the modem subsystem, both requiring firmware blobs this port does not carry.
 - No serial or USB console is wired in XNU, so device observations come from the panel.
 
-### 配置
+### 配置 {#network-configuration}
 
 - No network component is selected; com.apple.iokit.IOSlowAdaptiveClockingFamily and friends are in the prelink roots only as closure dependencies.
 - launchd jobs that need the modem or Bluetooth are suppressed by sheng-disable-jobs rather than started and failed.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Read the bring-up order first: a console or log path that survives a panic makes every later subsystem cheaper, so the USB debug console is the step before Wi-Fi.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - Disabling identityservicesd, locationd, CommCenter and bluetoothd is a bring-up measure to keep noisy subsystems out of the boot, not a statement that they work.
 - The absence of any host-visible log is what makes each iteration cost a physical flash and a photograph.
 - The \`A\` row of \`package/BootLog.c\` - a file this area owns the paths for - is wider and carries two more mount pairs: \`char row\[120\]\` became \`char row\[200\]\`, and \`mount4=stage/status mount5=stage/status\` were appended after \`mount3=\`, with the comment naming what each pair stands for \(the audio HAL plug-in and the flashlight plug-in overlay\) and what each stage of the ladder means. Fixing the row also fixes the claim attached to it: \`mount4=\` was recorded as printed before it was, and \`checks=93 pass=93 fail=0\` after the change says the row width cost nothing else.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - An interface is enumerated, associates and obtains an address on hardware.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - Nothing is implemented and no vendor firmware inventory exists for this board.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Port the SM8250 USB debug console to get a log path, then evaluate Wi-Fi.
 
-### 证据
+### 证据 {#network-evidence}
 
 - `source`: [the \[audio\] row prints the legacy APR ladder \(st, q, ans, status, refused, to, ign, rdy, up, down, op, drop, sendfail, lvl, done, map\) over the 16 native\_audio\_stats slots in a 240-byte buffer, in place of the AudioReach probe mode field. It is a row format change, which is why this area sits on it: BootLog.c is the console and panel row composer](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/package/BootLog.c)
 
@@ -491,24 +491,24 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - SM8250 \(kona\) audio DSP \(ADSP, LPASS\) and the firmware image inside this unit's own modem partition; the playback graph this machine's vendor kernel defines for it - legacy APR over GLINK with PRI TDM at 0x9000, not MI2S and not a WCD codec - and the four TFA9874 amplifiers on the qupv3\_se3 I2C bus.
 - Apple audio kexts are in the prelink closure \(IOAVFamily, IOAudio2Family, AppleIISController, AppleAudioClockLibs\) because the donor roots list requires them.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - Three arguments are enabled on the audio path and they are a chain, not three switches: sheng-adsp=2 is power.md section 2 tier 2 \(start the subsystem and bring up GLINK\), dby-audio=2 runs the legacy APR playback ladder in package/DbyAudio.cpp, whose own gate at :709 also demands that tier, and sheng-gpu-addon=1 gates the boot-time addon mount that presents /private/var/ngpu/audio over /System/Library/Audio/Plug-Ins/HAL.
 - The codec half this field used to call missing was never what stood between the ladder and sound: ord209 plays out of the four TFA9874s with no SM8550 AudioProbe.cpp compiled for this board and no clock provider selected here, because the Kona path hands PRI TDM at 0x9000 to the amplifier and the ADM brings its own backend clocks up. What was missing is the timestamp-valid bit of the ASM write, recorded in findings.
 - The audio server plug-in is donor code, kept here as a copy rather than as a patch. hal/ShengAudioPlugIn.c is the donor tree's file minus its authenticated-pointer branches: the ptrauth.h include, the two-way handling of the AudioGetHostClockFrequency dlsym result and the ptrauth guard around the image-load trace, leaving the plain 47-bit mask, because the bundle is built as arm64 while the audio server that loads it is arm64e. hal/Info.plist, da8a31bf, and package/ShengAudioAbi.h, 9ef36987, are byte-identical to the donor's, and scripts/build-sheng-audio-hal.py is the donor builder with its TARGET argument removed, which pins arm64-apple-ios17.0. So the board-specific part of the OS half is only which seed carries the bundle and which trust cache names its CDHash - and the seed CI builds the donor commit it pins \(68940017\) rather than this copy, because that is the tree it can fetch today, so the trust entry is read from that build's own trust.json and bundle and CDHash cannot come apart.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Follow the shared guide for the ADSP and audio path before writing board code; the closure presence of the audio kexts is not an implementation.
 - Survey before loader, in the order power.md section 2 sets it: read what the boot stages left, write nothing, and let that decide whether a PIL-TZ load sequence is needed at all.
 - Before a constant is taken from another board's kit, diff the compatible string first - pas\_loader and pil-tz are different hardware paths and their addresses are not interchangeable.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - GLINK identity, not the DSP, is what kept apr\_audio\_svc down. Our own OPEN\_ACK carried our number in the field the peer uses to find the channel, and a repeated OPEN reset a live channel. The vendor rule, now written at the branch points of package/QcomGlink.c: qcom\_glink\_rx\_open\(\) finds a channel by name and only there does rcid get assigned, from the peer's OPEN \(:321-338\); qcom\_glink\_send\_open\_ack\(\) keys the ACK on channel-&gt;rcid and the peer resolves it in its own lcids, so an ACK confirms an open and never reveals a number \(:340-349, and the local-initiated ack goes out from progress\(\) at :196-201 once both halves are known\); both ends therefore have to send OPEN. Each branch counts itself now \(QcomGlink.h:53-54 lcid, rcid, open\_sent, open\_acked, remote\_open, ack\_sent, up and :75-77 unmatched, last\_unmatched\_cid, last\_unmatched\_cmd\), so a channel that stays down names the command that matched nothing instead of only a refusal count.
 - package/ShengAudioService.cpp sat in the tree named by nothing: DbyAudio.cpp:39-43 externs its static initialiser, its start routine and its two ring entry points, but no builder compiled it, so the second kernel pass died on three undefined symbols. It is now compiled and archived the way the donor kit does the same file \(its scripts/build-gop-legacy-display.py compiles it, objcopies it and lists it in the archive\): \_\_DATA,\_\_mod\_init\_func is removed and \_\_GLOBAL\_\_sub\_I\_ShengAudioService.cpp is globalised, because publishService\(\) at DbyAudio.cpp:431-438 registers those two classes by name between OSMetaClass::preModLoad and postModLoad, and registering them from the initialiser section as well is the duplicate-OSMetaClass panic this board has already paid for.
@@ -527,21 +527,21 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - The silence was one bit. apr\_audio-v2.h:7214 spells the flags field of ASM\_DATA\_CMD\_WRITE\_V2 as bit 31 = 1 for a valid timestamp and 0 for an invalid one, and both drivers write a session-less PCM stream as the caller's NO\_TIMESTAMP \(0xFF00\) -- q6asm.c:9693-9699 in this SoC's own tree, mainline q6asm.c:1216-1219 in the same branch -- which the encoder emits as 0x0000FF00. Eight rounds sent 0x80000000 with the timestamp left at zero, so the ADSP believed every buffer was due at 0 us and returned each one unrung: that is ord208's 44x write-done rate, and it was never a starved pump. package/ShengApr.h now names the value APR\_ASM\_NO\_TIMESTAMP and apr\_asm\_write\(\) sets bit 31 only for a caller that really supplies a timestamp; payload-ord209.img is audible from the built-in speaker and the slider follows it.
 - A rising counter is not evidence until its increment condition is quoted. derr= grew one per write-done event and read as a failing link, but asm\_data\_event\_write\_done\_v2 \(apr\_audio-v2.h:7351, opcode ASM\_DATA\_EVENT\_WRITE\_DONE\_V2 0x00010D99\) carries buffer address low word, buffer address high word, mem\_map\_handle and status -- the status at payload+12 -- while package/ShengApr.c read payload+4, which is the high word this driver always sets to 1 through kSidTag. The count measured my offset, not the DSP, and the next round moves it.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - A playback path is established and audible on hardware.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - The DSP loader is not the gap: package/AdspProbe.cpp is 696 lines and carries the AP side itself - the QCOM\_SCM\_SVC\_PIL calls at :275, QCOM\_SCM\_PAS\_MEM\_SETUP at :337, qcom\_mdt\_parse, qcom\_mdt\_metadata and qcom\_mdt\_place at :322, :332 and :351, the RPMh proxy votes under its own header at :233, the AOSS load\_state adsp message at :566 and the SMP2P and GLINK bring-up - and build-gop-legacy-display.py:232-233 archives the protocol cores with it \(QcomMdt, FatVolume, QcomQrtr, ShengQrtr, QcomSmem, QcomSmp2p, QcomGlink, QcomQmp, QcomRpmh, ShengGpr, ShengAudioReach, ShengCs35l43, ShengApr\). The survey-versus-loader fork this entry used to describe is therefore closed. What is genuinely missing: no hardware readout of native\_adsp\_stats is recorded in this repository, so the loader has repo evidence as compiled code but not as a measured stage; the SM8550 codec half is deliberately out of the link \(package/AudioProbe.cpp votes another machine's GCC registers and TLMM pins\), so ShengCs35l43.c is archived yet is not this unit's amplifier either; and the AFE, ADM and ASM ladder in package/DbyAudio.cpp has no accepted audible result. What is not missing is the firmware input - adsp.mdt plus adsp.b00..b18 are read off this unit's modem.img and inventoried above.
 - Nothing beyond the TFA9874 INIT\_CHIP tables is written to any codec, and the survey tier writes nothing at all; LPASS CSR and IPCC are unread by decision, not by omission.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Read the stage ladder the loader already publishes - native\_adsp\_stats\[0\] names the step that failed when negative - together with the DbyAudio ladder rows, then carry the sample path the rest of the way: the ASM and AFE/PRI-TDM open that no board result has confirmed yet.
 - Flash the staged seed with the kernel rebuilt for its UUID and the trust cache that names the plug-in CDHash, then read mount4=stage/status on the A row and move the slider: non-zero means the union took and the audio server saw a second HAL, while silence past that point is the ASM and PRI TDM playback half, not the mount.
 
-### 证据
+### 证据 {#audio-evidence}
 
 - `source`: [the rx\_open branch assigns rcid only from the peer OPEN and acks a remote-initiated channel there; the OPEN\_ACK branch resolves by lcid and completes open\_acked; every unmatched message records its cid and command](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/package/QcomGlink.c)
 - `source`: [kAudioDevicePropertyTransportType answers kAudioDeviceTransportTypeBuiltIn for the device object; the name strings are unchanged, so a refusal is visible as a classification problem and not as a missing device](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/hal/ShengAudioPlugIn.c)
@@ -578,23 +578,23 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - ApplePMGR from the donor kernelcache \(original \_\_TEXT\_EXEC hash 2c433279d004…\).
 - SM8250 PMGR/regulator contract as reached by the shared board scripts.
 - The payload's native-ufs-root gate, which demands exactly one sheng-pmgr=2 and a linked \_sheng\_pmgr\_run.
 
-### 配置
+### 配置 {#power-configuration}
 
 - \[kernel\] archives runs scripts/build-platform-power.py after the driver recipes so the audit reads the original kernelcache from the pinned cache.
 - \[payload\] kernel\_args set sheng-pmgr=2.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Build the kernel and let the payload build assert the PMGR gate; then boot and read whether AMFI's PMGR dependency holds on hardware.
 - Record the contract audit output \(extent hashes\) with the build, because a mismatch is upstream refusing the input rather than a local error to bypass.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - ord216 settled both of the torch rules that ord214 had wrong, on hardware. \[V\] leds-qpnp-flash-v2.c reads STATUS1 and STATUS2 only from its led-fault-irq handler \(1992-2013\), and every recorded board DT places that interrupt at INT\_RT\_STS bit 0, so a STATUS1 seen while the line is clear is a ramp-up artefact and not a fault: DbyTorchCore.c fault\_of\(\) answers nothing unless DBT\_V\_LED\_FAULT is set, lamp\_fault\(\) puts the LED away with the accepted switch\_disable ladder and leaves the write gate open, and the gate that closes until reboot is reserved for what actually loses the bus \(a refusal, a failed read-back, an spmi error\). The board row from the same day, in backticks: FAULT vph-droop rc=-5 off=0 s1=00 s2=10 rt=01 reg=0x43 status=0x1 refused=0: off, and the next request lights it again, and the request after it lit. ord214-s own reading is a host fixture now: STATUS1 0x01 with INT\_RT\_STS 0x90 returns DBT\_OK with faults == 0, Test/core.c.
 - The PMGR bridge is still the accepted sheng implementation: the second \`build kernel\` pass links the real \`\_sheng\_pmgr\_run\` and \`./unixnu build payload\` for \`09c3aad6…\` accepted it on this board, which is the gate that rejects a kernel without that symbol.
@@ -620,11 +620,11 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - The iOS halves of this round are ports, file for file, of what the mother board ships for the same iOS build. \`package/DbyTorch/ios/DbyTorchPlugin.&\#123;h,m&\#125;\` is \`refer/PaganiDrivers/drivers/PaganiTorch/ios/TorchPlugin.&\#123;h,m&\#125;\`, \`package/DbyCamera/ios/DbyCameraProvider.m\` and \`DbyCameraPattern.&\#123;c,h&\#125;\` are the three \`PaganiCamera/ios/\` files of the same name, and \`scripts/build-dby-camera-plugin.py\`, \`scripts/add-dby-camera-data.py\` and \`scripts/add-dby-camera-trust.py\` are \`build-pagani-camera-plugin.py\` and the two halves \(plug-in staging, trust merge\) of \`add-pagani-camera-data.py\`, which the mother runs through one script and this repository keeps as one step per file. Only names moved: \`dbt\_plugin\_load\`, \`dbc\_plugin\_load\`, \`DbyCameraTestPattern\`, \`org.unixnu.dby\_w09.camera\`, \`/private/var/ngpu/mediacapture\`. Every gate of the mother builder is kept and each is a refusal rather than a warning: \`-target arm64-apple-ios17.0\`, the FLAGS list \`-O2 -g0 -Wall -Wextra -Werror -fno-objc-arc -fvisibility=hidden -dynamiclib -Wl,-no\_warn\_inits\`, \`-install\_name /System/Library/MediaCapture/H6ISP.mediacapture\`, \`nm -gU\` refusing any \`CaptureDeviceCreate\` export \(exporting one makes the vendor believe there is a default device, which is the failure \`DbyTorchIos.h\` is written against\), \`nm -u\` refusing an undefined \`\_OBJC\_CLASS\_$\_CMIO...\`, \`otool -l\` demanding the install name and \`minos 17.0\`, a \`\_\_mod\_init\_func\` section or named constructor, \`otool -L\` refusing any library outside the system, then \`codesign --force --sign - --pagesize 4096 --identifier org.unixnu.dby\_w09.camera\` and a \`trust.json\` whose CDHash is read out of that signature. The three name pairs the torch plug-in and the kernel must agree on \(\`DBT\_PLUGIN\_SERVICE\`/\`DBT\_IOS\_SERVICE\`, \`\_PROCESS\`, \`\_SELECTOR\`\) are compared define by define before anything is compiled, so the plug-in cannot drift away from the service the kernel publishes.
 - Why the two plug-ins are one file, and why a torch-only seed is not a smaller version of the answer but a different, non-working one: \`-\[BWFigCaptureDeviceVendor initWithDefaultDeviceCreateFunction:cmioExtensionDeviceCreateFunction:cmioDiscoverySession:\]\` \(0x1a693fcf4, the bail at 0x1a693fde0, read in 21H461 by the mother\) returns nil when the default create function is empty and \`kern.hv\_vmm\_present\` is 0 - on a phone it is 0, because that is a device-tree property the QEMU recipes name and this board does not set - so \`+sharedCaptureDeviceVendor\` is nil for the whole boot, every message sent to it lands nowhere, and the six vendor methods \`DbyTorchPlugin.m\` replaces are never called. A torch-only delivery therefore gives a kernel that publishes \`AppleH6CamIn\`, a \`flash\` property on \`/product/camera\`, a Control Center toggle - and no path from that toggle to the LED. \`DbyCameraProvider.m\` corrects that init from the same Mach-O, with its own constructor independent of the torch one: it passes a permanently failing placeholder through the nil check and writes \`\_defaultDeviceCreateFunction\` back to empty afterwards, so the vendor ends up exactly as it is today except that it exists. The test pattern is armed by the staged marker \`ngpu/mediacapture/DbyCameraTestPattern\` - \`/System/Library/MediaCapture/DbyCameraTestPattern\` once the union mount runs - and not by a boot argument, for the mother-s stated reason: it costs no command-line bytes and only means something on a seed that carries the bundle. The QR payload is the mother-s string verbatim \(\`DBC\_QR\_TEXT\` = \`https://unixnu.com/pagani-cam-test\`, \`DbyCameraPattern.h:29\`\) and the modes are 1920x1080 and 1280x720 with 720p active, because a rewrite of a test fixture proves nothing.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - The audit, the archive and the payload gate pass, and the device boots with the PMGR provider registered.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - No frequency, idle or charger policy is implemented. Battery reporting is ported read-only \(package/DbyBattery.cpp over the SPMI observer engine\) and its rows are device-measured, and the official-semantics rewrite has been flashed once \(f2-payload-168, which answered both defects on the console but did not leave the Apple logo\); f2-payload-171 \(cb28519bbbe250376918d8f01e549d15bb76c885c9b6076f137b8919903ea5a4, to preload at 18:34:04\) is the first image that carries the official 60 s cadence, the vendor 1000-poll bound and the restored data argument together, so the battery verdict - percentage stable across boots, charge icon surviving a brightness slide - is judged at the panel on this boot and on no earlier one. One recorded correction while doing it: the kernel command line is gated at 1000 bytes by unixnu build payload \(board.toml's older comment cited DarwinBoot.c:542 and said 1024\); the HEAD argument table is 45 arguments / 966 bytes, and 171 ships those 45 plus the three board feature gates under repair \(dby-bl, dby-pa, dby-battery\) at 998 bytes, with only my own newest diagnostic argument armcpu-self-ipi=1 deferred to stay inside the gate. There is no capacity teaching and no charger or float-voltage configuration read; battery health reaches this file as two STATUS\_7 bits feeding the status rule, not as a published health property. f2-payload-173 \(payload\_sha256 673ad03e4a91c5e844c6a484e2207d09336502eafda305ac95130da286d46eb4, kernel\_sha256 5ffc0dc39925c27eacd7d37eb12253fcf9ea8e36941b7e041359166baf5d6365\) is the first image in which the presence fix is actually linked: the payload-only step does not recompile the display-late archive, so payload 172 shipped the 17:24 DbyBattery.o - an object older than the edit and with no reference to getPMRootDomain - and was never flashed. 173 was built by the official kernel-then-payload entry, its object carries that reference, and it went to preload after the 18:59 payload, so the charge-icon verdict is judged on this boot and not on 171 or 172.
 - Two cadences ship now and their limits differ: 174 put the five official reasons a cell would not take current \(the input-suspend vote, the requested ICL, the ceiling, the applied ICL and the float voltage\) into the 60 s row, and 175 put the reaction on the 2 s tier. Neither image writes a charger register, so a blocker that the rows name can still only be answered by the official host-side control path over a transport whose write side is not proven - the chnls window stays unmapped and the five prohibitions \(no PMIC configuration write, no charger configuration, no bark/bite, no invented logging, no invented capacity\) are unchanged. The reaction time is bounded by the timer, not by the PMIC: with no interrupt, a cable event is up to 2 s old when it is published.
@@ -632,12 +632,12 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - The torch rows are read on hardware and the console gap of the previous round is closed. payload-ord212-torch.img \(sha256 ec17ddd4fe7d8426a7514a755702e87296efc5ec9637cffd7014454ecc1911e0, kernel de7a04fa...\) booted with \` dby-torch=1 dby-ti=1\` on the line \(50 entries, 998 bytes, 2 free\) and VID\_1209/PID\_316d enumerated, so the capture holds \`\[torch\] start mode=1 max\_ma=300 hard\_ma=500 ppid=0x5d3 leds=0x1 log=1 test\_ms=0\`, \`\[torch\] spmi rc=0 v=0x50010000 apid=97 ee=0 own=0 slots=352 hits=1\`, \`\[torch\] id flash=18/04 ppid=0x5d3\`, the register dump and \`ready ... code=23 hard\_code=39 apid=97 off\_s=300 reads=20 writes=0\`. Mode 1 is what ran, and the identity reads mode 2 exists to earn came back inside it. What is still not measured is light: \`writes=0\` says no channel was switched on, because nothing asked - neither \`dby-torch-test\` nor the user client has been driven on this board - so the current formula \(code 23 for 300 mA under the hard code 39 for 500 mA\) is read-back-correct and never photometrically verified, and the 5 minute bound and the fault ladder stay host-tested. The panel half is unchanged and is the complaint: no flashlight toggle, Camera.app still will not open - which is the iOS advertisement, not the SPMI write, and the same boot says why: \`\[torch\] ios not made: the plug-in is not on the root\`.
 - The iOS half is now read on the device down to one refusal and no further. \`\[torch\] ios not made: the plug-in is not on the root\` is \`pgt\_ios\_final\(\)\` answering \`plugin\_visible == 0\`, i.e. the fifth mount reporting that /private/var/ngpu/mediacapture held nothing, because the Data volume in that payload carries no \`H6ISP.mediacapture\`. The sources are in the tree, so what is missing is a Mach-O this machine cannot produce: \`xcrun --sdk iphoneos\` plus \`codesign --pagesize 4096\` exist only on Darwin, which is the same reason the audio server plug-in is built by the macOS Data-seed workflow, and an ad hoc signature means the CDHash of those exact bytes has to join the owner trust cache before mediaserverd - a platform process - maps the code. Until one seed carries the bundle and one trust bundle carries its hash, no host check can stand in for the panel verdict, and mediaserverd-s dlopen trust chain on this board is itself unproven \(audiomxd took the same shape and needed its hash in the owner cache first\).
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Add a device checkpoint for the regulator path once the boot is repeatable.
 - Build the plug-in where it can be built and flash what it produces. The two remaining steps are the mother-s, moved to the one runner that has the toolchain: beside the audio steps in the macOS Data-seed workflow, \`python3 device/scripts/build-dby-camera-plugin.py --out &lt;temp&gt;/dby-camera-plugin\` and then \`python3 device/scripts/add-dby-camera-data.py --test-pattern &lt;temp&gt;/data-final.dbr &lt;temp&gt;/data-camera.dbr\`, staged into the pre-grow base so the volume UUID is kept and the round stays payload-only. Then \`scripts/add-dby-camera-trust.py\` puts the job-s own \`trust.json\` CDHash into the owner trust bundle, the payload is rebuilt with \`--data-ramdisk\` and \`--owner-trust-cache\`, and \`preload\` takes it - no kernel rebuild, because the UUID is the ord212 one. The console verdict is \`\[torch\] ios made\` in place of \`not made\`, beside the \`mount5=\` pair; the panel verdict is a Control Center toggle that lights the LED and a code scanner that shows the scrolling bars and the QR. The camera sensor pipeline \(stage 2, task 212\) and the windows on which VID\_1209/PID\_316d does not enumerate \(task 223\) stay separate rounds.
 
-### 证据
+### 证据 {#power-evidence}
 
 - `host`: [Contract audit produces libShengPlatformPower.a and the payload accepts the native-ufs-root + sheng-pmgr=2 gate](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/scripts/build-platform-power.py)
   Command: <code>./unixnu build kernel -j 2 -D ../UniXNU-dby_w09 --uefi ../uefi-sheng &amp;&amp; ./unixnu build payload -D ../UniXNU-dby_w09 --uefi ../uefi-sheng …</code>. Revision: `d8b80295118ef25ac3a784134bcf95cd8e88109f`.
@@ -670,25 +670,25 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 组件: `DarwinBoot`, `XnuPrelink`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - Prelinked kernel image from the donor kernelcache plus board archives.
 - Firmware volume, ADT generated by scripts/make-adt.py from the compiled hardware DTB, trust cache bundle and Data seed.
 - Payload FAT volume labelled DBYW09ESP, 208 MiB.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - \[payload\] loader = firmware places DarwinBoot inside the firmware volume; title, timeout and kernel\_args are written into the ESP unixnu.toml of the image.
 - \[payload.adt\] unique\_chip\_id = required and --unique-chip-id carry the identity at build time.
 - \[userdata\] describes which IPSW components become root windows inside the assembled image.
 - XnuPrelink is the kit stage that assembles the prelinked kernel image the payload then carries.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - Build the payload, inspect the produced image \(menu entry, kernel arguments, ramdisk size\) and flash it to the payload partition named in README.md.
 - Keep every produced image: rebuilds overwrite the output path, and a checkpoint that cannot be re-flashed cannot be repeated.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - \[kernel\] patch\_series is an array override, not an append: a device layer that adds a fifth series repeats the four inherited arch:/soc:/device:/os: entries, and the order inside that array is the order patches.py:prepare applies them.
 - Argument counts come from the command line embedded in the built image, never from the board.toml array: the array spans comment lines, so an unfiltered grep reported 48 arguments / 1038 bytes for an image that carries 44 / 955, and the DarwinBoot header caps the string at 1000 bytes, which is what makes the difference decisive.
@@ -697,20 +697,20 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - A seed larger than what the packed container can carry silently produces an unbootable image; check the packed size and the logical size together.
 - A second \`patches/xnu\` series now ships: \`patches/xnu/series-torch\`, naming exactly one patch \(\`zze-dby-torch-media-mount.patch\`\), resolved after \`series-audio\` in \`board.toml\`. Two things this area records because the last round taught them: the patch is generated from the work-tree file and verified by \`git apply --check\` plus a \`diff -q\` against the intended post-state rather than typed \(tabs and context lines do not survive retyping\), and a series is only reviewable by replay, since the next \`unixnu build kernel\` re-clones and applies 67 patches where it applied 66 - the replay is \`scripts/test-dby-torch-media-mount-patch.py --inputs xnu-inputs.json\`, now a step of the torch host check.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - One command produces a bootable image that is reproducible from the recorded inputs and hashes.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - One image is assembled from two repositories: the firmware repository builds SILICIUM\_UEFI.fd, and a workbench script splices that volume behind the verified 144-byte boot shim into a stock Android boot header, because this tablet cannot boot an unpacked image and the flashed partition is not ./unixnu bootimg's output.
 - ./unixnu bootimg packs this board's image correctly but bootimg.verify\(\) unpacks the v0/v1 header fields, so any header\_version &gt;= 3 board rejects its own output; the check is read as a layout diff, not as a pass/fail gate.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Bring the boot packaging \(shim + FD into the stock boot header, with its size and shape gates\) into this repository so one recorded command produces the image that is flashed to boot.
 
-### 证据
+### 证据 {#packaging-evidence}
 
 - `device`: [Built images boot on hardware to the iPadOS lock screen; the flashed partition and its size limit are recorded in README.md](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/package/unixnu.toml)
   Command: <code>./unixnu build payload -D ../UniXNU-dby_w09 --uefi ../uefi-sheng --trust-cache build/original-static-system-trust/original-static-system.bundle --data-ramdisk &lt;seed.dbr&gt; &amp;&amp; fastboot flash preload &lt;payload.img&gt;</code>. Revision: `d8b80295118ef25ac3a784134bcf95cd8e88109f`.
@@ -721,24 +721,24 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 `device-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - Panel text output \(boot-progress=2 checkpoints, panic screen, UI trace page\) and, since the 2026-11-05 firmware revert, the CDC-ACM kernel console enumerating as 1209:316d.
 - An offline QEMU harness reproducing the same image with counters readable as text.
 - The same rows written to the UFS log by BootLog.c, which is where they live now that the panel is left alone.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - \[payload\] panic\_screen = true and kernel\_args boot-progress=2, armcpu-diagnostics=1, boot-ui-focus=launchd, boot-ui-focus4=SpringBoard, sheng-build-tag.
 - Since 2026-11-05 nothing paints after the scanout hand-off: BootProgress.c:1025 defaults sheng-banner to 0, so the live banner is off, and boot-diag-resume is gone, which leaves resume\_after=0 \(BootProgress.c:551 clamps &lt;5 to 0\) = never retake the panel. sheng-banner=1 can opt the painting back in and was tried once on 2026-11-05; the owner refused it \(the panel is not a debug surface\) and the accepted configuration leaves the banner off, so a number has to come from the log route.
 - LinkStubs/BootProgressStubs provide the zero-value definitions for sheng-specific counters that libBootProgress references.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - For each attempt record the command, the image hash, the last completed checkpoint and the first failing operation.
 - Use the offline harness for counter-level questions and the device only for what needs the real panel or the real storage.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - The board preflight is called with cwd = the device tree and the firmware checkout in $UNIXNU\_UEFI \(core cli.py\), so it has to resolve that variable rather than a literal repository name, tolerate the whitespace the memory-map generator emits, and compare intervals only from PcdSystemMemoryBase upward because MemoryInitPei.c never registers a region below it.
 - The panel is the instrument: without a console, the panic text plus checkpoint numbers are the only evidence, so a build tag per image is not decoration but the way to correlate a photograph with a build.
@@ -760,24 +760,24 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 - The pre-flash gate caught a launcher that had fallen behind the record, and the arbiter was the accepted image itself. \`f2-payload.sh\` was still passing \`run23/data-audio.dbr\` \(997ca7ee...\), so the payload-input row failed against \`scripts/regression-baseline.json:72\`, which pins 423d4000...; measured rather than argued, \`payload-ord209.img\` \(sha256 592c632b74abcf0d..., 218103808 B\) lists \`EFI/UniXNU/Payloads/scratch-data.img\` at 1511664 B and that extracted file hashes to 423d4000d4d9de1f..., byte for byte \`audio-addon/run25/data-audio.dbr\`, while the trust bundle \(400d5667de0da464..., 61408 B\) and the plug-in \(a267725cd48bf899..., 12088 B\) are already identical between run23 and run25 -- only the seed had advanced. With the launcher naming run25 the same tree reports checks=93 pass=93 fail=0 and kernel\_args\_bytes=992, and the freshly built payload \(d1d71fed8d6e32c1...\) re-extracts to 423d4000... Nothing was written into the baseline to get there, which is the point of pinning an input hash: it indicts a stale command, where a digest of a build directory would have indicted the tree.
 - The addon-mount counters the flashlight round adds follow this area-s established link shape rather than a new one: \`package/BootProgressStubs.c\` defines \`native\_gpu\_addon5\_stage\` and \`native\_gpu\_addon5\_status\` weakly, next to the four pairs already there, so \`libBootProgress.a\` links before the kernel carries them, and \`scripts/check-dby-torch-host.py --tree\` grew a \`mount\` step that replays the tree-s own recorded \`xnu-inputs.json\` series with the torch patch after it. The diagnostics that have been \*read\* are unchanged: no \`\[torch\]\`, \`mount4=\` or \`mount5=\` row exists on hardware yet, because the console component of this area has not enumerated since the argument swap.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Every claimed milestone has a reproducible command, a matching source revision and an accessible result.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - The console only carries kernel text while the firmware hands DWC3 over in DEVICE role, so a firmware-side role change can silence it again without any XNU fault.
 - The gadget is kernel-side, so COM4 exists only from about 74 s after power-on and ABL or UEFI text can never appear on it.
 - UI-trace and process probes are board-local adaptations of shared sources.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Evidence for the CPU round is behavioural only: the owner reports the system much smoother, while the accepted pair \(kernel 60f3dbac380b, payload c1303fb6cf93\) paints nothing and the console stops at lockdown\_mode. alioth's own criterion -- UI work on c4-c7 -- still needs the CPUFREQ and SCHED rows, and the only place left to read them is the UFS window.
 - Port package/linux-log so UniXNU-sheng/scripts/read-sheng-log.py can fetch the same rows from the UFS window with no panel at all.
 - Turn the control plane on for the backpressure and drop counters, STATUS and REBOOT: qcom-usb-ctl=1 is no longer within budget \(the line is at 999 of 1000 bytes\), so it needs an argument retired first. A screenshot still needs a qcom\_usb\_debug\_register\_framebuffer\(\) call, and the display side has none, so a shot answers unavailable today.
 - Before re-enabling the CDC-ACM tee permanently, settle the 2026-11-01 hazard: qcom\_usb\_debug\_write\(\) polls DWC3 and once the cable leaves there is no owner to find.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
 - `device`: [Panic text with frames, pages and free counters and the checkpoint page were both read on the panel of the tablet](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/package/BootProgress.c)
   Command: <code>./unixnu build payload -D ../UniXNU-dby_w09 --uefi ../uefi-sheng … &amp;&amp; fastboot flash preload &lt;payload.img&gt;</code>. Revision: `d8b80295118ef25ac3a784134bcf95cd8e88109f`.
@@ -797,45 +797,45 @@ Huawei MatePad 11 \(DBY-W09, kona\) runs iPadOS 17.7.11 with the donor identity 
 
 `host-verified`
 
-### 硬件与依赖
+### 硬件与依赖 {#device-tree-inputs}
 
 - Board memory, enabled CPUs and enabled peripherals in the board DTS; controller registers and interrupt geometry in the SoC DTSI.
 - \[device\_tree\] source = device:dts/dby\_w09.dts with include\_dirs = soc:dts, so the dtsi comes from the sm8250 feed pinned in feeds.toml and recorded in unixnu.lock, not from a sibling checkout.
 - OS profile property tables and the payload handoff switches in board.toml \[payload.adt\].
 
-### 配置
+### 配置 {#device-tree-configuration}
 
 - dtc compiles the two sources into device-tree/hardware.dtb and scripts/unixnu/devicetree.py encodes kernel.macho.adt; the hand-written format 1 generator is retired.
 - The memory node needs two size cells because the root declares \#size-cells = &lt;2&gt;: the tested unit's 6 GiB is reg = &lt;0 0x80000000 1 0x80000000&gt;.
 
-### 操作步骤
+### 操作步骤 {#device-tree-procedure}
 
 - The build compiles the DTS itself with the include directory resolved from \[device\_tree\] include\_dirs = soc:dts; the manual equivalent is dtc -I dts -O dtb -i &lt;sm8250 feed checkout&gt;/dts -o /tmp/dby\_w09.dtb dts/dby\_w09.dts, and the checkout is the one ./unixnu fetch creates for the pinned commit.
 - The core's scripts/make-adt.py converts that DTB with --os-profile profiles/os/ipados-17.7.11-21H461/profile.toml --board board.toml --unique-chip-id HEX --data-ramdisk --trust-cache into kernel.macho.adt; devicetree.py and make-adt.py both live in the core checkout, not in this repository.
 - Decode both the generated and the hardware-proven ADT and diff them node by node; random-seed and boot-manifest-hash are excluded because the generator writes a fresh seed each run.
 
-### 开发经验
+### 开发经验 {#device-tree-findings}
 
 - The hardware-proven ADT lives inside the flashed payload image, not as a loose file, so the golden copy is extracted from the FAT volume with mcopy.
 - /arm-io children are exported as offsets from the window base that arm\_io\_window\(\) derives from the lowest register it can see, so a different base between two ADTs is not a different physical address.
 - ephemeral-storage is published by the converter whenever --data-ramdisk is passed and persistent\_data is absent; the hardware-proven image carries it, so the board must not set persistent\_data for a reproduction run.
 - The memory node makes the board device tree per-unit data too: it carries the tested unit's 6 GiB, so an 8 GiB unit compiles a different reg against a matching board.toml dram\_size.
 
-### 完成条件
+### 完成条件 {#device-tree-completion}
 
 - The official converter alone produces an ADT that differs from the hardware-proven one only in the rows recorded as limits.
 
-### 当前范围
+### 当前范围 {#device-tree-limits}
 
 - The common generator emits no /pram node and no /chosen/embedded-panic-log-size, so check\_for\_panic\_log\(\) maps nothing; this is the same gap the official alioth board records, and the panic evidence channel on this board is the panic\_screen text instead.
 - /chosen/boot-uuid was a format 1 extra: IOKitBSDInit.cpp consumes root-matching first and only falls through to boot-uuid when it is absent, so the official output needs no substitute.
 - One contiguous DRAM range is all the handoff supports, so the board declares the 6 GiB that was measured on hardware; an 8 GiB unit of this same model, or a larger reservation on this one, requires that tablet's own device tree as the source, not a hand-set number.
 
-### 下一步
+### 下一步 {#device-tree-next_action}
 
 - Re-record the DRAM extent and the enabled peripheral registers from the tablet's own Android device tree once the payload flashes from the official chain.
 
-### 证据
+### 证据 {#device-tree-evidence}
 
 - `host`: [82 property rows are identical; the generator additionally emits /arm-io/ufsphy and /product/audio, the hardware-proven image additionally carries /pram and /chosen/embedded-panic-log-size, and the arm-io child is named ufshc there against ufsphy here - the same rows this area records as limits](https://github.com/WQSQW/UniXNU-dby_w09/blob/715814d07840c817317892d5a585f4a3e769e343/dts/dby_w09.dts)
   Command: <code>dtc -I dts -O dtb -i &lt;sm8250 feed checkout&gt;/dts -o /tmp/dby_w09.dtb dts/dby_w09.dts; python3 &lt;core&gt;/scripts/make-adt.py --dtb /tmp/dby_w09.dtb --os-profile profiles/os/ipados-17.7.11-21H461/profile.toml --board board.toml --unique-chip-id HEX --data-ramdisk --trust-cache --output /tmp/generated.adt; decode the generated ADT and the one extracted from the flashed payload and diff them node by node</code>. Revision: `d8b80295118ef25ac3a784134bcf95cd8e88109f`.

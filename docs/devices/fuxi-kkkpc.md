@@ -32,19 +32,19 @@ This page is generated from the device record.
 
 Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`.
 
-### Hardware and dependencies
+### Hardware and dependencies {#configuration-inputs}
 
 - Xiaomi 13 \(fuxi\), SM8550, owner's unlocked unit, 12 GB RAM + 256 GB storage \(same specification as mouse233's device-verified unit\).
 - iPad\_Pro\_HFR\_17.7.11\_21H461\_Restore.ipsw \(iPad7,1\) as the OS payload, from the upstream OS profile.
 - UniXNU main @ 5e839fb, UniXNU-sm8550-common pinned at a9f45dc in feeds.toml.
 
-### Configuration
+### Configuration {#configuration-configuration}
 
 - board.toml: name fuxi, soc SM8550, soc\_source sm8550, os\_profile ipados-17.7.11-21H461, kit fuxi; components ArmDTPlatform, ArmCpu, SoftwareAES, XnuPrelink, DarwinBoot \(M1 minimal set\).
 - board.toml \[userdata\]: first\_lba 0x2F7840, last\_lba 0x3AFC3FA, lba\_bytes 4096, adopted from mouse233 for the same 12+256 specification; verify against this unit's own GPT before any write.
 - .github/workflows/package.yml and .github/workflows/porting-record.yml are the template copies, added 2026-11-01 \(commits 2c13613, a408c63\) through the GitHub web UI because the Muse GitHub App has no workflows permission.
 
-### Procedure
+### Procedure {#configuration-procedure}
 
 - ./unixnu defconfig fuxi\_defconfig -D ../UniXNU-fuxi
 - ./unixnu fetch
@@ -53,27 +53,27 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - python3 scripts/porting-record.py check --device ../UniXNU-fuxi
 - GitHub macOS build workflow \(kkkpc/UniXNU fork\), steps=kernel, run 41287825448.
 
-### Development findings
+### Development findings {#configuration-findings}
 
 - Host resolution passes end to end: profiles, component sources, overrides and patch order \(arch, soc, os, device\) resolve as intended; the assembled tree contains kits/fuxi; unixnu.lock pins xnu d8b8029 and sm8550 a9f45dc.
 - CI kernel build succeeds: the macOS build run's Build kernel step completed in 8m 8s and its summary records kernel=success. The run's overall Failure conclusion comes only from the workflow's own Summary step crashing on \`xcodebuild -version \| head -n 1\` \(broken pipe, exit 134\) — an upstream workflow defect, not a board defect.
 - The first Device documentation run \(41287869618\) failed its base check because the workflow-file commits did not update this record; this configuration update is that fix.
 - Firmware source pinned 2026-11-01: mouse233/uefi-fuxi branch feat/ramdisk-test @ 32b3b57e4bb542136e1a932062e5b10c81b5f287, recorded in the board.toml \[firmware\] provenance comment.
 
-### Completion criteria
+### Completion criteria {#configuration-completion}
 
 - All source pins resolve; every selected component has a record; status shows the intended overrides and patch order.
 
-### Current limits
+### Current limits {#configuration-limits}
 
 - M1 minimal component set only; storage, display, input and GPU components are added per subsystem in porting order.
 - The package workflow is still the template copy \(firmware repository placeholder\) and is not yet runnable.
 
-### Next action
+### Next action {#configuration-next_action}
 
 - Add the storage components \(RamBlock, ShengUfs\) and their archive recipes for the M2/M3 RAM-root stage.
 
-### Evidence
+### Evidence {#configuration-evidence}
 
 - `host`: [Build kernel succeeded in 8m 8s; run summary records kernel=success. Run conclusion Failure is only the Summary step's xcodebuild broken-pipe crash \(exit 134\).](https://github.com/kkkpc/UniXNU/actions/runs/41287825448)
   Command: <code>macOS build workflow, steps=kernel, device kkkpc/UniXNU-fuxi, defconfig fuxi_defconfig</code>. Revision: `a408c635b87327c659fd73848ad74837279a13ce`.
@@ -86,42 +86,42 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 `host-verified`
 
-### Hardware and dependencies
+### Hardware and dependencies {#firmware-inputs}
 
 - mouse233/uefi-fuxi, branch feat/ramdisk-test @ 32b3b57e4bb542136e1a932062e5b10c81b5f287: fuxiPkg \(Mu-Silicium\), Resources/Configs/fuxi.toml, Resources/DTBs/fuxi.dtb \(stock Qualcomm DTB for this board\), Resources/Scripts/mkbootimg.py.
 - FD layout from the device's own xbl\_config per the uefi config audit: FD\_BASE 0xA7100000, FD\_SIZE 0x300000.
 
-### Configuration
+### Configuration {#firmware-configuration}
 
 - board.toml \[firmware\]: config fuxi, dsc Platforms/Xiaomi/fuxiPkg/fuxi.dsc, fd Build/fuxiPkg/&\#123;target&\#125;\_CLANGPDB/FV/SILICIUM\_UEFI.fd, defines ENABLE\_SECUREBOOT=1, DEVICE\_MODEL=fuxi, MEMORY\_PROTECTION=TRUE.
 - Boot image profile \(uefi Resources/Configs/fuxi.toml\): Android boot header v3, os\_version 17.0.0, os\_patch\_level 2026-07, measured from this phone model's stock boot\_b header; the DTB appended to the image is the stock fuxi DTB, not the XNU-side dts/fuxi.dts.
 
-### Procedure
+### Procedure {#firmware-procedure}
 
 - ./unixnu build firmware -D ../UniXNU-fuxi --uefi ../uefi-fuxi \(EDK2 DEBUG CLANGPDB\)
 - ./unixnu bootimg -D ../UniXNU-fuxi --uefi ../uefi-fuxi --dtb ../uefi-fuxi/Resources/DTBs/fuxi.dtb
 - mkbootimg re-pack with --header\_version 3 --os\_version 17.0.0 --os\_patch\_level 2026-07 to match the stock container metadata, then a manual v3 unpack verification.
 
-### Development findings
+### Development findings {#firmware-findings}
 
 - Firmware builds clean on the Linux host: SILICIUM\_UEFI.fd is exactly 0x300000 bytes as the config requires.
 - fuxi's ABL profile is Android boot header v3 \(Xiaomi v3/v4 ABL path, per the uefi config audit\). UniXNU's layered bootimg verifier parses only v0 headers and rejects the image with 'boot image header does not match the requested parameters' even though mkbootimg produced it correctly; a manual v3 unpack verifies byte-exact round-trips of gzip\(BootShim + FD\) and the appended stock DTB. Forcing the profile to v0 is explicitly warned against in the uefi config without bootloader evidence, so v3 stands.
 - The boot image carries an empty ramdisk: no payload yet, so this image is a firmware smoke test only \(UEFI on screen\); DarwinBoot entries arrive with the payload stage.
 
-### Completion criteria
+### Completion criteria {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### Current limits
+### Current limits {#firmware-limits}
 
 - Not yet run on this project's own unit: the first fastboot boot test is pending \(bench Mac, RAM only\). ABL acceptance of the v3 image and the receiver window behavior of this build are unproven on this hardware until that test.
 - The layered driver's bootimg verification cannot validate v3 images \(v0-only parser\); images are verified by manual v3 unpack until upstream grows v3 support.
 
-### Next action
+### Next action {#firmware-next_action}
 
 - fastboot boot fuxi-uefi-boot-v3.img on the owner's unit from the bench Mac; photograph the screen and record the reached stage here.
 
-### Evidence
+### Evidence {#firmware-evidence}
 
 - `host`: [Exit 0. SILICIUM\_UEFI.fd built \(3,145,728 bytes = FD\_SIZE 0x300000 at FD\_BASE 0xA7100000\), EDK2 DEBUG CLANGPDB, submodules at the checkout's pins.](https://github.com/mouse233/uefi-fuxi)
   Command: <code>./unixnu build firmware -D ../UniXNU-fuxi --uefi ../uefi-fuxi</code>. Revision: `32b3b57e4bb542136e1a932062e5b10c81b5f287`.
@@ -132,35 +132,35 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#cpu-inputs}
 
 - Identify the cpu and interrupts hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#cpu-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for cpu and interrupts.
 
-### Procedure
+### Procedure {#cpu-procedure}
 
 - Follow the cpu and interrupts stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#cpu-findings}
 
 - Collect the first cpu and interrupts observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### Current limits
+### Current limits {#cpu-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#cpu-next_action}
 
 - Inventory the required cpu and interrupts inputs before implementation.
 
-### Evidence
+### Evidence {#cpu-evidence}
 
 Collect evidence using the next action.
 
@@ -168,35 +168,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#memory-inputs}
 
 - Identify the memory and dma hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#memory-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for memory and dma.
 
-### Procedure
+### Procedure {#memory-procedure}
 
 - Follow the memory and dma stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#memory-findings}
 
 - Collect the first memory and dma observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### Current limits
+### Current limits {#memory-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#memory-next_action}
 
 - Inventory the required memory and dma inputs before implementation.
 
-### Evidence
+### Evidence {#memory-evidence}
 
 Collect evidence using the next action.
 
@@ -204,37 +204,37 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#storage-inputs}
 
 - Identify the storage and root hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#storage-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for storage and root.
 
-### Procedure
+### Procedure {#storage-procedure}
 
 - Follow the storage and root stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#storage-findings}
 
 - Collect the first storage and root observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory.
 - Reads: SCSI capacity, GPT and known blocks are correct; OS/SystemOS windows stay within userdata.
 - Root: the configured volume mounts and launchd starts. Persistence: writes survive reboot within the allocated Data region.
 
-### Current limits
+### Current limits {#storage-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#storage-next_action}
 
 - Inventory the required storage and root inputs before implementation.
 
-### Evidence
+### Evidence {#storage-evidence}
 
 Collect evidence using the next action.
 
@@ -242,35 +242,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#display-inputs}
 
 - Identify the display hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#display-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for display.
 
-### Procedure
+### Procedure {#display-procedure}
 
 - Follow the display stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#display-findings}
 
 - Collect the first display observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### Current limits
+### Current limits {#display-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#display-next_action}
 
 - Inventory the required display inputs before implementation.
 
-### Evidence
+### Evidence {#display-evidence}
 
 Collect evidence using the next action.
 
@@ -278,35 +278,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#input-inputs}
 
 - Identify the input hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#input-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for input.
 
-### Procedure
+### Procedure {#input-procedure}
 
 - Follow the input stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#input-findings}
 
 - Collect the first input observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### Current limits
+### Current limits {#input-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#input-next_action}
 
 - Inventory the required input inputs before implementation.
 
-### Evidence
+### Evidence {#input-evidence}
 
 Collect evidence using the next action.
 
@@ -314,35 +314,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#gpu-inputs}
 
 - Identify the gpu hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#gpu-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for gpu.
 
-### Procedure
+### Procedure {#gpu-procedure}
 
 - Follow the gpu stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#gpu-findings}
 
 - Collect the first gpu observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#gpu-completion}
 
 - GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.
 
-### Current limits
+### Current limits {#gpu-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#gpu-next_action}
 
 - Inventory the required gpu inputs before implementation.
 
-### Evidence
+### Evidence {#gpu-evidence}
 
 Collect evidence using the next action.
 
@@ -350,35 +350,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#network-inputs}
 
 - Identify the network hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#network-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for network.
 
-### Procedure
+### Procedure {#network-procedure}
 
 - Follow the network stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#network-findings}
 
 - Collect the first network observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#network-completion}
 
 - Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware.
 
-### Current limits
+### Current limits {#network-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#network-next_action}
 
 - Inventory the required network inputs before implementation.
 
-### Evidence
+### Evidence {#network-evidence}
 
 Collect evidence using the next action.
 
@@ -386,35 +386,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#audio-inputs}
 
 - Identify the audio hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#audio-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for audio.
 
-### Procedure
+### Procedure {#audio-procedure}
 
 - Follow the audio stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#audio-findings}
 
 - Collect the first audio observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.
 
-### Current limits
+### Current limits {#audio-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#audio-next_action}
 
 - Inventory the required audio inputs before implementation.
 
-### Evidence
+### Evidence {#audio-evidence}
 
 Collect evidence using the next action.
 
@@ -422,35 +422,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#power-inputs}
 
 - Identify the power hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#power-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for power.
 
-### Procedure
+### Procedure {#power-procedure}
 
 - Follow the power stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#power-findings}
 
 - Collect the first power observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### Current limits
+### Current limits {#power-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#power-next_action}
 
 - Inventory the required power inputs before implementation.
 
-### Evidence
+### Evidence {#power-evidence}
 
 Collect evidence using the next action.
 
@@ -458,35 +458,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#packaging-inputs}
 
 - Identify the image assembly hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#packaging-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for image assembly.
 
-### Procedure
+### Procedure {#packaging-procedure}
 
 - Follow the image assembly stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#packaging-findings}
 
 - Collect the first image assembly observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#packaging-completion}
 
 - Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit.
 
-### Current limits
+### Current limits {#packaging-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#packaging-next_action}
 
 - Inventory the required image assembly inputs before implementation.
 
-### Evidence
+### Evidence {#packaging-evidence}
 
 Collect evidence using the next action.
 
@@ -494,35 +494,35 @@ Collect evidence using the next action.
 
 `planned`
 
-### Hardware and dependencies
+### Hardware and dependencies {#diagnostics-inputs}
 
 - Identify the diagnostics hardware, resources and existing component interfaces for this board.
 
-### Configuration
+### Configuration {#diagnostics-configuration}
 
 - Record the board.toml fields, DTS properties and defconfig values used for diagnostics.
 
-### Procedure
+### Procedure {#diagnostics-procedure}
 
 - Follow the diagnostics stage in the porting guide and record the actual commands.
 
-### Development findings
+### Development findings {#diagnostics-findings}
 
 - Collect the first diagnostics observation, its cause when established, and the resulting implementation decision.
 
-### Completion criteria
+### Completion criteria {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result.
 
-### Current limits
+### Current limits {#diagnostics-limits}
 
 - Hardware inputs and implementation are pending for this example board.
 
-### Next action
+### Next action {#diagnostics-next_action}
 
 - Inventory the required diagnostics inputs before implementation.
 
-### Evidence
+### Evidence {#diagnostics-evidence}
 
 Collect evidence using the next action.
 

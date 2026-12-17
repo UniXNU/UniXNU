@@ -31,23 +31,23 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - Format 2 device config derived from examples/device/board.toml, not from umi \(format 1, standalone repository\).
 - SoC source is UniXNU-sm8250-common, pinned in feeds.toml at 3f6034d21b4e5f6830c76ca4da4fe3b6fc0125fa.
 - OS profile ipados-17.7.11-21H461 exists in the UniXNU tree and is shared with umi.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - board.toml: schema\_version = 2, board.name=cmi, board.soc=SM8250, board.soc\_source=sm8250, board.kit=cmi.
 - kernel.defconfig=cmi\_defconfig; config\_fragments and patch\_series follow the template layer order arch, soc, os, device.
 - Arrays replace inherited values, so every fragment and series entry is listed explicitly.
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - Validated board.toml parses with tomllib: schema\_version 2, dram\_size 0x1fbb00000, payload.adt.chip\_id 164 \(hex\).
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - payload.adt.chip\_id is parsed as hexadecimal by scripts/unixnu/devicetree.py \(int\(str\(chip\_id\), 16\)\); the template value 207 means 0x207, so cmi uses 164 = 0x164.
 - board.example must stay unset: build and bootimg reject example repositories.
@@ -71,21 +71,21 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 - fastboot boot needs an Android boot image, not the raw firmware volume: scripts/unixnu/bootimg.py compiles BootShim/BootShim.S, appends the FD, gzips the pair, appends the patched device tree and calls Resources/Scripts/mkbootimg.py with the parameters of Resources/Configs/cmi.toml \[boot\_image\]. Handing a bare FD to fastboot leaves the phone on a black screen in fastboot mode without writing anything.
 - ShengUfs was selected on 2026-11-06 and reverted the same day: the kernel link failed on verified-root, boot-progress and IOBlockStorageDevice symbols, so board.toml is back to the five-component baseline with no \[kernel\] archives \(letting the build derive it\) and no native-ufs-root=1. What survives the revert is selection-independent: the \[userdata\] geometry and umi's cpu\_regs stay, and dts/cmi.dts keeps the extra compatible. Four rules of the tooling were learned the hard way and are worth keeping: an explicit \[kernel\] archives list replaces the derived one and must reproduce it in full \("unixnu: \[kernel\] archives needs component entries for: ArmCpu, ArmDTPlatform, SoftwareAES", then test -f "$CRYPTO\_ARCHIVE" failed, because build-corecrypto-14.py, its --namespace pass and build-libpthread-kernel.py are derived entries too\); porting-record expands the dependency closure of \[components\] include \("components without an area: \['VerifiedRoot', 'VirtioMmioBlock'\]"\); and the area that owns a changed file must update its findings or evidence in the same commit \("board.toml: update configuration findings or evidence with this change"\).
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - All source pins resolve; every selected component belongs to an area; status shows intended overrides and patch order.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - The SoC repository is private, so the pinned commit cannot be fetched or reviewed from a host without credentials; the pin is only as good as that push.
 - The record was checked by replaying the rules of scripts/porting-record.py locally \(tools/check\_record.py\); the official Porting record workflow has not yet run on this revision.
 - No UniXNU checkout exists on this host, so ./unixnu defconfig, fetch and status have never run against board.toml.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Push this revision and confirm the Porting record check on the published commit, then run ./unixnu defconfig cmi\_defconfig -D ../UniXNU-cmi in a real checkout.
 
-### 证据
+### 证据 {#configuration-evidence}
 
 按下一步操作收集证据。
 
@@ -95,23 +95,23 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 组件: `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - Android boot image: header version 1, 4096-byte pages \(Xiaomi SM8250 convention, confirmed in the stock header\).
 - Identity: qcom,msm-id 0x164 with SoC revision 0x00020001, qcom,board-id 0x24.
 - Splash handoff region: cont\_splash\_region 0x9c000000 size 0x2300000, taken from the device device tree.
 - Reference firmware package uefi-umi/Platforms/Xiaomi/umiPkg: Application/, Drivers/, Include/, Library/, umi.dec, umi.dsc, umi.fdf. Its DSC includes KonaPkg/KonaPkg.dsc.inc, so the SM8250 SoC layer is shared and only board PCDs and board drivers need changing.
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - \[\[bootimg.dtb\_node\]\] adds /reserved-memory/splash\_region with label cont\_splash\_region for the stock bootloader.
 - firmware.config=cmi, dsc=Platforms/Xiaomi/cmiPkg/cmi.dsc, fd=Build/cmiPkg/&\#123;target&\#125;\_CLANGPDB/FV/SILICIUM\_UEFI.fd.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - Compile the board DTS with dtc -I dts -O dtb -i &lt;soc dts dir&gt;; apply bootimg.dtb\_node with fdtput via ./unixnu bootimg.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - cmiPkg is a line-for-line derivative of Platforms/Xiaomi/umiPkg: same \!include KonaPkg/KonaPkg.dsc.inc, same library and driver list; only the SMBIOS PCDs, the stack base and the CCD flags differ.
 - scripts/unixnu/firmware.py runs "build -p &lt;firmware.dsc&gt; -a AARCH64 -b &lt;target&gt; -t CLANGPDB", then requires the file named by firmware.fd to exist and to be exactly uefi\_fd.size bytes from Resources/Configs/cmi.toml \(0x00300000 here\); a base value in the config is only passed to the build as -D FD\_BASE.
@@ -126,21 +126,21 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 - cmi.fdf includes Include/DXE.inc, so an INF listed in both places is emitted twice and GenFv aborts with "the Nth file and Mth file have the same file GUID"; APRIORI.inc is a priority list and may repeat an INF that DXE.inc or the FDF already lists.
 - The arm\_init panic probe was withdrawn the same evening it was written, and it answered nothing. The first revision died in git apply \("corrupt patch ...:16": blank context lines need a leading space and the hunk counts did not match\); the corrected diff applied, arm\_init.c compiled without a single warning, and the build then failed at a make target the baseline never reaches \("LDFILELIST bsd", then Error 2\) with no compiler diagnostic anywhere in the step log. The design was wrong anyway: \[payload\] panic\_screen needs a framebuffer too, and the kernel has none, so a panic would have painted nothing either. Kernel-side visibility therefore has to start with the framebuffer handoff, not with a probe.
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - The menu, its configuration and volume keys are confirmed on the handset, but memory-reservation preservation and the kernel handoff are not: there is no Payloads/kernel.macho yet, so choosing the entry cannot succeed.
 - cmiPkg has no panel init and no backlight control yet; it reuses umiPkg panel-less GOP handoff, so the panel stays whatever the stock bootloader initialized.
 - The build needs uefi-umi at 030effd or newer: earlier revisions have no cmiPkg/Include tree, so the \!include lines of cmi.fdf fail.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Package Payloads/kernel.macho with the package workflow on a macOS runner, repack the payload volume with it, and flash the result.
 
-### 证据
+### 证据 {#firmware-evidence}
 
 - `host`: [The firmware step completed in 58 s and wrote uefi-cmi/Build/cmiPkg/DEBUG\_CLANGPDB/FV/SILICIUM\_UEFI.fd; the follow-up size check passed against uefi\_fd.size 0x00300000, and the uploaded cmi-uefi-fd artifact is 412840 bytes compressed. Nothing was booted.](https://github.com/wangjiaxue001/UniXNU-cmi/actions/runs/42015025767)
   Command: <code>./unixnu firmware -D ../UniXNU-cmi --uefi ../uefi-cmi --edk2 ../uefi-cmi/Mu_Basecore</code>. Revision: `c245f21cbf3e135e0d6d629b09159116101e5232`.
@@ -151,40 +151,40 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 组件: `ArmCpu`, `ArmDTPlatform`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - 8 CPUs, compatible qcom,kryo, MPIDR affinity 0x0, 0x100, 0x200, 0x300, 0x400, 0x500, 0x600, 0x700 \(device DT /cpus/cpu@N\).
 - GICD 0x17a00000 size 0x10000; GICR 0x17a60000 size 0x100000; redistributor-stride 0x20000 \(device DT\).
 - PSCI method smc \(device DT /psci\).
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - dts/sm8250.dtsi declares /cpus with timebase-frequency, /psci, and the GIC node with unixnu,adt-name = "intc" and phandle 1.
 - Each CPU carries unixnu,cluster-type: cpu@0-300 are "E" and cpu@400-700 are "P", derived from the measured capacity-dmips-mhz values 0x1c0 versus 0x3fe-0x400.
 - The interrupt-controller at 0x0b220000 is qcom,kona-pdc, not GICR, and is deliberately not exported yet.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - dtc compiles the tree; check\_adt.py confirms 8 CPUs, timebase-frequency present, psci method valid, phandle unique.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - timebase-frequency is absent from the vendor device tree; 19200000 is the SM8250 architectural timer constant and is unverified on hardware.
 - \#address-cells is not in the ADT property whitelist and was dropped from the GIC node.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - No kernel build; timer frequency not measured on device.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Read the arch timer frequency from a booted kernel log or a hardware measurement, then confirm or correct timebase-frequency.
 
-### 证据
+### 证据 {#cpu-evidence}
 
 按下一步操作收集证据。
 
@@ -194,39 +194,39 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 组件: `SoftwareAES`.
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - Three DRAM banks: 0x80000000+0x3bb00000, 0xc0000000+0xc0000000, 0x180000000+0x100000000.
 - Bank sum 0x1fbb00000 \(7.93 GiB\); a 0x4500000 \(69 MiB\) hole sits at 0xbbb00000..0xc0000000.
 - 22 reserved-memory regions with base and size read from the device tree, including cont\_splash\_region, dfps\_data\_region and disp\_rdump\_region.
 
-### 配置
+### 配置 {#memory-configuration}
 
 - cmi.dts declares exactly one enabled memory node with one reg range: base 0x80000000, size 0x1fbb00000.
 - payload.dram\_size in board.toml equals that size; the ADT generator rejects any difference.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - dtc compiles the tree; check\_adt.py verifies one memory node, single range and exact dram\_size equality.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - The ADT generator requires one contiguous DRAM range, so the three banks are expressed as their sum rather than the 0x200000000 span; the hole is not declared as DRAM.
 - reserved-memory no-map and reusable attributes are not set: they were not measured and affect whether the kernel may allocate those ranges.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - no-map/reusable per region unknown; SMMU ownership and DMA bit width not inventoried.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Read the no-map/reusable flags from the vendor device tree and set them per region before any XNU boot.
 
-### 证据
+### 证据 {#memory-evidence}
 
 按下一步操作收集证据。
 
@@ -234,23 +234,23 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - UFS host: compatible qcom,ufshc, reg 0x1d84000+0x3000 and 0x1d90000+0x8000 \(ICE\), interrupt SPI 0x109 level-high, lanes-per-direction 2.
 - userdata GPT entry: first\_lba 0x2C0000, last\_lba 0x3B4B7FA, lba\_bytes 4096 \(measured on this handset, 226.18 GiB\).
 - Device storage: sda 254.7 GB with super 8.5 GiB of dynamic partitions.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - dts/sm8250.dtsi defines ufs \(label ufs, unixnu,adt-name ufshc, interrupt-parent &lt;&amp;intc&gt;\) and ufsphy \(0x1d87000, qcom,ufs-phy-qmp-v4\); both default to disabled.
 - dts/cmi.dts enables them with status = "okay" and adds "qcom,sm8250-ufshc" to the &amp;ufs compatible list after the stock "qcom,ufshc"; the extra value exists only so the ShengUfs personality \(rewritten by scripts/build-cmi-ufs.py\) can bind.
 - board.toml does not select ShengUfs yet. The selection, \[kernel\] archives and native-ufs-root=1 were tried on 2026-11-06 and reverted the same day after the kernel link failed; what stays in board.toml is only what is independent of the selection \(\[userdata\] geometry and the umi cpu\_regs\), and dts/cmi.dts keeps the extra compatible for the day it returns.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - GPT was read by dumping 8 sectors of /dev/block/sda and parsing the header on the host, because TWRP ships no sgdisk, parted or fdisk.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - scripts/build-cmi-ufs.py rewrites the fetched ShengUfs copy for SM8250: GCC\_UFS\_PHY\_AXI\_ENABLE 0x77018 -&gt; 0x77010, GCC\_UFS\_PHY\_AHB\_ENABLE 0x77024 -&gt; 0x77018, compatible qcom,sm8550-ufshc -&gt; qcom,sm8250-ufshc, GDSCR 0x77004 unchanged. Verified on the host against the real GccUfs.h and NativeUfs.cpp, and the CI log shows the recipe executing from &lt;tree&gt;/scripts/ during the kernel build.
 - ShengUfs still ships IONameMatch qcom,sm8550-ufshc; the component-side change is the qcom,sm8250-ufshc rewrite above, not a local fork.
@@ -259,22 +259,22 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 - The bookkeeping is settled for when that stack exists: an explicit \[kernel\] archives list replaces the derived one, so it must carry build-corecrypto-14.py, build-corecrypto-14.py --namespace, component:ArmDTPlatform, component:ArmCpu, component:SoftwareAES, build-cmi-ufs.py immediately before component:ShengUfs, and build-libpthread-kernel.py. Both failure modes were observed in CI \("needs component entries for: ...", then test -f "$CRYPTO\_ARCHIVE" failed\).
 - porting-record expands the dependency closure of \[components\] include, so a selected ShengUfs also requires VirtioMmioBlock and VerifiedRoot to be claimed by an area.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory. Reads: capacity, GPT and known blocks correct. Root: volume mounts and launchd starts.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - No PHY, clock, reset, regulator or SMMU inventory; no component build.
 - ShengUfs is not selected: this revision compiles it with verified-root forced on, so it cannot link without the VerifiedRoot kit, a root policy bundle, boot-progress and IOStorageFamily.
 - Root mount is untested because \[payload.adt\] root\_match\_volume\_uuid and \[userdata\] windows are still unset.
 - The SM8250 branch-enable offsets come from umi, not from this board, and have never run on cmi.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Port umi's package/boot-progress \(the kernel-output prerequisite the handover ranks first\) together with the VerifiedRoot kit and a root policy bundle, then re-select ShengUfs using the full archives list recorded here.
 
-### 证据
+### 证据 {#storage-evidence}
 
 按下一步操作收集证据。
 
@@ -282,41 +282,41 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - Panel selected by the bootloader: msm\_drm.dsi\_display0=qcom,mdss\_dsi\_j2\_p2\_1\_38\_0c\_0a\_dsc\_cmd.
 - Timings: 1080x2340, 24 bpp, 60 Hz \(clock 681489024 Hz\) and 90 Hz, DSC command mode, mi,panel-id 0x4a32.
 - Panel GPIOs: reset GPIO 12, TE GPIO 66; rails vci, vddio, dvdd, lab, ibb.
 - DCS init, off and timing-switch sequences copied byte-exact from the device tree into dts/panel-j2-p2-1-38-0c-0a.dtsi.
 
-### 配置
+### 配置 {#display-configuration}
 
 - GopFramebuffer reads the firmware GOP framebuffer through PE\_current\_console, so it consumes no device-tree node; no mdss or dsi node is declared.
 - Panel initialization therefore belongs to the firmware package \(cmiPkg\), not to the ADT.
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Panel node was extracted with tools/fdt2dts.py from /sys/firmware/fdt pulled in TWRP.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - Adding an mdss node to the SoC DTSI would be dead weight for the GOP path; the display work is firmware-side.
 - Android cross-check: dumpsys display reports 1080x2340, 60/90 Hz, density 440, HDR types 1-4, 420 nits peak.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - cmiPkg does not exist, so no panel init runs under UEFI; the panel dtsi fragment is not included by any compiled tree.
 - Candidate GopFramebuffer is not selected until a firmware package exists to hand over GOP.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Port the panel init sequence into cmiPkg and verify framebuffer handoff after UEFI display initialization.
 
-### 证据
+### 证据 {#display-evidence}
 
 按下一步操作收集证据。
 
@@ -324,39 +324,39 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - Touch controller st,fts at i2c@a94000, address 0x49, interrupt hwirq 39 with flags 0x2008.
 - reset GPIO 38, irq GPIO 39, rails named vdd \(bus\) and avdd \(power\), firmware st\_fts\_j1.ftb, x-max 1080 / y-max 2340.
 - Key GPIOs are not inventoried yet.
 
-### 配置
+### 配置 {#input-configuration}
 
 - dts/touch-fts49.dtsi is a reference transcription only: the reference device repository \(UniXNU-sheng\) exports no touch node, so touch binds through board package state, not through the ADT.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Node extracted with tools/fdt2dts.py; properties read from /proc/device-tree in TWRP.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - cmi uses the same ST FTS family as umi, so umi's FTS transport work is a candidate for reuse; its always-on PM8150B GPIO5 power trick is cmi-unverified.
 - ShengHidInput binds on board-level touch state and the IOHIDFamily 2031.120.4 ABI; the ABI record is required for the archive build.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - No i2c or tlmm node in the SoC DTSI; regulator wiring and firmware loading path unverified.
 - Candidate ShengHidInput is not selected until the bus nodes exist and the IOHIDFamily ABI record is provided.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Add the i2c bus and tlmm nodes to the SoC DTSI from measured values, then wire the touch node.
 
-### 证据
+### 证据 {#input-evidence}
 
 按下一步操作收集证据。
 
@@ -364,35 +364,35 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 `not-applicable`
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - SM8250 pairs with Adreno 650; no UniXNU GPU implementation targets this part.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - No GPU component selected; Adreno740 and AdrenoMetal cover A740/SM8550 only.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - None yet.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - Selecting Adreno740 here would misreport the hardware range.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - No GPU milestone is claimed for cmi: framebuffer output through the firmware GOP does not need a GPU component, and nothing in the catalog targets Adreno 650.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - Out of scope until a GPU component declares SM8250 support; framebuffer output does not need one.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - None.
 
-### 证据
+### 证据 {#gpu-evidence}
 
 按下一步操作收集证据。
 
@@ -400,35 +400,35 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - WLAN chip and firmware are not inventoried; cnss\_wlan\_region and pil\_wlan\_fw\_region exist in the device tree.
 
-### 配置
+### 配置 {#network-configuration}
 
 - No component selected.
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - None yet.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - Ath12kWifi is the only Wi-Fi implementation in the catalog and targets a different part.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - Scanning, association, address configuration and sustained traffic pass with the selected firmware.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - Hardware identification pending.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Identify the WLAN chip from the vendor device tree or a booted Android log.
 
-### 证据
+### 证据 {#network-evidence}
 
 按下一步操作收集证据。
 
@@ -436,36 +436,36 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#cellular-inputs}
 
 - The handset has a modem partition and mdm1m9kefs1-4; modem firmware and EFS are not inventoried.
 
-### 配置
+### 配置 {#cellular-configuration}
 
 - No component selected.
 
-### 操作步骤
+### 操作步骤 {#cellular-procedure}
 
 - None yet.
 
-### 开发经验
+### 开发经验 {#cellular-findings}
 
 - QcomBaseband documents an SC7180 IPA path; SM8250 applicability is unproven.
 
-### 完成条件
+### 完成条件 {#cellular-completion}
 
 - Modem firmware loads, QRTR/QMI services answer, SIM identity is read and a data session completes.
 
-### 当前范围
+### 当前范围 {#cellular-limits}
 
 - Hardware identification and firmware extraction pending; last in the adaptation order.
 - Candidate QcomBaseband is not selected: its documented IPA data path is SC7180, SM8250 applicability unproven.
 
-### 下一步
+### 下一步 {#cellular-next_action}
 
 - None until storage and root are verified.
 
-### 证据
+### 证据 {#cellular-evidence}
 
 按下一步操作收集证据。
 
@@ -473,35 +473,35 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - Device tree shows bolero codec, wsa/rx/tx macros and cs35l41 amplifiers; ADSP firmware not inventoried.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - No component selected.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - None yet.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - Audio depends on ADSP bring-up, which is not implemented for SM8250.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Each declared route carries the selected format through playback or capture and handles start/stop correctly.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - Last in the adaptation order.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - None until platform, storage and display are verified.
 
-### 证据
+### 证据 {#audio-evidence}
 
 按下一步操作收集证据。
 
@@ -509,35 +509,35 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - PMIC topology not inventoried; device tree shows pm8150-class regulators used by display and touch.
 
-### 配置
+### 配置 {#power-configuration}
 
 - No component selected.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - None yet.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - umi qualified a 512 MiB conventional window and a 256 MiB DarwinBoot allocation on the same SoC; cmi payload windows are still unvalidated.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - Sleep/resume and battery are unverified; owned\_memory\_size is still the template value.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Validate the payload memory window on hardware before claiming any power feature.
 
-### 证据
+### 证据 {#power-evidence}
 
 按下一步操作收集证据。
 
@@ -547,21 +547,21 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 组件: `XnuPrelink`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - OS donor: iPad7,1 / iPadOS 17.7.11 / 21H461 / j120ap, ApChipID 0x8011, ApBoardID 12.
 - kernel.prelink pins kernelcache sha256 f18b4df8... and early\_security\_init com.apple.driver.AppleMobileFileIntegrity=0xfffffff005ab4ae0.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - \[payload\] volume CMIXNU, size 64 MiB, loader firmware, kernel\_args -v serial=3.
 - \[kernel\] archives is unset, so the build derives the recipe list; whenever it is written explicitly it must reproduce that list in full.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - dtc compiles the board DTS; check\_adt.py validates the generator preconditions.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - patches/xnu/ is claimed by both this area and firmware, and porting-record demands a findings update from every owner in the same commit: two consecutive rejections named firmware first, then packaging, for the same patch change. Touch both areas whenever a patch is added or edited.
 - The board carries no XNU patch of its own: the klog variant of zzz-boot-progress.patch was deleted together with the implementation it needed, and patches/xnu/series lists only the two XnuPrelink patches.
@@ -570,19 +570,19 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 - Hardware DTS compiles clean with dtc 1.8.1 and passes the seven precondition checks.
 - The ADT itself has never been generated: that needs a UniXNU checkout and make-adt.py.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - No kernel build, no archive list, no payload or boot image.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Run ./unixnu defconfig, fetch, status --json and tree against a real UniXNU checkout.
 
-### 证据
+### 证据 {#packaging-evidence}
 
 按下一步操作收集证据。
 
@@ -590,39 +590,39 @@ Xiaomi Mi 10 Pro \(cmi\), SM8250, 8 GB SKU. Host-side static checks only; no bui
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - TWRP recovery shell over adb \(serial b7c8640e\) provides root for GPT, device tree and bootargs reads.
 - Android 14 on this handset is a user build: no su, no Magisk/KernelSU, adb root refused, dmesg and /proc/cmdline denied to shell.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - tools/fdt2dts.py converts an FDT blob to dts; tools/check\_adt.py replays the generator preconditions.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - dd if=/dev/block/sda bs=4096 count=8, then pull and parse the GPT header on the host.
 - adb pull /sys/firmware/fdt, then python tools/fdt2dts.py to produce a 37,086-line dts.
 - cat /proc/device-tree/chosen/bootargs to read the bootloader panel selector.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - fdtdump rejects fdt.cmi.dtb with 'header is not valid' although the header is valid; the self-written parser is used instead.
 - dtc from the MSYS2 package needs libyaml-0-2.dll at load time even for -O dts; the DLL was added next to dtc.exe.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - No logs are committed and no 40-character revision exists, so no area can be host-verified yet.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Commit tools and probe records, then attach the exact commands and revision to each area's evidence.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
 按下一步操作收集证据。
 

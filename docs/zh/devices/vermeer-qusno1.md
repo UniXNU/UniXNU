@@ -6,7 +6,7 @@
 
 Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume builds and runs, the UniXNU menu appears, and the prelinked iPadOS 27 kernel enters on the phone and runs through IOKit and bsd\_init to the root-device lookup. The boot stops there because no storage driver is selected, so stage 6 \(root mount\) and stage 7 \(launchd\) are still ahead.
 
-源记录: [porting.toml](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/porting.toml), `2b350fb0ed773978e59f5fceb595ca0edf93648a`.
+源记录: [porting.toml](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/porting.toml), `54e34f6fd3b12170ff8001e179c6b05048b6d0d9`.
 
 本页按设备记录自动生成。
 
@@ -30,7 +30,7 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 
 `implemented`
 
-### 硬件与依赖
+### 硬件与依赖 {#configuration-inputs}
 
 - SoC source UniXNU/UniXNU-sm8550-common pinned at a9f45dc60c035084b95463781538380f4c3606c9 in feeds.toml.
 - OS profile ipados-27.0.1-24A446: arm64e, XNU 12377.121.6, iPadOS 27.0.1 build 24A446.
@@ -44,7 +44,7 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 - Display: 1440x3200 internal panel, 60/90/120 Hz modes, HDR types 1-4, density 560 dpi, brightness range 8.5e-4 to 1.0 with default 0.075, from dumpsys display.
 - UFS device descriptor: manufacturer\_id 0x0198, number\_of\_luns 6; the host exposes gear and clkscale controls at /sys/devices/platform/soc/1d84000.ufshc.
 
-### 配置
+### 配置 {#configuration-configuration}
 
 - board.soc\_source = sm8550; board.os\_profile = ipados-27.0.1-24A446; schema\_version = 2; kit = vermeer.
 - \[components\] include = ArmDTPlatform, ArmCpu, XnuPrelink, DarwinBoot, GopFramebuffer, AppleKeyStoreState, ShengUfs.
@@ -60,14 +60,14 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 - The UFS driver is linked and selected by four settings that must move together: ShengUfs in \[components\], component:ShengUfs in \[kernel\] archives, CONFIG\_XNU\_NATIVE\_UFS=y in the defconfig, and native-ufs-root=1 in kernel\_args. Any one of them alone does nothing, and the failure modes differ: a component without an archive entry stops the archive plan, an archive without the config flag links dead code, and the flag without the argument never starts the driver.
 - The catalog's ShengUfs cannot be used as-is on a board that keeps Android's userdata. Its RootLayout.h compiled in the partition name "userdata", which is only right where the root image was flashed over that whole partition. feeds.toml therefore pins the fork at qusno1/ShengUfs, whose only behavioural change is a runtime partition name defaulting to "userdata".
 
-### 操作步骤
+### 操作步骤 {#configuration-procedure}
 
 - Run ./unixnu defconfig vermeer\_defconfig -D ../UniXNU-vermeer from the UniXNU checkout.
 - Run ./unixnu fetch -D ../UniXNU-vermeer to resolve the SoC source and write unixnu.lock.
 - Run ./unixnu status --json -D ../UniXNU-vermeer and review profiles, component sources, overrides and patch order.
 - Run python3 scripts/porting-record.py check --device ../UniXNU-vermeer from the UniXNU checkout.
 
-### 开发经验
+### 开发经验 {#configuration-findings}
 
 - Arrays replace inherited arrays in every profile layer, so \[components\] include and \[kernel\] archives must each name the complete set; a component left out of archives but selected in components fails the kernel archive plan with 'needs component entries for'.
 - soc:configs/sm8550.config sets CONFIG\_XNU\_NATIVE\_ADRENO=y, and the device defconfig applies after the fragments, so leaving the flag out of the defconfig silently enables the GPU archive that the board cannot build yet.
@@ -87,28 +87,28 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 - configs/vermeer\_defconfig dropped CONFIG\_XNU\_NATIVE\_UFS=y and gained CONFIG\_XNU\_EXTRA\_LD\_ARCHIVES="-Wl,-force\_load,&\#123;tree&\#125;/build/sheng-source-storage/libShengSourceStorage.a", mirroring UniXNU-sheng's sheng\_ipados27\_defconfig for the same profile. The flag was copied from sheng's iPadOS 17 base config, where the UFS driver is a matched kext; here it also defines XNU\_NATIVE\_UFS for the personality table, so IOKit tried to instantiate the NativeUfs class at every matching platform node before SourceStorage's deferred registration had run - 36 'Couldn't alloc class "NativeUfs"' lines on the first boot, and a risk of a second unmanaged instance once the class does register. The archive still reaches the link through EXTRA\_LD\_ARCHIVES, the same route sheng-27 uses.
 - .github/workflows/package.yml gained two steps after package: 'root tables' runs scripts/build-vermeer-root-tables.py, which streams the profile's decrypted OS and SystemOS images through the unixnu IPSW machinery and writes the per-4096-block SHA-256 tables after checking the block count, the image digest and the table digest against the signed policy headers; 'root image' runs unixnu userdata with the tables as --object inputs and uploads userdata-27 \(the raw root image and its report\). The root image is a device-specific local input that the pinned UniXNU revision does not produce, which is why the steps live here and not upstream.
 
-### 完成条件
+### 完成条件 {#configuration-completion}
 
 - The defconfig, feeds and component selection resolve with no required-input placeholder.
 - unixnu status reports the intended profiles, sources, overrides and patch order.
 - The porting record checker reports no identity, coverage or evidence error.
 
-### 当前范围
+### 当前范围 {#configuration-limits}
 
 - The record lists implementation and host results only; nothing in this repository has been verified on the phone.
 - Panel and touch identities come from the stock device tree and from Android userspace, not from an XNU boot; the EL1 PAC key-register state is untested even though the CPU reports paca and pacg.
 - The board runs the profile's iPad17,3 image, so its ADT identity is J820AP rather than a Redmi product identity; anything that keys on the Apple product class sees an iPad.
 
-### 下一步
+### 下一步 {#configuration-next_action}
 
 - Produce the boot image on a macOS host and record the first UEFI, UniXNU and loader checkpoints.
 
-### 证据
+### 证据 {#configuration-evidence}
 
-- `source`: [Board, IPSW identity, component selection, firmware paths and payload inputs described in this area.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/board.toml)
-- `source`: [SoC source URL and commit pin.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/feeds.toml)
-- `source`: [Stock ABL device tree pulled from the device with adb pull /sys/firmware/fdt on HyperOS OS3.0.307.0.WNKCNXM; 808716 bytes, DTB version 17.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/firmware/dtb/vermeer.dtb)
-- `host`: [All source pins resolved: xnu ac9718fb1af618d5ce8678d0dc6e8a58f252216f, sm8550 a9f45dc60c035084b95463781538380f4c3606c9, edk2 cfb93724a06ff86ff5ba971413368a7809ee42a5.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/unixnu.lock)
+- `source`: [Board, IPSW identity, component selection, firmware paths and payload inputs described in this area.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/board.toml)
+- `source`: [SoC source URL and commit pin.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/feeds.toml)
+- `source`: [Stock ABL device tree pulled from the device with adb pull /sys/firmware/fdt on HyperOS OS3.0.307.0.WNKCNXM; 808716 bytes, DTB version 17.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/firmware/dtb/vermeer.dtb)
+- `host`: [All source pins resolved: xnu ac9718fb1af618d5ce8678d0dc6e8a58f252216f, sm8550 a9f45dc60c035084b95463781538380f4c3606c9, edk2 cfb93724a06ff86ff5ba971413368a7809ee42a5.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/unixnu.lock)
   Command: <code>./unixnu fetch -D ../UniXNU-vermeer</code>. Revision: `c8027115706c3ceac37e45c9b81db447bbc5ceba`.
 
 ## 固件与启动 {#firmware}
@@ -117,14 +117,14 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 
 组件: `DarwinBoot`.
 
-### 硬件与依赖
+### 硬件与依赖 {#firmware-inputs}
 
 - uefi-vermeer checkout with Platforms/Xiaomi/vermeerPkg, adapted from the sheng SM8550 reference platform.
 - Firmware volume window 0xA7100000, 3 MiB, inside the stock 4 MiB FD window at 0xA7000000; the stock uefi.elf loads at 0xA7000000 with 0x2CD000 bytes.
 - Firmware inputs: stock ABL device tree at firmware/dtb/vermeer.dtb for the boot image and the firmware preflight.
 - Mu-Silicium submodules Common/Mu, Common/Mu\_OEM\_Sample, Silicium-ACPI and the OpenSSL library, plus Resources/MuPatches/Gic-Spurious.patch.
 
-### 配置
+### 配置 {#firmware-configuration}
 
 - \[firmware\] config = vermeer, dsc = Platforms/Xiaomi/vermeerPkg/vermeer.dsc, fd = Build/vermeerPkg/&\#123;target&\#125;\_CLANGPDB/FV/SILICIUM\_UEFI.fd.
 - \[firmware.defines\] ENABLE\_SECUREBOOT = 1, DEVICE\_MODEL = vermeer, MEMORY\_PROTECTION = TRUE, BUILDID\_STRING = vermeer-research.
@@ -132,13 +132,13 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 - \[bootimg\] dtb = build/vermeer/vermeer.dtb and one dtb\_node that restores /reserved-memory/splash\_region \(0xb8000000, 0x2b00000\) because the stock ABL powers the panel off without it.
 - \[payload\] loader = firmware: DarwinBoot lives in the firmware volume, and UniXNURamDiskDxe with DiskIoDxe and FAT publishes the payload volume.
 
-### 操作步骤
+### 操作步骤 {#firmware-procedure}
 
 - Run ./unixnu build firmware --uefi ../uefi-vermeer -D ../UniXNU-vermeer.
 - Inspect the log for the FV space report and the SILICIUM\_UEFI.fd size, which must equal the \[uefi\_fd\] size of Resources/Configs/vermeer.toml.
 - Record the FD and boot image hashes before any device run.
 
-### 开发经验
+### 开发经验 {#firmware-findings}
 
 - The firmware volume builds: FVMAIN reports 99 percent used with 880 bytes free, and FVMAIN\_COMPACT 33 percent used, inside a 3 MiB FD; the compressed volume, not FVMAIN, bounds growth.
 - The firmware runs on the phone and reaches the UniXNU menu: fastboot accepts the v0 image, BootShim hands over the 3 MiB volume at 0xa7100000, SEC reaches DXE without the stall at 'MMU: enabled' the reference platform hit before PcdBuildXblHobs was turned off, and the boot manager draws on the GOP.
@@ -147,29 +147,29 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 - Memory additions come from VermeerBootMemoryDxe, which adds DRAM in pieces of at least 16 MiB and at most 1 GiB below 4 GiB; the three banks above 4 GiB are already conventional memory in MemoryMapLib.
 - The platform package still carries sheng panel and vendor-import text \(N81A panel XMLs, the sheng firmware archive hash\); those inputs are unused while USE\_CUSTOM\_DISPLAY\_DRIVER and VERMEER\_VENDOR\_HW are 0 and must be replaced before enabling the vendor stack.
 
-### 完成条件
+### 完成条件 {#firmware-completion}
 
 - The firmware volume builds at the declared size and enters UniXNU on the device.
 - The framebuffer shows the UniXNU menu and the payload volume is visible as a block device.
 - The memory reservations from the stock device tree survive the handoff.
 
-### 当前范围
+### 当前范围 {#firmware-limits}
 
 - The payload volume is not visible yet: the verified image has an empty ramdisk, so stages 3 to 7 are untested.
 - No log transcript exists. The firmware log export is not wired and the board has no UART, so the only record of a boot attempt is a photograph of the screen.
 - The stock vermeer uefiplat.cfg has not been imported; MemoryMapLib's 78 descriptors are the reference platform's layout candidates, extended with this board's three high DRAM banks.
 - The vendor hardware stack is disabled, so vendor clocks, RPMh, UFS and charger drivers are not exercised.
 
-### 下一步
+### 下一步 {#firmware-next_action}
 
 - Pack the payload and boot image with the prelinked kernel on a macOS host, then boot it and record the payload, loader and kernel checkpoints.
 
-### 证据
+### 证据 {#firmware-evidence}
 
-- `source`: [Firmware inputs and their consumers; the SecParti.cfg entry is a placeholder from another platform and nothing consumes it while VERMEER\_VENDOR\_HW = 0.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/proprietary-files.txt)
+- `source`: [Firmware inputs and their consumers; the SecParti.cfg entry is a placeholder from another platform and nothing consumes it while VERMEER\_VENDOR\_HW = 0.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/proprietary-files.txt)
 - `host`: [SILICIUM\_UEFI.fd built at 3145728 bytes; FVMAIN 5565584 of 5566464 bytes used, FVMAIN\_COMPACT 1056872 of 3145728.](https://github.com/UniXNU/UniXNU/blob/main/docs/porting/uefi-firmware.md)
   Command: <code>./unixnu build firmware --uefi ../uefi-vermeer -D ../UniXNU-vermeer</code>. Revision: `009f9f7b5b3ff59d3109fa6f5bce9911adbb2d62`.
-- `device`: [The bootloader sent 1788 KB and booted the image; the screen then showed the UniXNU menu with its UNIXNU: output. Image 1830912 bytes, SHA-256 4a2994d4792c41e72a3efc4da6484cde6289cd36f366faae0366e21eabc9c2a4, header v0, ramdisk none.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/reports/2026-11-09-uefi-menu.md)
+- `device`: [The bootloader sent 1788 KB and booted the image; the screen then showed the UniXNU menu with its UNIXNU: output. Image 1830912 bytes, SHA-256 4a2994d4792c41e72a3efc4da6484cde6289cd36f366faae0366e21eabc9c2a4, header v0, ramdisk none.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/reports/2026-11-09-uefi-menu.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `b1c88c0808db7955a9ffd0e55ff35489e34bc25b`.
 
 ## CPU 与中断 {#cpu}
@@ -178,26 +178,26 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 
 组件: `ArmCpu`, `ArmDTPlatform`.
 
-### 硬件与依赖
+### 硬件与依赖 {#cpu-inputs}
 
 - 8 cores: cpu0-2 Cortex-A510, cpu3-4 Cortex-A715, cpu5-6 Cortex-A710, cpu7 Cortex-X3, all taken from the stock device tree.
 - GICv3 distributor at 0x17100000, redistributor stride 0x40000; PDC qcom,kalama-pdc at 0xb220000.
 - Architectural timer at 19200000 Hz, always on.
 - PSCI 1.0 over SMC.
 
-### 配置
+### 配置 {#cpu-configuration}
 
 - dts/vermeer.dts marks cpu0-2 unixnu,cluster-type = E and cpu3-7 = P; ArmCpu reads the cluster type as an integer character.
 - soc dtsi declares /cpus with timebase-frequency 19200000 and /psci with method smc; the ADT generator requires a PSCI method when more than one CPU is enabled.
 - SoC patch series applies native-smp-secondary.patch, which takes the CPU number from Affinity1 because SM8550 numbers cores there.
 
-### 操作步骤
+### 操作步骤 {#cpu-procedure}
 
 - Read the stock device tree for CPU reg values, GIC ranges and the timer frequency.
 - Compare the generated ADT /cpus nodes and their cluster-type values with the intended E/P split.
 - On the device, confirm every enabled CPU reaches its entry checkpoint and that timer and IPI handling works per core.
 
-### 开发经验
+### 开发经验 {#cpu-findings}
 
 - The stock tree exposes generic qcom,kryo compatibles; the core types in the SoC dtsi and the stock ABL node names both give the same A510/A715/A710/X3 split.
 - Without native-smp-secondary.patch the secondary cores decode their index from Affinity0, which is empty on SM8550.
@@ -210,69 +210,69 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 - The same boot with the framebuffer console enabled adds the missing half of that picture: APFS reports 'apfs: Successfully initialized' and AppleFSCompression reports 'load succeeded' before the root lookup starts. Both components that mount a root are therefore already resident and healthy, so the remaining gap is exactly one block-storage device and nothing else in the filesystem stack.
 - With vmm-present set, the boot leaves the boot page tables and AMFI behind and reaches BSD initialisation. The run before this one stopped on kernel\_bootstrap\_thread -&gt; bsd\_init -&gt; sdt\_init -&gt; dtrace\_sdt\_probes\_restricted -&gt; an assertion in machine\_routines.c, which is the CTRR property recorded in the configuration area; the kernel itself, its entry, the ADT handoff and AMFI all run before that point.
 
-### 完成条件
+### 完成条件 {#cpu-completion}
 
 - Every enabled CPU reaches its entry checkpoint.
 - Timer and IPI handling works on each enabled CPU.
 
-### 当前范围
+### 当前范围 {#cpu-limits}
 
 - Secondary CPUs have not been started under XNU on this board: the boot is uniprocessor up to the root-device panic, so timer and IPI handling per core is unverified even though the boot CPU runs with interrupts and the platform timer.
 - CPU frequency scaling, idle states and the exact GIC redistributor count per cluster are not recorded for vermeer.
 
-### 下一步
+### 下一步 {#cpu-next_action}
 
 - Record the GIC redistributor count and the secondary CPU entry checkpoints once a root device exists; until then the boot panics in IOFindBSDRoot before SMP start.
 
-### 证据
+### 证据 {#cpu-evidence}
 
-- `source`: [Cluster assignment for cpu0-7 and the enabled UFS, GPU, GMU and GPU SMMU nodes.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/dts/vermeer.dts)
+- `source`: [Cluster assignment for cpu0-7 and the enabled UFS, GPU, GMU and GPU SMMU nodes.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/dts/vermeer.dts)
 
 ## 内存与 DMA {#memory}
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#memory-inputs}
 
 - 16 GiB part. The stock ABL memory node lists usable extents starting at 0x80000000 with carveouts, a 0x38700000 extent at 0x880000000, 0x140000000 at 0x8C0000000 and 0x200000000 at 0xA00000000.
 - Splash carveout 0xb8000000 with size 0x2b00000, label cont\_splash\_region, identical to the reference board.
 - The stock reserved-memory table has 65 child nodes including PIL gaps, display and Demura memory, the trusted-UI VM regions, ramoops and CPU vectors.
 
-### 配置
+### 配置 {#memory-configuration}
 
 - dts/vermeer.dts declares one memory node at 0x80000000 with size 0x80000000 and the splash\_region reservation; the ADT generator requires exactly one contiguous DRAM range, so the high banks are described by the firmware memory map, not by the ADT memory node.
 - uefi-vermeer MemoryMapLib adds the high banks as conventional memory: 0x880000000+0x38700000, 0x8C0000000+0x140000000 and 0xA00000000+0x200000000.
 - VermeerBootMemoryDxe adds the holes the GCD does not know, in pieces of at least 16 MiB, capped at 1 GiB and below 4 GiB.
 
-### 操作步骤
+### 操作步骤 {#memory-procedure}
 
 - Compare the board device tree reservations with the stock reserved-memory node.
 - Confirm the GCD map after VermeerBootMemoryDxe reports the expected conventional runs.
 - Record the contiguous window DarwinBoot actually receives against \[payload.adt\] owned\_memory\_size.
 
-### 开发经验
+### 开发经验 {#memory-findings}
 
 - The reference board aborted while clearing memory above 0x8BB300000, so vermeer keeps the small 0x8B8900000 extent \(0x1E00000\) out of the UEFI map until it is verified here.
 - The owned-memory request must fit inside the ADT's single contiguous DRAM range, because DarwinBoot places the kernel window there and the boot page tables are built from the ADT. A 4.75 GiB request did not fit the declared 2 GiB and moved the kernel to a high bank, which the configuration area records; the board now requests 256 MiB.
 - payload.dram\_size must equal the DTS memory range; the ADT generator refuses a mismatch.
 
-### 完成条件
+### 完成条件 {#memory-completion}
 
 - All handoff regions are accounted for and the splash region is preserved.
 - DarwinBoot reports the intended contiguous window and the kernel enters with the intended DRAM size.
 
-### 当前范围
+### 当前范围 {#memory-limits}
 
 - The UEFI memory map has not been observed on this board.
 - The 0x8B8900000 extent and the top of the first high bank remain untested.
 
-### 下一步
+### 下一步 {#memory-next_action}
 
 - Read the memory map from the first boot log and reconcile it with the stock reserved-memory table.
 
-### 证据
+### 证据 {#memory-evidence}
 
-- `source`: [Stock ABL device tree: memory extents, 0xb8000000 splash carveout and reserved-memory entries.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/firmware/dtb/vermeer.dtb)
+- `source`: [Stock ABL device tree: memory extents, 0xb8000000 splash carveout and reserved-memory entries.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/firmware/dtb/vermeer.dtb)
 
 ## 存储与根卷 {#storage}
 
@@ -280,7 +280,7 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 
 组件: `ShengUfs`, `RamBlock`, `VerifiedRoot`, `VirtioMmioBlock`.
 
-### 硬件与依赖
+### 硬件与依赖 {#storage-inputs}
 
 - UFS host at 0x1d84000 and PHY at 0x1d80000, both standard SM8550 positions confirmed in the stock device tree.
 - userdata starts at LBA 2570304 with 4096-byte LBAs and ends at LBA 115933951, measured on the phone.
@@ -290,19 +290,19 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 - The root image lives in this board's own GPT partition \(unixnu, sda30, start 927471616 x 512B, 67108864 sectors\), holding a SHNGROOT v1 image; Android's userdata is untouched.
 - ShengUfs from https://github.com/qusno1/ShengUfs.git at 3475e76 in feeds.toml, a fork of the catalog component.
 
-### 配置
+### 配置 {#storage-configuration}
 
 - \[userdata\] first\_lba = 2570304, last\_lba = 115936099, lba\_bytes = 4096; these are the OS profile window bounds, not the root partition's.
 - \[components\] includes ShengUfs and RamBlock, \[kernel\] archives includes component:ShengUfs and component:RamBlock, and configs/vermeer\_defconfig sets CONFIG\_XNU\_NATIVE\_UFS=y.
 - \[payload\] kernel\_args carries native-ufs-root=1 and vermeer-root-partition=unixnu.
 - feeds.toml pins the ShengUfs fork by commit, because that name is not in UniXNU's own feeds and the catalog points at the upstream repository.
 
-### 操作步骤
+### 操作步骤 {#storage-procedure}
 
 - Confirm the userdata extent on the device with fastboot getvar partition-size:userdata.
 - Verify register access, link state, command completion and known-block reads before attempting a root mount.
 
-### 开发经验
+### 开发经验 {#storage-findings}
 
 - payload.py refuses native-ufs-root=1 unless the kernel links \_sheng\_pmgr\_run and exactly one sheng-pmgr=2 is present, because the unchanged target AMFI panics with No PMGR otherwise. That check is skipped when the device tree declares vmm-present, which this board does, so native-ufs-root=1 works here with no PMGR stand-in and no sheng-pmgr argument.
 - The SoC patch series provides sheng-platform-power.patch, which calls sheng\_pmgr\_run from bsd\_init under XNU\_SHENG\_PMGR.
@@ -332,26 +332,26 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 - The fourth boot passed the whole storage stack with the rebuilt image: capacity matching, table verification, window publication, IOMedia, the APFS mount and the owner root verdict all succeeded, and the panic moved into early bsd\_init with a data abort at far 0x8. Symbolized against that build's kernel: kernel\_bootstrap\_thread -&gt; bsd\_init+0x630 -&gt; memorystatus\_init+0x598 -&gt; kalloc\_large -&gt; kmem\_alloc\_guard\_internal -&gt; vm\_page\_alloc\_list -&gt; vm\_page\_grab\_options -&gt; vm\_page\_grab\_slow+0x198 -&gt; memorystatus\_update\_available\_page\_count+0x94, and the disassembly around the pc showed the inlined jetsam wake loading the global jetsam\_threads pointer \(still NULL - the array is zalloc\_permanent'ed later in the same function\) and then jetsam\_threads\[0\].thread at offset 8. memstat\_evaluate\_page\_shortage took the critical branch because memorystatus\_available\_pages sat one page under the threshold at that moment, so the wake fired before memorystatus\_init had created any jetsam thread. vermeer-jetsam-thread-wake-guard.patch guards memorystatus\_thread\_wake against the NULL array and NULL thread entries; waking a jetsam thread that does not exist yet is a no-op by definition.
 - The fifth boot reached launchd: the kernel panicked with 'unexpected SIGKILL of launchd with reason -- namespace 9 code 0x8' - namespace 9 is OS\_REASON\_EXEC and code 8 is EXEC\_EXIT\_REASON\_SECURITY\_POLICY, so AMFI rejected the launchd binary at exec. The cause is the missing trust cache: every boot log shows 'no external trust caches found \(segment length is zero\)', because the payload never carried one. The fix bundles the unchanged IPSW trust caches the profile's fetch list already names \(StaticTrustCache first, then Cryptex1,SystemTrustCache and Cryptex1,AppTrustCache\) with the main repository's bundle-ipsw-trust.py and passes the result through package.sh --trust-cache, which the payload step embeds as kernel.macho.trustcache for DarwinBoot to hand to the kernel. The runtime step with its Data seed stays out of scope: it couples the trust cache to the Data volume machinery this board has not reached yet.
 
-### 完成条件
+### 完成条件 {#storage-completion}
 
 - Host: register, clock, link and SMMU facts match the board inventory.
 - Reads: capacity, GPT and known blocks are correct and the OS/SystemOS windows stay inside the root partition.
 - Root: the configured volume mounts and launchd starts; writes survive a reboot inside the Data region.
 
-### 当前范围
+### 当前范围 {#storage-limits}
 
 - No storage driver has run on the phone yet, so nothing about the transport is device-verified. The defconfig and component selection resolve and package.sh --check passes with 76 ordered patches.
 - UFS negotiated gear and link speed have not been read from the device; only the descriptor \(manufacturer\_id 0x0198, 6 LUNs\) and the gear/clkscale controls are known.
 - Whether the boot chain leaves the UFS power domains and link usable for XNU is unmeasured. If it does not, the QMP-PHY sequence has to be written, and the sheng driver's own header marks that part unqualified.
 
-### 下一步
+### 下一步 {#storage-next_action}
 
 - Flash the rebuilt root image to the unixnu partition \(fastboot flash unixnu userdata-root.img from the userdata-27 artifact\) and boot the v60-or-newer boot.img again; the diagnostic panic now names the stage, so the next stop should be publication or the mount.
 
-### 证据
+### 证据 {#storage-evidence}
 
-- `source`: [userdata geometry, the root-partition argument and the per-profile defconfig selection.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/board.toml)
-- `source`: [Pins https://github.com/qusno1/ShengUfs.git at 3475e76e3342ad6a5197347cebfb1f80e821534c, the fork that selects the root partition by name, defines it in the parser's unnamed namespace and exports the root diagnostic snapshot.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/feeds.toml)
+- `source`: [userdata geometry, the root-partition argument and the per-profile defconfig selection.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/board.toml)
+- `source`: [Pins https://github.com/qusno1/ShengUfs.git at 3475e76e3342ad6a5197347cebfb1f80e821534c, the fork that selects the root partition by name, defines it in the parser's unnamed namespace and exports the root diagnostic snapshot.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/feeds.toml)
 - `host`: [First package run with the storage runtime compiled: boot.img sha256 0cb19c3f3b862d44f3529a8a38e33d0c772e0f4595cc7d97d72d41b2ca6b1e92, kernel.macho 95797248 bytes \(65536 over v58\), strings NativeUfs 121, SourceStorage 17, VROOTB01 1, vermeer-root-partition 1.](https://github.com/qusno1/UniXNU-vermeer/actions/runs/43532882511)
   Command: <code>gh run download 43532882511 -n images-27</code>. Revision: `4800b404c79cd21f17074f567d82faea932f047f`.
 - `device`: [UFS transport works on this phone: root step 1 \(host bring-up\) and step 2 \(LUN 0 GPT, unixnu partition, manifest status 0\) passed; the start failed in step 3 window preparation and the fail-loud panic reached the screen as 'SourceStorage: UFS start failed \(root step 3: root window preparation failed\)'. The boot log also showed 36 'Couldn't alloc class NativeUfs' lines from the XNU\_NATIVE\_UFS personalities, now removed from the defconfig.](https://github.com/qusno1/UniXNU-vermeer/actions/runs/43532882511)
@@ -363,214 +363,214 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 
 组件: `GopFramebuffer`.
 
-### 硬件与依赖
+### 硬件与依赖 {#display-inputs}
 
 - 1440x3200 OLED, 32-bit, reported by Android dumpsys display with 60, 90 and 120 Hz modes and HDR support.
 - The stock boot argument names the panel qcom,mdss\_dsi\_n11\_42\_02\_0a\_dsc\_cmd.
 - Framebuffer handoff: ABL leaves a linear framebuffer and requires /reserved-memory/splash\_region for the panel to keep scanning out.
 
-### 配置
+### 配置 {#display-configuration}
 
 - GopFramebuffer publishes the UEFI GOP framebuffer to the kernel; the firmware sets PcdFrameBufferWidth 1440, PcdFrameBufferHeight 3200 and 32-bit depth from the stock panel timing.
 - \[bootimg\] declares only dtb; the boot image device tree is the stock ABL blob, which already carries /reserved-memory/splash\_region, so no dtb\_node re-adds it.
 - VERMEER\_VENDOR\_HW = 0 keeps the previous stage's scanout and loads no vendor display driver.
 - The kernel links no display stack: CONFIG\_XNU\_NATIVE\_LEGACY\_DISPLAY and CONFIG\_XNU\_NATIVE\_MOBILE\_DISPLAY are unset, so build-xnu-4k-baseline.sh links neither libNativeLegacyDisplay nor libGopFramebuffer.
 
-### 操作步骤
+### 操作步骤 {#display-procedure}
 
 - Confirm the framebuffer base, stride and pixel format as ABL hands them over.
 - Check that a known frame appears with correct geometry and colors before enabling any panel driver.
 - Record brightness and backlight behaviour separately from scanout.
 
-### 开发经验
+### 开发经验 {#display-findings}
 
 - The firmware's own panel constants come from the stock N81A panel XML, but the boot argument of this board names an n11 panel; the XML set and the panel name do not correspond and must be re-imported for vermeer.
 - Enabling the stock vendor display chain \(VERMEER\_VENDOR\_HW = 1\) reaches ClockDxe and blanks the panel while the backlight stays on, as on the reference board.
 - The prelink reported one stub for com.apple.driver.AppleM2ScalerCSCDriver at original 0xfffffe000ad94128. The address is in the native kernel's space, not in any component: AppleM2ScalerCSCDriver is the referencing owner, and the missing side is the legacy-display binding that provides IOMobileFramebufferLegacy. Supplying it means importing the reference board's kernel-side display integration \(build-gop-legacy-display-27.py, kits/sheng sources and the three arm64e ABI fixtures\), so the profile's prelink regression policy is suspended for this board in board.toml \[os\_overrides\] and the stub count stays visible in kernel/kernel.macho.json.
 
-### 完成条件
+### 完成条件 {#display-completion}
 
 - A known frame appears with correct geometry and colors.
 - Userland presentation and backlight control work.
 
-### 当前范围
+### 当前范围 {#display-limits}
 
 - No frame has been shown from an image built in this repository.
 - The framebuffer stride is assumed equal to the width; it is unverified for this panel.
 - The panel XML and the vendor display chain are not imported for vermeer.
 - The kernel-side display integration is absent, so the prelink stubs AppleM2ScalerCSCDriver's reference to IOMobileFramebufferLegacy and the profile's regression policy cannot pass; it is suspended in \[os\_overrides\] until this stage provides the archive.
 
-### 下一步
+### 下一步 {#display-next_action}
 
 - Import the legacy-display binding and its ABI fixtures, enable CONFIG\_XNU\_NATIVE\_LEGACY\_DISPLAY, then restore the profile's regression policy and confirm its required IOMobileFramebufferLegacy branch.
 
-### 证据
+### 证据 {#display-evidence}
 
-- `source`: [splash\_region reservation matching the stock device tree.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/dts/vermeer.dts)
+- `source`: [splash\_region reservation matching the stock device tree.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/dts/vermeer.dts)
 
 ## 输入 {#input}
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#input-inputs}
 
 - Touch controller goodix,gt9916 on the active I2C bus, from qcom,i2c-touch-active in the stock device tree.
 - Touch panel maxima in the stock tree: goodix,panel-max-x 0x438, goodix,panel-max-y 0x960.
 - Trusted-touch configuration: SPI IRQ 0x239 and the pvm touch environment.
 
-### 配置
+### 配置 {#input-configuration}
 
 - No input driver is selected; the current image has no touch or button path.
 - ShengHidInput and ShengNovatekTouch are sheng drivers for a different controller and are not selected here.
 
-### 操作步骤
+### 操作步骤 {#input-procedure}
 
 - Confirm the touch IC and its bus, interrupt and reset lines from the stock device tree.
 - Select an input component that matches the controller, or implement one for gt9916.
 - Verify contact mapping to the display, stable IDs and release events.
 
-### 开发经验
+### 开发经验 {#input-findings}
 
 - The touch controller is goodix,gt9916, not the Novatek part the reference board uses, so ShengNovatekTouch does not apply.
 - The stock tree also carries a second touch node with much larger maxima, which is the firmware's own scaling of a different panel variant; only the active node counts.
 
-### 完成条件
+### 完成条件 {#input-completion}
 
 - Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.
 
-### 当前范围
+### 当前范围 {#input-limits}
 
 - No input driver exists for this board and no touch input has been observed.
 
-### 下一步
+### 下一步 {#input-next_action}
 
 - Implement or select a gt9916 input driver and record its bus, interrupt and coordinate mapping.
 
-### 证据
+### 证据 {#input-evidence}
 
-- `source`: [qcom,i2c-touch-active = goodix,gt9916 and the active touch node maxima.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/firmware/dtb/vermeer.dtb)
+- `source`: [qcom,i2c-touch-active = goodix,gt9916 and the active touch node maxima.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/firmware/dtb/vermeer.dtb)
 
 ## GPU {#gpu}
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#gpu-inputs}
 
 - Adreno 740 in the SM8550 GPU subsystem. The stock device tree names it qcom,adreno-gpu-gen7-2-1 at 0x3d00000.
 - GMU at 0x3d69000 on this board, with IPC, HFI and GMU interrupts at SPI 0x130 and 0x131.
 - GPU SMMU at 0x3da0000 with gfx3d\_user, gfx3d\_lpac and gfx3d\_secure contexts.
 - ZAP firmware, GPU power votes and reserved GPU memory, none of which are imported for this board.
 
-### 配置
+### 配置 {#gpu-configuration}
 
 - Adreno740 and AdrenoMetal are not selected in \[components\]; \[kernel\] archives has no entry for them, and configs/vermeer\_defconfig turns CONFIG\_XNU\_NATIVE\_ADRENO off over the SoC fragment.
 - dts/vermeer.dts keeps the gpu, gmu and gpu\_smmu nodes enabled so the hardware description is exported.
 
-### 操作步骤
+### 操作步骤 {#gpu-procedure}
 
 - Import the ZAP and GPU firmware inputs and record their hashes in proprietary-files.txt.
 - Record GPU and GMU power votes and the GPU SMMU window layout for this board.
 - Select Adreno740, its dependencies and AdrenoMetal together with their archive entries and turn CONFIG\_XNU\_NATIVE\_ADRENO back on.
 
-### 开发经验
+### 开发经验 {#gpu-findings}
 
 - The shared SoC dtsi names GMU at 0x3d6a000 with an rscc window at 0x3d50000, but the stock vermeer device tree places GMU at 0x3d69000 with reg &lt;0x3d68000 0x37000&gt;, &lt;0xb280000 0x10000&gt;, &lt;0x3d40000 0x10000&gt;: the same end address, a different rscc window. The shared register set cannot be reused for this board without correcting that offset.
 - The GPU is the same Adreno 740 generation as the reference board, so the driver family applies, but its board inputs are not transferable.
 
-### 完成条件
+### 完成条件 {#gpu-completion}
 
 - GPU submissions complete, mapping and fence handling are correct, a known image renders, and the selected Metal client presents it.
 
-### 当前范围
+### 当前范围 {#gpu-limits}
 
 - No GPU driver is selected and no GPU work has run on this board.
 - The GMU offset difference against the shared SoC description is unresolved.
 
-### 下一步
+### 下一步 {#gpu-next_action}
 
 - Record the GMU and GPU register windows from the stock device tree and reconcile them with the shared SoC dtsi.
 
-### 证据
+### 证据 {#gpu-evidence}
 
-- `source`: [qcom,gmu@3d69000, qcom,kgsl-3d0@3d00000 and qcom,kgsl-iommu@3da0000 with their interrupts and register ranges.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/firmware/dtb/vermeer.dtb)
+- `source`: [qcom,gmu@3d69000, qcom,kgsl-3d0@3d00000 and qcom,kgsl-iommu@3da0000 with their interrupts and register ranges.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/firmware/dtb/vermeer.dtb)
 
 ## 网络 {#network}
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#network-inputs}
 
 - FastConnect 7800 \(WCN7850\), the SM8550 connectivity pair.
 - DMA window requirement: 128 MiB at IOVA 0x10000000 in a dedicated SMMU context, owned by the storage driver's SMMU takeover on the reference board.
 
-### 配置
+### 配置 {#network-configuration}
 
 - dts/vermeer.dts exports a wlan node with compatible qcom,wcn7850 and unixnu,adt-name wlan, so the radio is visible to launchd.
 - No WiFi component is selected; Ath12kWifi and the MHI boot path are not in \[components\].
 
-### 操作步骤
+### 操作步骤 {#network-procedure}
 
 - Confirm the WCN7850 variant and its firmware package for this board.
 - Provide the SMMU stage 1 window the endpoint needs before scanning.
 - Verify scanning, association and sustained traffic.
 
-### 开发经验
+### 开发经验 {#network-findings}
 
 - The radio is exported in the device tree but nothing binds to it yet, so the node is inert.
 
-### 完成条件
+### 完成条件 {#network-completion}
 
 - Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware.
 
-### 当前范围
+### 当前范围 {#network-limits}
 
 - No network driver or firmware input exists for this board.
 
-### 下一步
+### 下一步 {#network-next_action}
 
 - Select Ath12kWifi with the board's firmware package and record the SMMU window requirement.
 
-### 证据
+### 证据 {#network-evidence}
 
-- `source`: [wlan and bluetooth nodes with the WCN7850 compatible values.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/dts/vermeer.dts)
+- `source`: [wlan and bluetooth nodes with the WCN7850 compatible values.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/dts/vermeer.dts)
 
 ## 音频 {#audio}
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#audio-inputs}
 
 - ADSP, GPR, GLINK and shared memory services of SM8550.
 - The stock tree names a kalama-mtp-snd-card, which is the reference sound card and not this board's codec wiring.
 
-### 配置
+### 配置 {#audio-configuration}
 
 - No audio component is selected and no audio route is declared.
 
-### 操作步骤
+### 操作步骤 {#audio-procedure}
 
 - Record the codec, its bus and its power supplies for vermeer.
 - Select the audio components and declare each route before playback tests.
 
-### 开发经验
+### 开发经验 {#audio-findings}
 
 - The stock sound card name comes from the reference platform, so it does not describe the K70 codec wiring.
 
-### 完成条件
+### 完成条件 {#audio-completion}
 
 - Each declared route carries the selected audio format through playback or capture and handles start and stop.
 
-### 当前范围
+### 当前范围 {#audio-limits}
 
 - Audio hardware and routes are not inventoried for this board.
 
-### 下一步
+### 下一步 {#audio-next_action}
 
 - Identify the codec and its bus before selecting any audio component.
 
-### 证据
+### 证据 {#audio-evidence}
 
-- `source`: [Stock audio node names, which reference the kalama-mtp sound card.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/firmware/dtb/vermeer.dtb)
+- `source`: [Stock audio node names, which reference the kalama-mtp sound card.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/firmware/dtb/vermeer.dtb)
 
 ## 电源 {#power}
 
@@ -578,42 +578,42 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 
 组件: `AppleKeyStoreState`.
 
-### 硬件与依赖
+### 硬件与依赖 {#power-inputs}
 
 - PMIC, RPMh and regulator ownership are inherited from the SM8550 platform; the vendor drivers that would drive them are disabled in the firmware.
 - AppleKeyStore platform state callbacks are needed by the kernel for keystore initialisation.
 
-### 配置
+### 配置 {#power-configuration}
 
 - AppleKeyStoreState is selected in \[components\] and takes its archive entry in \[kernel\] archives.
 - No board power service is implemented; sleep and resume are not supported, so the ADT does not declare sleep support.
 
-### 操作步骤
+### 操作步骤 {#power-procedure}
 
 - Record the regulators and power domains each peripheral needs.
 - Verify battery and charger readings against Android before claiming any power result.
 
-### 开发经验
+### 开发经验 {#power-findings}
 
 - With the vendor hardware stack disabled, nothing in the firmware programs RPMh or the regulators, so the board runs on the state the previous boot stage left.
 - Because there is no PMGR to publish, the ADT declares vmm-present in \[adt.defaults.u32\]. Without it AMFI waits for an ApplePMGRNub and panics with "AMFI: No PMGR" at ConfigurationSettings.cpp:392, which is exactly what the board hit once the kernel got past the pmap. payload.py states the same rule for native-root boots, and the reference board declares the flag for the same reason.
 
-### 完成条件
+### 完成条件 {#power-completion}
 
 - Declared power controls and battery readings match observations, and each claimed sleep or resume transition restores its dependent peripherals.
 
-### 当前范围
+### 当前范围 {#power-limits}
 
 - No power, battery or sleep result exists for this board.
 - AppleKeyStoreState is selected but has not run on the device.
 
-### 下一步
+### 下一步 {#power-next_action}
 
 - Record the regulator and PMIC ownership from the stock device tree before adding a power service.
 
-### 证据
+### 证据 {#power-evidence}
 
-- `source`: [AppleKeyStoreState selection and the absence of board power services.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/board.toml)
+- `source`: [AppleKeyStoreState selection and the absence of board power services.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/board.toml)
 
 ## 镜像组装 {#packaging}
 
@@ -621,26 +621,26 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 
 组件: `XnuPrelink`.
 
-### 硬件与依赖
+### 硬件与依赖 {#packaging-inputs}
 
 - Target restore image from the OS profile: iPadOS 27.0.1 build 24A446 for iPad17,3, including the profile's url and fetch list.
 - Platform seed supplied at build time, never stored in the repository.
 - Prelink inputs from the OS profile: kernelcache pin, slide, early security init address, roots and the fileset reference.
 - The fileset reference kernel named by the profile's prelink extra\_args. It is not a profile input that ships ready: \[kernel\] archives builds it with build-fileset-release-reference.py --tree . --lto, which must run before the prelink step.
 
-### 配置
+### 配置 {#packaging-configuration}
 
 - \[ipsw\] comes from the OS profile; board.toml has no \[ipsw\] table, so the profile's url, product, device\_class, chip\_id and fetch list apply unchanged.
 - \[payload\] volume VERMEER, size\_mib 192, loader firmware, panic\_screen on, kernel\_args -v, serial=3, debug=0x14e.
 - scripts/package.sh runs the fixed steps deps, preflight, patches, build, pack and verify, and reads every board value from board.toml.
 
-### 操作步骤
+### 操作步骤 {#packaging-procedure}
 
 - Run scripts/package.sh --check --os 27 --uefi ../uefi-vermeer to resolve dependencies, configuration and patches without building.
 - Run scripts/package.sh --os 27 --uefi ../uefi-vermeer on macOS to produce the kernel, payload and boot image.
 - Inspect payload.json, boot.json and package.manifest.json before flashing anything.
 
-### 开发经验
+### 开发经验 {#packaging-findings}
 
 - The kernel step needs Xcode; this repository cannot produce kernel.macho on a Linux or Windows host.
 - The payload must stay under the DarwinBoot command-line limit of 1000 bytes and every argument must match the accepted character set.
@@ -655,46 +655,46 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 - scripts/build-sheng-source-storage.py is the second device override, for the same reason: the board's package directory is linked into the tree as kits/&lt;kit&gt; by tree.py, and the upstream script looked only for kits/sheng, so the arm64e UFS archive step could not find a single device source. The override keeps the upstream sequence, checks and outputs unchanged and changes only how the device and its package directory are located: UNIXNU\_DEVICE when --device is absent \(unixnu's kernel step exports it\), the kit name from board.toml rather than a literal, and every kits/&lt;name&gt; link the tree actually has as a fallback. Verified locally: all twelve device sources the script names resolve through the new search order.
 - Overriding \[ipsw\] with another product broke the prelink pin: the profile's kernelcache digest belongs to its own image. Keeping the profile image keeps every pin valid.
 
-### 完成条件
+### 完成条件 {#packaging-completion}
 
 - Kernel and prelink succeed, the payload contains all declared inputs, and the boot image matches the bootloader format and size limit.
 
-### 当前范围
+### 当前范围 {#packaging-limits}
 
 - No image has been produced in this repository: out/ holds only a firmware build and an unresolved tree.
 - The 192 MiB payload size may exceed this ABL's fastboot buffer; a community port for the same phone reports using 64 MiB.
 
-### 下一步
+### 下一步 {#packaging-next_action}
 
 - Run the packaging script on a macOS host with the platform seed and record the three image hashes.
 
-### 证据
+### 证据 {#packaging-evidence}
 
-- `source`: [Fixed packaging steps and the board.toml keys they read.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/scripts/package.sh)
-- `host`: [Profiles, component sources and patch order resolve; the kernel archive plan reported the missing Adreno740 and AppleKeyStoreState entries before this record.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/unixnu.lock)
+- `source`: [Fixed packaging steps and the board.toml keys they read.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/scripts/package.sh)
+- `host`: [Profiles, component sources and patch order resolve; the kernel archive plan reported the missing Adreno740 and AppleKeyStoreState entries before this record.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/unixnu.lock)
   Command: <code>./unixnu status --json -D ../UniXNU-vermeer</code>. Revision: `c8027115706c3ceac37e45c9b81db447bbc5ceba`.
 
 ## 诊断 {#diagnostics}
 
 `planned`
 
-### 硬件与依赖
+### 硬件与依赖 {#diagnostics-inputs}
 
 - The phone has no UART; the firmware must expose its log on screen.
 - The boot path reports through the framebuffer and the panic screen.
 
-### 配置
+### 配置 {#diagnostics-configuration}
 
 - kernel\_args include -v, serial=3 and debug=0x14e.
 - \[payload\] panic\_screen = true, so the panic screen is patched into the payload copy of the kernel.
 
-### 操作步骤
+### 操作步骤 {#diagnostics-procedure}
 
 - Capture the screen at each bring-up checkpoint: firmware output, UniXNU menu, payload parsing, loader handoff, kernel entry, root mount, launchd.
 - Record the last confirmed stage and the image hash for every attempt.
 - Run fastboot boot, since it writes no partition and can be retried; reboot to the bootloader with the hardware keys when the firmware stops responding.
 
-### 开发经验
+### 开发经验 {#diagnostics-findings}
 
 - The reference platform documents an Advanced Logger with QR export as the fallback log channel; this board's firmware has not wired it.
 - After the firmware starts, the phone disappears from both adb and fastboot: the firmware replaces those USB stacks, so the screen is the only channel until a log export exists.
@@ -705,25 +705,25 @@ Redmi K70 \(vermeer, SM8550, 16 GiB, UFS 4.0\). Port state: the firmware volume 
 - The same log surfaces /chosen properties XNU probes and does not find: AppleARMBootPerf cannot find its profile handoff region, and AppleARMSFRManifest cannot open /chosen/secure-boot-hashes or find /chosen/iBoot, so it fails to publish the SFR manifest. \(Read carefully: the component is the ARM SFR manifest, not an RSK one, and the strings were confirmed against kernel.macho rather than the photograph.\) None of those errors is fatal and the boot passes them, so they do not block a root device. They bite one stage later: launchd runs /sbin/mount and the child exits 66 without a published /chosen/boot-manifest-hash. \[adt.chosen.bytes\] boot-manifest-hash now carries a development-only 48-byte bring-up identity, the SHA-384 of 'VermeerBringup.BootSet.v1\\0', following the same pattern marble uses for 'MarbleBringup.BootSet.v1\\0' and sirius for 'UkeBringup.BootSet.v1\\0'; sirius records that supplying it made mount-phase-1 and mount-phase-2 pass and launchd report 'Early boot complete'. It is opaque bring-up material, not an owner signature, and it authenticates nothing: this board's root stays unauthenticated.
 - Three boot attempts are recorded for this board, covering stages 1 through 5.
 
-### 完成条件
+### 完成条件 {#diagnostics-completion}
 
 - Each claimed milestone has a reproducible command, a matching source and image revision, and an accessible result.
 
-### 当前范围
+### 当前范围 {#diagnostics-limits}
 
 - No text log has been captured from this board; every result rests on a screen observation.
 - Stage 6 has no checkpoint beyond the root-device panic, and stage 7 has none.
 
-### 下一步
+### 下一步 {#diagnostics-next_action}
 
 - Wire the firmware log export, which is what would turn the current one-message-per-run cycle into a trace of the whole boot.
 
-### 证据
+### 证据 {#diagnostics-evidence}
 
-- `source`: [Kernel arguments, panic screen setting and the serial console selection.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/board.toml)
-- `device`: [The UniXNU menu appeared after the bootloader sent 1788 KB, confirming the UEFI and UniXNU checkpoints of the bring-up order.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/reports/2026-11-09-uefi-menu.md)
+- `source`: [Kernel arguments, panic screen setting and the serial console selection.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/board.toml)
+- `device`: [The UniXNU menu appeared after the bootloader sent 1788 KB, confirming the UEFI and UniXNU checkpoints of the bring-up order.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/reports/2026-11-09-uefi-menu.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `b1c88c0808db7955a9ffd0e55ff35489e34bc25b`.
-- `device`: [With the framebuffer console patch the panel scrolled the whole kernel boot: iBoot 7.0.0 task start, AMFI 'Booted in a VM', AMFI/Sandbox/vnguard, the MRC framework, zone\_init 164 MB, apfs successfully initialized, AppleFSCompressionTypeZlib load succeeded, then the serialised root match and the root-device panic. Image boot.img sha256 7078c8ca065827ee72aaf13eef6be557b45eee5c38beec2f864af450768238d2.](https://github.com/qusno1/UniXNU-vermeer/blob/2b350fb0ed773978e59f5fceb595ca0edf93648a/reports/2026-11-10-framebuffer-console-and-apfs.md)
+- `device`: [With the framebuffer console patch the panel scrolled the whole kernel boot: iBoot 7.0.0 task start, AMFI 'Booted in a VM', AMFI/Sandbox/vnguard, the MRC framework, zone\_init 164 MB, apfs successfully initialized, AppleFSCompressionTypeZlib load succeeded, then the serialised root match and the root-device panic. Image boot.img sha256 7078c8ca065827ee72aaf13eef6be557b45eee5c38beec2f864af450768238d2.](https://github.com/qusno1/UniXNU-vermeer/blob/54e34f6fd3b12170ff8001e179c6b05048b6d0d9/reports/2026-11-10-framebuffer-console-and-apfs.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `44c5e2579fd0b6a35b0bbbe3d6a1f5a0f4e0e6c3`.
 
 </div>

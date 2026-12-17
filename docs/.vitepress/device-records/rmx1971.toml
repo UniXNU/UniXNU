@@ -11,7 +11,7 @@ schema_version = 1
 name = "rmx1971"
 soc = "SDM710"
 os_profile = "ipados-17.7.11-21H461"
-summary = "Realme 5 Pro running the UniXNU source kernel through its own U-Boot UEFI: boot chain, entry, MMU, timer, PSCI, platform expert and the boot-progress console work on hardware; XNU idles in bsd_init waiting for a root device until the internal UFS is usable."
+summary = "Realme 5 Pro running the UniXNU source kernel through its own U-Boot UEFI: boot chain, entry, MMU, timer, PSCI, platform expert and the boot-progress console work on hardware; bsd_init completes and the exec of /sbin/launchd is reached, where a page-permission loop -- PAN left set by the bootloader while the kernel was built without PAN support -- stopped it inside the first copyout, fixed at kernel entry and awaiting device verification; the USB gadget enumerates at high speed as a CDC-ACM serial port that also carries a host-to-device command channel."
 
 [[area]]
 id = "configuration"
@@ -163,7 +163,7 @@ evidence = [
 
 [[area]]
 id = "storage"
-status = "implemented"
+status = "device-verified"
 components = []
 paths = ["patches/xnu/**", "board.toml", "docs/bring-up.md"]
 inputs = [
@@ -188,17 +188,19 @@ findings = [
 ]
 completion = [
   "The driver reports the partition geometry on the stage line, the kernel mounts a filesystem from it, and userdata is reachable without touching any other partition.",
+  "An HFS+ volume staged on the partition mounts as the root and bsd_init runs to completion: 'bsd_init: done', then load_init_program execs /sbin/launchd.",
 ]
 limits = [
-  "Read-only and not yet observed on hardware. userdata currently holds Android's encrypted filesystem, so the first successful probe is still expected to fail the mount with errno 19.",
-  "Writes, 4 GiB-plus DMA and the speed work from the same source project are not ported.",
+  "Read-only: every write is refused with EROFS, so the root is whatever image was placed on the partition from outside.",
+  "4 GiB-plus DMA and the speed work from the same source project are not ported.",
 ]
 next_action = [
-  "Boot the payload carrying the vfs_mountroot probe and read its stage line: 'UFS ok: ...' moves the problem to the filesystem, 'UFS: init failed N' names the stage (5 host handover, 6 no GPT, 2 no such partition, 12 DMA).",
+  "Writes, or a second filesystem (APFS) for a root that does not have to be assembled on a PC.",
 ]
 evidence = [
   { kind = "source", reference = "patches/xnu/sweet-ufs-root.patch", result = "Read-only UFS block driver, conf/files entry, IOKitBSDInit probe and the vfs_mountroot probe that assigns rootdev." },
   { kind = "host", reference = "https://github.com/AppleCampus/UniXNU-rmx1971/actions/runs/41022700761", result = "Kernel builds with the driver; the assembled payload's kernel.macho carries the driver strings and both probes.", command = "./unixnu build kernel --defconfig rmx1971_defconfig --device AppleCampus/UniXNU-rmx1971", revision = "14a9ae187e345111e85a24674cbad57d0020ccfd" },
+  { kind = "device", reference = "docs/bring-up.md", result = "Root mounts and bsd_init completes: the panel's stage history shows 'bsd_init: done' followed by load_init_program and the launchd exec.", command = "fastboot flash vm-system rmx1971-payload.img && fastboot reboot", revision = "3dda56482192c3026273be0e8f467d995effafb1" },
 ]
 
 [[area]]
@@ -237,32 +239,37 @@ evidence = [
 
 [[area]]
 id = "input"
-status = "planned"
+status = "implemented"
 components = []
-paths = ["dts/rmx1971.dts"]
+paths = ["dts/sdm710-realme-rmx1971.dts", "patches/xnu/**"]
 inputs = [
   "Touch: the panel's controller is not identified in open sources for this variant; the vendor kernel tree and the stock DTB are the references to check.",
-  "Buttons: power and both volume keys reach the PM660/PM660L PMIC; the volume keys are on PM660L GPIO 7 in the vendor tree.",
+  "Buttons: the power key reaches the PM660 PMIC and was the only working input. Both volume keys are TLMM gpio 24 (up) and 92 (down), and are active low on the wire.",
 ]
 configuration = [
-  "Nothing configured yet; neither the touch node nor the key nodes exist in dts/rmx1971.dts.",
+  "U-Boot: dts/sdm710-realme-rmx1971.dts binds gpio-keys to &tlmm 24 and 92 with GPIO_ACTIVE_LOW. CONFIG_BUTTON, BUTTON_GPIO, BUTTON_KEYBOARD and BUTTON_REMAP_PHONE_KEYS were already set, so the pin binding was the only thing missing.",
+  "XNU: patches/xnu/sweet_keys.c polls the same two pins and posts edge events to the boot-progress history.",
 ]
 procedure = [
-  "Read the touch controller's compatible and interrupt from the stock DTB before adding a node.",
+  "In the UniXNU menu, move the highlight with the volume keys and confirm with the power key; BUTTON_REMAP_PHONE_KEYS turns them into Up, Down and Enter.",
 ]
 findings = [
-  "UniXNU's own menu cannot be driven on this handset: with no input device the timeout selects the default entry, which is why unixnu.toml sets timeout = 3 and makes the kernel the default.",
+  "The UniXNU menu could not be driven at all: the inherited gpio-keys node named pm660l_gpios 7, a line this board does not have, so the volume keys were never bound and only the power key worked.",
+  "The keys are active low although the reference DT describes them as active high: the pin idles at 1 and drops to 0 when pressed. An event sink that trusts the DT inverts every press.",
+  "A second symptom disappeared with the same change: U-Boot no longer reconfigures PM660L GPIO 7 as a pulled-up input at every boot, and the handset charges again. The two are the only difference between the builds, but the causal link is not proven.",
 ]
 completion = [
-  "Touch reports contacts with correct coordinates and the three physical keys deliver events.",
+  "The boot menu is navigable with the volume keys and the power key confirms. Touch still reports nothing.",
 ]
 limits = [
-  "No input device is described, so the boot menu is unusable and nothing can be typed at a shell.",
+  "Touch is not implemented, so the kernel has no pointer and no way to type.",
 ]
 next_action = [
-  "Extract the stock DTB and identify the touch controller and the key GPIOs.",
+  "Extract the stock DTB and identify the touch controller, its bus and its interrupt.",
 ]
-evidence = []
+evidence = [
+  { kind = "device", reference = "docs/bring-up.md", result = "Menu navigation with the volume keys, confirmed with the power key, after rebinding gpio-keys to the TLMM pins.", command = "fastboot flash boot boot-new-keys.img && fastboot reboot", revision = "3dda56482192c3026273be0e8f467d995effafb1" },
+]
 
 [[area]]
 id = "gpu"
@@ -419,12 +426,16 @@ status = "device-verified"
 components = []
 paths = ["package/BootProgress.c", "package/BootFaultProbe.c", "package/BootDiagExport.c", "board/realme/rmx1971/**"]
 inputs = [
-  "Log transport: the framebuffer only. No UART on retail units, and the USB gadget never enumerates.",
+  "Log transport: the framebuffer, and since the gadget came up, a USB serial console. No UART on retail units.",
   "U-Boot side: environments compiled into the image, since nothing can be typed at its prompt.",
 ]
 configuration = [
   "Kernel: boot-progress=2 selects the full panel; the console pane keeps the latest seven lines.",
   "U-Boot: four environments (main, probe, diag, usb) are separate builds because CONFIG_ENV_DEFAULT_ENV_TEXT_FILE is compiled in.",
+  "Console: boot_progress_putc() forwards every character to a 64 KiB ring, which a kernel thread drains into bulk IN on endpoint 0x81. The reader starts at the oldest byte the ring still holds, so a port opened after boot still shows the boot.",
+  "Gadget: CDC-ACM, so Windows binds usbser.sys and any Linux host gets /dev/ttyACM0 without a driver.",
+  "Command channel: the same tty takes one-line commands back from the host -- H help, S pump state, R<off>,<len> a ring peek, M<addr>,<len> kernel memory (256 B, both ends checked against kernel_pmap), K the init thread's kernel stack (2 KiB below the stack top plus 512 B at its base, each line checked before it is read).",
+  "Symbolication: the CI kernel keeps its 133 k-entry LC_SYMTAB and the payload loads it at its link address (slide 0), so an address read off the device resolves with no offset arithmetic.",
 ]
 procedure = [
   "Read the stage line and the eight PC samples, then resolve a PC against the kernel's LC_SYMTAB.",
@@ -432,17 +443,29 @@ procedure = [
 findings = [
   "Every PC sample landing on _machine_idle is what distinguished 'waiting for a root device' from a crash; the same method identified the vfs_mountroot retry loop from the stage history.",
   "The panel's stage line is the only place a driver message survives, so the UFS driver writes its verdict there instead of relying on printf.",
+  "The link came up at 12 Mbit/s while every clock and both power domains were healthy: DCFG.DevSpd encodes 0 = high speed, 1 = full speed forced (no chirp), 4 = super speed, and writing 1 is what pinned it. The host's own line, 'new full-speed USB device', was the evidence sitting in plain sight.",
+  "A bulk endpoint's max packet has to follow the negotiated speed -- 512 at high speed, 64 at full speed. The host silently rewrites a mismatch and the two sides then disagree, which looks like a device that enumerates but never sends.",
+  "The gadget enumerating proves nothing about the console: the host binds ttyACM0 from the descriptors alone, while the device's own endpoint configuration and log pump can both have failed.",
   "A three-image set made the ABL behaviour observable: boot.img (the real thing), boot-probe.img (sleep 15; reset, proves bootcmd was reached) and boot-stub.img (300 bytes of assembly that paints the screen and resets, proves the ABL jumped).",
+  "The exec never started, and the init thread was not blocked: two 16 KiB stack snapshots taken 2 s apart differed in 94 words, its state was SRUN, and the live frame was load_init_program_at_path+0x5c -- the return address of its first bl _copyout -- with a fleh_synchronous/sleh_synchronous/arm_fast_fault frame nested above it. The saved state gave PC 0xfffffff0074064fc (strb w3, [x1], #1), FAR 0x1000 and ESR 0x9600004f: EC 0x25 (same-EL data abort), WnR 1, DFSC 0x0f, a level-3 PERMISSION fault, not the translation fault it was first read as.",
+  "The PTE was not the problem: walking initproc's tables from vm_map->pmap->ttep resolved 0x1000 to an AP_RWRW, AF=1 level-3 descriptor. PAN was: the whole kernel contains no msr pan instruction, and common_start writes SCTLR_EL1 as the constant 0x3454593d whose SPAN bit (23) is clear, so a PSTATE.PAN inherited from the bootloader stays set and every EL1 store to a user page faults.",
+  "The retry is not an error path: arm_fast_fault returns KERN_SUCCESS when the PTE is writable, so the same store re-executes for ever and copyio_recover_table never runs. That is why the board printed nothing, never panicked and stayed responsive on the USB thread.",
 ]
 completion = [
   "Any boot failure can be attributed to a phase from the panel alone, without a serial port.",
 ]
 limits = [
   "The console pane holds seven lines; anything that prints more scrolls away, which is why drivers must pin their conclusions on the stage line.",
+  "M reads kernel virtual addresses only and refuses a range whose ends are not backed, so a kernel stack dump is bounded by the stack itself; the host must ask twice (two windows) rather than dump a whole 16 KiB stack in one command.",
+  "Reading a running thread's stack is a sample, not a trace: the few frames nearest the current stack pointer are live, everything above them can be a leftover of an earlier call.",
 ]
 next_action = [
-  "Add the first UFS read to the panel's UFS TIME line by filling the native_ufs_* counters the kit already renders.",
+  "Verify the PAN fix on hardware: the log should gain exec load_machfile enter, then either a target pid= line or an exit pid= line with a reason namespace and code.",
+  "If init dies immediately, read the mirrored exit line instead of the panel: zzz-init-no-panic.patch keeps proc_should_trigger_panic() from stopping the only thread that drains the ring.",
 ]
 evidence = [
   { kind = "device", reference = "docs/bring-up.md", result = "Panel dumps at four stages of bring-up, including the sampled PCs and the vfs_mountroot retry history.", command = "fastboot flash boot uboot-rmx1971-boot.img && fastboot reboot", revision = "06d0e0e31133c9e226e3b507a3fced7b7dbb6512" },
+  { kind = "device", reference = "https://github.com/AppleCampus/UniXNU-rmx1971/actions/runs/47467831856", result = "A Linux host reports the gadget as a high-speed CDC-ACM device and binds /dev/ttyACM0; the panel shows the endpoint commands completing (ep=0 st=0).", command = "fastboot flash vm-system rmx1971-payload-usb-acm-hs.img && fastboot reboot", revision = "3dda56482192c3026273be0e8f467d995effafb1" },
+  { kind = "device", reference = "https://github.com/AppleCampus/UniXNU-rmx1971/actions/runs/47532662533", result = "Boot stops after '# load_init_program enter'; K returns the init thread and its stack, and the host reads the live frames, the saved PC/FAR/ESR and the page-table entry for 0x1000 from the running device.", command = "printf 'K\n' > /dev/ttyACM0 (host side, router at 192.168.10.1)", revision = "8db1131221d9173d2d1e8b52a3eabdffe0b9b963" },
+  { kind = "device", reference = "https://github.com/AppleCampus/UniXNU-rmx1971/actions/runs/47539926378", result = "Kernel built with zzz-pan.patch (SPAN set, PAN cleared in common_start) and zzz-init-no-panic.patch; device verification is the next flash.", command = "python mk_full.py 47539926378 pan", revision = "324d0991a64a75ff96ff183c1a2a261702673eef" },
 ]
