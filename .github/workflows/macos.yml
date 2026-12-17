@@ -14,7 +14,7 @@ on:
       defconfig:
         description: Defconfig name (configs/ of the device repository)
         required: true
-        default: sheng_defconfig
+        default: sheng_macos_defconfig
       steps:
         description: Steps to build (nothing is uploaded except text logs; userdata needs about 16 GB of disk)
         type: choice
@@ -91,6 +91,7 @@ jobs:
       - name: Check out UniXNU
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          submodules: recursive
           persist-credentials: false
 
       - name: Check out the device repository
@@ -99,6 +100,7 @@ jobs:
           repository: ${{ inputs.device_repository }}
           ref: ${{ inputs.device_ref }}
           path: device
+          submodules: recursive
           token: ${{ secrets.UNIXNU_DEVICE_TOKEN || github.token }}
 
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -113,7 +115,12 @@ jobs:
           GROW_GIB: ${{ inputs.grow_gib }}
           SKIP_SETUP: ${{ inputs.skip_setup }}
         run: |
-          python3 scripts/unixnu/test_boot_template.py
+          NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost python3 -m unittest discover -s scripts/unixnu -p 'test_*.py' -v
+          for suite in tests/build tests/macos tests/terminal; do
+            if [ -d "$suite" ]; then
+              NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost python3 -m unittest discover -s "$suite" -p 'test_*.py' -v
+            fi
+          done
           # The URLs can carry access tokens and the logs of a public repository are public: read them from the
           # event payload, never from step environments, and mask them before any later step prints its env.
           trust_cache_url=$(jq -r '.inputs.trust_cache_url // ""' "$GITHUB_EVENT_PATH")
@@ -152,13 +159,16 @@ jobs:
 
       - name: Install host tools
         run: |
-          # cmake and ninja come with the image. Homebrew LLVM is keg-only and stays off PATH: the driver finds it for
-          # the archive builders, and everything else uses Xcode's clang. LLD is a separate formula since LLVM 23;
-          # the payload step links the panic screen with ld.lld.
-          brew install llvm lld mtools dtc
+          # Homebrew LLVM is keg-only and stays off PATH: the driver finds it for the archive/EFI builders,
+          # and everything else uses Xcode's clang. LLD is a separate formula since LLVM 23; the payload step
+          # links the panic screen with ld.lld. Additional tools support NativeMetal and sheng payload builds.
+          brew install llvm lld mtools dtc cmake ninja pkgconf bison rustup zstd openssl@3 blacktop/tap/ipsw
           if ! command -v unifdef >/dev/null; then
             brew install unifdef
             echo "$(brew --prefix unifdef)/bin" >> "$GITHUB_PATH"
+          fi
+          if [ -d "$(brew --prefix rustup)/bin" ]; then
+            echo "$(brew --prefix rustup)/bin" >> "$GITHUB_PATH"
           fi
 
       - name: Report the runner toolchain
@@ -172,7 +182,7 @@ jobs:
           "$(brew --prefix llvm)/bin/clang" --version | head -n 1
           python3 --version
           missing=0
-          for tool in git make clang cmake ninja unifdef ld.lld mformat mcopy dtc xcodebuild; do
+          for tool in git make clang cmake ninja pkg-config bison unifdef ld.lld mformat mcopy dtc zstd ipsw xcodebuild; do
             path=$(command -v "$tool" || true)
             printf '%-10s %s\n' "$tool" "${path:-MISSING}"
             [ -n "$path" ] || missing=1

@@ -306,8 +306,11 @@ def render_site(registry, local=None):
                 record = tools.check(Path(local[name]))
             elif entry.get('record_state') == 'available':
                 record = tomllib.loads((SNAPSHOTS / f'{name}.toml').read_text())
-                board = {'board': {'name': entry.get('board', name), 'soc': entry['soc'],
-                                   'os_profile': entry['os_profile']},
+                for area in record.get('area', []):
+                    if isinstance(area, dict) and 'evidence' not in area:
+                        area['evidence'] = []
+                board = {'board': {'name': entry.get('board', name), 'soc': entry.get('soc', ''),
+                                   'os_profile': entry.get('os_profile', '')},
                          'components': {'include': entry.get('components', [])}}
                 tools.validate(record, board, name, allow_custom_components=True)
         for zh in (False, True):

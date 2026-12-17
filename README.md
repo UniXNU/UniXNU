@@ -25,7 +25,9 @@ An independent project to run iOS and macOS on non-Apple ARM64 hardware through 
 
 UniXNU provides shared build tools, ARM64 support, OS profiles and reusable components for ports across SoCs and devices. SoC repositories supply common platform support, and device repositories supply board configuration and hardware integration.
 
-**🎉 News:** Adreno740 and AdrenoMetal implement GPU acceleration for A740/SM8550. See the [Adreno 740 driver documentation](https://unixnu.com/drivers/adreno740).
+**News:** `Adreno740` and [`NativeMetal`](https://github.com/UniXNU/NativeMetal) provide direct Adreno 740 Metal GPU acceleration on SM8550 (`AdrenoMetal` via `metal2vulkan` + Turnip remains available only as a deprecated legacy fallback via `--gpu-backend m2v`). See the [Adreno 740 driver documentation](https://unixnu.com/drivers/adreno740).
+
+UniXNU supports a hybrid **16 KiB CPU + 4 KiB GPU** kernel/SMMU configuration (`CONFIG_XNU_ARM64_16K_PAGES=y`) alongside the optional **4 KiB CPU** baseline (`CONFIG_XNU_ARM64_16K_PAGES=n`), propagating the active page size automatically to `XnuPrelink` and userspace `codesign` stages.
 
 Documentation: [unixnu.com](https://unixnu.com). Start with [Port a device](https://unixnu.com/porting/) or [Build and boot](https://unixnu.com/building).
 
@@ -44,7 +46,7 @@ Clone with `--recurse-submodules`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The macOS 27 profile follows [macOS-DroidVM](https://github.com/Droid-VM/macOS-DroidVM), the DroidVM port booted with UniXNU, for its kernel patches (the union root volume, code signature pages on a 4K kernel, the 24 MHz timebase, the realtime and mmap fixes, exec denial) and for the account setup in the Data seed.
+The macOS 27 profile follows [macOS-DroidVM](https://github.com/Droid-VM/macOS-DroidVM), the DroidVM port booted with UniXNU, for its kernel patches (the union root volume, code signature pages on 4K/16K kernels, the 24 MHz timebase, the realtime and mmap fixes, exec denial) and for the account setup in the Data seed.
 
 ## License
 

@@ -13,7 +13,7 @@
   <a href="https://x.com/UniXNU_new"><img alt="X" src="https://img.shields.io/badge/X-@UniXNU__new-000000?logo=x&logoColor=white"></a>
 </p>
 
-**本项目始终免费、自由、开源，且不分发 Apple 和任何厂商的私有二进制以合规。请不要通过盈利性质的网盘分发或销售预编译镜像。若您执意如此，请[参见](https://baidu.ma/?q=5a2k5YS/5oCO5LmI5Yqe55CG5oi35Y+j5pys)。**
+**本项目始终免费、自由、开源，遵循 BSD-2-Clause-Patent 协议，且不分发 Apple 或任何厂商的私有二进制与固件。请勿分发或销售包含受版权保护镜像的预编译包。**
 
 <p align="center">
   <a href="README.md">English</a> | 简体中文
@@ -27,7 +27,9 @@
 
 UniXNU 为不同 SoC 和设备的移植提供共享构建工具、ARM64 支持、OS 配置和可复用组件。SoC 仓库提供公共平台支持，设备仓库提供板级配置和硬件集成。
 
-**🎉 News:** Adreno740 和 AdrenoMetal 实现 A740/SM8550 GPU 加速。详见 [Adreno 740 驱动文档](https://unixnu.com/zh/drivers/adreno740)。
+**最新进展：** `Adreno740` 与 [`NativeMetal`](https://github.com/UniXNU/NativeMetal) 实现 SM8550 / Adreno 740 原生直出 Metal GPU 加速（原 `AdrenoMetal` / `metal2vulkan` + Turnip 路线仅保留为已弃用的回退选项 `--gpu-backend m2v`）。详见 [Adreno 740 驱动文档](https://unixnu.com/zh/drivers/adreno740)。
+
+UniXNU 支持 **16 KiB CPU + 4 KiB GPU** 混合页大小配置（`CONFIG_XNU_ARM64_16K_PAGES=y`），并保留可选的 **4 KiB CPU** 编译基线（`CONFIG_XNU_ARM64_16K_PAGES=n`），自动向 `XnuPrelink` 与用户态 `codesign` 传递对应页大小。
 
 文档：[unixnu.com](https://unixnu.com/zh/)。从[移植设备](https://unixnu.com/zh/porting/)或[构建与启动](https://unixnu.com/zh/building)开始。
 
@@ -46,7 +48,7 @@ UniXNU 为不同 SoC 和设备的移植提供共享构建工具、ARM64 支持�
 
 见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-macOS 27 配置的内核补丁（union 根卷、4K 内核上的代码签名页、24 MHz 时基、实时与 mmap 修正、禁止执行）和 Data 种子里的账户设置参考了由 UniXNU 引导的 [macOS-DroidVM](https://github.com/Droid-VM/macOS-DroidVM)。
+macOS 27 配置的内核补丁（union 根卷、4K/16K 内核上的代码签名页、24 MHz 时基、实时与 mmap 修正、禁止执行）和 Data 种子里的账户设置参考了由 UniXNU 引导的 [macOS-DroidVM](https://github.com/Droid-VM/macOS-DroidVM)。
 
 ## 许可证
 
