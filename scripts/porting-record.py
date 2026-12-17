@@ -185,12 +185,19 @@ def render(record, repository, revision, zh=False):
              ('源记录' if zh else 'Source record') + f': [porting.toml]({url}/porting.toml), `{revision}`.', '',
              ('本页按设备记录自动生成。' if zh else 'This page is generated from the device record.'), '',
              '| ' + ('部分 | 状态' if zh else 'Area | Status') + ' |', '| --- | --- |']
+    anchors = []
+    seen_anchors = {}
     for area in record['area']:
+        base = area['id']
+        count = seen_anchors.get(base, 0) + 1
+        seen_anchors[base] = count
+        anchors.append(base if count == 1 else f'{base}-{count}')
+    for area, anchor in zip(record['area'], anchors):
         title = AREAS.get(area['id'], (area['id'], area['id']))[locale]
-        lines.append(f'| [{title}](#{area["id"]}) | `{area["status"]}` |')
-    for area in record['area']:
+        lines.append(f'| [{title}](#{anchor}) | `{area["status"]}` |')
+    for area, anchor in zip(record['area'], anchors):
         title = AREAS.get(area['id'], (area['id'], area['id']))[locale]
-        lines += ['', f'## {title} {{#{area["id"]}}}', '', f'`{area["status"]}`', '']
+        lines += ['', f'## {title} {{#{anchor}}}', '', f'`{area["status"]}`', '']
         if area['components']:
             lines += [('组件' if zh else 'Components') + ': ' + ', '.join(f'`{c}`' for c in area['components']) + '.', '']
         for key, labels in FIELDS.items():
