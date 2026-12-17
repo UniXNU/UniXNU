@@ -22,7 +22,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
 --- a/bsd/kern/kern_exec.c
 +++ b/bsd/kern/kern_exec.c
 @@ -7135,6 +7135,54 @@ exec_extract_strings(struct image_params *imgp)
- 				item += len + (end ? 1 : 0);
+ 				}
  			}
  		}
  	}

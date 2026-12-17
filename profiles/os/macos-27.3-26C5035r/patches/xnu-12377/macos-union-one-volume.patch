@@ -118,11 +118,12 @@ deduplicate the two layers; reported the other way round, readdir listed the upp
  
  static int vn_closefile(struct fileglob *fp, vfs_context_t ctx);
  static int vn_ioctl(struct fileproc *fp, u_long com, caddr_t data,
-@@ -1591,7 +1594,18 @@
- 	} else {
- 		sb->st_dev = va.va_fsid;
- 		sb->st_ino = (ino_t)va.va_fileid;
-+	}
+@@ -1591,8 +1604,19 @@
+ 		} else {
+ 			sb->st_dev = root_dev;
+ 		}
+ 	}
+ #endif /* !XNU_TARGET_OS_OSX */
 +#if XNU_TARGET_OS_OSX
 +	/* A file of the root volume under the union is on the union (native_union_identity). */
 +	if (native_union_identity(vp->v_mount) != vp->v_mount) {
@@ -132,21 +133,22 @@ deduplicate the two layers; reported the other way round, readdir listed the upp
 +		} else {
 +			sb->st_dev = root_dev;
 +		}
- 	}
++	}
 +#endif /* XNU_TARGET_OS_OSX */
  	mode = va.va_mode;
  	switch (vp->v_type) {
  	case VREG:
 --- a/bsd/vfs/vfs_attrlist.c
 +++ b/bsd/vfs/vfs_attrlist.c
-@@ -237,6 +237,10 @@
- 	attrlist_pack_variable2(ab, source, count, NULL, 0);
+@@ -249,7 +249,11 @@
+ 	return NULL;
  }
- 
+ #endif /* !XNU_TARGET_OS_OSX */
++
 +#if XNU_TARGET_OS_OSX
 +extern mount_t native_union_identity(mount_t mp);
 +#endif
-+
+ 
  /*
   * Attempt to pack a string. This is a special case of a variable width attribute.
   *

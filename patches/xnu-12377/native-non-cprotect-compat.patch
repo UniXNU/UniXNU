@@ -1,0 +1,89 @@
+Narrow VFS data-protection compatibility on mounts without MNT_CPROTECT.
+
+Unencrypted APFS Data volumes do not enable MNT_CPROTECT, causing apfs_is_valid_class
+to reject protection-class requests with EINVAL and leaving SplashBoard snapshots
+empty (0 bytes). On mounts without MNT_CPROTECT only:
+- open_dprotected_np create path (vn_open_auth -> vn_create): strip va_dataprotect_class
+  before creating the file.
+- fcntl F_GETPROTECTIONCLASS: fall back to PROTECTION_CLASS_D when the mount has no
+  MNT_CPROTECT and the filesystem reports unsupported/none.
+- fcntl F_SETPROTECTIONCLASS: return 0 when VNOP_SETATTR rejects with EINVAL/ENOTSUP
+  on a non-MNT_CPROTECT mount.
+- setattrlist(ATTR_CMN_DATA_PROTECT_FLAGS): retry without va_dataprotect_class when
+  vnode_setattr fails with EINVAL/ENOTSUP on a non-MNT_CPROTECT mount.
+
+Mounts with MNT_CPROTECT and boards enabling owner-dataprotect=1 xattr persistence
+remain completely unaffected.
+
+--- a/bsd/vfs/vfs_vnops.c
++++ b/bsd/vfs/vfs_vnops.c
+@@ -263,6 +263,11 @@
+ 		}
+ 	}
+ 
++	if (VATTR_IS_ACTIVE(vap, va_dataprotect_class) &&
++	    dvp != NULLVP && dvp->v_mount != NULL &&
++	    !(vfs_flags(dvp->v_mount) & MNT_CPROTECT)) {
++		VATTR_CLEAR_ACTIVE(vap, va_dataprotect_class);
++	}
+ 	error = vn_create(dvp, &ndp->ni_vp, ndp, vap, VN_CREATE_DOOPEN, fmode, &status, ctx);
+ 	if (error != 0) {
+ 		if (batched) {
+--- a/bsd/kern/kern_descrip.c
++++ b/bsd/kern/kern_descrip.c
+@@ -4485,12 +4485,19 @@
+ 		VATTR_INIT(&va);
+ 		VATTR_WANTED(&va, va_dataprotect_class);
+ 		error = VNOP_GETATTR(vp, &va, &context);
+-		if (!error) {
++		if (!error && VATTR_IS_SUPPORTED(&va, va_dataprotect_class) &&
++		    va.va_dataprotect_class != 0) {
++			*retval = va.va_dataprotect_class;
++		} else if ((error == 0 || error == ENOTSUP || error == EINVAL) &&
++		    vp->v_mount != NULL && !(vfs_flags(vp->v_mount) & MNT_CPROTECT)) {
++			error = 0;
++			*retval = PROTECTION_CLASS_D;
++		} else if (!error) {
+ 			if (VATTR_IS_SUPPORTED(&va, va_dataprotect_class)) {
+ 				*retval = va.va_dataprotect_class;
+ 			} else {
+ 				error = ENOTSUP;
+ 			}
+ 		}
+ 
+ 		vnode_put(vp);
+@@ -4535,6 +4543,10 @@
+ 		VATTR_SET(&va, va_dataprotect_class, tmp);
+ 
+ 		error = VNOP_SETATTR(vp, &va, ctx);
++		if ((error == EINVAL || error == ENOTSUP) &&
++		    vp->v_mount != NULL && !(vfs_flags(vp->v_mount) & MNT_CPROTECT)) {
++			error = 0;
++		}
+ 
+ 		vnode_put(vp);
+ 		break;
+--- a/bsd/vfs/vfs_attrlist.c
++++ b/bsd/vfs/vfs_attrlist.c
+@@ -4854,9 +4854,18 @@
+ 	/*
+ 	 * Write the attributes if we have any.
+ 	 */
+-	if ((va.va_active != 0LL) && ((error = vnode_setattr(vp, &va, ctx)) != 0)) {
+-		VFS_DEBUG(ctx, vp, "ATTRLIST - ERROR: filesystem returned %d", error);
+-		goto out_unbusy;
++	if (va.va_active != 0LL) {
++		error = vnode_setattr(vp, &va, ctx);
++		if ((error == EINVAL || error == ENOTSUP) &&
++		    VATTR_IS_ACTIVE(&va, va_dataprotect_class) &&
++		    vp->v_mount != NULL && !(vfs_flags(vp->v_mount) & MNT_CPROTECT)) {
++			VATTR_CLEAR_ACTIVE(&va, va_dataprotect_class);
++			error = (va.va_active != 0LL) ? vnode_setattr(vp, &va, ctx) : 0;
++		}
++		if (error != 0) {
++			VFS_DEBUG(ctx, vp, "ATTRLIST - ERROR: filesystem returned %d", error);
++			goto out_unbusy;
++		}
+ 	}
+ 
+ #if CONFIG_MACF

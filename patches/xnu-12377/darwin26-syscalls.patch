@@ -89,7 +89,7 @@ diff --git a/bsd/kern/sys_pipe.c b/bsd/kern/sys_pipe.c
 index bd682ab..312a1b7 100644
 --- a/bsd/kern/sys_pipe.c
 +++ b/bsd/kern/sys_pipe.c
-@@ -388,13 +388,56 @@ expand_pipespace(struct pipe *p, int target_size)
+@@ -388,13 +388,61 @@ expand_pipespace(struct pipe *p, int target_size)
   */
  
  /* ARGSUSED */
@@ -103,10 +103,12 @@ index bd682ab..312a1b7 100644
 +
 +/*
 + * pipe2(int fildes[2], int flags): pipe(2) that stores both descriptors at
-+ * fildes and applies O_CLOEXEC, O_CLOFORK and O_NONBLOCK to them.
++ * fildes and in retval[0..1] (libsystem_kernel's __pipe2 stub overwrites
++ * fildes[0..1] from x0/x1 on return) and applies O_CLOEXEC, O_CLOFORK and
++ * O_NONBLOCK to them.
 + */
 +int
-+pipe2(proc_t p, struct pipe2_args *uap, __unused int32_t *retval)
++pipe2(proc_t p, struct pipe2_args *uap, int32_t *retval)
 +{
 +	int32_t fds[2];
 +	int error;
@@ -124,8 +126,11 @@ index bd682ab..312a1b7 100644
 +
 +		(void)close_nocancel(p, p_cred, fds[0]);
 +		(void)close_nocancel(p, p_cred, fds[1]);
++		return error;
 +	}
-+	return error;
++	retval[0] = fds[0];
++	retval[1] = fds[1];
++	return 0;
 +}
 +
 +static int
@@ -146,7 +151,7 @@ index bd682ab..312a1b7 100644
  	error = pipepair_alloc(&rpipe, &wpipe);
  	if (error) {
  		return error;
-@@ -409,7 +452,8 @@ pipe(proc_t p, __unused struct pipe_args *uap, int32_t *retval)
+@@ -409,7 +457,8 @@ pipe(proc_t p, __unused struct pipe_args *uap, int32_t *retval)
  	if (error) {
  		goto freepipes;
  	}
@@ -156,7 +161,7 @@ index bd682ab..312a1b7 100644
  	rf->f_ops = &pipeops;
  	fp_set_data(rf, rpipe);
  
-@@ -418,7 +462,8 @@ pipe(proc_t p, __unused struct pipe_args *uap, int32_t *retval)
+@@ -418,7 +467,8 @@ pipe(proc_t p, __unused struct pipe_args *uap, int32_t *retval)
  		fp_free(p, retval[0], rf);
  		goto freepipes;
  	}

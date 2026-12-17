@@ -71,7 +71,7 @@ diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
  					fp_set_data(fp, uvp);
  					/* Close the old vnode to maintain proper lifecycle */
  					VNOP_CLOSE(vp, fp->fp_glob->fg_flag, &context);
-@@ -11290,7 +11322,19 @@
+@@ -11290,7 +11322,24 @@
  				/* can't replace in fd */
  				vnode_put(uvp);
  			}
@@ -80,13 +80,18 @@ diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
  		}
 +	}
 +	/*
-+	 * A directory of a union mount is continued in the directory below it on the call that finds no more entries (above).
-+	 * Reporting the end of the upper directory with entries still to come let a caller stop before that call: getdirentries64
-+	 * passes it on as GETDIRENTRIES64_EOF, which libc's readdir trusts, so a subdirectory listed only the upper volume's entries
-+	 * (a macOS framework bundle on the SystemOS volume showed "Versions" and none of the root volume's "Resources", and CFBundle
-+	 * took the framework for a flat bundle). The end is reported once the lower directory is read, or when there is none.
++	 * A directory of the root SystemOS-over-OS union mount (VROOT + MNT_ROOTFS) is continued in the directory below it on the
++	 * call that finds no more entries (above). Reporting the end of the upper directory with entries still to come let a caller
++	 * stop before that call: getdirentries64 passes it on as GETDIRENTRIES64_EOF, which libc's readdir trusts, so a subdirectory
++	 * listed only the upper volume's entries (a macOS framework bundle on SystemOS showed "Versions" and none of root's "Resources",
++	 * and CoreImage.framework missed lower-OS Info.plist/ci_*.metallib). Scoped strictly to the root union mount so non-root HAL
++	 * union overlays preserve single-load semantics.
 +	 */
-+	if (*eofflag && (vp->v_mount->mnt_flag & MNT_UNION) && (user_ssize_t)bufsize != uio_resid(auio)) {
++	if (*eofflag && (vp->v_mount->mnt_flag & MNT_UNION) &&
++	    vp->v_mount->mnt_vnodecovered != NULLVP && (vp->v_mount->mnt_vnodecovered->v_flag & VROOT) &&
++	    vp->v_mount->mnt_vnodecovered->v_mount != NULL &&
++	    (vp->v_mount->mnt_vnodecovered->v_mount->mnt_flag & MNT_ROOTFS) &&
++	    (user_ssize_t)bufsize != uio_resid(auio)) {
 +		*eofflag = 0;
  	}
  #endif /* CONFIG_UNION_MOUNTS */

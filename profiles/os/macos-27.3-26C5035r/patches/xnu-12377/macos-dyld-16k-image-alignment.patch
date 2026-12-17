@@ -1,0 +1,87 @@
+diff --git a/osfmk/ipc/mach_kernelrpc.c b/osfmk/ipc/mach_kernelrpc.c
+index 6a00f0e..90a49ba 100644
+--- a/osfmk/ipc/mach_kernelrpc.c
++++ b/osfmk/ipc/mach_kernelrpc.c
+@@ -36,6 +36,10 @@
+ #include <mach/vm_map.h>
+ #include <mach/mach_vm.h>
+ #include <kern/task.h>
++#include <kern/thread.h>
++#if XNU_TARGET_OS_OSX && __arm64__
++#include <pexpert/pexpert.h>
++#endif
+ #include <kern/ipc_tt.h>
+ #include <kern/kalloc.h>
+ #include <ipc/ipc_space.h>
+@@ -55,6 +59,48 @@ mach_port_get_attributes(
+ 
+ extern lck_mtx_t g_dyldinfo_mtx;
+ 
++#if XNU_TARGET_OS_OSX && __arm64__
++/*
++ * The macOS 27.3 (26C5035r) arm64e dyld reserves a disk image's address
++ * range through the untagged allocate trap. The same verified stub is
++ * present in both dyld images, but the cache copy has a different base.
++ */
++static bool
++unixnu_dyld_image_allocation(task_t task, int flags, mach_vm_offset_t addr,
++    mach_vm_size_t size)
++{
++	const mach_vm_offset_t alignment_mask = 0x3fff;
++	const mach_vm_offset_t trap_return_offset = 0x1588;
++	const size_t image_offset = offsetof(struct user64_dyld_all_image_infos,
++	    dyldImageLoadAddress);
++	int enabled = 0;
++	mach_vm_address_t base;
++	uint32_t stub[3];
++
++	if (flags != VM_FLAGS_ANYWHERE || addr != 0 || size < alignment_mask + 1 ||
++	    (size & alignment_mask) != 0 || vm_map_page_shift(task->map) != 12) {
++		return false;
++	}
++
++	mach_vm_address_t pc = machine_thread_pc(current_thread());
++	if ((pc & 0xfff) != (trap_return_offset & 0xfff) ||
++	    !PE_parse_boot_argn("dyld-align16k", &enabled, sizeof(enabled)) || enabled != 1) {
++		return false;
++	}
++
++	mach_vm_address_t infos = task->all_image_info_addr;
++	if (infos == 0 || task->all_image_info_size < image_offset + sizeof(base) ||
++	    mach_copyin(infos + image_offset, &base, sizeof(base)) != 0 ||
++	    pc < base || pc - base != trap_return_offset) {
++		return false;
++	}
++
++	/* mov x16, #-10; svc #0x80; ret, at the known allocator entry. */
++	return mach_copyin(pc - 2 * sizeof(uint32_t), stub, sizeof(stub)) == 0 &&
++	       stub[0] == 0x92800130 && stub[1] == 0xd4001001 && stub[2] == 0xd65f03c0;
++}
++#endif
++
+ int
+ _kernelrpc_mach_vm_allocate_trap(struct _kernelrpc_mach_vm_allocate_trap_args *args)
+ {
+@@ -67,7 +113,21 @@ _kernelrpc_mach_vm_allocate_trap(struct _kernelrpc_mach_vm_allocate_trap_args *a
+ 			goto done;
+ 		}
+ 
+-		rv = mach_vm_allocate_external(task->map, &addr, args->size, args->flags);
++#if XNU_TARGET_OS_OSX && __arm64__
++#if VM_UNSAFE_TYPES
++		mach_vm_size_t size = VM_SANITIZE_UNSAFE_UNWRAP(args->size);
++#else
++		mach_vm_size_t size = args->size;
++#endif
++		if (unixnu_dyld_image_allocation(task, args->flags, addr, size)) {
++			rv = mach_vm_map_external(task->map, &addr, args->size, 0x3fff,
++			    VM_FLAGS_ANYWHERE, IPC_PORT_NULL, 0, FALSE,
++			    VM_PROT_DEFAULT, VM_PROT_ALL, VM_INHERIT_DEFAULT);
++		} else
++#endif
++		{
++			rv = mach_vm_allocate_external(task->map, &addr, args->size, args->flags);
++		}
+ 		if (rv == KERN_SUCCESS) {
+ 			rv = mach_copyout(&addr, args->addr, sizeof(addr));
+ 		}

@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import plistlib
 import re
@@ -55,15 +56,19 @@ def entitlements(path):
     return plistlib.loads(value.encode()) if value.strip() else {}
 
 
-def sign(path, identifier=None, entitlement_file=None):
+def sign(path, identifier=None, entitlement_file=None, pagesize=None):
+    ps = pagesize if pagesize is not None else int(os.environ.get('UNIXNU_PAGE_SIZE', '4096'))
+    if ps not in (4096, 16384):
+        raise ValueError(f'pagesize must be 4096 or 16384, got {ps}')
     options = ['--identifier', identifier] if identifier else ['--preserve-metadata=identifier,entitlements,flags']
     if entitlement_file:
         options += ['--entitlements', str(entitlement_file)]
-    run('codesign', '--force', '--sign', '-', '--pagesize', '4096', '--digest-algorithm', 'sha256', *options, path)
+    run('codesign', '--force', '--sign', '-', '--pagesize', str(ps), '--digest-algorithm', 'sha256', *options, path)
     run('codesign', '--verify', '--strict', path)
 
 
-def build(os_root, output):
+def build(os_root, output, pagesize=None):
+    ps = pagesize if pagesize is not None else int(os.environ.get('UNIXNU_PAGE_SIZE', '4096'))
     output.mkdir(parents=True, exist_ok=True)
     (output / 'report.json').unlink(missing_ok=True)
     # Preflight every input before creating executable outputs.
@@ -80,10 +85,10 @@ def build(os_root, output):
             '-Wl,-reexport_framework,Foundation', '-Wl,-compatibility_version,3000',
             '-Wl,-current_version,5027.0.69',
             '-o', work / 'lib/UniXNUAppSync.dylib')
-        sign(work / 'lib/UniXNUAppSync.dylib', 'org.unixnu.appsync')
+        sign(work / 'lib/UniXNUAppSync.dylib', 'org.unixnu.appsync', pagesize=ps)
         # installd may not start processes: the signer is a library it loads.
         signing = signer.build(work / 'lib' / signer.LIBRARY)
-        sign(work / 'lib' / signer.LIBRARY, 'org.unixnu.ldid')
+        sign(work / 'lib' / signer.LIBRARY, 'org.unixnu.ldid', pagesize=ps)
         shutil.copytree(Path(signing['cache']) / 'licenses', work / 'libexec/appsync-licenses')
         run('xcrun', 'clang', *flags, ROOT / 'appinst.m', '-o', work / 'libexec/unixnu-appinst')
         entitlement_file = work / 'appinst-entitlements.plist'
@@ -91,7 +96,7 @@ def build(os_root, output):
             'application-identifier': 'org.unixnu.appinst', 'platform-application': True,
             'com.apple.private.mobileinstall.allowedSPI': ['Install', 'InstallForLaunchServices'],
             'com.apple.security.exception.mach-lookup.global-name': ['com.apple.mobile.installd']}))
-        sign(work / 'libexec/unixnu-appinst', 'org.unixnu.appinst', entitlement_file)
+        sign(work / 'libexec/unixnu-appinst', 'org.unixnu.appinst', entitlement_file, pagesize=ps)
         # Sign complete bundles so Info.plist and resource envelopes remain
         # consistent when the copies appear at their original system paths.
         for source, dest in ((HELPER, 'helper'), (SPRINGBOARD, SPRINGBOARD_COPY)):
@@ -104,7 +109,7 @@ def build(os_root, output):
             identity = details(original)['identifier']
             target.write_bytes(patched[dest])
             target.chmod(0o755)
-            sign(target)
+            sign(target, pagesize=ps)
             if entitlements(target) != before or details(target)['identifier'] != identity:
                 raise ValueError('OS entitlements or identifier changed: ' + source)
             originals[source] = dict(sha256=pin, entitlements_preserved=True)
@@ -141,5 +146,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--os-root', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--pagesize', type=int, choices=(4096, 16384),
+                        default=int(os.environ.get('UNIXNU_PAGE_SIZE', '4096')))
     args = parser.parse_args()
-    build(args.os_root.resolve(), args.output.resolve())
+    build(args.os_root.resolve(), args.output.resolve(), pagesize=args.pagesize)

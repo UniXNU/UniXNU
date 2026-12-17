@@ -4,3 +4,5 @@ arch:../../../patches/xnu-12377/zzz-boot-progress.patch
 arch:../../../patches/xnu-12377/darwin26-syscalls.patch
 arch:../../../patches/xnu-12377/darwin26-kpi.patch
 arch:../../../patches/xnu-12377/darwin26-shared-region.patch
+../xnu-12377/vm-apple-protect-decrypt-err.patch
+../../../macos-27.3-26C5035r/patches/xnu-12377/owner-compat-inject.patch

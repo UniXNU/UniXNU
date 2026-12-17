@@ -62,6 +62,8 @@ arch:../../../patches/xnu-12377/darwin26-shared-region.patch
 ../xnu-12377/cshash-signed-text-revalidation.patch
 ../xnu-12377/cshash-compressed-text-revalidation.patch
 ../xnu-12377/macos-addon-applications.patch
+../xnu-12377/macos-gpu-bundle-stale-dylib-cleanup.patch
+../xnu-12377/macos-gpu-bundles-sandbox-map.patch
 ../xnu-12377/macos-vmm-present-proc-filter.patch
 ../xnu-12377/macos-corebrightness-physical-blcontrol.patch
 ../xnu-12377/host-vm-stats-count-ratelimit.patch
@@ -69,4 +71,10 @@ arch:../../../patches/xnu-12377/darwin26-shared-region.patch
 ../xnu-12377/switch-dyld-shared-region-lazy-cow.patch
 ../xnu-12377/switch-memorystatus-clean-warn.patch
 ../xnu-12377/xnuconfig-macos-idle-compressor.patch
+../xnu-12377/macos-owner-volume-group.patch
+../xnu-12377/iokit-dt-property-miss-report.patch
+../xnu-12377/iokit-fairplay-uc-call-report.patch
+../xnu-12377/owner-compat-inject.patch
 ../xnu-12377/macos-locationd-state-deadlock.patch
+../xnu-12377/macos-jetsam-swap-policy.patch
+../xnu-12377/macos-dyld-16k-image-alignment.patch

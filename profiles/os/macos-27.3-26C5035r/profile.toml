@@ -111,6 +111,18 @@
 "lp-sip1" = 1
 
 
+# ACMKernelUtils::useSEPDevice() checks boot-arg acm_fastsim first and /defaults/insecure_hpr second; setting 1 selects
+# AppleCredentialManager's built-in in-kernel credential engine (KE[0]) on boards without Apple SEP hardware.
+["adt"."defaults"]
+
+["adt"."defaults"."u32"]
+"insecure_hpr" = 1
+# DeviceTree.k114cap sets this in /defaults; fairplaydeviceidentityd reads IODeviceTree:/defaults for it. Without it, the
+# first FairPlay Streaming key request logs three FairPlayIOKit getDeviceProperty misses (-42651, FairPlayUtilities.cpp:44:
+# the node exists, the property does not).
+"fp-identity-scrambler-version" = 2
+
+
 ["adt"."product"]
 
 ["adt"."product"."string"]

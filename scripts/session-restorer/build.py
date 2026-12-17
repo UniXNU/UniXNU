@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import plistlib
 import re
@@ -20,6 +21,13 @@ def main() -> None:
     parser.add_argument("output", type=Path)
     parser.add_argument("target", choices=("macos27", "host"))
     parser.add_argument("--asan", action="store_true", help="Compile with ASan and UBSan (host testing)")
+    parser.add_argument(
+        "--pagesize",
+        type=int,
+        choices=(4096, 16384),
+        default=int(os.environ.get("UNIXNU_PAGE_SIZE", "4096")),
+        help="codesign page size (4096 or 16384; default: UNIXNU_PAGE_SIZE or 4096)",
+    )
     args = parser.parse_args()
 
     out = args.output.resolve()
@@ -83,7 +91,7 @@ def main() -> None:
             "--sign",
             "-",
             "--pagesize",
-            "4096",
+            str(args.pagesize),
             "--identifier",
             "org.unixnu.session-restorer",
             str(binary),

@@ -1,0 +1,129 @@
+Assign deterministic f_fsid and persistent RFC-4122 ATTR_VOL_UUID to boot-time
+bindfs mounts keyed by f_mntonname, and preserve LaunchServices .csstore across
+reboots (ls-store-rebuilt-3) with native-ls-refresh=1 kill switch.
+
+Ported from unixnu-xigua bindfs-stable-fsid-uuid-and-ls-store-persist.patch and
+adapted to mainline zzyb-native-cryptex-os-view.patch.
+
+--- a/bsd/miscfs/bindfs/bind_vfsops.c
++++ b/bsd/miscfs/bindfs/bind_vfsops.c
+@@ -80,6 +80,57 @@
+ 
+ volatile int native_bindfs_boot_mount = 0;
+ 
++static uint64_t
++bindfs_fnv1a64(const char *prefix, const char *str)
++{
++	uint64_t h = 0xcbf29ce484222325ULL;
++	for (const unsigned char *p = (const unsigned char *)prefix; p && *p; ++p) {
++		h ^= (uint64_t)*p;
++		h *= 0x100000001b3ULL;
++	}
++	for (const unsigned char *p = (const unsigned char *)str; p && *p; ++p) {
++		h ^= (uint64_t)*p;
++		h *= 0x100000001b3ULL;
++	}
++	return h;
++}
++
++static void
++bindfs_stable_boot_fsid(struct mount *mp)
++{
++	struct vfsstatfs *sp = vfs_statfs(mp);
++	if (!sp || sp->f_mntonname[0] == '\0') {
++		return;
++	}
++	const int maj = major(sp->f_fsid.val[0]);
++	const uint64_t h = bindfs_fnv1a64("unixnu-bindfs-fsid:", sp->f_mntonname);
++	uint32_t minor_id = 0x100000u + (uint32_t)((h ^ (h >> 32)) % 0xE00000u);
++	fsid_t tfsid;
++	tfsid.val[1] = sp->f_fsid.val[1];
++	for (uint32_t probe = 0; probe < 1024; ++probe) {
++		uint32_t cand = 0x100000u + ((minor_id - 0x100000u + probe) % 0xE00000u);
++		tfsid.val[0] = makedev(maj, (int)cand);
++		if (vfs_getvfs(&tfsid) == NULL) {
++			sp->f_fsid = tfsid;
++			return;
++		}
++	}
++}
++
++static void
++bindfs_stable_boot_uuid(const char *mntonname, uuid_t out)
++{
++	const uint64_t hi = bindfs_fnv1a64("unixnu-bindfs-vol-uuid-hi:", mntonname);
++	const uint64_t lo = bindfs_fnv1a64("unixnu-bindfs-vol-uuid-lo:", mntonname);
++	for (int i = 0; i < 8; ++i) {
++		out[i] = (uint8_t)(hi >> (56 - i * 8));
++		out[8 + i] = (uint8_t)(lo >> (56 - i * 8));
++	}
++	/* RFC 4122 v5 + standard variant */
++	out[6] = (uint8_t)((out[6] & 0x0Fu) | 0x50u);
++	out[8] = (uint8_t)((out[8] & 0x3Fu) | 0x80u);
++}
++
+ #define BINDFS_ENTITLEMENT "com.apple.private.bindfs-allow"
+ 
+ static int
+@@ -221,6 +272,9 @@
+ 
+ 	vfs_setfsprivate(mp, xmp);
+ 	vfs_getnewfsid(mp);
++	if (native_bindfs_boot_mount) {
++		bindfs_stable_boot_fsid(mp);
++	}
+ 	vfs_setlocklocal(mp);
+ 
+ 	/* fill in the stat block */
+@@ -505,9 +559,20 @@
+ 		volattr->nativeattr.fileattr   = 0;
+ 		volattr->nativeattr.forkattr   = 0;
+ 
++		if ((bind_mp->bindm_flags & BINDM_FORCE_ROOT) && sp->f_mntonname[0] != '\0') {
++			volattr->validattr.volattr  |= ATTR_VOL_UUID;
++			volattr->nativeattr.volattr |= ATTR_VOL_UUID;
++		}
++
+ 		VFSATTR_SET_SUPPORTED(vfap, f_attributes);
+ 	}
+ 
++	if (VFSATTR_IS_ACTIVE(vfap, f_uuid) &&
++	    (bind_mp->bindm_flags & BINDM_FORCE_ROOT) && sp->f_mntonname[0] != '\0') {
++		bindfs_stable_boot_uuid(sp->f_mntonname, vfap->f_uuid);
++		VFSATTR_SET_SUPPORTED(vfap, f_uuid);
++	}
++
+ 	if (VFSATTR_IS_ACTIVE(vfap, f_vol_name)) {
+ 		/* The name of the volume is the same as the directory we mounted on */
+ 		coveredvp = vfs_vnodecovered(mp);
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -8500,12 +8500,18 @@
+ static void
+ native_ls_store_drop(proc_t p, user_addr_t scratch)
+ {
+-	static const char marker[] = "/private/var/ngpu/ls-store-rebuilt-1";
++	static const char marker[] = "/private/var/ngpu/ls-store-rebuilt-3";
+ 	static const char caches[] = "/private/var/mobile/Containers/Data/InternalDaemon/5C583048-0C53-456F-B110-BB12068B787F/Library/Caches";
+ 	static const char prefix[] = "com.apple.LaunchServices-";
+ 	vfs_context_t ctx = vfs_context_current();
+ 	vnode_t vp = NULLVP;
+-	if (!vnode_lookup(marker, 0, &vp, ctx)) {
++	/* Boot bindfs mounts now provide deterministic f_fsid and persistent
++	 * ATTR_VOL_UUID, so LaunchServices .csstore and IconServices caches
++	 * survive across reboots. Rebuild once on migration (ls-store-rebuilt-3),
++	 * or whenever native-ls-refresh=1 is passed. */
++	uint32_t force_refresh = 0;
++	(void)PE_parse_boot_argn("native-ls-refresh", &force_refresh, sizeof(force_refresh));
++	if (force_refresh != 1 && !vnode_lookup(marker, 0, &vp, ctx)) {
+ 		vnode_put(vp);
+ 		native_ls_store_status = -2;
+ 		return;
+@@ -8564,6 +8571,6 @@
+ 			removed++;
+ 		}
+ 	}
+-	(void)native_gpu_addon_write(marker, (const uint8_t *)"1\n", 2, 0644, ctx);
++	(void)native_gpu_addon_write(marker, (const uint8_t *)"3\n", 2, 0644, ctx);
+ 	native_ls_store_status = removed;
+ }

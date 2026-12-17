@@ -1,6 +1,17 @@
+Unify the root SystemOS-over-OS union mount identity on non-macOS (!XNU_TARGET_OS_OSX)
+across vfs_get_statfs64, getvolattrlist, attr_pack_common, attr_pack_common_extended,
+vn_stat_noauth, and vnode_getfromid.
+
+On iOS/iPadOS, BaseBoard (BSPathExistsOnSystemPartition) and Files.app expect files
+from the SystemOS union mount and the covered root volume to share one f_fsid/st_dev
+and MNT_ROOTFS flag, and openbyid_np / vnode_getfromid lookups against the covered
+root volume fall back once to the covering root union volume when the inode lives
+in the upper layer. On macOS (XNU_TARGET_OS_OSX), macos-union-one-volume.patch and
+macos-droidvm-k27-parity.patch unify in the opposite direction (root reported as union).
+
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
-@@ -3571,7 +3571,18 @@
+@@ -3571,10 +3571,28 @@
  	sfs->f_bavail = vsfs->f_bavail;
  	sfs->f_files = vsfs->f_files;
  	sfs->f_ffree = vsfs->f_ffree;
@@ -11,11 +22,172 @@
 +	 * macOS reports the root volume as the union instead (macos-union-one-volume.patch, native_union_identity).
 +	 */
 +#if !XNU_TARGET_OS_OSX
-+	if ((mp->mnt_flag & MNT_UNION) && mp->mnt_vnodecovered != NULLVP && (mp->mnt_vnodecovered->v_flag & VROOT) &&
-+	    (mp->mnt_vnodecovered->v_mount->mnt_flag & MNT_ROOTFS)) {
++	bool native_root_union = (mp->mnt_flag & MNT_UNION) && mp->mnt_vnodecovered != NULLVP &&
++	    (mp->mnt_vnodecovered->v_flag & VROOT) && mp->mnt_vnodecovered->v_mount != NULL &&
++	    (mp->mnt_vnodecovered->v_mount->mnt_flag & MNT_ROOTFS);
++	if (native_root_union) {
 +		sfs->f_fsid = mp->mnt_vnodecovered->v_mount->mnt_vfsstat.f_fsid;
 +	}
 +#endif
  	sfs->f_owner = vsfs->f_owner;
  	sfs->f_type = mp->mnt_vtable->vfc_typenum;
  	sfs->f_flags = mp->mnt_flag & MNT_VISFLAGMASK;
++#if !XNU_TARGET_OS_OSX
++	if (native_root_union) {
++		sfs->f_flags |= MNT_ROOTFS;
++	}
++#endif
+ 	sfs->f_fssubtype = vsfs->f_fssubtype;
+ 	sfs->f_flags_ext = vfs_getextflags(mp);
+ 	vfs_getfstypename(mp, sfs->f_fstypename, MFSTYPENAMELEN);
+@@ -4274,6 +4288,9 @@
+ vnode_getfromid(int volfs_id, uint64_t objid, vfs_context_t ctx, int realfsid, vnode_t *vpp)
+ {
+ 	int error = 0;
++#if CONFIG_UNION_MOUNTS && !XNU_TARGET_OS_OSX
++	bool tried_root_union = false;
++#endif
+ 	vnode_t vp = NULLVP;
+ 	struct mount *mp = NULL;
+ 
+@@ -4323,6 +4340,22 @@
+ 		if (vfs_busy(mp, LK_NOWAIT) == 0) {
+ 			goto unionget;
+ 		}
++#if !XNU_TARGET_OS_OSX
++	} else if (error == ENOENT && !tried_root_union && (mp->mnt_flag & MNT_ROOTFS) &&
++	    rootvnode != NULLVP && rootvnode->v_mount != NULL && rootvnode->v_mount != mp &&
++	    (rootvnode->v_mount->mnt_flag & MNT_UNION) &&
++	    rootvnode->v_mount->mnt_vnodecovered != NULLVP &&
++	    vnode_mount(rootvnode->v_mount->mnt_vnodecovered) == mp) {
++		/*
++		 * Root union files report the covered root volume's f_fsid; retry once on the covering union mount.
++		 */
++		tried_root_union = true;
++		vfs_unbusy(mp);
++		mp = rootvnode->v_mount;
++		if (vfs_busy(mp, LK_NOWAIT) == 0) {
++			goto unionget;
++		}
++#endif /* !XNU_TARGET_OS_OSX */
+ 	} else {
+ 		vfs_unbusy(mp);
+ 	}
+--- a/bsd/vfs/vfs_vnops.c
++++ b/bsd/vfs/vfs_vnops.c
+@@ -1591,7 +1591,20 @@
+ 	} else {
+ 		sb->st_dev = va.va_fsid;
+ 		sb->st_ino = (ino_t)va.va_fileid;
+ 	}
++#if !XNU_TARGET_OS_OSX
++	if (vp->v_mount != NULL && (vp->v_mount->mnt_flag & MNT_UNION) &&
++	    vp->v_mount->mnt_vnodecovered != NULLVP && (vp->v_mount->mnt_vnodecovered->v_flag & VROOT) &&
++	    vp->v_mount->mnt_vnodecovered->v_mount != NULL &&
++	    (vp->v_mount->mnt_vnodecovered->v_mount->mnt_flag & MNT_ROOTFS)) {
++		dev_t root_dev = vp->v_mount->mnt_vnodecovered->v_mount->mnt_vfsstat.f_fsid.val[0];
++		if (isstat64 != 0) {
++			sb64->st_dev = root_dev;
++		} else {
++			sb->st_dev = root_dev;
++		}
++	}
++#endif /* !XNU_TARGET_OS_OSX */
+ 	mode = va.va_mode;
+ 	switch (vp->v_type) {
+ 	case VREG:
+--- a/bsd/vfs/vfs_attrlist.c
++++ b/bsd/vfs/vfs_attrlist.c
+@@ -237,6 +237,20 @@
+ 	attrlist_pack_variable2(ab, source, count, NULL, 0);
+ }
+ 
++#if !XNU_TARGET_OS_OSX
++static inline mount_t
++native_root_union_covered(mount_t mp)
++{
++	if (mp != NULL && (mp->mnt_flag & MNT_UNION) &&
++	    mp->mnt_vnodecovered != NULLVP && (mp->mnt_vnodecovered->v_flag & VROOT) &&
++	    mp->mnt_vnodecovered->v_mount != NULL &&
++	    (mp->mnt_vnodecovered->v_mount->mnt_flag & MNT_ROOTFS)) {
++		return mp->mnt_vnodecovered->v_mount;
++	}
++	return NULL;
++}
++#endif /* !XNU_TARGET_OS_OSX */
++
+ /*
+  * Attempt to pack a string. This is a special case of a variable width attribute.
+  *
+@@ -1020,6 +1034,11 @@
+ 	attr_max_buffer = proc_support_long_paths(vfs_context_proc(ctx)) ?
+ 	    ATTR_MAX_BUFFER_LONGPATHS : ATTR_MAX_BUFFER;
+ 	mnt = vp->v_mount;
++#if !XNU_TARGET_OS_OSX
++	if (native_root_union_covered(mnt) != NULL) {
++		mnt = native_root_union_covered(mnt);
++	}
++#endif
+ 
+ 	/* Check for invalid or dead mounts. */
+ 	if (!mnt || mnt == dead_mountp) {
+@@ -1768,7 +1787,16 @@
+ 		attrlist_pack_string(abp, cnp, cnl);
+ 		abp->actual.commonattr |= ATTR_CMN_NAME;
+ 	}
++#if !XNU_TARGET_OS_OSX
++	mount_t root_covered = native_root_union_covered(mp != NULL ? mp : (vp != NULL ? vp->v_mount : NULL));
++#endif
+ 	if (alp->commonattr & ATTR_CMN_DEVID) {
++#if !XNU_TARGET_OS_OSX
++		if (root_covered != NULL) {
++			ATTR_PACK4((*abp), root_covered->mnt_vfsstat.f_fsid.val[0]);
++			abp->actual.commonattr |= ATTR_CMN_DEVID;
++		} else
++#endif
+ 		if (mp) { /* caller needs real devid */
+ 			ATTR_PACK4((*abp),
+ 			    mp->mnt_vfsstat.f_fsid.val[0]);
+@@ -1787,6 +1815,12 @@
+ 		}
+ 	}
+ 	if (alp->commonattr & ATTR_CMN_FSID) {
++#if !XNU_TARGET_OS_OSX
++		if (root_covered != NULL) {
++			ATTR_PACK8((*abp), root_covered->mnt_vfsstat.f_fsid);
++			abp->actual.commonattr |= ATTR_CMN_FSID;
++		} else
++#endif
+ 		if (mp) { /* caller needs real fsid */
+ 			ATTR_PACK8((*abp),
+ 			    mp->mnt_vfsstat.f_fsid);
+@@ -2508,7 +2542,16 @@
+ 		abp->actual.forkattr |= ATTR_CMNEXT_NOFIRMLINKPATH;
+ 	}
+ 
++#if !XNU_TARGET_OS_OSX
++	mount_t root_covered = native_root_union_covered(mp != NULL ? mp : (vp != NULL ? vp->v_mount : NULL));
++#endif
+ 	if (alp->forkattr & ATTR_CMNEXT_REALDEVID) {
++#if !XNU_TARGET_OS_OSX
++		if (root_covered != NULL) {
++			ATTR_PACK4((*abp), root_covered->mnt_vfsstat.f_fsid.val[0]);
++			abp->actual.forkattr |= ATTR_CMNEXT_REALDEVID;
++		} else
++#endif
+ 		if (mp) {
+ 			ATTR_PACK4((*abp),
+ 			    mp->mnt_vfsstat.f_fsid.val[0]);
+@@ -2526,6 +2569,12 @@
+ 	}
+ 
+ 	if (alp->forkattr & ATTR_CMNEXT_REALFSID) {
++#if !XNU_TARGET_OS_OSX
++		if (root_covered != NULL) {
++			ATTR_PACK8((*abp), root_covered->mnt_vfsstat.f_fsid);
++			abp->actual.forkattr |= ATTR_CMNEXT_REALFSID;
++		} else
++#endif
+ 		if (mp) {
+ 			ATTR_PACK8((*abp),
+ 			    mp->mnt_vfsstat.f_fsid);
