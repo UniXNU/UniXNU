@@ -58,3 +58,15 @@
 [submodule "drivers/QcomBaseband"]
 	path = drivers/QcomBaseband
 	url = https://github.com/UniXNU/QcomBaseband.git
+[submodule "drivers/NativeMetal"]
+	path = drivers/NativeMetal
+	url = https://github.com/UniXNU/NativeMetal.git
+[submodule "drivers/NativeIOA2Audio"]
+	path = drivers/NativeIOA2Audio
+	url = https://github.com/breezeczz/NativeIOA2Audio.git
+[submodule "drivers/QcomSdx70Baseband"]
+	path = drivers/QcomSdx70Baseband
+	url = https://github.com/UniXNU/QcomSdx70Baseband.git
+[submodule "drivers/QcomIris"]
+	path = drivers/QcomIris
+	url = https://github.com/UniXNU/QcomIris.git
