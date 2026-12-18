@@ -31,6 +31,9 @@
       "0xfffffe000ad6df18": 1,
       "0xfffffe000ad6e204": 1
     },
+    "com.apple.driver.usb.AppleUSBXHCI": {
+      "0xfffffe000aec5fac": 1
+    },
     "com.apple.iokit.IOCryptoAcceleratorFamily": {
       "0xfffffe000aec5fe0": 1
     },
