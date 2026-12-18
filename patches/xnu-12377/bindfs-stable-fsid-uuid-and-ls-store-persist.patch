@@ -1,9 +1,8 @@
 Assign deterministic f_fsid and persistent RFC-4122 ATTR_VOL_UUID to boot-time
-bindfs mounts keyed by f_mntonname, and preserve LaunchServices .csstore across
-reboots (ls-store-rebuilt-3) with native-ls-refresh=1 kill switch.
+bindfs mounts keyed by f_mntonname so LaunchServices and IconServices caches stay
+valid across reboots.
 
-Ported from unixnu-xigua bindfs-stable-fsid-uuid-and-ls-store-persist.patch and
-adapted to mainline zzyb-native-cryptex-os-view.patch.
+Ported from unixnu-xigua bindfs-stable-fsid-uuid-and-ls-store-persist.patch.
 
 --- a/bsd/miscfs/bindfs/bind_vfsops.c
 +++ b/bsd/miscfs/bindfs/bind_vfsops.c
@@ -65,16 +64,16 @@ adapted to mainline zzyb-native-cryptex-os-view.patch.
  #define BINDFS_ENTITLEMENT "com.apple.private.bindfs-allow"
  
  static int
-@@ -221,6 +272,9 @@
- 
- 	vfs_setfsprivate(mp, xmp);
- 	vfs_getnewfsid(mp);
+@@ -270,6 +321,9 @@
+ 	sp->f_bsize  = bsize;
+ 	sp->f_iosize = iosize;
+ 	sp->f_blocks = blocks;
 +	if (native_bindfs_boot_mount) {
 +		bindfs_stable_boot_fsid(mp);
 +	}
- 	vfs_setlocklocal(mp);
- 
- 	/* fill in the stat block */
+ 	sp->f_bfree  = bfree;
+ 	sp->f_bavail = bavail;
+ 	sp->f_bused  = bused;
 @@ -505,9 +559,20 @@
  		volattr->nativeattr.fileattr   = 0;
  		volattr->nativeattr.forkattr   = 0;
@@ -96,34 +95,3 @@ adapted to mainline zzyb-native-cryptex-os-view.patch.
  	if (VFSATTR_IS_ACTIVE(vfap, f_vol_name)) {
  		/* The name of the volume is the same as the directory we mounted on */
  		coveredvp = vfs_vnodecovered(mp);
---- a/bsd/kern/kern_exec.c
-+++ b/bsd/kern/kern_exec.c
-@@ -8500,12 +8500,18 @@
- static void
- native_ls_store_drop(proc_t p, user_addr_t scratch)
- {
--	static const char marker[] = "/private/var/ngpu/ls-store-rebuilt-1";
-+	static const char marker[] = "/private/var/ngpu/ls-store-rebuilt-3";
- 	static const char caches[] = "/private/var/mobile/Containers/Data/InternalDaemon/5C583048-0C53-456F-B110-BB12068B787F/Library/Caches";
- 	static const char prefix[] = "com.apple.LaunchServices-";
- 	vfs_context_t ctx = vfs_context_current();
- 	vnode_t vp = NULLVP;
--	if (!vnode_lookup(marker, 0, &vp, ctx)) {
-+	/* Boot bindfs mounts now provide deterministic f_fsid and persistent
-+	 * ATTR_VOL_UUID, so LaunchServices .csstore and IconServices caches
-+	 * survive across reboots. Rebuild once on migration (ls-store-rebuilt-3),
-+	 * or whenever native-ls-refresh=1 is passed. */
-+	uint32_t force_refresh = 0;
-+	(void)PE_parse_boot_argn("native-ls-refresh", &force_refresh, sizeof(force_refresh));
-+	if (force_refresh != 1 && !vnode_lookup(marker, 0, &vp, ctx)) {
- 		vnode_put(vp);
- 		native_ls_store_status = -2;
- 		return;
-@@ -8564,6 +8571,6 @@
- 			removed++;
- 		}
- 	}
--	(void)native_gpu_addon_write(marker, (const uint8_t *)"1\n", 2, 0644, ctx);
-+	(void)native_gpu_addon_write(marker, (const uint8_t *)"3\n", 2, 0644, ctx);
- 	native_ls_store_status = removed;
- }
