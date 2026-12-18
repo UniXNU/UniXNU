@@ -69,6 +69,8 @@ payload 步骤运行 `dtc`，在解析后的输出目录写入 `device-tree/hard
 参与地址转换的总线声明 `ranges`，空 `ranges` 表示恒等映射。每个寄存器范围必须恰好
 匹配一条转换。引用目标的 phandle 必须非零且唯一，参数数量由提供者声明。
 中断描述符必须匹配选中的中断控制器。
+导出的中断提供者另带与 `phandle` 同值的 `AAPL,phandle`，XNU 靠它解析 ADT 中的 `interrupt-parent`。
+中断父节点被禁用、未导出或没有 `#interrupt-cells` 时，XNU 启动时找不到它，生成器直接拒绝。
 
 生成器导出带 `unixnu,adt-name` 的启用节点，导出名必须唯一。驱动需要其他属性时，
 在共享转换器中添加明确的类型绑定。FDT 整数 cell 先解码，再编码到 ADT。
