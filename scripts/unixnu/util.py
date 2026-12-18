@@ -60,7 +60,7 @@ def run(command, *, cwd=None, env=None, log_file=None, capture=False):
         with Path(log_file).open('w') as stream:
             result = subprocess.run(command, cwd=cwd, env=env, stdout=stream, stderr=subprocess.STDOUT)
         if result.returncode:
-            tail = Path(log_file).read_text(errors='replace').splitlines()[-30:]
+            tail = Path(log_file).read_text(errors='replace').splitlines()[-100:]
             print('\n'.join(tail), file=sys.stderr)
             raise Error(f'{command[0]} failed ({result.returncode}); full log: {log_file}')
         return ''
