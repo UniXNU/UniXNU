@@ -465,13 +465,23 @@ _start:
     if args.panic_screen:
         # Right after the last probe cave in use, so the padding is shared as tightly as possible.
         PANIC_CAVE = max(CAVES[stage] for _, stage, _ in sites) + CAVE_SIZE
-        if word(PANIC_VA) in (0, 0xFFFFFFFF) or any(data[file_offset(PANIC_CAVE):file_offset(PANIC_CAVE_END)]):
+        cave_end = PANIC_CAVE_END
+        seg_end = next((base + min(vmsize, filesize) for base, vmsize, _, filesize in SEGMENTS
+                        if base <= PANIC_CAVE < base + min(vmsize, filesize)), PANIC_CAVE_END)
+        next_sym = min((va for va in kernel_names.values() if va > PANIC_CAVE), default=seg_end)
+        limit = min(seg_end, next_sym)
+        if limit > cave_end + 0x10:
+            scan = cave_end
+            while scan + 0x10 <= limit - 0x10 and not any(data[file_offset(scan):file_offset(scan) + 0x10]):
+                scan += 0x10
+            cave_end = scan
+        if word(PANIC_VA) in (0, 0xFFFFFFFF) or any(data[file_offset(PANIC_CAVE):file_offset(cave_end)]):
             raise SystemExit('panic() or the panic screen padding is not as expected')
         with tempfile.TemporaryDirectory() as tmp:
             code, load, entry = assemble_c(ROOT / 'scripts/xnu-panic-screen.c', PANIC_CAVE, Path(tmp), kernel_names)
             common_entry = panic_common_entry(Path(tmp), code, load)
-        if load + len(code) > PANIC_CAVE_END:
-            raise SystemExit(f'panic screen is {len(code):#x} bytes at {load:#x}, the padding ends at {PANIC_CAVE_END:#x}')
+        if load + len(code) > cave_end:
+            raise SystemExit(f'panic screen is {len(code):#x} bytes at {load:#x}, the padding ends at {cave_end:#x}')
         if any(data[file_offset(load):file_offset(load) + len(code)]):
             raise SystemExit(f'Padding at {load:#x} is not empty')
         data[file_offset(load):file_offset(load) + len(code)] = code

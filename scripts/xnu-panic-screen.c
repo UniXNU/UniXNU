@@ -124,6 +124,13 @@ static int readable (const char *s, const u64 *args)
   return !(par & 1) && ((par >> 60) != 0);
 }
 
+static void text (struct ctx *g, const char *s)
+{
+  while (*s) {
+    put (g, (u8)*s++);
+  }
+}
+
 static void format (struct ctx *g, const char *fmt, const u64 *args)
 {
   u32 i, used = 0;
@@ -187,30 +194,19 @@ static void format (struct ctx *g, const char *fmt, const u64 *args)
         if (!ch) break;
         put (g, ch);
       }
-    } else if (c == 'x' || c == 'X') {
-      number (g, longs ? v : (v & 0xFFFFFFFFu), 16, width, zero);
-    } else if (c == 'u' || c == 'd') {
-      number (g, longs ? v : (v & 0xFFFFFFFFu), 10, width, zero);
-    } else if (c == 'p') {
-      put (g, '0');
-      put (g, 'x');
-      number (g, v, 16, width, zero);
+    } else if (c == 'x' || c == 'X' || c == 'u' || c == 'd' || c == 'p') {
+      if (c == 'p') {
+        text (g, "0x");
+        longs = 1;
+      }
+      number (g, longs ? v : (u32)v, (c == 'u' || c == 'd') ? 10 : 16, width, zero);
     }
-  }
-}
-
-static void text (struct ctx *g, const char *s)
-{
-  while (*s) {
-    put (g, (u8)*s++);
   }
 }
 
 static void hex (struct ctx *g, const char *label, u64 v)
 {
   text (g, label);
-  put (g, '0');
-  put (g, 'x');
   number (g, v, 16, 16, 1);
 }
 
@@ -273,8 +269,8 @@ __attribute__((noreturn, used, section(".text.b_main"))) void panic_screen_main 
   /* Resolved from this candidate's symbols by the patcher, never fixed addresses.
    * Values are sampled at panic time and need not form an atomic VM snapshot. */
   (void)MAX_MEM;
-  hex (&g, "\npages=", *(volatile const u32 *)PAGE_TOTAL);
-  hex (&g, "\nfree=", *(volatile const u32 *)PAGE_FREE);
+  hex (&g, "\npages=0x", *(volatile const u32 *)PAGE_TOTAL);
+  hex (&g, "\nfree=0x", *(volatile const u32 *)PAGE_FREE);
   /* The raw argument slots are not dumped: the formatted message above already carries them (room for the PANIC_TEXT copy). */
   mark[0] = 0xC0FFEE11u;
   mark[1] = 0x5CEEDA7Au;
