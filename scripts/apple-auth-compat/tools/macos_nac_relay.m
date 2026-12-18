@@ -474,7 +474,7 @@ main(int argc, char **argv)
 				return 1;
 			}
 			fprintf(stderr,
-			    "[nac-relay] generated ephemeral nonce (keep private; copy to /private/var/hakios_sapd/nac_signer.conf):\n"
+			    "[nac-relay] generated ephemeral nonce (keep private; copy to /private/var/db/unixnu-auth/nac_signer.conf):\n"
 			    "  endpoint=127.0.0.1:%u\n"
 			    "  nonce=%s\n"
 			    "  diag=1\n",

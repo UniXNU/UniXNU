@@ -528,6 +528,19 @@ def main():
             addon = out / 'bluetooth-addon.bin'
             candidate.replace(addon)
             (out / 'bluetooth-service.json').write_bytes((bluetooth / 'report.json').read_bytes())
+        apple_auth_report = None
+        apple_auth = None
+        if request.get('apple_auth_compat', request.get('target') != 'macos27') and request.get('target') != 'macos27' and addon is not None:
+            apple_auth = work / 'apple-auth-compat'
+            script('apple-auth-compat/build.py', apple_auth, request['target'], '--pagesize', str(pagesize))
+            apple_auth_report = json.loads((apple_auth / 'report.json').read_text())
+            directories = [arg for prefix, directory in apple_auth_report['directories'].items()
+                           for arg in (prefix, apple_auth / directory)]
+            candidate = work / 'apple-auth-compat-addon.bin'
+            script('addon-add-dir.py', addon, candidate, *directories)
+            addon = out / 'apple-auth-compat-addon.bin'
+            candidate.replace(addon)
+            (out / 'apple-auth-compat.json').write_bytes((apple_auth / 'report.json').read_bytes())
         if request.get('wifi_tool'):
             wifi = work / 'wifi'
             run(sys.executable, Path(request['device']) / request['wifi_tool'], wifi, request['wifi_target'])
@@ -536,12 +549,20 @@ def main():
             if wifi_report.get('firmware_prefix'):
                 extra += [wifi_report['firmware_prefix'], wifi / 'firmware']
             # A Bluetooth runtime without job overrides (macOS: the system's own jobs start it) needs no merged cache.
-            if request.get('wifi_launchd_cache') or (bluetooth_report is not None and bluetooth_report.get('launchd_job_overrides')):
+            if (request.get('wifi_launchd_cache') or
+                    (bluetooth_report is not None and bluetooth_report.get('launchd_job_overrides')) or
+                    (apple_auth is not None and (apple_auth / 'daemons').is_dir())):
+                merged_daemons = work / 'merged-daemons'
+                merged_daemons.mkdir(exist_ok=True)
+                for src_dir in (wifi / 'daemons', (apple_auth / 'daemons') if apple_auth is not None else None):
+                    if src_dir is not None and src_dir.is_dir():
+                        for plist_file in sorted(src_dir.glob('*.plist')):
+                            shutil.copy2(plist_file, merged_daemons / plist_file.name)
                 cache_work = work / 'launchd-cache'
                 cache_work.mkdir()
                 with os_mount(request['os_image'], cache_work) as mount:
                     cache_report = merge_launchd_cache(mount / 'System/Library/xpc/launchd.plist',
-                        wifi / 'daemons', wifi / 'xpc/launchd.plist', request.get('launchd_job_environment'),
+                        merged_daemons, wifi / 'xpc/launchd.plist', request.get('launchd_job_environment'),
                         bluetooth_report['launchd_job_overrides'] if bluetooth_report else None)
                 cache_report.update(sign_launchd_cache(wifi / 'xpc/launchd.plist', pagesize=pagesize))
                 extra += ['xpc', wifi / 'xpc']
@@ -552,15 +573,20 @@ def main():
             addon = out / 'wifi-addon.bin'
             candidate.replace(addon)
             (out / 'wifi-service.json').write_bytes((wifi / 'report.json').read_bytes())
-        elif bluetooth_report is not None and bluetooth_report.get('launchd_job_overrides'):
-            daemons = work / 'empty-daemons'
-            daemons.mkdir()
+        elif ((bluetooth_report is not None and bluetooth_report.get('launchd_job_overrides')) or
+              (apple_auth is not None and (apple_auth / 'daemons').is_dir())):
+            daemons = work / 'merged-daemons'
+            daemons.mkdir(exist_ok=True)
+            if apple_auth is not None and (apple_auth / 'daemons').is_dir():
+                for plist_file in sorted((apple_auth / 'daemons').glob('*.plist')):
+                    shutil.copy2(plist_file, daemons / plist_file.name)
             cache_work = work / 'bluetooth-cache'
             cache_work.mkdir()
             cache = work / 'bluetooth-xpc/launchd.plist'
             with os_mount(request['os_image'], cache_work) as mount:
                 cache_report = merge_launchd_cache(mount / 'System/Library/xpc/launchd.plist',
-                    daemons, cache, request.get('launchd_job_environment'), bluetooth_report['launchd_job_overrides'])
+                    daemons, cache, request.get('launchd_job_environment'),
+                    bluetooth_report['launchd_job_overrides'] if bluetooth_report else None)
             cache_report.update(sign_launchd_cache(cache, pagesize=pagesize))
             candidate = work / 'bluetooth-cache-addon.bin'
             script('addon-add-dir.py', addon, candidate, 'xpc', cache.parent)
@@ -600,18 +626,6 @@ def main():
             addon = out / 'appsync-addon.bin'
             candidate.replace(addon)
             (out / 'appsync-service.json').write_bytes((appsync / 'report.json').read_bytes())
-        apple_auth_report = None
-        if request.get('apple_auth_compat') and request.get('target') != 'macos27' and addon is not None:
-            apple_auth = work / 'apple-auth-compat'
-            script('apple-auth-compat/build.py', apple_auth, request['target'], '--pagesize', str(pagesize))
-            apple_auth_report = json.loads((apple_auth / 'report.json').read_text())
-            directories = [arg for prefix, directory in apple_auth_report['directories'].items()
-                           for arg in (prefix, apple_auth / directory)]
-            candidate = work / 'apple-auth-compat-addon.bin'
-            script('addon-add-dir.py', addon, candidate, *directories)
-            addon = out / 'apple-auth-compat-addon.bin'
-            candidate.replace(addon)
-            (out / 'apple-auth-compat.json').write_bytes((apple_auth / 'report.json').read_bytes())
         absent_report = None
         music_report = None
         ids_report = None

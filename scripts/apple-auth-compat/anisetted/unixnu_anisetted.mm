@@ -64,7 +64,9 @@ extern char **environ;
 #include <vector>
 
 #define RW_ANI_DEFAULT_PORT      6969u
+#define RW_ANI_DEFAULT_BASE_DIR  "/private/var/db/unixnu-auth"
 #define RW_ANI_DEFAULT_STATE_DIR "/private/var/db/unixnu-auth/adi"
+#define RW_ANI_DISABLE_SENTINEL  "/private/var/db/unixnu-auth/disable_auth_compat"
 #define RW_ANI_PROFILE_NAME      "adi.pb"
 #define RW_ANI_STORE_PROF_NAME   "adi.pb"
 #define RW_ANI_PROV_CLIENT_INFO  "<MacBookPro13,3> <Mac OS X;26.6;25F84> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
@@ -445,11 +447,11 @@ rw_ani_backoff_on_success(rw_ani_backoff_t *b)
 /* END RW_V55_ANISETTE_HTTP_LOGIC */
 
 /* BEGIN RW_V58_FPDEC_WATCH_LOGIC */
-#define RW_FPDEC_CRED_DIR_DEFAULT    "/private/var/hakios/fairplay"
+#define RW_FPDEC_CRED_DIR_DEFAULT    "/private/var/db/unixnu-auth/fairplay"
 #define RW_FPDEC_APPS_ROOT_DEFAULT   "/private/var/containers/Bundle/Application"
-#define RW_FPDEC_BIN_DEFAULT         "/redwood/bin/redwood_fpdec"
-#define RW_FPDEC_LDID_DEFAULT        "/var/jb/usr/bin/ldid"
-#define RW_FPDEC_LOG_PATH_DEFAULT    "/var/log/redwood_fpdec.log"
+#define RW_FPDEC_BIN_DEFAULT         "/usr/libexec/unixnu-fpdec"
+#define RW_FPDEC_LDID_DEFAULT        "/usr/libexec/ldid"
+#define RW_FPDEC_LOG_PATH_DEFAULT    "/private/var/log/unixnu-fpdec.log"
 #define RW_FPDEC_DEBOUNCE_MS         1500u
 #define RW_FPDEC_MAX_DEBOUNCE_MS     10000u
 #define RW_FPDEC_COOLDOWN_MS         3000u
@@ -1232,7 +1234,7 @@ st_read(SSLConnectionRef conn, void *data, size_t *len)
 		else if (errno == EAGAIN || errno == EWOULDBLOCK) {
 			/* Socket is blocking with SO_RCVTIMEO: EAGAIN means hard read timeout, never spin. */
 			*len = got;
-			return got > 0 ? noErr : errSSLClosedAbort;
+			return got > 0 ? (OSStatus)noErr : (OSStatus)errSSLClosedAbort;
 		}
 		else { *len = got; return errSSLClosedAbort; }
 	}
@@ -1443,6 +1445,21 @@ struct AnisetteState {
 		}
 	}
 
+	void ensure_state_dir_locked(void) const {
+		if (state_dir.empty()) return;
+		std::string cur;
+		cur.reserve(state_dir.size());
+		for (size_t i = 0; i < state_dir.size(); i++) {
+			cur.push_back(state_dir[i]);
+			if (state_dir[i] == '/' && cur.size() > 1u) {
+				std::string parent = cur.substr(0, cur.size() - 1u);
+				(void)mkdir(parent.c_str(), 0755);
+			}
+		}
+		(void)mkdir(state_dir.c_str(), 0700);
+		(void)chmod(state_dir.c_str(), 0700);
+	}
+
 	void ensure_identity_locked(void) {
 		if (device_id.empty() || local_user_hash.empty()) {
 			arc4random_buf(hw.data(), hw.size());
@@ -1541,9 +1558,7 @@ struct AnisetteState {
 			return false;
 		}
 
-		(void)mkdir("/private/var/hakios_sapd", 0755);
-		(void)mkdir(state_dir.c_str(), 0700);
-		(void)chmod(state_dir.c_str(), 0700);
+		ensure_state_dir_locked();
 		ensure_identity_locked();
 
 		NSMutableDictionary *hdrs = [@{
@@ -1695,9 +1710,7 @@ struct AnisetteState {
 			return false;
 		}
 
-		(void)mkdir("/private/var/hakios_sapd", 0755);
-		(void)mkdir(state_dir.c_str(), 0700);
-		(void)chmod(state_dir.c_str(), 0700);
+		ensure_state_dir_locked();
 		ensure_identity_locked();
 
 		NSMutableDictionary *hdrs = [@{
@@ -1831,9 +1844,7 @@ struct AnisetteState {
 		bool had_guid = !store_guid.empty();
 		ensure_identity_locked();
 		if (!had_guid) {
-			(void)mkdir("/private/var/hakios_sapd", 0755);
-			(void)mkdir(state_dir.c_str(), 0700);
-			(void)chmod(state_dir.c_str(), 0700);
+			ensure_state_dir_locked();
 			(void)save_meta_locked();
 		}
 		guid_hex = store_guid;
@@ -1964,9 +1975,7 @@ struct AnisetteState {
 		}
 
 		pthread_mutex_lock(&mu);
-		(void)mkdir("/private/var/hakios_sapd", 0755);
-		(void)mkdir(state_dir.c_str(), 0700);
-		(void)chmod(state_dir.c_str(), 0700);
+		ensure_state_dir_locked();
 		bool had_id = !device_id.empty();
 		ensure_identity_locked();
 		if (!had_id) {
@@ -3046,9 +3055,10 @@ handle_client(int cfd)
 			return;
 		}
 		if (strcmp(path, "/shutdown") == 0) {
-			/* Security gate: only honor loopback /shutdown after anisette_url.txt has been removed */
-			if (g_state.state_dir == RW_ANI_DEFAULT_STATE_DIR &&
-			    access("/private/var/db/unixnu-auth/anisette_url.txt", F_OK) != 0) {
+			/* Security gate: on default state_dir, only honor loopback /shutdown when disable_auth_compat exists */
+			bool allow_shutdown = (g_state.state_dir != RW_ANI_DEFAULT_STATE_DIR) ||
+			    (access(RW_ANI_DISABLE_SENTINEL, F_OK) == 0);
+			if (allow_shutdown) {
 				send_http_json(cfd, 200, "OK", "{\"status\":\"stopping\"}");
 				g_stop = 1;
 			} else {
@@ -3238,6 +3248,7 @@ main(int argc, char **argv)
 
 	@autoreleasepool {
 		pthread_mutex_lock(&g_state.mu);
+		g_state.ensure_state_dir_locked();
 		g_state.load_from_disk_locked();
 		pthread_mutex_unlock(&g_state.mu);
 	}

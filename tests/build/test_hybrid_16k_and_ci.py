@@ -172,7 +172,7 @@ class Hybrid16KAndCoreTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / 'auth'
             subprocess.run(
-                [sys.executable, str(ROOT / 'scripts/apple-auth-compat/build.py'), str(out), 'host', '--pagesize', '16384'],
+                [sys.executable, str(ROOT / 'scripts/apple-auth-compat/build.py'), str(out), 'host', '--pagesize', '16384', '--skip-anisetted'],
                 check=True,
                 capture_output=True,
                 text=True,

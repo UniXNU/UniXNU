@@ -18,23 +18,17 @@
 		<integer>100</integer>
 	</dict>
 	<key>KeepAlive</key>
-	<dict>
-		<key>PathState</key>
-		<dict>
-			<key>/private/var/db/unixnu-auth/anisette_url.txt</key>
-			<true/>
-		</dict>
-	</dict>
+	<true/>
 	<key>Label</key>
 	<string>org.unixnu.anisetted</string>
 	<key>ProcessType</key>
 	<string>Adaptive</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>/private/var/ngpu/bin/unixnu-anisetted</string>
+		<string>/usr/libexec/unixnu-anisetted</string>
 	</array>
 	<key>RunAtLoad</key>
-	<false/>
+	<true/>
 	<key>StandardErrorPath</key>
 	<string>/private/var/log/unixnu-anisetted.log</string>
 	<key>StandardOutPath</key>

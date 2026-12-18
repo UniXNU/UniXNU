@@ -1,0 +1,44 @@
+Mount the generic iOS/iPadOS addon lib/ and bin/ directories over /usr/lib and
+/usr/libexec when present so owner-compat-inject.patch finds
+/usr/lib/libunixnu_ios_auth_compat.dylib and launchd/xpcproxy starts
+/usr/libexec/unixnu-anisetted under standard system paths.
+
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -8591,6 +8591,35 @@ native_gpu_addon_prepare(proc_t p, user_addr_t scratch)
+ 	native_cryptex_os_view(p, scratch);
+ 	native_gestalt_cache_drop(p, scratch);
+ 	native_ls_store_drop(p, scratch);
++#if !XNU_TARGET_OS_OSX
++	{
++		static const char auth_lib_source[] = "/private/var/ngpu/lib", auth_lib_point[] = "/usr/lib";
++		static const char auth_bin_source[] = "/private/var/ngpu/bin", auth_bin_point[] = "/usr/libexec";
++		static volatile int auth_lib_stage, auth_lib_status, auth_bin_stage, auth_bin_status;
++		vnode_t vp = NULLVP;
++		if (vnode_lookup(auth_lib_source, 0, &vp, vfs_context_current()) == 0) {
++			bool is_dir = (vnode_vtype(vp) == VDIR);
++			vnode_put(vp);
++			if (is_dir) {
++				native_gpu_addon_mount(p, scratch, 0x600, auth_lib_source, sizeof(auth_lib_source),
++				    auth_lib_point, sizeof(auth_lib_point), "/usr/lib/dyld",
++				    "/usr/lib/libunixnu_ios_auth_compat.dylib", &auth_lib_stage, &auth_lib_status);
++				printf("[ios-auth-compat] lib mount stage=%d status=%d\n", auth_lib_stage, auth_lib_status);
++			}
++		}
++		vp = NULLVP;
++		if (vnode_lookup(auth_bin_source, 0, &vp, vfs_context_current()) == 0) {
++			bool is_dir = (vnode_vtype(vp) == VDIR);
++			vnode_put(vp);
++			if (is_dir) {
++				native_gpu_addon_mount(p, scratch, 0x600, auth_bin_source, sizeof(auth_bin_source),
++				    auth_bin_point, sizeof(auth_bin_point), "/usr/libexec/launchd_cache_loader",
++				    "/usr/libexec/unixnu-anisetted", &auth_bin_stage, &auth_bin_status);
++				printf("[ios-auth-compat] bin mount stage=%d status=%d\n", auth_bin_stage, auth_bin_status);
++			}
++		}
++	}
++#endif
+ }
+ 
+ /* The deletable system apps (Weather, Notes, Calendar, ...) ship in the OS volume's /private/var/staged_system_apps. A restore copies
