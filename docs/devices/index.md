@@ -106,12 +106,12 @@ Follow [Build and boot](/building), [porting steps](/porting/steps) and [log cap
 | [Microsoft Lumia 950](/devices/models/lumia950) | lumia950 | MSM8992 | 4 |
 | [Xiaomi Civi 5 Pro](/devices/models/luming) | luming | SM8735 | 2 |
 | [Meizu 20 Classic](/devices/models/m2381) | m2381 | SM8550 | 2 |
-| [MEIZU 22 \(M2582, SM8735 Tuna, Adreno 825\)](/devices/models/m2582) | m2582 | SM8735 | 3 |
 | [Xiaomi 18 Pro Max, offline hardware survey](/devices/models/madrid) | madrid | SM8975 | 1 |
 | [POCO X7 / Redmi Note 14 Pro 5G](/devices/models/malachite) | malachite | MT6878 | 1 |
 | [Redmi Note 12 Turbo / POCO F5](/devices/models/marble) | marble | SM7475 | 4 |
 | [Meizu 15 \(M8810, eMMC, 4 GB DRAM, 1080x1920 AMOLED panel\)](/devices/models/meizu15) | meizu15 | SDM660 | 1 |
 | [Meizu 21 \(M461Q\)](/devices/models/meizu21) | meizu21 | SM8650 | 3 |
+| [MEIZU 22 \(M2582, SM8735 Tuna, Adreno 825\)](/devices/models/meizu22) | meizu22 | SM8735 | 3 |
 | [Xiaomi Redmi Note 9](/devices/models/merlinx) | merlinx | MT6768 | 2 |
 | [LG G8X ThinQ \(LM-G850, mh2lm\)](/devices/models/mh2lm) | mh2lm | SM8150 | 1 |
 | [Xiaomi Redmi Note 9S / 9 Pro / Note 10 Lite / POCO M2 Pro](/devices/models/miatoll) | miatoll | SM7125 | 1 |

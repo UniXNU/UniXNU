@@ -1,4 +1,4 @@
-# m2582
+# meizu22
 
 Browse device documentation and porting records from each repository.
 

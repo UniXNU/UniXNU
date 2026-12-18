@@ -2745,7 +2745,7 @@ format = 2
 legacy_page = "link"
 repository_id = 1475289413
 revision = "75d22e5ab49fa57e4a9bd51b83916c6e142f52b0"
-board = "m2582"
+board = "meizu22"
 soc = "SM8735"
 os_profile = "ios-27.0.1-24A446"
 components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot", "RamBlock", "VerifiedRoot"]
@@ -2761,7 +2761,7 @@ format = 1
 legacy_page = "link"
 repository_id = 1475288999
 revision = "6d0c68f27e2e44446f21a62b569a164354c3233f"
-board = "m2582"
+board = "meizu22"
 soc = "SM8735"
 
 [[device]]
@@ -2773,7 +2773,7 @@ format = 1
 legacy_page = "link"
 repository_id = 1475289632
 revision = "2111164175dece846671f70efda2ae0cc2ffc87d"
-board = "m2582"
+board = "meizu22"
 soc = "SM8735"
 
 [[device]]
