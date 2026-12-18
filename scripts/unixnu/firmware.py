@@ -1,4 +1,5 @@
 """Device UEFI firmware: the EDK II build of a Mu-Silicium checkout (uefi-sheng), driven by board.toml [firmware]."""
+import json
 import os
 import shlex
 import shutil
@@ -26,6 +27,34 @@ def preflight_toolchain(ctx):
     ctx.firmware_clang_bin = validate_clang_bin(selected) if selected else clang_bin(ctx.work / 'toolchain')
 
 
+def parse_extra_defines(raw):
+    parsed = {}
+    for item in (raw or '').split(','):
+        item = item.strip()
+        if not item:
+            continue
+        if '=' not in item:
+            raise Error(f'UNIXNU_FIRMWARE_DEFINES entry must be KEY=VALUE: {item}')
+        key, value = item.split('=', 1)
+        key, value = key.strip(), value.strip()
+        if not key:
+            raise Error(f'UNIXNU_FIRMWARE_DEFINES entry has empty key: {item}')
+        parsed[key] = value
+    return parsed
+
+
+def ensure_clean_defines_cache(fd, defines):
+    build_dir = fd.parents[1]
+    stamp = build_dir / '.unixnu-defines.json'
+    desired = json.dumps(defines, sort_keys=True)
+    if build_dir.is_dir():
+        previous = stamp.read_text() if stamp.is_file() else None
+        if previous != desired:
+            log(f'firmware: build defines changed; cleaning {build_dir.name}')
+            shutil.rmtree(build_dir)
+    return stamp, desired
+
+
 def build(ctx, modules, uefi, edk2, target='DEBUG'):
     log(f'firmware: {uefi.name}')
     fw, config = uefi_config(ctx, uefi)
@@ -43,6 +72,8 @@ def build(ctx, modules, uefi, edk2, target='DEBUG'):
             env=dict(os.environ, UNIXNU_UEFI=str(uefi), UNIXNU_DEVICE=str(ctx.device)), log_file=ctx.logs / 'firmware-preflight.log')
     defines = {'FD_BASE': hex(base), 'FD_SIZE': hex(size), 'FD_BLOCKS': str(size // 0x1000)}
     defines.update({key: str(value) for key, value in fw.get('defines', {}).items()})
+    defines.update(parse_extra_defines(os.environ.get('UNIXNU_FIRMWARE_DEFINES', '')))
+    stamp, desired_defines = ensure_clean_defines_cache(fd_path(ctx, uefi, target), defines)
     fields = {'uefi': str(uefi), 'edk2': str(edk2), 'tree': str(ctx.tree)}
     packages = ':'.join(item.format(**fields) for item in fw['packages'])
     tools = edk2 / 'BaseTools'
@@ -80,5 +111,7 @@ def build(ctx, modules, uefi, edk2, target='DEBUG'):
     fd = fd_path(ctx, uefi, target)
     if not fd.is_file() or fd.stat().st_size != size:
         raise Error(f'{fd} missing or not {size:#x} bytes')
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(desired_defines)
     log(f'firmware: {fd}')
     return fd
