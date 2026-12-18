@@ -38,6 +38,7 @@
       "0xfffffe000aec5fe0": 1
     },
     "com.apple.iokit.IOGPUFamily": {
+      "0xfffffe000ad94e9c": 1,
       "0xfffffe000ae14d08": 1
     },
     "com.apple.iokit.IOHIDFamily": {

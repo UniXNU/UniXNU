@@ -344,13 +344,16 @@ def stage_native(kernel, output, adreno_abi=None):
 def check_prelink_regressions(record, policy):
     """An experimental allow-missing build may improve, but cannot add gaps."""
     slide = int(record['collection_slide'], 16)
+    regressions = []
     for kind in ('missing', 'stubbed'):
         for owner, targets in record[kind].items():
             for target, count in targets.items():
                 original = hex((int(target, 16) - slide) & ((1 << 64) - 1))
                 allowed = policy[kind].get(owner, {}).get(original, 0)
                 if count > allowed:
-                    raise Error(f'prelink regression: {kind} {owner} original {original}, {count} sites (allowed {allowed})')
+                    regressions.append(f'{kind} {owner} original {original}, {count} sites (allowed {allowed})')
+    if regressions:
+        raise Error('prelink regression: ' + '; '.join(regressions))
     branches = {entry['symbol'] for entry in record.get('native_original_branches', [])}
     if set(policy.get('required_original_branches', [])) - branches:
         raise Error('prelink lacks required absolute adapter branch relocations')
