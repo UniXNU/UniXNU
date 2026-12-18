@@ -80,7 +80,10 @@
     "patches/mesa/turnip-darwin-bo-cache-trim.patch",
     "patches/mesa/turnip-m49-r21-and-abi-fixes.patch",
     "patches/mesa/mesa-darwin-os-misc-sysctl.patch",
-    "patches/mesa/turnip-darwin-fence-watcher-qos.patch"
+    "patches/mesa/turnip-darwin-fence-watcher-qos.patch",
+    "patches/mesa/ir3-fuse-subgroup-reduce-clusters.patch",
+    "patches/mesa/ir3-opt-hoist-simplify-imul.patch",
+    "patches/mesa/ir3-dedup-preamble-slots.patch"
   ],
   "integer_fma_reference": {
     "repository": "https://github.com/ucb-bar/berkeley-softfloat-3",

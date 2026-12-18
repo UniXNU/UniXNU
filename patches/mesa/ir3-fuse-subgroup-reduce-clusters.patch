@@ -1,0 +1,256 @@
+diff --git a/src/freedreno/ir3/ir3_lower_subgroups.c b/src/freedreno/ir3/ir3_lower_subgroups.c
+index c354289..9969a5d 100644
+--- a/src/freedreno/ir3/ir3_lower_subgroups.c
++++ b/src/freedreno/ir3/ir3_lower_subgroups.c
+@@ -6,6 +6,142 @@
+ #include "ir3.h"
+ #include "ir3_nir.h"
+ #include "util/ralloc.h"
++#include <stdlib.h>
++
++#define NM_FUSE_FORBIDDEN_FLAGS                                                \
++   (IR3_INSTR_SS | IR3_INSTR_SY | IR3_INSTR_JP | IR3_INSTR_EQ |                \
++    IR3_INSTR_UL | IR3_INSTR_EOLM | IR3_INSTR_EOGM | IR3_INSTR_EOSTSC)
++
++struct nm_phys_range {
++   bool is_shared;
++   unsigned lo16;
++   unsigned hi16;
++};
++
++static bool
++nm_fuse_reduce_enabled(void)
++{
++   static int s_en = -1;
++   if (s_en < 0) {
++      const char *e = getenv("NM_IR3_FUSE_REDUCE_CLUSTERS");
++      s_en = (!e || !e[0] || e[0] != '0') ? 1 : 0;
++   }
++   return s_en == 1;
++}
++
++static bool
++nm_reg_phys_range(const struct ir3_register *reg, struct nm_phys_range *out)
++{
++   if (!reg || (reg->flags & (IR3_REG_CONST | IR3_REG_IMMED)))
++      return false;
++   if (reg->flags & (IR3_REG_RELATIV | IR3_REG_ARRAY))
++      return false;
++   unsigned rnum = reg_num(reg);
++   if (rnum == REG_A0 || rnum == REG_P0)
++      return false;
++   bool is_sh = !!(reg->flags & IR3_REG_SHARED);
++   if (is_sh) {
++      if (rnum < 48u || rnum >= 62u)
++         return false;
++   } else {
++      if (rnum >= 48u)
++         return false;
++   }
++   unsigned ncomp = MAX2(1u, util_last_bit(reg->wrmask));
++   out->is_shared = is_sh;
++   if (reg->flags & IR3_REG_HALF) {
++      out->lo16 = reg->num;
++      out->hi16 = reg->num + ncomp;
++   } else {
++      out->lo16 = reg->num * 2u;
++      out->hi16 = reg->num * 2u + ncomp * 2u;
++   }
++   return true;
++}
++
++static bool
++nm_ranges_overlap(struct nm_phys_range a, struct nm_phys_range b)
++{
++   return a.is_shared == b.is_shared && a.lo16 < b.hi16 && b.lo16 < a.hi16;
++}
++
++static bool
++nm_any_overlap(const struct nm_phys_range *as, unsigned na,
++               const struct nm_phys_range *bs, unsigned nb)
++{
++   for (unsigned i = 0; i < na; i++) {
++      for (unsigned j = 0; j < nb; j++) {
++         if (nm_ranges_overlap(as[i], bs[j]))
++            return true;
++      }
++   }
++   return false;
++}
++
++static bool
++nm_collect_macro_rw(const struct ir3_instruction *m,
++                    struct nm_phys_range *rds, unsigned *nrd,
++                    struct nm_phys_range *wrs, unsigned *nwr)
++{
++   *nrd = 0;
++   *nwr = 0;
++   if (m->flags & NM_FUSE_FORBIDDEN_FLAGS)
++      return false;
++   if (m->srcs_count != 2 || m->dsts_count < 2 || m->dsts_count > 3)
++      return false;
++   struct nm_phys_range r = {0};
++   if (!nm_reg_phys_range(m->dsts[0], &r))
++      return false;
++   wrs[(*nwr)++] = r;
++   rds[(*nrd)++] = r;
++   if (!nm_reg_phys_range(m->dsts[1], &r))
++      return false;
++   wrs[(*nwr)++] = r;
++   if (m->dsts_count == 3) {
++      if (!nm_reg_phys_range(m->dsts[2], &r))
++         return false;
++      wrs[(*nwr)++] = r;
++   }
++   if (!nm_reg_phys_range(m->srcs[0], &r))
++      return false;
++   rds[(*nrd)++] = r;
++   if (!nm_reg_phys_range(m->srcs[1], &r))
++      return false;
++   rds[(*nrd)++] = r;
++   return true;
++}
++
++static bool
++nm_is_skippable_alu(struct ir3_instruction *cand,
++                    struct nm_phys_range *rds, unsigned *nrd,
++                    struct nm_phys_range *wr)
++{
++   *nrd = 0;
++   if (is_meta(cand))
++      return false;
++   if (cand->repeat != 0 || cand->address || cand->dsts_count != 1)
++      return false;
++   if (cand->flags & NM_FUSE_FORBIDDEN_FLAGS)
++      return false;
++   unsigned cat = opc_cat(cand->opc);
++   if (!(cand->opc == OPC_NOP || (cat >= 2 && cat <= 3) || cand->opc == OPC_MOV))
++      return false;
++   if (cand->opc == OPC_MOVMSK || cand->opc == OPC_BARY_F || cand->opc == OPC_FLAT_B)
++      return false;
++   if (!nm_reg_phys_range(cand->dsts[0], wr) || wr->is_shared)
++      return false;
++   if (cand->srcs_count > 4)
++      return false;
++   for (unsigned i = 0; i < cand->srcs_count; i++) {
++      if (cand->srcs[i]->flags & (IR3_REG_CONST | IR3_REG_IMMED))
++         continue;
++      struct nm_phys_range sr = {0};
++      if (!nm_reg_phys_range(cand->srcs[i], &sr) || sr.is_shared)
++         return false;
++      rds[(*nrd)++] = sr;
++   }
++   return true;
++}
+ 
+ /* Lower several macro-instructions needed for shader subgroup support that
+  * must be turned into if statements. We do this after RA and post-RA
+@@ -282,6 +418,108 @@ lower_instr(struct ir3 *ir, struct ir3_block **block, struct ir3_instruction *in
+       return false;
+    }
+ 
++   if (instr->opc == OPC_SCAN_CLUSTERS_MACRO && instr->srcs_count == 2 &&
++       nm_fuse_reduce_enabled()) {
++      struct ir3_instruction *macros[4] = { instr, NULL, NULL, NULL };
++      struct ir3_instruction *skips[4] = { NULL, NULL, NULL, NULL };
++      unsigned count = 1;
++      unsigned nskip = 0;
++      struct nm_phys_range all_rds[16];
++      struct nm_phys_range all_wrs[16];
++      unsigned tot_rd = 0, tot_wr = 0;
++      struct nm_phys_range init_rds[4], init_wrs[4];
++      unsigned n_ird = 0, n_iwr = 0;
++      if (nm_collect_macro_rw(instr, init_rds, &n_ird, init_wrs, &n_iwr)) {
++         for (unsigned i = 0; i < n_ird; i++) all_rds[tot_rd++] = init_rds[i];
++         for (unsigned i = 0; i < n_iwr; i++) all_wrs[tot_wr++] = init_wrs[i];
++
++         struct ir3_instruction *cur = instr;
++         while (count < 4) {
++            if (cur->node.next == &(*block)->instr_list)
++               break;
++            struct ir3_instruction *cand =
++               list_entry(cur->node.next, struct ir3_instruction, node);
++            cur = cand;
++            if (cand->flags & NM_FUSE_FORBIDDEN_FLAGS)
++               break;
++            if (cand->opc == OPC_SCAN_CLUSTERS_MACRO && cand->srcs_count == 2) {
++               struct nm_phys_range mrds[4], mwrs[4];
++               unsigned n_mrd = 0, n_mwr = 0;
++               if (!nm_collect_macro_rw(cand, mrds, &n_mrd, mwrs, &n_mwr))
++                  break;
++               if (nm_any_overlap(mrds, n_mrd, all_wrs, tot_wr) ||
++                   nm_any_overlap(mwrs, n_mwr, all_wrs, tot_wr) ||
++                   nm_any_overlap(mwrs, n_mwr, all_rds, tot_rd))
++                  break;
++               macros[count++] = cand;
++               for (unsigned i = 0; i < n_mrd; i++) all_rds[tot_rd++] = mrds[i];
++               for (unsigned i = 0; i < n_mwr; i++) all_wrs[tot_wr++] = mwrs[i];
++            } else if (cand->opc == OPC_NOP && cand->repeat == 0 && nskip < 4) {
++               skips[nskip++] = cand;
++            } else if (nskip < 2) {
++               struct nm_phys_range srds[4], swr = {0};
++               unsigned n_srd = 0;
++               if (!nm_is_skippable_alu(cand, srds, &n_srd, &swr))
++                  break;
++               if (nm_any_overlap(srds, n_srd, all_wrs, tot_wr) ||
++                   nm_any_overlap(&swr, 1, all_wrs, tot_wr) ||
++                   nm_any_overlap(&swr, 1, all_rds, tot_rd))
++                  break;
++               skips[nskip++] = cand;
++            } else {
++               break;
++            }
++         }
++      }
++
++      if (count >= 2) {
++         struct ir3_block *before_block = *block;
++         for (unsigned k = 0; k < nskip; k++) {
++            list_del(&skips[k]->node);
++            list_addtail(&skips[k]->node, &instr->node);
++         }
++         struct ir3_instruction *last_macro = macros[count - 1];
++         for (unsigned k = 0; k + 1 < count; k++) {
++            list_delinit(&macros[k]->node);
++         }
++         struct ir3_block *after_block = split_block(ir, before_block, last_macro);
++
++         struct ir3_block *body = ir3_block_create(ir);
++         list_add(&body->node, &before_block->node);
++
++         struct ir3_block *store = ir3_block_create(ir);
++         list_add(&store->node, &body->node);
++
++         after_block->reconvergence_point = true;
++
++         link_blocks_jump(before_block, body);
++         link_blocks_branch(body, store, after_block, OPC_GETLAST, 0, NULL);
++         link_blocks_branch(store, after_block, body, OPC_GETONE,
++                            IR3_INSTR_NEEDS_HELPERS, NULL);
++
++         for (unsigned k = 0; k < count; k++) {
++            struct ir3_register *reduce = macros[k]->dsts[0];
++            struct ir3_register *scratch = macros[k]->dsts[macros[k]->dsts_count - 1];
++            mov_reg(body, scratch, reduce);
++         }
++         for (unsigned k = 0; k < count; k++) {
++            struct ir3_register *inclusive = macros[k]->dsts[1];
++            struct ir3_register *inclusive_src = macros[k]->srcs[1];
++            struct ir3_register *scratch = macros[k]->dsts[macros[k]->dsts_count - 1];
++            do_reduce(body, macros[k]->cat1.reduce_op, inclusive, inclusive_src, scratch);
++         }
++         for (unsigned k = 0; k < count; k++) {
++            struct ir3_register *reduce = macros[k]->dsts[0];
++            struct ir3_register *inclusive = macros[k]->dsts[1];
++            mov_reg(store, reduce, inclusive);
++         }
++
++         *block = after_block;
++         list_delinit(&last_macro->node);
++         return true;
++      }
++   }
++
+    struct ir3_block *before_block = *block;
+    struct ir3_block *after_block = split_block(ir, before_block, instr);
+ 

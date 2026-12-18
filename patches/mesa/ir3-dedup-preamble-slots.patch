@@ -1,0 +1,310 @@
+diff --git a/src/freedreno/ir3/ir3_nir_opt_preamble.c b/src/freedreno/ir3/ir3_nir_opt_preamble.c
+index 3fe3d4d..7143b8c 100644
+--- a/src/freedreno/ir3/ir3_nir_opt_preamble.c
++++ b/src/freedreno/ir3/ir3_nir_opt_preamble.c
+@@ -6,6 +6,7 @@
+ #include "ir3_compiler.h"
+ #include "ir3_nir.h"
+ #include "nir_instr_set.h"
++#include <stdlib.h>
+ 
+ /* Preamble optimization happens in two parts: first we generate the preamble
+  * using the generic NIR pass, then we setup the preamble sequence and inline
+@@ -306,6 +307,287 @@ set_speculate(nir_builder *b, nir_instr *instr, UNUSED void *_)
+    }
+ }
+ 
++static bool
++nm_span_single_write(const unsigned *write_counts, unsigned max_end,
++                     unsigned base, unsigned slots)
++{
++   if (slots == 0 || base > max_end || slots > max_end - base)
++      return false;
++   for (unsigned s = 0; s < slots; s++) {
++      if (write_counts[base + s] != 1u)
++         return false;
++   }
++   return true;
++}
++
++static bool
++nm_dedup_preamble_slots(nir_shader *nir, unsigned *size_inout)
++{
++   const char *e = getenv("NM_IR3_DEDUP_PREAMBLE");
++   if (e && e[0] == '0')
++      return false;
++
++   nir_function_impl *main_impl = nir_shader_get_entrypoint(nir);
++   if (!main_impl || !main_impl->preamble || !main_impl->preamble->impl)
++      return false;
++
++   nir_function_impl *preamble = main_impl->preamble->impl;
++
++   /* Run CSE on the preamble (and shader) so identical expressions lifted from
++    * sibling branches collapse to the same SSA def before deduplicating store_preamble.
++    */
++   nir_opt_copy_prop(nir);
++   nir_opt_cse(nir);
++   nir_opt_dce(nir);
++
++   struct store_info {
++      nir_intrinsic_instr *intr;
++      nir_def *ssa;
++      unsigned orig_base;
++      unsigned new_base;
++      unsigned slots;
++      unsigned align;
++      uint8_t num_components;
++      uint8_t bit_size;
++      bool keep;
++      bool top_level;
++   };
++
++   unsigned cap = 64, cnt = 0;
++   struct store_info *stores = calloc(cap, sizeof(*stores));
++   if (!stores)
++      return false;
++
++   bool all_top_general = true;
++   unsigned max_orig_end = 0;
++
++   nir_foreach_block (block, preamble) {
++      bool is_top = (block->cf_node.parent == &preamble->cf_node);
++      nir_foreach_instr (instr, block) {
++         if (instr->type != nir_instr_type_intrinsic)
++            continue;
++         nir_intrinsic_instr *intr = nir_instr_as_intrinsic(instr);
++         if (intr->intrinsic != nir_intrinsic_store_preamble)
++            continue;
++         if (nir_intrinsic_preamble_class(intr) != nir_preamble_class_general || !is_top) {
++            all_top_general = false;
++         }
++         if (cnt == cap) {
++            cap *= 2;
++            struct store_info *tmp = realloc(stores, cap * sizeof(*stores));
++            if (!tmp) {
++               free(stores);
++               return false;
++            }
++            stores = tmp;
++         }
++         nir_def *src = intr->src[0].ssa;
++         unsigned slots = 0, align = 1;
++         nir_preamble_class cls = nir_preamble_class_general;
++         def_size(src, &slots, &align, &cls);
++         if (slots == 0 || !util_is_power_of_two_nonzero(align) ||
++             cls != nir_preamble_class_general) {
++            free(stores);
++            return false;
++         }
++         unsigned base = nir_intrinsic_base(intr);
++         if (base > 4096u || slots > 4096u - base) {
++            free(stores);
++            return false;
++         }
++         stores[cnt++] = (struct store_info){
++            .intr = intr,
++            .ssa = src,
++            .orig_base = base,
++            .new_base = base,
++            .slots = slots,
++            .align = align,
++            .num_components = src->num_components,
++            .bit_size = src->bit_size,
++            .keep = true,
++            .top_level = is_top && (nir_intrinsic_preamble_class(intr) == nir_preamble_class_general),
++         };
++         if (base + slots > max_orig_end)
++            max_orig_end = base + slots;
++      }
++   }
++
++   if (cnt == 0 || max_orig_end == 0 || max_orig_end > 4096u) {
++      free(stores);
++      return false;
++   }
++
++   unsigned *write_counts = calloc(max_orig_end, sizeof(unsigned));
++   int *base_to_idx = malloc(max_orig_end * sizeof(int));
++   unsigned *remap_base = malloc(max_orig_end * sizeof(unsigned));
++   if (!write_counts || !base_to_idx || !remap_base) {
++      free(write_counts);
++      free(base_to_idx);
++      free(remap_base);
++      free(stores);
++      return false;
++   }
++   for (unsigned i = 0; i < max_orig_end; i++) {
++      base_to_idx[i] = -1;
++      remap_base[i] = i;
++   }
++   for (unsigned i = 0; i < cnt; i++) {
++      for (unsigned s = 0; s < stores[i].slots; s++) {
++         unsigned slot = stores[i].orig_base + s;
++         if (slot < max_orig_end)
++            write_counts[slot]++;
++      }
++      if (stores[i].orig_base < max_orig_end)
++         base_to_idx[stores[i].orig_base] = (int)i;
++   }
++
++   /* Verify every load_preamble matches a known store_preamble exactly. */
++   bool all_loads_exact = true;
++   nir_function_impl *check_impls[2] = { main_impl, preamble };
++   for (int fi = 0; fi < 2; fi++) {
++      nir_foreach_block (block, check_impls[fi]) {
++         nir_foreach_instr (instr, block) {
++            if (instr->type != nir_instr_type_intrinsic)
++               continue;
++            nir_intrinsic_instr *intr = nir_instr_as_intrinsic(instr);
++            if (intr->intrinsic != nir_intrinsic_load_preamble)
++               continue;
++            if (nir_intrinsic_preamble_class(intr) != nir_preamble_class_general) {
++               all_loads_exact = false;
++               continue;
++            }
++            unsigned lb = nir_intrinsic_base(intr);
++            if (lb >= max_orig_end || base_to_idx[lb] < 0) {
++               all_loads_exact = false;
++               continue;
++            }
++            struct store_info *st = &stores[base_to_idx[lb]];
++            if (intr->def.num_components != st->num_components ||
++                intr->def.bit_size != st->bit_size) {
++               all_loads_exact = false;
++            }
++         }
++      }
++   }
++
++   if (!all_loads_exact) {
++      free(write_counts);
++      free(base_to_idx);
++      free(remap_base);
++      free(stores);
++      return false;
++   }
++
++   bool changed = false;
++   /* Deduplicate top-level single-write 32-bit / 64-bit store_preambles with identical SSA def. */
++   for (unsigned i = 0; i < cnt; i++) {
++      if (!stores[i].keep || !stores[i].top_level)
++         continue;
++      if (!nm_span_single_write(write_counts, max_orig_end,
++                                stores[i].orig_base, stores[i].slots))
++         continue;
++      if (stores[i].bit_size != 32 && stores[i].bit_size != 64)
++         continue;
++
++      for (unsigned j = 0; j < i; j++) {
++         if (!stores[j].keep || !stores[j].top_level)
++            continue;
++         if (!nm_span_single_write(write_counts, max_orig_end,
++                                   stores[j].orig_base, stores[j].slots))
++            continue;
++         if (stores[j].ssa == stores[i].ssa &&
++             stores[j].num_components == stores[i].num_components &&
++             stores[j].bit_size == stores[i].bit_size) {
++            stores[i].keep = false;
++            stores[i].new_base = stores[j].orig_base;
++            remap_base[stores[i].orig_base] = stores[j].orig_base;
++            changed = true;
++            break;
++         }
++      }
++   }
++
++   /* If all stores are top-level single-write, also compact remaining bases to reduce constlen! */
++   bool can_compact = all_top_general && changed;
++   if (can_compact) {
++      for (unsigned i = 0; i < cnt; i++) {
++         if (!nm_span_single_write(write_counts, max_orig_end,
++                                   stores[i].orig_base, stores[i].slots)) {
++            can_compact = false;
++            break;
++         }
++      }
++   }
++
++   if (can_compact) {
++      unsigned cursor = 0;
++      for (unsigned i = 0; i < cnt; i++) {
++         if (!stores[i].keep)
++            continue;
++         cursor = ALIGN_POT(cursor, stores[i].align);
++         cursor += stores[i].slots;
++      }
++      /* Monotonicity guard: reject compaction if aligned layout exceeds original size. */
++      if (cursor <= *size_inout) {
++         cursor = 0;
++         for (unsigned i = 0; i < cnt; i++) {
++            if (!stores[i].keep)
++               continue;
++            cursor = ALIGN_POT(cursor, stores[i].align);
++            stores[i].new_base = cursor;
++            remap_base[stores[i].orig_base] = cursor;
++            nir_intrinsic_set_base(stores[i].intr, cursor);
++            cursor += stores[i].slots;
++         }
++         /* Resolve remapped duplicates to compacted base of their canonical kept store. */
++         for (unsigned i = 0; i < cnt; i++) {
++            if (stores[i].keep)
++               continue;
++            unsigned target_orig = stores[i].new_base;
++            int tidx = base_to_idx[target_orig];
++            if (tidx >= 0) {
++               remap_base[stores[i].orig_base] = stores[tidx].new_base;
++            }
++         }
++         *size_inout = cursor;
++      }
++   }
++
++   if (changed) {
++      for (unsigned i = 0; i < cnt; i++) {
++         if (!stores[i].keep) {
++            nir_instr_remove(&stores[i].intr->instr);
++            nir_instr_free(&stores[i].intr->instr);
++         }
++      }
++      for (int fi = 0; fi < 2; fi++) {
++         nir_foreach_block (block, check_impls[fi]) {
++            nir_foreach_instr (instr, block) {
++               if (instr->type != nir_instr_type_intrinsic)
++                  continue;
++               nir_intrinsic_instr *intr = nir_instr_as_intrinsic(instr);
++               if (intr->intrinsic != nir_intrinsic_load_preamble)
++                  continue;
++               unsigned lb = nir_intrinsic_base(intr);
++               if (lb < max_orig_end && remap_base[lb] != lb) {
++                  nir_intrinsic_set_base(intr, remap_base[lb]);
++               }
++            }
++         }
++      }
++      nir_progress(true, main_impl, nir_metadata_control_flow);
++      nir_progress(true, preamble, nir_metadata_control_flow);
++      nir_opt_cse(nir);
++      nir_opt_dce(nir);
++   }
++
++   free(write_counts);
++   free(base_to_idx);
++   free(remap_base);
++   free(stores);
++   return changed;
++}
++
+ bool
+ ir3_nir_opt_preamble(nir_shader *nir, struct ir3_shader_variant *v)
+ {
+@@ -340,6 +622,9 @@ ir3_nir_opt_preamble(nir_shader *nir, struct ir3_shader_variant *v)
+ 
+    unsigned size = 0;
+    progress |= nir_opt_preamble(nir, &options, &size);
++   if (progress && !v->binning_pass) {
++      progress |= nm_dedup_preamble_slots(nir, &size);
++   }
+ 
+    if (!v->binning_pass) {
+       uint32_t preamble_size_vec4 =

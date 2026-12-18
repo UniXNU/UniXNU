@@ -1,0 +1,671 @@
+diff --git a/src/freedreno/ir3/ir3_nir.c b/src/freedreno/ir3/ir3_nir.c
+index c7430bd..8c57452 100644
+--- a/src/freedreno/ir3/ir3_nir.c
++++ b/src/freedreno/ir3/ir3_nir.c
+@@ -16,6 +16,8 @@
+ #include "ir3_shader.h"
+ 
+ #include "nir_builtin_builder.h"
++#include <limits.h>
++#include <stdlib.h>
+ 
+ /* For use by binning_pass shaders, where const_state is const, but expected
+  * to be already set up when we compiled the corresponding non-binning variant
+@@ -696,6 +698,647 @@ ir3_nir_min_lod_workaround(nir_shader *shader)
+       nir_metadata_control_flow, NULL);
+ }
+ 
++struct nm_mul_op {
++   bool is_const_slot;
++   unsigned const_slot;
++   nir_def *ssa;
++   uint8_t chan;
++};
++
++static bool
++nm_extract_mul_op(nir_def *d, uint8_t chan, struct nm_mul_op *out)
++{
++   if (!d || d->bit_size != 32 || chan >= d->num_components)
++      return false;
++
++   /* Unwrap trivial single-use mov / vec constructors. */
++   for (int depth = 0; depth < 4; depth++) {
++      nir_instr *ins = nir_def_instr(d);
++      if (!ins)
++         return false;
++      if (ins->type == nir_instr_type_intrinsic) {
++         nir_intrinsic_instr *intr = nir_instr_as_intrinsic(ins);
++         if (intr->intrinsic == nir_intrinsic_load_const_ir3 &&
++             nir_src_is_const(intr->src[0]) &&
++             nir_src_as_uint(intr->src[0]) == 0u) {
++            out->is_const_slot = true;
++            out->const_slot = nir_intrinsic_base(intr) + chan;
++            out->ssa = NULL;
++            out->chan = 0;
++            return true;
++         }
++         break;
++      }
++      if (ins->type == nir_instr_type_alu) {
++         nir_alu_instr *alu = nir_instr_as_alu(ins);
++         if (alu->op == nir_op_mov && alu->src[0].src.ssa->bit_size == 32) {
++            chan = alu->src[0].swizzle[chan];
++            d = alu->src[0].src.ssa;
++            if (chan >= d->num_components)
++               return false;
++            continue;
++         }
++         if ((alu->op == nir_op_vec2 || alu->op == nir_op_vec3 || alu->op == nir_op_vec4) &&
++             chan < nir_op_infos[alu->op].num_inputs &&
++             alu->src[chan].src.ssa->bit_size == 32) {
++            nir_def *next_d = alu->src[chan].src.ssa;
++            uint8_t next_c = alu->src[chan].swizzle[0];
++            d = next_d;
++            chan = next_c;
++            if (chan >= d->num_components)
++               return false;
++            continue;
++         }
++      }
++      break;
++   }
++
++   out->is_const_slot = false;
++   out->const_slot = 0;
++   out->ssa = d;
++   out->chan = chan;
++   return true;
++}
++
++static bool
++nm_mul_op_equal(const struct nm_mul_op *a, const struct nm_mul_op *b)
++{
++   if (a->is_const_slot != b->is_const_slot)
++      return false;
++   if (a->is_const_slot)
++      return a->const_slot == b->const_slot;
++   return a->ssa == b->ssa && a->chan == b->chan;
++}
++
++static int
++nm_mul_op_cmp(const struct nm_mul_op *a, const struct nm_mul_op *b)
++{
++   if (a->is_const_slot != b->is_const_slot)
++      return a->is_const_slot ? 1 : -1;
++   if (a->is_const_slot) {
++      if (a->const_slot != b->const_slot)
++         return (a->const_slot < b->const_slot) ? -1 : 1;
++      return 0;
++   }
++   if (a->ssa != b->ssa)
++      return ((uintptr_t)a->ssa < (uintptr_t)b->ssa) ? -1 : 1;
++   if (a->chan != b->chan)
++      return (a->chan < b->chan) ? -1 : 1;
++   return 0;
++}
++
++static bool
++nm_mul_op_is_pow2_or_zero(const struct nm_mul_op *op)
++{
++   if (op->is_const_slot || !op->ssa)
++      return false;
++   nir_instr *ins = nir_def_instr(op->ssa);
++   if (!ins || ins->type != nir_instr_type_load_const)
++      return false;
++   uint32_t v = nir_instr_as_load_const(ins)->value[op->chan].u32;
++   return v == 0u || (v & (v - 1u)) == 0u;
++}
++
++static nir_def *
++nm_materialize_mul_op(nir_builder *b, const struct nm_mul_op *op)
++{
++   if (op->is_const_slot) {
++      return nir_load_const_ir3(b, 1, 32, nir_imm_int(b, 0), .base = op->const_slot);
++   }
++   if (op->ssa->num_components == 1 && op->chan == 0)
++      return op->ssa;
++   return nir_channel(b, op->ssa, op->chan);
++}
++
++static void
++nm_unpack_affine_add_src(const nir_alu_src *asrc, struct nm_mul_op *out_base, int32_t *out_k)
++{
++   nir_def *d = asrc->src.ssa;
++   uint8_t ch = asrc->swizzle[0];
++   if (d && d->bit_size == 32 && d->num_components == 1 && ch == 0) {
++      nir_instr *ins = nir_def_instr(d);
++      if (ins && ins->type == nir_instr_type_alu) {
++         nir_alu_instr *alu = nir_instr_as_alu(ins);
++         if ((alu->op == nir_op_iadd || alu->op == nir_op_isub) &&
++             alu->def.bit_size == 32 && alu->def.num_components == 1) {
++            nir_def *a0 = alu->src[0].src.ssa;
++            nir_def *a1 = alu->src[1].src.ssa;
++            uint8_t c0 = alu->src[0].swizzle[0];
++            uint8_t c1 = alu->src[1].swizzle[0];
++            if (a1 && a1->bit_size == 32 && nir_def_instr(a1)->type == nir_instr_type_load_const) {
++               int32_t kv = nir_instr_as_load_const(nir_def_instr(a1))->value[c1].i32;
++               if (alu->op == nir_op_isub) {
++                  if (kv == INT32_MIN)
++                     goto fallback;
++                  kv = -kv;
++               }
++               if (kv != 0 && kv >= -8 && kv <= 8 &&
++                   nm_extract_mul_op(a0, c0, out_base)) {
++                  *out_k = kv;
++                  return;
++               }
++            }
++            if (alu->op == nir_op_iadd && a0 && a0->bit_size == 32 &&
++                nir_def_instr(a0)->type == nir_instr_type_load_const) {
++               int32_t kv = nir_instr_as_load_const(nir_def_instr(a0))->value[c0].i32;
++               if (kv != 0 && kv >= -8 && kv <= 8 &&
++                   nm_extract_mul_op(a1, c1, out_base)) {
++                  *out_k = kv;
++                  return;
++               }
++            }
++         }
++      }
++   }
++fallback:
++   nm_extract_mul_op(d, ch, out_base);
++   *out_k = 0;
++}
++
++static nir_if *
++nm_find_preamble_if(nir_function_impl *impl,
++                    nir_block **out_pre_blk,
++                    nir_block **out_post_blk)
++{
++   *out_pre_blk = NULL;
++   *out_post_blk = NULL;
++   foreach_list_typed (nir_cf_node, node, node, &impl->body) {
++      if (node->type != nir_cf_node_if)
++         continue;
++      nir_if *nif = nir_cf_node_as_if(node);
++      nir_def *cond = nif->condition.ssa;
++      if (!cond)
++         continue;
++      nir_instr *ci = nir_def_instr(cond);
++      if (ci && ci->type == nir_instr_type_intrinsic &&
++          nir_instr_as_intrinsic(ci)->intrinsic == nir_intrinsic_preamble_start_ir3) {
++         nir_cf_node *prev = nir_cf_node_prev(node);
++         nir_cf_node *next = nir_cf_node_next(node);
++         *out_pre_blk = (prev && prev->type == nir_cf_node_block)
++            ? nir_cf_node_as_block(prev) : NULL;
++         *out_post_blk = (next && next->type == nir_cf_node_block)
++            ? nir_cf_node_as_block(next) : NULL;
++         return nif;
++      }
++   }
++   return NULL;
++}
++
++static bool
++nm_block_in_cf_node(const nir_block *blk, const nir_cf_node *target)
++{
++   for (const nir_cf_node *p = blk ? &blk->cf_node : NULL; p; p = p->parent) {
++      if (p == target)
++         return true;
++   }
++   return false;
++}
++
++static unsigned
++nm_block_loop_depth(const nir_block *blk)
++{
++   unsigned depth = 0;
++   for (const nir_cf_node *p = blk ? &blk->cf_node : NULL; p; p = p->parent) {
++      if (p->type == nir_cf_node_loop)
++         depth++;
++   }
++   return depth;
++}
++
++static bool
++nm_crosses_if_from_dom(const nir_block *dom, const nir_block *blk)
++{
++   if (dom == blk)
++      return false;
++   const nir_cf_node *dom_parent = dom->cf_node.parent;
++   for (const nir_cf_node *p = &blk->cf_node; p && p != dom_parent; p = p->parent) {
++      if (p->type == nir_cf_node_if)
++         return true;
++   }
++   return false;
++}
++
++static bool
++nm_simplify_small_const_mul_impl(nir_function_impl *impl)
++{
++   nir_block *pre_blk = NULL, *post_blk = NULL;
++   nir_if *preamble_if = nm_find_preamble_if(impl, &pre_blk, &post_blk);
++
++   nir_builder b = nir_builder_create(impl);
++   bool progress = false;
++
++   nir_foreach_block (block, impl) {
++      if (preamble_if && nm_block_in_cf_node(block, &preamble_if->cf_node))
++         continue;
++      nir_foreach_instr_safe (instr, block) {
++         if (instr->type != nir_instr_type_alu)
++            continue;
++         nir_alu_instr *alu = nir_instr_as_alu(instr);
++         if (alu->op != nir_op_imul || alu->def.bit_size != 32 ||
++             alu->def.num_components != 1)
++            continue;
++
++         nir_def *x = NULL;
++         uint32_t c = 0u;
++         for (int s = 0; s < 2; s++) {
++            nir_def *cand_c = alu->src[s].src.ssa;
++            if (cand_c && cand_c->bit_size == 32 &&
++                nir_def_instr(cand_c)->type == nir_instr_type_load_const) {
++               uint8_t cc = alu->src[s].swizzle[0];
++               c = nir_instr_as_load_const(nir_def_instr(cand_c))->value[cc].u32;
++               nir_def *ox = alu->src[1 - s].src.ssa;
++               uint8_t oc = alu->src[1 - s].swizzle[0];
++               b.cursor = nir_before_instr(instr);
++               x = (ox->num_components == 1 && oc == 0) ? ox : NULL;
++               break;
++            }
++         }
++         if (!x)
++            continue;
++
++         nir_def *rep = NULL;
++         b.cursor = nir_before_instr(instr);
++         switch (c) {
++         case 3u:
++            rep = nir_iadd(&b, nir_ishl_imm(&b, x, 1), x);
++            break;
++         case 5u:
++            rep = nir_iadd(&b, nir_ishl_imm(&b, x, 2), x);
++            break;
++         case 6u:
++            rep = nir_ishl_imm(&b, nir_iadd(&b, nir_ishl_imm(&b, x, 1), x), 1);
++            break;
++         case 7u:
++            rep = nir_isub(&b, nir_ishl_imm(&b, x, 3), x);
++            break;
++         case 9u:
++            rep = nir_iadd(&b, nir_ishl_imm(&b, x, 3), x);
++            break;
++         case 10u:
++            rep = nir_ishl_imm(&b, nir_iadd(&b, nir_ishl_imm(&b, x, 2), x), 1);
++            break;
++         case 12u:
++            rep = nir_ishl_imm(&b, nir_iadd(&b, nir_ishl_imm(&b, x, 1), x), 2);
++            break;
++         default:
++            break;
++         }
++         if (rep) {
++            nir_def_rewrite_uses(&alu->def, rep);
++            nir_instr_remove(instr);
++            progress = true;
++         }
++      }
++   }
++
++   if (progress)
++      nir_progress(true, impl, nir_metadata_control_flow);
++   return progress;
++}
++
++static bool
++nm_hoist_one_imul_group(nir_function_impl *impl, bool hoist_new_ok)
++{
++   nir_metadata_require(impl, nir_metadata_dominance | nir_metadata_dominance_lca | nir_metadata_block_index);
++
++   nir_block *pre_preamble_blk = NULL, *post_preamble_blk = NULL;
++   nir_if *preamble_if = nm_find_preamble_if(impl, &pre_preamble_blk, &post_preamble_blk);
++
++   struct MulCand {
++      nir_alu_instr *alu;
++      struct nm_mul_op x;
++      struct nm_mul_op s;
++      int32_t k;
++      unsigned pos_in_blk;
++      int group_id;
++   };
++
++   struct MulGroup {
++      struct nm_mul_op x;
++      struct nm_mul_op s;
++      nir_block *lca;
++      int count;
++      bool has_any;
++   };
++
++   unsigned cand_cap = 128, cand_cnt = 0;
++   struct MulCand *cands = calloc(cand_cap, sizeof(*cands));
++   unsigned grp_cap = 64, grp_cnt = 0;
++   struct MulGroup *grps = calloc(grp_cap, sizeof(*grps));
++   if (!cands || !grps) {
++      free(cands);
++      free(grps);
++      return false;
++   }
++
++   nir_foreach_block (block, impl) {
++      if (nir_block_is_unreachable(block))
++         continue;
++      if (preamble_if && nm_block_in_cf_node(block, &preamble_if->cf_node))
++         continue;
++      unsigned pos = 0;
++      nir_foreach_instr (instr, block) {
++         pos++;
++         if (instr->type != nir_instr_type_alu)
++            continue;
++         nir_alu_instr *alu = nir_instr_as_alu(instr);
++         if (alu->op != nir_op_imul || alu->def.bit_size != 32 ||
++             alu->def.num_components != 1)
++            continue;
++
++         struct nm_mul_op s0 = {}, s1 = {};
++         if (!nm_extract_mul_op(alu->src[0].src.ssa, alu->src[0].swizzle[0], &s0) ||
++             !nm_extract_mul_op(alu->src[1].src.ssa, alu->src[1].swizzle[0], &s1))
++            continue;
++         if (nm_mul_op_is_pow2_or_zero(&s0) || nm_mul_op_is_pow2_or_zero(&s1))
++            continue;
++
++         struct nm_mul_op b0 = {}, b1 = {};
++         int32_t k0 = 0, k1 = 0;
++         nm_unpack_affine_add_src(&alu->src[0], &b0, &k0);
++         nm_unpack_affine_add_src(&alu->src[1], &b1, &k1);
++
++         struct nm_mul_op cx = s0, cs = s1;
++         int32_t ck = 0;
++         if (k0 != 0 && k1 == 0) {
++            cx = b0;
++            cs = s1;
++            ck = k0;
++         } else if (k1 != 0 && k0 == 0) {
++            cx = b1;
++            cs = s0;
++            ck = k1;
++         } else if (nm_mul_op_cmp(&s0, &s1) > 0) {
++            cx = s1;
++            cs = s0;
++            ck = 0;
++         }
++
++         if (!cx.is_const_slot) {
++            nir_block *bx = nir_def_block(cx.ssa);
++            if (!bx || nir_block_is_unreachable(bx))
++               continue;
++            if (preamble_if && nm_block_in_cf_node(bx, &preamble_if->cf_node))
++               continue;
++         }
++         if (!cs.is_const_slot) {
++            nir_block *bs = nir_def_block(cs.ssa);
++            if (!bs || nir_block_is_unreachable(bs))
++               continue;
++            if (preamble_if && nm_block_in_cf_node(bs, &preamble_if->cf_node))
++               continue;
++         }
++
++         if (cand_cnt == cand_cap) {
++            cand_cap *= 2;
++            struct MulCand *tmp = realloc(cands, cand_cap * sizeof(*cands));
++            if (!tmp) break;
++            cands = tmp;
++         }
++
++         int gidx = -1;
++         for (unsigned g = 0; g < grp_cnt; g++) {
++            if (nm_mul_op_equal(&grps[g].x, &cx) && nm_mul_op_equal(&grps[g].s, &cs)) {
++               gidx = (int)g;
++               break;
++            }
++            if (ck == 0 && nm_mul_op_equal(&grps[g].x, &cs) && nm_mul_op_equal(&grps[g].s, &cx)) {
++               gidx = (int)g;
++               break;
++            }
++         }
++         if (gidx < 0 && grp_cnt < 128u) {
++            if (grp_cnt == grp_cap) {
++               grp_cap *= 2;
++               struct MulGroup *tmpg = realloc(grps, grp_cap * sizeof(*grps));
++               if (!tmpg) break;
++               grps = tmpg;
++            }
++            gidx = (int)grp_cnt++;
++            grps[gidx] = (struct MulGroup){
++               .x = cx,
++               .s = cs,
++               .lca = block,
++               .count = 0,
++               .has_any = false,
++            };
++         }
++         if (gidx < 0)
++            continue;
++
++         nir_block *new_lca = grps[gidx].has_any
++            ? nir_dominance_lca(grps[gidx].lca, block)
++            : block;
++         if (!new_lca)
++            continue;
++         grps[gidx].lca = new_lca;
++         grps[gidx].has_any = true;
++         grps[gidx].count++;
++
++         cands[cand_cnt++] = (struct MulCand){
++            .alu = alu,
++            .x = cx,
++            .s = cs,
++            .k = ck,
++            .pos_in_blk = pos,
++            .group_id = gidx,
++         };
++      }
++   }
++
++   int best_g = -1;
++   int best_score = 1;
++   int best_anchor_idx = -1;
++   bool best_reuse = false;
++   nir_block *best_lca = NULL;
++   bool best_insert_after_phis = false;
++
++   for (unsigned g = 0; g < grp_cnt; g++) {
++      struct MulGroup *grp = &grps[g];
++      nir_block *eff_lca = grp->lca;
++      if (grp->count < 2 || !eff_lca || nir_block_is_unreachable(eff_lca))
++         continue;
++      if (preamble_if && nm_block_in_cf_node(eff_lca, &preamble_if->cf_node))
++         continue;
++
++      bool insert_after_phis = false;
++      if (preamble_if &&
++          ((pre_preamble_blk && nir_block_dominates(eff_lca, pre_preamble_blk)) ||
++           eff_lca == nir_start_block(impl))) {
++         if (!post_preamble_blk || nir_block_is_unreachable(post_preamble_blk))
++            continue;
++         bool all_post = true;
++         for (unsigned ci = 0; ci < cand_cnt; ci++) {
++            if (cands[ci].group_id != (int)g)
++               continue;
++            if (!nir_block_dominates(post_preamble_blk, cands[ci].alu->instr.block)) {
++               all_post = false;
++               break;
++            }
++         }
++         if (!all_post)
++            continue;
++         eff_lca = post_preamble_blk;
++         insert_after_phis = true;
++      }
++
++      if (!grp->x.is_const_slot && !nir_block_dominates(nir_def_block(grp->x.ssa), eff_lca))
++         continue;
++      if (!grp->s.is_const_slot && !nir_block_dominates(nir_def_block(grp->s.ssa), eff_lca))
++         continue;
++
++      int earliest_any_lca = -1;
++      unsigned earliest_any_pos = UINT_MAX;
++      int earliest_bare_lca = -1;
++      unsigned earliest_bare_pos = UINT_MAX;
++      unsigned lca_loop_depth = nm_block_loop_depth(eff_lca);
++      bool same_loop_depth = true;
++      bool crosses_if = false;
++      int pow2_cnt = 0;
++      for (unsigned ci = 0; ci < cand_cnt; ci++) {
++         if (cands[ci].group_id != (int)g)
++            continue;
++         nir_block *cblk = cands[ci].alu->instr.block;
++         if (nm_block_loop_depth(cblk) != lca_loop_depth)
++            same_loop_depth = false;
++         if (nm_crosses_if_from_dom(eff_lca, cblk))
++            crosses_if = true;
++         int32_t ck = cands[ci].k;
++         if (ck == 0) {
++            pow2_cnt++;
++         } else if (ck != INT32_MIN) {
++            uint32_t ak = (uint32_t)(ck < 0 ? -ck : ck);
++            if ((ak & (ak - 1u)) == 0u)
++               pow2_cnt++;
++         }
++         if (cblk == eff_lca) {
++            if (cands[ci].pos_in_blk < earliest_any_pos) {
++               earliest_any_pos = cands[ci].pos_in_blk;
++               earliest_any_lca = (int)ci;
++            }
++            if (ck == 0 && cands[ci].pos_in_blk < earliest_bare_pos) {
++               earliest_bare_pos = cands[ci].pos_in_blk;
++               earliest_bare_lca = (int)ci;
++            }
++         }
++      }
++
++      if (grp->count < 3 && pow2_cnt < 2)
++         continue;
++
++      bool reuse = (earliest_bare_lca >= 0 && earliest_bare_pos == earliest_any_pos);
++      bool can_hoist_new = hoist_new_ok && same_loop_depth && !crosses_if;
++      if (!reuse && !can_hoist_new)
++         continue;
++
++      if (grp->count > best_score) {
++         best_score = grp->count;
++         best_g = (int)g;
++         best_reuse = reuse;
++         best_anchor_idx = reuse ? earliest_bare_lca : earliest_any_lca;
++         best_lca = eff_lca;
++         best_insert_after_phis = insert_after_phis;
++      }
++   }
++
++   bool progress = false;
++   if (best_g >= 0 && best_lca) {
++      struct MulGroup *grp = &grps[best_g];
++      nir_builder b = nir_builder_create(impl);
++      nir_def *m0 = NULL;
++
++      if (best_reuse && best_anchor_idx >= 0) {
++         m0 = &cands[best_anchor_idx].alu->def;
++      } else {
++         if (best_anchor_idx >= 0) {
++            b.cursor = nir_before_instr(&cands[best_anchor_idx].alu->instr);
++         } else if (best_insert_after_phis) {
++            b.cursor = nir_before_block_after_phis(best_lca);
++         } else {
++            b.cursor = nir_after_block_before_jump(best_lca);
++         }
++         nir_def *op_x = nm_materialize_mul_op(&b, &grp->x);
++         nir_def *op_s = nm_materialize_mul_op(&b, &grp->s);
++         m0 = nir_imul(&b, op_x, op_s);
++      }
++
++      for (unsigned ci = 0; ci < cand_cnt; ci++) {
++         if (cands[ci].group_id != best_g)
++            continue;
++         if (best_reuse && (int)ci == best_anchor_idx)
++            continue;
++         nir_alu_instr *orig = cands[ci].alu;
++         if (cands[ci].k == 0) {
++            nir_def_rewrite_uses(&orig->def, m0);
++            nir_instr_remove(&orig->instr);
++            progress = true;
++         } else {
++            int32_t kv = cands[ci].k;
++            if (kv == INT32_MIN)
++               continue;
++            uint32_t ak = (uint32_t)(kv < 0 ? -kv : kv);
++            if (grp->count < 3 && (ak & (ak - 1u)) != 0u)
++               continue;
++            b.cursor = nir_before_instr(&orig->instr);
++            nir_def *sv = nm_materialize_mul_op(&b, &grp->s);
++            nir_def *delta = NULL;
++            if (ak == 1u) {
++               delta = sv;
++            } else if ((ak & (ak - 1u)) == 0u) {
++               delta = nir_ishl_imm(&b, sv, (unsigned)__builtin_ctz(ak));
++            } else {
++               delta = nir_imul_imm(&b, sv, ak);
++            }
++            nir_def *rep = (kv > 0) ? nir_iadd(&b, m0, delta) : nir_isub(&b, m0, delta);
++            nir_def_rewrite_uses(&orig->def, rep);
++            nir_instr_remove(&orig->instr);
++            progress = true;
++         }
++      }
++      if (progress) {
++         nir_progress(true, impl, nir_metadata_control_flow);
++      }
++   }
++
++   free(cands);
++   free(grps);
++   return progress;
++}
++
++static bool
++ir3_opt_hoist_and_simplify_imul(nir_shader *nir)
++{
++   const char *e = getenv("NM_IR3_OPT_IMUL_HOIST");
++   if (e && e[0] == '0')
++      return false;
++   const char *eh = getenv("NM_IR3_HOIST_MUL");
++   const char *es = getenv("NM_IR3_SIMPLIFY_CONST_MUL");
++   bool do_hoist = (!eh || eh[0] != '0');
++   bool do_simp = (!es || es[0] != '0');
++
++   bool any_progress = false;
++
++   nir_foreach_function_impl (impl, nir) {
++      if (impl->function->is_preamble)
++         continue;
++
++      if (do_hoist) {
++         for (unsigned iter = 0; iter < 24u; iter++) {
++            if (!nm_hoist_one_imul_group(impl, true))
++               break;
++            any_progress = true;
++         }
++      }
++      if (do_simp) {
++         if (nm_simplify_small_const_mul_impl(impl)) {
++            any_progress = true;
++         }
++      }
++   }
++
++   return any_progress;
++}
++
+ void
+ ir3_finalize_nir(struct ir3_compiler *compiler,
+                  const struct ir3_shader_nir_options *options,
+@@ -1644,6 +2287,9 @@ ir3_nir_lower_variant(struct ir3_shader_variant *so,
+    if (progress)
+       ir3_optimize_loop(so->compiler, &optimize_options, s);
+ 
++   if (OPT(s, ir3_opt_hoist_and_simplify_imul))
++      ir3_optimize_loop(so->compiler, &optimize_options, s);
++
+    /* verify that progress is always set */
+    assert(!ir3_optimize_loop(so->compiler, &optimize_options, s));
+ 
