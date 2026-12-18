@@ -42,7 +42,7 @@ remain completely unaffected.
 +		} else if ((error == 0 || error == ENOTSUP || error == EINVAL) &&
 +		    vp->v_mount != NULL && !(vfs_flags(vp->v_mount) & MNT_CPROTECT)) {
 +			error = 0;
-+			*retval = PROTECTION_CLASS_D;
++			*retval = 4; /* PROTECTION_CLASS_D */
 +		} else if (!error) {
  			if (VATTR_IS_SUPPORTED(&va, va_dataprotect_class)) {
  				*retval = va.va_dataprotect_class;
