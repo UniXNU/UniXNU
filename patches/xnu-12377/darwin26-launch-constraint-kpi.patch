@@ -1,0 +1,125 @@
+diff --git a/bsd/kern/kern_cs.c b/bsd/kern/kern_cs.c
+index c627b1c..ba1beaf 100644
+--- a/bsd/kern/kern_cs.c
++++ b/bsd/kern/kern_cs.c
+@@ -1987,3 +1987,21 @@ launch_constraint_data_get_launch_type(launch_constraint_data_t lcd)
+ {
+ 	return lcd->launch_type;
+ }
++
++bool
++launch_constraint_data_get_is_exec(launch_constraint_data_t lcd)
++{
++	return lcd->is_exec;
++}
++
++bool
++launch_constraint_data_get_caller_is_platform_binary(launch_constraint_data_t lcd)
++{
++	return lcd->caller_is_platform_binary;
++}
++
++bool
++launch_constraint_data_get_caller_is_xpc_launcher(launch_constraint_data_t lcd)
++{
++	return lcd->caller_is_xpc_launcher;
++}
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+index b6df4e0..f8cb56a 100644
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -2998,6 +2998,17 @@ exec_activate_image(struct image_params *imgp)
+ 		p = current_proc();
+ 	}
+ 
++	/*
++	 * Snapshot the initiating image before exec switches tasks. For spawn,
++	 * the vfs context may already refer to the child.
++	 */
++	proc_t caller = current_proc();
++	imgp->ip_caller_is_platform_binary = csproc_get_platform_binary(caller) != 0;
++	const char *caller_id = imgp->ip_caller_is_platform_binary ? csproc_get_identity(caller) : NULL;
++	imgp->ip_caller_is_xpc_launcher = caller_id != NULL &&
++	    (strcmp(caller_id, "com.apple.xpc.proxy") == 0 ||
++	    (proc_getpid(caller) == 1 && strcmp(caller_id, "com.apple.xpc.launchd") == 0));
++
+ 	error = execargs_alloc(imgp);
+ 	if (error) {
+ 		goto bad_notrans;
+diff --git a/bsd/sys/codesign.h b/bsd/sys/codesign.h
+index 4c40502..77a13f7 100644
+--- a/bsd/sys/codesign.h
++++ b/bsd/sys/codesign.h
+@@ -78,6 +78,7 @@ __END_DECLS
+ #include <mach/machine.h>
+ #include <mach/vm_types.h>
+ 
++#include <stdbool.h>
+ #include <sys/cdefs.h>
+ #include <sys/_types/_off_t.h>
+ 
+@@ -104,6 +105,9 @@ int     cs_entitlements_dictionary_copy(struct proc *, void **);
+ int     cs_restricted(struct proc *);
+ uint8_t *__counted_by_or_null(CS_CDHASH_LEN) cs_get_cdhash(struct proc *);
+ cs_launch_type_t launch_constraint_data_get_launch_type(launch_constraint_data_t lcd);
++bool launch_constraint_data_get_is_exec(launch_constraint_data_t lcd);
++bool launch_constraint_data_get_caller_is_platform_binary(launch_constraint_data_t lcd);
++bool launch_constraint_data_get_caller_is_xpc_launcher(launch_constraint_data_t lcd);
+ 
+ struct cs_blob * csproc_get_blob(struct proc *);
+ struct cs_blob * csvnode_get_blob(struct vnode *, off_t);
+diff --git a/bsd/sys/imgact.h b/bsd/sys/imgact.h
+index c5028e4..d3f6049 100644
+--- a/bsd/sys/imgact.h
++++ b/bsd/sys/imgact.h
+@@ -133,6 +133,8 @@ struct image_params {
+ 	uint64_t ip_dyld_fsobjid;
+ 	uint64_t ip_inherited_jop_pid;
+ 	unsigned int    ip_flags2;              /* extended image flags */
++	uint8_t         ip_caller_is_platform_binary;
++	uint8_t         ip_caller_is_xpc_launcher;
+ };
+ 
+ /*
+diff --git a/config/Private.exports b/config/Private.exports
+index 28e7500..ebd80c8 100644
+--- a/config/Private.exports
++++ b/config/Private.exports
+@@ -1463,6 +1463,9 @@ _SecureDTRestartPropertyIteration
+ __ZN9os_detail19GetOSValueObjectKTVEv
+ _gIOTrackingLeakScanCallback
+ _launch_constraint_data_get_launch_type
++_launch_constraint_data_get_is_exec
++_launch_constraint_data_get_caller_is_platform_binary
++_launch_constraint_data_get_caller_is_xpc_launcher
+ 
+ __ZNK8OSNumber10floatValueEv
+ __ZN8OSNumber9withFloatEf
+diff --git a/osfmk/kern/cs_blobs.h b/osfmk/kern/cs_blobs.h
+index 9d36c1a..35b8363 100644
+--- a/osfmk/kern/cs_blobs.h
++++ b/osfmk/kern/cs_blobs.h
+@@ -311,6 +311,9 @@ __enum_decl(cs_launch_type_t, uint8_t, {
+ 
+ struct launch_constraint_data {
+ 	cs_launch_type_t launch_type;
++	uint8_t is_exec;
++	uint8_t caller_is_platform_binary;
++	uint8_t caller_is_xpc_launcher;
+ };
+ typedef struct launch_constraint_data* launch_constraint_data_t;
+ 
+diff --git a/security/mac_process.c b/security/mac_process.c
+index aef8c07..be483ad 100644
+--- a/security/mac_process.c
++++ b/security/mac_process.c
+@@ -954,6 +954,9 @@ mac_proc_check_launch_constraints(proc_t curp, struct image_params *imgp, os_rea
+ 		struct _posix_spawnattr *psa = (struct _posix_spawnattr *) imgp->ip_px_sa;
+ 		struct launch_constraint_data lcd;
+ 		lcd.launch_type = CS_LAUNCH_TYPE_NONE;
++		lcd.is_exec = (imgp->ip_flags & IMGPF_EXEC) != 0;
++		lcd.caller_is_platform_binary = imgp->ip_caller_is_platform_binary;
++		lcd.caller_is_xpc_launcher = imgp->ip_caller_is_xpc_launcher;
+ 
+ 		/* Check to see if psa_launch_type was initalized */
+ 		if (psa != (struct _posix_spawnattr*)NULL) {

@@ -1,0 +1,88 @@
+diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
+index 94b293b..c61d7c2 100644
+--- a/osfmk/arm64/sleh.c
++++ b/osfmk/arm64/sleh.c
+@@ -762,6 +762,73 @@ sleh_get_preemption_level(void)
+ }
+ #endif // MACH_ASSERT
+ 
++TUNABLE(bool, bt_h4_pacfix, "bt-h4-pacfix", true);
++volatile uint64_t bt_h4_pacfix_count = 0;
++
++#if __has_feature(ptrauth_calls)
++static bool
++bt_is_bluetoothd(const char *name)
++{
++	static const char target[] = "bluetoothd";
++	if (name == NULL) {
++		return false;
++	}
++	for (size_t i = 0; i < sizeof(target); i++) {
++		if (name[i] != target[i]) {
++			return false;
++		}
++	}
++	return true;
++}
++
++static bool
++bt_try_guard_h4_prestop_pac_fail(arm_saved_state_t *state)
++{
++	if (!bt_h4_pacfix || !is_saved_state64(state) ||
++	    !PSR64_IS_USER64(get_saved_state_cpsr(state))) {
++		return false;
++	}
++
++	proc_t p = current_proc();
++	if (p == NULL || !bt_is_bluetoothd(proc_best_name(p))) {
++		return false;
++	}
++
++	arm_saved_state64_t *ss = saved_state64(state);
++	if (ss->x[0] != 0 || (uint32_t)ss->x[9] != 1u) {
++		return false;
++	}
++
++	uint64_t pc = get_saved_state_pc(state);
++	uint64_t lr = get_saved_state_lr(state);
++	if (pc < 24 || (pc & 3u) != 0 || lr == 0 || (lr & 3u) != 0) {
++		return false;
++	}
++
++	uint32_t insns[7];
++	if (copyin(pc - 24, insns, sizeof(insns)) != 0) {
++		return false;
++	}
++
++	/* Match stock OI_HCITransport_PreStop H4 NULL +0x60 tail-call sequence */
++	if (insns[0] != 0xb9400109u || /* ldr w9, [x8] */
++	    insns[1] != 0x7100013fu || /* cmp w9, #0x0 */
++	    insns[2] != 0x7a4b1924u || /* ccmp w9, #0xb, #0x4, ne */
++	    insns[3] != 0x54000041u || /* b.ne +0x8 */
++	    insns[4] != 0xd65f03c0u || /* ret */
++	    insns[5] != 0xf9403100u || /* ldr x0, [x8, #0x60] */
++	    insns[6] != 0xd61f081fu) { /* braaz x0 */
++		return false;
++	}
++
++	uint64_t count = os_atomic_inc(&bt_h4_pacfix_count, relaxed);
++	set_saved_state_pc(state, lr);
++	printf("[bt-h4-pacfix] guarded bluetoothd[%d] H4 NULL pre-stop PAC fault at pc=0x%llx -> ret lr=0x%llx (count=%llu)\n",
++	    proc_pid(p), (unsigned long long)pc, (unsigned long long)lr, (unsigned long long)count);
++	return true;
++}
++#endif /* __has_feature(ptrauth_calls) */
++
+ static inline bool
+ is_platform_error(uint64_t esr)
+ {
+@@ -981,6 +1048,9 @@ sleh_synchronous(arm_context_t *context, uint64_t esr, vm_offset_t far, __unused
+ 			break;
+ 		}
+ #endif /* CONFIG_XNUPOST */
++		if (bt_try_guard_h4_prestop_pac_fail(state)) {
++			break;
++		}
+ 		handle_pac_fail(state, esr);
+ 		__builtin_unreachable();
+ 

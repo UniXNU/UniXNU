@@ -1,0 +1,38 @@
+diff --git a/osfmk/arm/commpage/commpage.c b/osfmk/arm/commpage/commpage.c
+index 6b42aef..4964f67 100644
+--- a/osfmk/arm/commpage/commpage.c
++++ b/osfmk/arm/commpage/commpage.c
+@@ -460,6 +460,33 @@ commpage_init_arm_optional_features_isar0(uint64_t *commpage_bits)
+ 	gARM_FEAT_AES = 1;
+ 	gARM_FEAT_SHA256 = 1;
+ 	bits |= kHasARMv8Crypto;
++#else
++	/*
++	 * Generic ARM64 configs leave __ARM_V8_CRYPTO_EXTENSIONS__ undefined;
++	 * probe EL0-visible crypto extensions dynamically from ID_AA64ISAR0_EL1.
++	 */
++	{
++		uint64_t aes = isar0 & ID_AA64ISAR0_EL1_AES_MASK;
++		bool has_aes = aes >= ID_AA64ISAR0_EL1_AES_EN;
++		bool has_pmull = aes >= ID_AA64ISAR0_EL1_AES_PMULL_EN;
++		bool has_sha1 = (isar0 & ID_AA64ISAR0_EL1_SHA1_MASK) >= ID_AA64ISAR0_EL1_SHA1_EN;
++		bool has_sha256 = (isar0 & ID_AA64ISAR0_EL1_SHA2_MASK) >= ID_AA64ISAR0_EL1_SHA2_EN;
++		if (has_aes) {
++			gARM_FEAT_AES = 1;
++		}
++		if (has_pmull) {
++			gARM_FEAT_PMULL = 1;
++		}
++		if (has_sha1) {
++			gARM_FEAT_SHA1 = 1;
++		}
++		if (has_sha256) {
++			gARM_FEAT_SHA256 = 1;
++		}
++		if (has_aes && has_pmull && has_sha1 && has_sha256) {
++			bits |= kHasARMv8Crypto;
++		}
++	}
+ #endif /* __ARM_V8_CRYPTO_EXTENSIONS__ */
+ 
+ 	*commpage_bits |= bits;
