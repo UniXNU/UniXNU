@@ -1024,7 +1024,8 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
         '-Wl,-dead_strip', f'-Wl,-map,{link_map}',
         '-lobjc', '-lz',
         '-framework', 'Foundation', '-framework', 'Metal', '-framework', 'IOSurface',
-        *(['-F', f'{tools["sdk"]}/System/Library/PrivateFrameworks', '-framework', 'IOGPU', '-framework', 'IOKit'] if tcfg['macos'] else []),
+        *(['-F', f'{tools["sdk"]}/System/Library/PrivateFrameworks', '-framework', 'IOGPU'] if tcfg['macos'] else []),
+        '-framework', 'IOKit',
         '-o', exe,
     ]
     run(link_cmd)
