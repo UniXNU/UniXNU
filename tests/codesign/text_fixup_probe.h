@@ -18,9 +18,12 @@
 #else
 #include <openssl/sha.h>
 #endif
+#ifndef PAGE_SHIFT
 #define PAGE_SHIFT 12
-#define PAGE_SIZE 4096
-#define PAGE_MASK 4095
+#endif
+#define PAGE_SIZE (1U << PAGE_SHIFT)
+#define PAGE_MASK (PAGE_SIZE - 1U)
+#define CS_TIMEBASE_FIXUP_HOST_TEST 1
 #define CS_TEXT_FIXUP_MAX 32
 #define CS_TEXT_FIXUP_BYTES 16
 #define CS_HASH_MAX_SIZE 64
@@ -34,7 +37,9 @@
 #define EIO 5
 #define UIO_READ 0
 #define UIO_SYSSPACE 0
+#ifndef XNU_NATIVE_CS_HASH_CACHE
 #define XNU_NATIVE_CS_HASH_CACHE 1
+#endif
 #define CS_VALIDATE_TAINTED 1
 #define CS_VALIDATE_NX 2
 #define Z_WAITOK 0
@@ -85,6 +90,7 @@ struct cs_native4k_lazy { int unused; };
 struct cs_native4k_lazy_chunk { int unused; };
 struct cs_blob {
     struct cs_blob *csb_next;
+    struct vnode *csb_vnode;
     off_t csb_base_offset, csb_start_offset, csb_end_offset;
     void *csb_mem_kaddr;
     size_t csb_mem_offset, csb_mem_size;
@@ -103,12 +109,17 @@ struct cs_text_fixup {
 };
 static struct cs_text_fixup cs_text_fixups[CS_TEXT_FIXUP_MAX];
 static uint32_t cs_text_fixup_count, cs_text_fixup_applied;
-static unsigned long cs_validate_page_no_hash, cs_validate_page_bad_hash, cs_native4k_page_checks;
+static unsigned long cs_validate_page_no_hash, cs_validate_page_bad_hash;
+#if XNU_NATIVE_CS_HASH_CACHE
+static unsigned long cs_native4k_page_checks;
 static uint64_t cs_native4k_read_ticks, cs_native4k_bytes, cs_native4k_hash_ticks, cs_native4k_lazy_ticks;
 static uint64_t cs_native4k_chunk_ticks, cs_native4k_record_ticks;
 static unsigned long cs_native4k_lazy_errors;
 static unsigned long cs_native4k_full_blocks;
-static int cs_debug, fixture_ready;
+#endif
+static int cs_debug, fixture_ready, fixture_timebase_user_scaled;
+bool ml_timebase_user_scaled(void);
+bool ml_timebase_user_scaled(void) { return fixture_timebase_user_scaled != 0; }
 static struct cs_native4k_lazy fixture_lazy;
 static unsigned char expected_digest[32], recorded_hashes[4][32];
 static const unsigned char *fixture_bytes;
