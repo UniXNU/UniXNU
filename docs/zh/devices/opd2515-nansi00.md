@@ -4,9 +4,9 @@
 
 <div v-pre>
 
-OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Format-2 UniXNU port targeting arm64e iPadOS 27.0.1 \(XNU 12377.121.6\). Device-verified through BDS Fastboot, DarwinBoot handoff, EL1 PAC, 6 GiB DRAM MMU, single-core ArmCpu/GICv3, CoreCrypto POST, AMFI/IOKit/APFS, and bsd\_init to the expected Stage 6 root-device boundary \(IOFindBSDRoot\). Next: framebuffer text console, 8-core SMP \(Aff2 fix\), and SM8845 UFS storage.
+OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Format-2 UniXNU port targeting arm64e iPadOS 27.0.1 \(XNU 12377.121.6\). Device-verified through BDS Fastboot, DarwinBoot handoff, EL1 PAC, 6 GiB DRAM MMU, 8/8 Oryon SMP \(Aff2 fix\), scrolling GOP framebuffer console, IOMobileFramebufferLegacy default surface \(1680x2520 status 0x0 valid 1\), and read-only UFS 4.0 HS-G5 Hibern8 exit + SCSI/GPT + 36-bit HLOS DMA. Stage 6b/7 ShengUfs + SourceStorage \(bsd\_init hook\) + 16 KiB user VA alignment kernel built green on CI \(Run \#50042518892\); paused cleanly for future continuation while tablet storage is dedicated to macOS 27.3.
 
-源记录: [porting.toml](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/porting.toml), `abc3987f16c5912a5b2098cee629c008439059b1`.
+源记录: [porting.toml](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/porting.toml), `8be7098ca238a14b0253cf38c1786278e303cbb7`.
 
 本页按设备记录自动生成。
 
@@ -35,7 +35,7 @@ OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Fo
 ### 硬件与依赖 {#configuration-inputs}
 
 - Live hardware facts from OPD2515 / OP6548L1 \(SM8845P / Alor, soc\_id 727, 12 GiB RAM, 256 GiB UFS, Android 17 kernel 6.12.69-4k\).
-- Shared Format-2 SoC repository https://github.com/nansi00/UniXNU-sm8845-common pinned at commit 1e153f4ef5392b70c1c6ee37502b7d165a6b702d in feeds.toml.
+- Shared Format-2 SoC repository https://github.com/nansi00/UniXNU-sm8845-common pinned at commit 50a5a6748eb8843c608fe4f8d196279e2f378dd2 \(with SM8845 MPIDR Aff2 8-core SMP fix\) in feeds.toml.
 
 ### 配置 {#configuration-configuration}
 
@@ -69,8 +69,8 @@ OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Fo
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Documents live OPD2515/OP6548L1 hardware identity, CPU topology, PAC flags, memory map, and peripheral addresses.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/live-hardware-inventory.txt)
-- `device`: [Resolved Format-2 configuration booted iPadOS 27 \(arm64e\) XNU 12377.121.6 on OPD2515 all the way through bsd\_init to IOFindBSDRoot \(\`Failed to mount root device @IOKitBSDInit.cpp:1001\`\).](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg)
+- `source`: [Documents live OPD2515/OP6548L1 hardware identity, CPU topology, PAC flags, memory map, and peripheral addresses.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/live-hardware-inventory.txt)
+- `device`: [Resolved Format-2 configuration booted iPadOS 27 \(arm64e\) XNU 12377.121.6 on OPD2515 all the way through bsd\_init to IOFindBSDRoot \(\`Failed to mount root device @IOKitBSDInit.cpp:1001\`\).](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `1c6f081ea88e7d662833c1c491cffc00d8fb7a29`.
 
 ## 固件与启动 {#firmware}
@@ -115,11 +115,11 @@ OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Fo
 
 ### 证据 {#firmware-evidence}
 
-- `device`: [BDS Fastboot \(0000000000000000\) booted boot-smoke.img \(sha256=080c98b4...\) in 0.006s; UniXNU v0.1.0 menu rendered clearly on screen and returned cleanly to BDS Fastboot on key press.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/bds-unixnu-menu-smoke.jpg)
+- `device`: [BDS Fastboot \(0000000000000000\) booted boot-smoke.img \(sha256=080c98b4...\) in 0.006s; UniXNU v0.1.0 menu rendered clearly on screen and returned cleanly to BDS Fastboot on key press.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/bds-unixnu-menu-smoke.jpg)
   Command: <code>fastboot boot out/boot-smoke.img</code>. Revision: `861c3829815fd1ec89e09a725d33c0c28abff491`.
-- `device`: [BDS Fastboot booted 208 MiB boot-darwinboot-test.img \(sha256=794e5fc0...\) in 4.654s; mounted FAT payload, read \\EFI\\UniXNU\\unixnu.toml, loaded DarwinBoot.efi \(\`drivers 1 loaded / 0 failed\`\), and dispatched the iPadOS 27 \(arm64e\) XNU entry.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/bds-darwinboot-loaded.jpg)
+- `device`: [BDS Fastboot booted 208 MiB boot-darwinboot-test.img \(sha256=794e5fc0...\) in 4.654s; mounted FAT payload, read \\EFI\\UniXNU\\unixnu.toml, loaded DarwinBoot.efi \(\`drivers 1 loaded / 0 failed\`\), and dispatched the iPadOS 27 \(arm64e\) XNU entry.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/bds-darwinboot-loaded.jpg)
   Command: <code>fastboot boot out/boot-darwinboot-test.img</code>. Revision: `3317f56e186e3b90daf87edf88d02e1f2b14bfaf`.
-- `device`: [DarwinBoot validated kernel.macho + ADT + trustcache, exited boot services \(CurrentEL 1, SCTLR\_EL1=0x30D0190D, TCR\_EL1=0x80803514, pa=0x9C0004000, owned=0x180000000, video=0xFC800000 1680x2520\), and all three early stage squares \(green/blue/magenta\) illuminated.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-darwinboot-handoff-3squares.jpg)
+- `device`: [DarwinBoot validated kernel.macho + ADT + trustcache, exited boot services \(CurrentEL 1, SCTLR\_EL1=0x30D0190D, TCR\_EL1=0x80803514, pa=0x9C0004000, owned=0x180000000, video=0xFC800000 1680x2520\), and all three early stage squares \(green/blue/magenta\) illuminated.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-darwinboot-handoff-3squares.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `1c6f081ea88e7d662833c1c491cffc00d8fb7a29`.
 
 ## CPU 与中断 {#cpu}
@@ -166,12 +166,12 @@ OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Fo
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [Records verified Oryon MPIDR affinities, GICv3 0x17000000/0x17080000, PSCI smc, and Linux paca/pacg flags.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/live-hardware-inventory.txt)
-- `device`: [Captured \`ArmCpu: CPU 0 registration failed: 5 @ArmCpu.cpp:662\`, identifying prelinked AppleARMCPU claiming declined secondary CPU nubs under smp=0.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-armcpu-reg-failed-5.jpg)
+- `source`: [Records verified Oryon MPIDR affinities, GICv3 0x17000000/0x17080000, PSCI smc, and Linux paca/pacg flags.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/live-hardware-inventory.txt)
+- `device`: [Captured \`ArmCpu: CPU 0 registration failed: 5 @ArmCpu.cpp:662\`, identifying prelinked AppleARMCPU claiming declined secondary CPU nubs under smp=0.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-armcpu-reg-failed-5.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `1c6f081ea88e7d662833c1c491cffc00d8fb7a29`.
-- `device`: [With single-core cpu0 ADT, arm64e EL1 PAC + ArmCpu + GICv3 + timer passed cleanly and booted through \_kernel\_bootstrap\_thread -&gt; \_bsd\_init -&gt; \_IOFindBSDRoot \(\`Failed to mount root device @IOKitBSDInit.cpp:1001\`\).](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg)
+- `device`: [With single-core cpu0 ADT, arm64e EL1 PAC + ArmCpu + GICv3 + timer passed cleanly and booted through \_kernel\_bootstrap\_thread -&gt; \_bsd\_init -&gt; \_IOFindBSDRoot \(\`Failed to mount root device @IOKitBSDInit.cpp:1001\`\).](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `1c6f081ea88e7d662833c1c491cffc00d8fb7a29`.
-- `device`: [Device-verified 8/8 Oryon cores online \(\`OPD2515 SMP: topo=8 real=8 online=8/8\`\), cl=0 \(0x0..0x500\) + cl=1 \(0x10000..0x10100\), live timers and GICv3 SGI IPIs on every core.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-ipados27-smp8-online-all8-cores.jpg)
+- `device`: [Device-verified 8/8 Oryon cores online \(\`OPD2515 SMP: topo=8 real=8 online=8/8\`\), cl=0 \(0x0..0x500\) + cl=1 \(0x10000..0x10100\), live timers and GICv3 SGI IPIs on every core.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-ipados27-smp8-online-all8-cores.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `d0bc56676deb229928931fbaa9f84226420d38db`.
 
 ## 内存与 DMA {#memory}
@@ -200,6 +200,7 @@ OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Fo
 - The 0x980000000..0xB00000000 window has zero overlap with all 69 fixed /reserved-memory regions in live FDT.
 - Device-verified: DarwinBoot placed XNU at pa=0x9C0004000 \(owned=0x180000000\); XNU enabled MMU \(4 KiB granule\) and managed pages=0x17447e \(free=0x1734bf\) cleanly through arm\_vm\_init, arm\_vm\_prot\_finalize, IOKit, APFS, and bsd\_init without faulting on Gunyah or firmware reserved memory.
 - First post-MMU boot hit arm\_vm\_init.c:1107 ARM\_PTE\_HINT assertion in arm\_vm\_prot\_finalize on va=0xfffffff007190000; passing use\_contiguous\_hint=0 resolved it cleanly.
+- Ported 16 KiB 64-bit user VA and ASLR slide alignment patch \(patches/xnu-12377/opd2515-vm-align-16k-user-va.patch, adapted from yzddmr6/onepluspad-2pro-macos\) while keeping hardware page size at 4 KiB; verified green on macos-26 CI Run \#50042518892.
 
 ### 完成条件 {#memory-completion}
 
@@ -215,10 +216,10 @@ OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Fo
 
 ### 证据 {#memory-evidence}
 
-- `source`: [Audited 12 GiB RAM ranges and 69 reserved-memory nodes against the 6 GiB bring-up window.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/live-hardware-inventory.txt)
-- `device`: [First post-MMU XNU boot verified 6 GiB DRAM \(pages=0x17447c\) and captured arm\_vm\_init.c:1107 ARM\_PTE\_HINT assert inside \_arm\_vm\_prot\_finalize.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-arm64e-first-post-mmu-panic.jpg)
+- `source`: [Audited 12 GiB RAM ranges and 69 reserved-memory nodes against the 6 GiB bring-up window.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/live-hardware-inventory.txt)
+- `device`: [First post-MMU XNU boot verified 6 GiB DRAM \(pages=0x17447c\) and captured arm\_vm\_init.c:1107 ARM\_PTE\_HINT assert inside \_arm\_vm\_prot\_finalize.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-arm64e-first-post-mmu-panic.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `1c6f081ea88e7d662833c1c491cffc00d8fb7a29`.
-- `device`: [With use\_contiguous\_hint=0 kt\_fixed\_zones=120, XNU completed MMU/pmap/lockdown/IOKit/bsd\_init cleanly with pages=0x17447e free=0x1734bf.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg)
+- `device`: [With use\_contiguous\_hint=0 kt\_fixed\_zones=120, XNU completed MMU/pmap/lockdown/IOKit/bsd\_init cleanly with pages=0x17447e free=0x1734bf.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `1c6f081ea88e7d662833c1c491cffc00d8fb7a29`.
 
 ## 存储与根卷 {#storage}
@@ -248,6 +249,7 @@ OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Fo
 - Device-verified UFS 4.0 HS-G5 handoff \(commit 3672243\): UEFI leaves UFSHCI 4.0 in Legacy SDB mode with UniPro Hibern8 active and APPS SMMU SMR\[0\]=0x80000060 -&gt; cb0 \(CBAR=0x1f000, CBA2R=1 VA64, SCTLR=0x0a9f00e0 M=0 bypass\).
 - Device-verified read-only SCSI &amp; 36-bit HLOS DMA \(commit 3672243\): DME\_HIBER\_EXIT \(0x18\) + IS.UHXS \(0x20\) cleanly woke HS-G5 \(\`h8exit=0x0\(uhxs=1\) g=5/5\`\), START STOP UNIT woke SAMSUNG KLUEG4RHKF-F0H1 from mode=0x33 to 0x11, CAP16 returned last\_lba=61853695 blk=4096, LBA 1 read \`EFI PART\`, and 36-bit HLOS DRAM DMA at pa=0x8c4969000 succeeded with ocs=0x0, is=0x0, gfsr=0x0.
 - Moving SMR\[0\] from cb0 to cb79 without global SMMU TLBIALLNSNH caused SBFES \(0x20000\); adopting firmware's clean VA64 bypass cb0 avoids SBFES entirely.
+- First Stage 6b/7 boot \(Run \#49992689624\) reached IOFindBSDRoot cleanly without calling ShengUfs because bsd\_init lacked a call to native\_source\_storage\_start\(\) and dts/opd2515.dts left &amp;ufs disabled. Added patches/xnu-12377/opd2515-source-storage.patch and enabled &amp;ufs in dts/opd2515.dts \(verified green on CI Run \#50009508974 and \#50042518892\).
 
 ### 完成条件 {#storage-completion}
 
@@ -263,9 +265,9 @@ OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Fo
 
 ### 证据 {#storage-evidence}
 
-- `device`: [Read-only probe confirmed UFSHCI 4.0 Legacy SDB handoff \(ver=0x400, hce=1, hcs=0x10f, cfg=0, utrlba=0xd48d7000\) and APPS SMMU 0x15000000 geometry \(idr1=0x60000050, idr2=0x5211, SMR\[0\]=0x80000060\).](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-ipados27-ufs-smmu-probe-live.jpg)
+- `device`: [Read-only probe confirmed UFSHCI 4.0 Legacy SDB handoff \(ver=0x400, hce=1, hcs=0x10f, cfg=0, utrlba=0xd48d7000\) and APPS SMMU 0x15000000 geometry \(idr1=0x60000050, idr2=0x5211, SMR\[0\]=0x80000060\).](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-ipados27-ufs-smmu-probe-live.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `d0bc56676deb229928931fbaa9f84226420d38db`.
-- `device`: [Device-verified UFSHCI 4.0 HS-G5 Hibern8 exit, NOP OUT, SSU wake \(0x33-&gt;0x11\), INQUIRY \(SAMSUNG KLUEG4RHKF-F0H1\), CAP16 \(last\_lba=61853695, blk=4096\), LBA 1 GPT read \(EFI PART\), and 36-bit HLOS DRAM DMA \(pa=0x8c4969000, ocs=0x0, gfsr=0x0\).](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-ipados27-ufs-gpt-readonly-pass.jpg)
+- `device`: [Device-verified UFSHCI 4.0 HS-G5 Hibern8 exit, NOP OUT, SSU wake \(0x33-&gt;0x11\), INQUIRY \(SAMSUNG KLUEG4RHKF-F0H1\), CAP16 \(last\_lba=61853695, blk=4096\), LBA 1 GPT read \(EFI PART\), and 36-bit HLOS DRAM DMA \(pa=0x8c4969000, ocs=0x0, gfsr=0x0\).](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-ipados27-ufs-gpt-readonly-pass.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `36722434f41eb2743e2c70c44cf8d009905d7543`.
 
 ## 显示 {#display}
@@ -290,6 +292,7 @@ OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Fo
 ### 开发经验 {#display-findings}
 
 - Live bootargs and FDT confirm BOE XN254\_P\_D\_A0040 DSC command-mode panel with continuous splash at 0xFC800000; UEFI, DarwinBoot, panic\_screen, and XNU scrolling framebuffer text console are already verified on hardware.
+- Passing offline-mobile-graphics-client=1 on iPadOS 27 \(24A446\) panicked inside offline-component-load-probes.patch with \`wrong externalMethod for IOUserClient2022 @IOUserClient.cpp:6640\`. Removing offline-mobile-graphics-client=1 while keeping offline-mobile-graphics-load=1 + offline-legacy-register=1 resolved the panic and allowed IOMobileFramebufferLegacy::start\(\) to register and create the 1680x2520 default surface \(\`opd2515-fb: default surface ... status 0x0 valid 1 1680x2520 stride 6784 bytes 17096704\`\).
 
 ### 完成条件 {#display-completion}
 
@@ -305,9 +308,11 @@ OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Fo
 
 ### 证据 {#display-evidence}
 
-- `source`: [Documents BOE XN254\_P\_D\_A0040 1680x2520 panel and cont\_splash\_region at 0xFC800000 + 0x2B00000.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/live-hardware-inventory.txt)
-- `device`: [Verified continuous GOP framebuffer handoff and live scrolling XNU text console on the 1680x2520 display; GopFramebuffer LegacyDisplay integration is prepared for userland presentation.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-ipados27-fbconsole-verbose-log.jpg)
+- `source`: [Documents BOE XN254\_P\_D\_A0040 1680x2520 panel and cont\_splash\_region at 0xFC800000 + 0x2B00000.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/live-hardware-inventory.txt)
+- `device`: [Verified continuous GOP framebuffer handoff and live scrolling XNU text console on the 1680x2520 display; GopFramebuffer LegacyDisplay integration is prepared for userland presentation.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-ipados27-fbconsole-verbose-log.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `0ec6ad31004a63a6b01919f7c99aeba116bde4b0`.
+- `device`: [Device-verified IOMobileFramebufferLegacy::start\(\) and opd2515-fb default surface creation on hardware \(\`status 0x0 valid 1 1680x2520 stride 6784 bytes 17096704\`\) after removing offline-mobile-graphics-client=1.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-ipados27-iomfb-legacy-surface-pass.jpg)
+  Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `18d5124ea6b6a8ef59b1a6d87f17b29aec31a700`.
 
 ## 输入 {#input}
 
@@ -531,7 +536,7 @@ OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Fo
 
 - `host`: [Built and prelinked arm64e iPadOS 27.0.1 kernel.macho \(95,764,480 B, sha256=4a7cc00c61fbf5d479e4fe9033ef3a13ba9837b51f330dc38f7d2f1ec7aac512\) and populated CI cache.](https://github.com/nansi00/UniXNU-opd2515/actions/runs/49742207542)
   Command: <code>gh workflow run macos-build.yml -R nansi00/UniXNU-opd2515 -f os=27 -f build_payload=false</code>. Revision: `1c6f081ea88e7d662833c1c491cffc00d8fb7a29`.
-- `device`: [218,222,592 B boot-ipados27.img \(sha256=2e039341...\) booted on BDS Fastboot in 4.650s and ran XNU through CoreCrypto POST and bsd\_init to IOFindBSDRoot.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg)
+- `device`: [218,222,592 B boot-ipados27.img \(sha256=2e039341...\) booted on BDS Fastboot in 4.650s and ran XNU through CoreCrypto POST and bsd\_init to IOFindBSDRoot.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `1c6f081ea88e7d662833c1c491cffc00d8fb7a29`.
 
 ## 诊断 {#diagnostics}
@@ -572,14 +577,14 @@ OPPO Pad mini \(OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB\) Fo
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [Baseline hardware inventory captured directly from the target tablet.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/live-hardware-inventory.txt)
-- `device`: [First framebuffer panic\_screen capture showing arm\_vm\_init.c:1107 assert with full register dump and symbolized backtrace.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-arm64e-first-post-mmu-panic.jpg)
+- `source`: [Baseline hardware inventory captured directly from the target tablet.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/live-hardware-inventory.txt)
+- `device`: [First framebuffer panic\_screen capture showing arm\_vm\_init.c:1107 assert with full register dump and symbolized backtrace.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-arm64e-first-post-mmu-panic.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `1c6f081ea88e7d662833c1c491cffc00d8fb7a29`.
-- `device`: [Stage 5 completion capture showing \`Failed to mount root device @IOKitBSDInit.cpp:1001\` and symbolized \_IOFindBSDRoot &lt;- \_bsd\_init &lt;- \_kernel\_bootstrap\_thread stack.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg)
+- `device`: [Stage 5 completion capture showing \`Failed to mount root device @IOKitBSDInit.cpp:1001\` and symbolized \_IOFindBSDRoot &lt;- \_bsd\_init &lt;- \_kernel\_bootstrap\_thread stack.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-ipados27-iofindbsdroot-stage5-pass.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `1c6f081ea88e7d662833c1c491cffc00d8fb7a29`.
-- `device`: [Verified live scrolling framebuffer console showing AppleImage4, AMFI, Sandbox, vnguard, both external trust caches, APFS v3288.2.1, AppleFSCompressionTypeZlib, and Waiting on IOMedia.](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-ipados27-fbconsole-verbose-log.jpg)
+- `device`: [Verified live scrolling framebuffer console showing AppleImage4, AMFI, Sandbox, vnguard, both external trust caches, APFS v3288.2.1, AppleFSCompressionTypeZlib, and Waiting on IOMedia.](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-ipados27-fbconsole-verbose-log.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `0ec6ad31004a63a6b01919f7c99aeba116bde4b0`.
-- `device`: [Verified live scrolling framebuffer console under 8-core SMP \(\`smp=1 armcpu-self-ipi=1\`\).](https://github.com/nansi00/UniXNU-opd2515/blob/abc3987f16c5912a5b2098cee629c008439059b1/docs/evidence/xnu-ipados27-smp8-fbconsole.jpg)
+- `device`: [Verified live scrolling framebuffer console under 8-core SMP \(\`smp=1 armcpu-self-ipi=1\`\).](https://github.com/nansi00/UniXNU-opd2515/blob/8be7098ca238a14b0253cf38c1786278e303cbb7/docs/evidence/xnu-ipados27-smp8-fbconsole.jpg)
   Command: <code>fastboot boot out/boot-ipados27.img</code>. Revision: `0ec6ad31004a63a6b01919f7c99aeba116bde4b0`.
 
 </div>

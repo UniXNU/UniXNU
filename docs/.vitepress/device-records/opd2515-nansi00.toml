@@ -4,7 +4,7 @@ schema_version = 1
 name = "opd2515"
 soc = "SM8845"
 os_profile = "ipados-27.0.1-24A446"
-summary = "OPPO Pad mini (OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB) Format-2 UniXNU port targeting arm64e iPadOS 27.0.1 (XNU 12377.121.6). Device-verified through BDS Fastboot, DarwinBoot handoff, EL1 PAC, 6 GiB DRAM MMU, single-core ArmCpu/GICv3, CoreCrypto POST, AMFI/IOKit/APFS, and bsd_init to the expected Stage 6 root-device boundary (IOFindBSDRoot). Next: framebuffer text console, 8-core SMP (Aff2 fix), and SM8845 UFS storage."
+summary = "OPPO Pad mini (OPD2515 / OP6548L1, Qualcomm SM8845P Alor, 12 GiB / 256 GiB) Format-2 UniXNU port targeting arm64e iPadOS 27.0.1 (XNU 12377.121.6). Device-verified through BDS Fastboot, DarwinBoot handoff, EL1 PAC, 6 GiB DRAM MMU, 8/8 Oryon SMP (Aff2 fix), scrolling GOP framebuffer console, IOMobileFramebufferLegacy default surface (1680x2520 status 0x0 valid 1), and read-only UFS 4.0 HS-G5 Hibern8 exit + SCSI/GPT + 36-bit HLOS DMA. Stage 6b/7 ShengUfs + SourceStorage (bsd_init hook) + 16 KiB user VA alignment kernel built green on CI (Run #50042518892); paused cleanly for future continuation while tablet storage is dedicated to macOS 27.3."
 
 [[area]]
 id = "configuration"
@@ -13,7 +13,7 @@ components = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot"]
 paths = ["board.toml", "feeds.toml", "configs/**", "local.toml.example", ".github/**", ".gitignore", "porting.toml"]
 inputs = [
   "Live hardware facts from OPD2515 / OP6548L1 (SM8845P / Alor, soc_id 727, 12 GiB RAM, 256 GiB UFS, Android 17 kernel 6.12.69-4k).",
-  "Shared Format-2 SoC repository https://github.com/nansi00/UniXNU-sm8845-common pinned at commit 1e153f4ef5392b70c1c6ee37502b7d165a6b702d in feeds.toml.",
+  "Shared Format-2 SoC repository https://github.com/nansi00/UniXNU-sm8845-common pinned at commit 50a5a6748eb8843c608fe4f8d196279e2f378dd2 (with SM8845 MPIDR Aff2 8-core SMP fix) in feeds.toml.",
 ]
 configuration = [
   "board.toml sets schema_version = 2, soc = SM8845, soc_source = sm8845, os_profile = ipados-27.0.1-24A446, and defines an optional ipados-17.7.11-21H461 arm64 fallback override.",
@@ -144,6 +144,7 @@ findings = [
   "The 0x980000000..0xB00000000 window has zero overlap with all 69 fixed /reserved-memory regions in live FDT.",
   "Device-verified: DarwinBoot placed XNU at pa=0x9C0004000 (owned=0x180000000); XNU enabled MMU (4 KiB granule) and managed pages=0x17447e (free=0x1734bf) cleanly through arm_vm_init, arm_vm_prot_finalize, IOKit, APFS, and bsd_init without faulting on Gunyah or firmware reserved memory.",
   "First post-MMU boot hit arm_vm_init.c:1107 ARM_PTE_HINT assertion in arm_vm_prot_finalize on va=0xfffffff007190000; passing use_contiguous_hint=0 resolved it cleanly.",
+  "Ported 16 KiB 64-bit user VA and ASLR slide alignment patch (patches/xnu-12377/opd2515-vm-align-16k-user-va.patch, adapted from yzddmr6/onepluspad-2pro-macos) while keeping hardware page size at 4 KiB; verified green on macos-26 CI Run #50042518892.",
 ]
 completion = [
   "XNU completes pmap/MMU initialization using the declared memory window without faulting on Gunyah or firmware reserved memory.",
@@ -182,6 +183,7 @@ findings = [
   "Device-verified UFS 4.0 HS-G5 handoff (commit 3672243): UEFI leaves UFSHCI 4.0 in Legacy SDB mode with UniPro Hibern8 active and APPS SMMU SMR[0]=0x80000060 -> cb0 (CBAR=0x1f000, CBA2R=1 VA64, SCTLR=0x0a9f00e0 M=0 bypass).",
   "Device-verified read-only SCSI & 36-bit HLOS DMA (commit 3672243): DME_HIBER_EXIT (0x18) + IS.UHXS (0x20) cleanly woke HS-G5 (`h8exit=0x0(uhxs=1) g=5/5`), START STOP UNIT woke SAMSUNG KLUEG4RHKF-F0H1 from mode=0x33 to 0x11, CAP16 returned last_lba=61853695 blk=4096, LBA 1 read `EFI PART`, and 36-bit HLOS DRAM DMA at pa=0x8c4969000 succeeded with ocs=0x0, is=0x0, gfsr=0x0.",
   "Moving SMR[0] from cb0 to cb79 without global SMMU TLBIALLNSNH caused SBFES (0x20000); adopting firmware's clean VA64 bypass cb0 avoids SBFES entirely.",
+  "First Stage 6b/7 boot (Run #49992689624) reached IOFindBSDRoot cleanly without calling ShengUfs because bsd_init lacked a call to native_source_storage_start() and dts/opd2515.dts left &ufs disabled. Added patches/xnu-12377/opd2515-source-storage.patch and enabled &ufs in dts/opd2515.dts (verified green on CI Run #50009508974 and #50042518892).",
 ]
 completion = [
   "XNU UFS driver initializes ufshc@1d84000, reads GPT cleanly, and mounts the configured iPadOS root volume from p18 unixnu_ipados without touching Android or macOS partitions.",
@@ -214,6 +216,7 @@ procedure = [
 ]
 findings = [
   "Live bootargs and FDT confirm BOE XN254_P_D_A0040 DSC command-mode panel with continuous splash at 0xFC800000; UEFI, DarwinBoot, panic_screen, and XNU scrolling framebuffer text console are already verified on hardware.",
+  "Passing offline-mobile-graphics-client=1 on iPadOS 27 (24A446) panicked inside offline-component-load-probes.patch with `wrong externalMethod for IOUserClient2022 @IOUserClient.cpp:6640`. Removing offline-mobile-graphics-client=1 while keeping offline-mobile-graphics-load=1 + offline-legacy-register=1 resolved the panic and allowed IOMobileFramebufferLegacy::start() to register and create the 1680x2520 default surface (`opd2515-fb: default surface ... status 0x0 valid 1 1680x2520 stride 6784 bytes 17096704`).",
 ]
 completion = [
   "UEFI/DarwinBoot and XNU panic screen render cleanly on the 1680x2520 framebuffer, followed by GopFramebuffer scanout and backlight control.",
@@ -227,6 +230,7 @@ next_action = [
 evidence = [
   { kind = "source", reference = "docs/evidence/live-hardware-inventory.txt", result = "Documents BOE XN254_P_D_A0040 1680x2520 panel and cont_splash_region at 0xFC800000 + 0x2B00000." },
   { kind = "device", reference = "docs/evidence/xnu-ipados27-fbconsole-verbose-log.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "0ec6ad31004a63a6b01919f7c99aeba116bde4b0", result = "Verified continuous GOP framebuffer handoff and live scrolling XNU text console on the 1680x2520 display; GopFramebuffer LegacyDisplay integration is prepared for userland presentation." },
+  { kind = "device", reference = "docs/evidence/xnu-ipados27-iomfb-legacy-surface-pass.jpg", command = "fastboot boot out/boot-ipados27.img", revision = "18d5124ea6b6a8ef59b1a6d87f17b29aec31a700", result = "Device-verified IOMobileFramebufferLegacy::start() and opd2515-fb default surface creation on hardware (`status 0x0 valid 1 1680x2520 stride 6784 bytes 17096704`) after removing offline-mobile-graphics-client=1." },
 ]
 
 [[area]]
