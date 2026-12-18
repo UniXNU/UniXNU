@@ -1,5 +1,6 @@
-# Copy to local.toml (ignored by Git) to point whole categories at local directories. Each
-# subdirectory is one module. The command line (--local, --local-drivers, ...) takes precedence.
+# Copy to local.toml (ignored by Git) to point whole categories at local checkouts.
+# Each subdirectory is one module (for example drivers/NativeMetal or drivers/NativeIOA2Audio).
+# Command-line flags (--local, --local-drivers, --local-module) take precedence.
 [local]
 drivers = "~/Code/dev/drivers"
 kits = "~/Code/dev/kits"

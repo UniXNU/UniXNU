@@ -1,9 +1,15 @@
 # Kernel configuration: CONFIG_XNU_<NAME> becomes XNU_<NAME> for the kernel build script.
 # y and n are 1 and 0, a quoted string or a number is passed through, {tree} is the build tree.
-CONFIG_XNU_SOURCE_CORECRYPTO14=y
-CONFIG_XNU_SOURCE_PTHREAD=y
+# Default hybrid mode: 16 KiB CPU pages with 4 KiB GPU SMMU pages.
+# For optional 4 KiB CPU builds, set CONFIG_XNU_ARM64_16K_PAGES=n (see example_4k_defconfig).
+CONFIG_XNU_ARM64_16K_PAGES=y
+CONFIG_XNU_NATIVE_CS_HASH_CACHE=n
+CONFIG_XNU_CRYPTO_BOOTSTRAP="source"
+CONFIG_XNU_DT_PANIC_REGION=y
+CONFIG_XNU_ARMVIRT_PLATFORM=n
 CONFIG_XNU_ARM_DT_PLATFORM=y
 CONFIG_XNU_ARMCPU=y
-CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
+CONFIG_XNU_KERNEL_CHAINED_FIXUPS=y
+CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y
+CONFIG_XNU_NATIVE_ADRENO=y
 # CONFIG_XNU_NATIVE_UFS is not set
-# CONFIG_XNU_NATIVE_ADRENO is not set

@@ -33,8 +33,9 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from mesa_patch_identity import validate_recorded_patches
 
 def _default_source() -> Path:
-    if os.environ.get('NATIVE_METAL_DIR'):
-        return Path(os.environ['NATIVE_METAL_DIR'])
+    for env_key in ('NATIVE_METAL_DIR', 'UNIXNU_NATIVEMETAL_DIR'):
+        if os.environ.get(env_key):
+            return Path(os.environ[env_key])
     in_tree = ROOT / 'drivers/NativeMetal'
     if in_tree.is_dir():
         return in_tree
@@ -45,6 +46,7 @@ DEFAULT_SOURCE = _default_source()
 DEFAULT_PAGESIZE = int(os.environ.get('UNIXNU_PAGE_SIZE', '4096'))
 if DEFAULT_PAGESIZE not in (4096, 16384):
     DEFAULT_PAGESIZE = 4096
+DEFAULT_TARGET = 'macos27'
 DEFAULT_OUT = ROOT / 'build/native-metal-plugin-macos27/NativeAdrenoMetal.bundle'
 DEFAULT_MESA_ARM64E = ROOT / 'build/mesa-tu-macos27'
 DEFAULT_MESA_HOST = ROOT / 'build/mesa-compiler-host'
@@ -55,6 +57,30 @@ MACOS27_PROFILE = ROOT / 'profiles/os/macos-27.3-26C5035r/profile.toml'
 EXPECTED_MESA_COMMIT = '85fda3b36405bcaea8bffc64aa4f2651dc90770d'
 TRIPLE = 'arm64e-apple-macos27.0'
 RUST_TRIPLE = 'arm64e-apple-darwin'
+TARGET_CONFIG = {
+    'macos27': {
+        'sdk': 'macosx',
+        'triple': 'arm64e-apple-macos27.0',
+        'rust_triple': 'arm64e-apple-darwin',
+        'deploy_env': 'MACOSX_DEPLOYMENT_TARGET',
+        'deploy_ver': '27.0',
+        'default_out': ROOT / 'build/native-metal-plugin-macos27/NativeAdrenoMetal.bundle',
+        'default_mesa': ROOT / 'build/mesa-tu-macos27',
+        'default_work': ROOT / 'build/native-metal-v2-work',
+        'macos': True,
+    },
+    'ios27': {
+        'sdk': 'iphoneos',
+        'triple': 'arm64e-apple-ios27.0',
+        'rust_triple': 'arm64e-apple-ios',
+        'deploy_env': 'IPHONEOS_DEPLOYMENT_TARGET',
+        'deploy_ver': '27.0',
+        'default_out': ROOT / 'build/native-metal-plugin-ios27/NativeAdrenoMetal.bundle',
+        'default_mesa': ROOT / 'build/mesa-tu-ios27',
+        'default_work': ROOT / 'build/native-metal-v2-work-ios27',
+        'macos': False,
+    },
+}
 RUST_WORKSPACE_CRATES = (
     'native-metal-schema',
     'metal-plan',
@@ -162,7 +188,23 @@ def clean_compiler_env(base_env=None):
             if not k.startswith(('IR3_', 'FD_MESA_', 'NIR_', 'MESA_SHADER_', 'TU_'))}
 
 
-def compute_rust_source_stamp(source: Path, driver_rev: str, rust_crate: str = 'native-metal-v2-ffi') -> dict:
+def resolve_rust_toolchain(rustup: str | None) -> str | None:
+    """Resolve Rust toolchain for -Z build-std: env override > installed 1.98.0 > active default."""
+    override = os.environ.get('UNIXNU_RUST_TOOLCHAIN', '').strip()
+    if override:
+        return override
+    if rustup:
+        try:
+            installed = capture([rustup, 'toolchain', 'list']).splitlines()
+            if any(line.startswith('1.98.0') for line in installed):
+                return '1.98.0'
+        except Exception:
+            pass
+    return None
+
+
+def compute_rust_source_stamp(source: Path, driver_rev: str, rust_crate: str = 'native-metal-v2-ffi',
+                              rust_triple: str = RUST_TRIPLE) -> dict:
     """Compute a content-addressed stamp over NativeMetal Rust sources and Cargo manifests.
 
     Switching git worktrees or restoring files whose mtimes predate a previous build's
@@ -205,7 +247,7 @@ def compute_rust_source_stamp(source: Path, driver_rev: str, rust_crate: str = '
     return {
         'source': str(resolved_source),
         'driver_rev': driver_rev,
-        'rust_triple': RUST_TRIPLE,
+        'rust_triple': rust_triple,
         'rust_crate': rust_crate,
         'content_sha256': hasher.hexdigest(),
     }
@@ -213,10 +255,11 @@ def compute_rust_source_stamp(source: Path, driver_rev: str, rust_crate: str = '
 
 def ensure_fresh_rust_workspace(work: Path, cargo: str, rust_manifest: Path, cargo_target: Path,
                                 source: Path, driver_rev: str, rust_crate: str,
-                                cargo_env: dict) -> tuple[Path, dict]:
+                                cargo_env: dict, *, rust_triple: str = RUST_TRIPLE,
+                                rust_toolchain: str | None = '1.98.0') -> tuple[Path, dict]:
     """Clean NativeMetal workspace Rust crates when source tree, revision, or Rust content changes."""
     stamp_path = work / 'rust-source-stamp.json'
-    current_stamp = compute_rust_source_stamp(source, driver_rev, rust_crate)
+    current_stamp = compute_rust_source_stamp(source, driver_rev, rust_crate, rust_triple=rust_triple)
     prev_stamp = None
     if stamp_path.is_file():
         try:
@@ -231,20 +274,22 @@ def ensure_fresh_rust_workspace(work: Path, cargo: str, rust_manifest: Path, car
             if rust_crate not in crates:
                 crates.append(rust_crate)
             pkg_args = [arg for pkg in crates for arg in ('-p', pkg)]
-            run([cargo, '+1.98.0', 'clean', '--release', '--target', RUST_TRIPLE,
+            tc_args = [f'+{rust_toolchain}'] if rust_toolchain else []
+            run([cargo, *tc_args, 'clean', '--release', '--target', rust_triple,
                  '--manifest-path', rust_manifest, '--target-dir', cargo_target, *pkg_args],
                 env=cargo_env)
     return stamp_path, current_stamp
 
 
-def compiler_flag_sets(sdk: str, debug: bool = False):
+def compiler_flag_sets(sdk: str, debug: bool = False, target: str = DEFAULT_TARGET):
     """Return (c_flags, cxx_flags, objcxx_flags) for arm64e plugin TUs.
 
     Release mode matches Switch (0ec74620 / b95bd0c1) and build-adreno-metal-plugin.py (837be218):
     -O3 -DNDEBUG, disabled C++/ObjC/ARC exceptions, disabled unwind tables & RTTI & stack protector,
     hidden inline visibility, and direct _objc_msgSend calls (zero __objc_stubs).
     """
-    base = ['-target', TRIPLE, '-isysroot', sdk]
+    triple = TARGET_CONFIG[target]['triple']
+    base = ['-target', triple, '-isysroot', sdk]
     if debug:
         dbg = [*base, '-O2', '-g', '-fstack-protector-strong']
         return list(dbg), list(dbg), list(dbg)
@@ -319,8 +364,8 @@ def extract_mtlb_slice(path: Path) -> bytes | None:
         return f.read(best_range[1])
 
 
-def ensure_mesa_compiler_archives(mesa_arm64e: Path, mesa_src: Path):
-    """Ensure pinned Mesa source, Meson macos27 configuration, and the 14 compiler archives exist."""
+def ensure_mesa_compiler_archives(mesa_arm64e: Path, mesa_src: Path, target: str = DEFAULT_TARGET):
+    """Ensure pinned Mesa source, Meson target configuration, and the 14 compiler archives exist."""
     pins = json.loads((ROOT / 'scripts/data/adreno-compiler-inputs.json').read_text())
     if not (mesa_src / '.git').exists():
         mesa_src.mkdir(parents=True, exist_ok=True)
@@ -353,7 +398,7 @@ def ensure_mesa_compiler_archives(mesa_arm64e: Path, mesa_src: Path):
                 for patch in pins['patches']:
                     run(['git', '-C', mesa_src, 'apply', ROOT / patch])
             validate_recorded_patches(ROOT, mesa_src, pins)
-        run([sys.executable, ROOT / 'scripts/build-turnip-darwin.py', '--target', 'macos27', '--configure-only'])
+        run([sys.executable, ROOT / 'scripts/build-turnip-darwin.py', '--target', target, '--configure-only'])
 
     ninja_env = clean_compiler_env()
     ninja_env['PATH'] = f"{ROOT / '.cache/mesa-tools/bin'}:{venv / 'bin'}:{ninja_env.get('PATH', '')}"
@@ -619,50 +664,58 @@ def gzip_deterministic_tar(path: Path):
                 yield tf
 
 
-def check_env(mesa_arm64e: Path, mesa_src: Path):
+def check_env(mesa_arm64e: Path, mesa_src: Path, target: str = DEFAULT_TARGET):
     checks = {}
     errors = []
+    tcfg = TARGET_CONFIG[target]
+    sdk_name = tcfg['sdk']
 
     def record(key, ok, detail):
         checks[key] = {'ok': bool(ok), 'detail': detail}
         if not ok:
             errors.append(f'{key}: {detail}')
 
-    # 1. Xcode / SDK / Private IOGPU
+    # 1. Xcode / SDK / Private IOGPU (macOS only)
     try:
-        sdk = capture(['xcrun', '--sdk', 'macosx', '--show-sdk-path'])
-        clang = capture(['xcrun', '--sdk', 'macosx', '--find', 'clang'])
-        clangxx = capture(['xcrun', '--sdk', 'macosx', '--find', 'clang++'])
-        ar_tool = capture(['xcrun', '--sdk', 'macosx', '--find', 'ar'])
-        strip_tool = capture(['xcrun', '--sdk', 'macosx', '--find', 'strip'])
-        otool = capture(['xcrun', '--sdk', 'macosx', '--find', 'otool'])
-        nm_tool = capture(['xcrun', '--sdk', 'macosx', '--find', 'nm'])
-        lipo = capture(['xcrun', '--sdk', 'macosx', '--find', 'lipo'])
-        iogpu = Path(sdk) / 'System/Library/PrivateFrameworks/IOGPU.framework/IOGPU.tbd'
-        record('xcode_sdk', Path(sdk).is_dir(), sdk)
+        sdk = capture(['xcrun', '--sdk', sdk_name, '--show-sdk-path'])
+        clang = capture(['xcrun', '--sdk', sdk_name, '--find', 'clang'])
+        clangxx = capture(['xcrun', '--sdk', sdk_name, '--find', 'clang++'])
+        ar_tool = capture(['xcrun', '--sdk', sdk_name, '--find', 'ar'])
+        strip_tool = capture(['xcrun', '--sdk', sdk_name, '--find', 'strip'])
+        otool = capture(['xcrun', '--sdk', sdk_name, '--find', 'otool'])
+        nm_tool = capture(['xcrun', '--sdk', sdk_name, '--find', 'nm'])
+        lipo = capture(['xcrun', '--sdk', sdk_name, '--find', 'lipo'])
+        record('xcode_sdk', Path(sdk).is_dir(), f'{sdk_name}: {sdk}')
         record('clang', Path(clang).is_file(), clang)
         record('clang++', Path(clangxx).is_file(), clangxx)
-        record('iogpu_tbd', iogpu.is_file(), str(iogpu))
+        if tcfg['macos']:
+            iogpu = Path(sdk) / 'System/Library/PrivateFrameworks/IOGPU.framework/IOGPU.tbd'
+            record('iogpu_tbd', iogpu.is_file(), str(iogpu))
     except Exception as exc:
         sdk = clang = clangxx = ar_tool = strip_tool = otool = nm_tool = lipo = ''
         record('xcode_sdk', False, str(exc))
 
-    # 2. Rust 1.98.0 + rust-src + cargo
+    # 2. Rust toolchain + rust-src + cargo
     cargo = find_tool('cargo', (str(Path.home() / '.cargo/bin/cargo'),))
     rustup = find_tool('rustup', (str(Path.home() / '.cargo/bin/rustup'),))
     rustc = find_tool('rustc', (str(Path.home() / '.cargo/bin/rustc'),))
+    rust_toolchain = resolve_rust_toolchain(rustup)
     record('cargo', bool(cargo), cargo or 'missing')
     if rustup and rustc:
         try:
-            ver = capture([rustc, '+1.98.0', '--version'])
-            comps = capture([rustup, 'component', 'list', '--installed', '--toolchain', '1.98.0']).splitlines()
+            tc_args = [f'+{rust_toolchain}'] if rust_toolchain else []
+            ver = capture([rustc, *tc_args, '--version'])
+            comp_cmd = [rustup, 'component', 'list', '--installed']
+            if rust_toolchain:
+                comp_cmd += ['--toolchain', rust_toolchain]
+            comps = capture(comp_cmd).splitlines()
             has_src = any(c.startswith('rust-src') for c in comps)
-            record('rustc_1_98', '1.98.0' in ver, ver)
-            record('rust_src_1_98', has_src, ', '.join(comps))
+            record('rustc_toolchain', bool(ver), f'{ver} (selected={rust_toolchain or "default"})')
+            record('rust_src', has_src, ', '.join(comps))
         except Exception as exc:
-            record('rustc_1_98', False, str(exc))
+            record('rustc_toolchain', False, str(exc))
     else:
-        record('rustc_1_98', False, 'rustup or rustc missing')
+        record('rustc_toolchain', False, 'rustup or rustc missing')
 
     # 3. llvm-objcopy + codesign + rust-pac-rewrite.py
     objcopy = find_tool('llvm-objcopy', ('/opt/homebrew/opt/llvm/bin/llvm-objcopy', '/usr/local/opt/llvm/bin/llvm-objcopy'))
@@ -708,7 +761,7 @@ def check_env(mesa_arm64e: Path, mesa_src: Path):
         'tools': {
             'sdk': sdk, 'clang': clang, 'clang++': clangxx, 'ar': ar_tool,
             'strip': strip_tool, 'otool': otool, 'nm': nm_tool, 'lipo': lipo,
-            'cargo': cargo, 'llvm_objcopy': objcopy, 'codesign': codesign,
+            'cargo': cargo, 'rust_toolchain': rust_toolchain, 'llvm_objcopy': objcopy, 'codesign': codesign,
             'rust_pac_rewrite': str(pac_rewriter),
         },
         'mesa_archives': [str(p) for p in archive_paths],
@@ -781,11 +834,15 @@ def audit_post_link_macho(exe: Path, otool: str, nm_tool: str, *, allow_exceptio
 def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Path,
                  rust_crate: str, work: Path, dry_run: bool, air_cache_tar: Path | None = None,
                  debug: bool = False, os_root: Path | None = None, no_seed_cache: bool = False,
-                 mesa_host: Path = DEFAULT_MESA_HOST, pagesize: int = DEFAULT_PAGESIZE):
+                 mesa_host: Path = DEFAULT_MESA_HOST, pagesize: int = DEFAULT_PAGESIZE,
+                 target: str = DEFAULT_TARGET):
     require(pagesize in (4096, 16384), f'pagesize must be 4096 or 16384, got {pagesize}')
+    require(target in TARGET_CONFIG, f'target must be one of {sorted(TARGET_CONFIG)}, got {target}')
+    tcfg = TARGET_CONFIG[target]
+    rust_triple = tcfg['rust_triple']
     if not dry_run:
-        ensure_mesa_compiler_archives(mesa_arm64e, mesa_src)
-    env_report = check_env(mesa_arm64e, mesa_src)
+        ensure_mesa_compiler_archives(mesa_arm64e, mesa_src, target=target)
+    env_report = check_env(mesa_arm64e, mesa_src, target=target)
     require(env_report['ok'], 'Host environment check failed: ' + '; '.join(env_report['errors']))
     tools = env_report['tools']
 
@@ -815,14 +872,17 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
     elif (source / '.driver-rev').is_file():
         driver_rev = (source / '.driver-rev').read_text().strip()
 
-    c_flags, cxx_flags, objcxx_flags = compiler_flag_sets(tools['sdk'], debug=debug)
+    c_flags, cxx_flags, objcxx_flags = compiler_flag_sets(tools['sdk'], debug=debug, target=target)
     print(json.dumps({
         'mode': 'dry-run' if dry_run else 'build',
+        'target': target,
         'build_profile': 'debug' if debug else 'release',
         'source': str(source),
         'driver_rev': driver_rev,
         'rust_manifest': str(rust_manifest),
         'rust_crate': rust_crate,
+        'rust_triple': rust_triple,
+        'rust_toolchain': tools['rust_toolchain'] or 'default',
         'objc_mm_count': len(mm_files),
         'pm4_cpp_count': len(pm4_srcs),
         'compiler_shim_count': len(shim_srcs),
@@ -839,15 +899,19 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
     obj_dir.mkdir(parents=True)
 
     # 1. Build Rust arm64e staticlib (cleaning workspace crates if source tree or content changed)
-    cargo_env = dict(os.environ, RUSTC_BOOTSTRAP='1', MACOSX_DEPLOYMENT_TARGET='27.0')
+    cargo_env = dict(os.environ, RUSTC_BOOTSTRAP='1', SDKROOT=tools['sdk'])
+    cargo_env[tcfg['deploy_env']] = tcfg['deploy_ver']
     cargo_target = work / 'cargo-target'
+    rust_toolchain = tools['rust_toolchain']
+    tc_args = [f'+{rust_toolchain}'] if rust_toolchain else []
     stamp_path, current_stamp = ensure_fresh_rust_workspace(
-        work, tools['cargo'], rust_manifest, cargo_target, source, driver_rev, rust_crate, cargo_env)
-    run([tools['cargo'], '+1.98.0', 'build', '--release', '-Z', 'build-std=std,panic_unwind',
-         '--target', RUST_TRIPLE, '--manifest-path', rust_manifest, '-p', rust_crate,
+        work, tools['cargo'], rust_manifest, cargo_target, source, driver_rev, rust_crate, cargo_env,
+        rust_triple=rust_triple, rust_toolchain=rust_toolchain)
+    run([tools['cargo'], *tc_args, 'build', '--release', '-Z', 'build-std=std,panic_unwind',
+         '--target', rust_triple, '--manifest-path', rust_manifest, '-p', rust_crate,
          '--target-dir', cargo_target], env=cargo_env)
     lib_stem = rust_crate.replace('-', '_')
-    rust_lib = cargo_target / RUST_TRIPLE / 'release' / f'lib{lib_stem}.a'
+    rust_lib = cargo_target / rust_triple / 'release' / f'lib{lib_stem}.a'
     require(rust_lib.is_file(), f'Expected Rust staticlib not found: {rust_lib}')
     stamp_path.write_text(json.dumps(current_stamp, indent=2, sort_keys=True) + '\n')
 
@@ -936,10 +1000,11 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
     # 4. Link arm64e MH_BUNDLE
     if out_bundle.exists():
         shutil.rmtree(out_bundle)
-    code_dir = out_bundle / 'Contents/MacOS'
-    res_dir = out_bundle / 'Contents/Resources'
-    code_dir.mkdir(parents=True)
-    res_dir.mkdir(parents=True)
+    contents_dir = out_bundle / 'Contents' if tcfg['macos'] else out_bundle
+    code_dir = contents_dir / 'MacOS' if tcfg['macos'] else out_bundle
+    res_dir = contents_dir / 'Resources' if tcfg['macos'] else out_bundle
+    code_dir.mkdir(parents=True, exist_ok=True)
+    res_dir.mkdir(parents=True, exist_ok=True)
     exe = code_dir / 'NativeAdrenoMetal'
     link_map = work / 'NativeAdrenoMetal.map'
 
@@ -959,7 +1024,8 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
         '-Wl,-dead_strip', f'-Wl,-map,{link_map}',
         '-lobjc', '-lz',
         '-framework', 'Foundation', '-framework', 'Metal', '-framework', 'IOSurface',
-        '-F', f'{tools["sdk"]}/System/Library/PrivateFrameworks', '-framework', 'IOGPU', '-framework', 'IOKit',
+        *(['-F', f'{tools["sdk"]}/System/Library/PrivateFrameworks', '-framework', 'IOGPU'] if tcfg['macos'] else []),
+        '-framework', 'IOKit',
         '-o', exe,
     ]
     run(link_cmd)
@@ -975,19 +1041,23 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
         shutil.rmtree(dsym_dst, ignore_errors=True)
         shutil.move(str(dsym), str(dsym_dst))
 
-    # 6. Emit Info.plist + pre-seeded air-cache + gpu-build.json + 4 KiB-page codesign
-    (out_bundle / 'Contents/Info.plist').write_bytes(plistlib.dumps({
+    # 6. Emit Info.plist + pre-seeded air-cache + gpu-build.json + page-aligned codesign
+    plist_doc = {
         'CFBundleIdentifier': 'org.blu-sharky.NativeAdrenoMetal',
         'CFBundleExecutable': 'NativeAdrenoMetal',
         'CFBundlePackageType': 'BNDL',
         'CFBundleVersion': '1',
         'CFBundleShortVersionString': '1',
-        'LSMinimumSystemVersion': '27.0',
         'NSPrincipalClass': 'NativeAdrenoMetalDevice',
-    }, fmt=plistlib.FMT_XML))
+    }
+    if tcfg['macos']:
+        plist_doc['LSMinimumSystemVersion'] = '27.0'
+    else:
+        plist_doc['MinimumOSVersion'] = '27.0'
+    (contents_dir / 'Info.plist').write_bytes(plistlib.dumps(plist_doc, fmt=plistlib.FMT_XML))
 
     effective_air_tar = air_cache_tar
-    if effective_air_tar is None and not no_seed_cache:
+    if effective_air_tar is None and not no_seed_cache and tcfg['macos']:
         effective_air_tar = ensure_desktop_seed_air_cache_tar(
             source, mesa_src, mesa_host, tools, os_root)
 
@@ -1005,16 +1075,16 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
                         f'Unsafe tar member path in air-cache: {member.name}')
                 require(member.isfile() or member.isdir(),
                         f'Unsupported non-regular tar member in air-cache: {member.name}')
-                target = cache_dst / rel
+                dst_path = cache_dst / rel
                 if member.isdir():
-                    target.mkdir(parents=True, exist_ok=True)
+                    dst_path.mkdir(parents=True, exist_ok=True)
                 else:
-                    target.parent.mkdir(parents=True, exist_ok=True)
+                    dst_path.parent.mkdir(parents=True, exist_ok=True)
                     src_f = tf.extractfile(member)
                     require(src_f is not None, f'Cannot extract {member.name}')
-                    target.write_bytes(src_f.read())
-                    target.chmod(0o644)
-                    if target.suffix == '.nmir3':
+                    dst_path.write_bytes(src_f.read())
+                    dst_path.chmod(0o644)
+                    if dst_path.suffix == '.nmir3':
                         air_cache_entries += 1
         require(air_cache_entries > 0, f'No .nmir3 entries found in {effective_air_tar}')
         print(f'Seeded {air_cache_entries} precompiled .nmir3 entries into {cache_dst}', flush=True)
@@ -1024,7 +1094,7 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
         'backend': 'native_adreno740',
         'driver': 'NativeAdrenoMetalV2',
         'driver_rev': driver_rev,
-        'target': 'macos27',
+        'target': target,
         'build_mode': 'debug' if debug else 'release',
         'mesa_compiler_commit': EXPECTED_MESA_COMMIT,
         'm2v_runtime': False,
@@ -1059,25 +1129,27 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--target', choices=('macos27', 'ios27'), default=DEFAULT_TARGET,
+                        help='Target OS ABI for NativeAdrenoMetal.bundle (macos27 or ios27)')
     parser.add_argument('--source', type=Path, default=DEFAULT_SOURCE,
-                        help='Path to NativeMetal repository checkout (default: $NATIVE_METAL_DIR or ../NativeMetal)')
-    parser.add_argument('--out', type=Path, default=DEFAULT_OUT,
+                        help='Path to NativeMetal repository checkout (default: $NATIVE_METAL_DIR or drivers/NativeMetal)')
+    parser.add_argument('--out', type=Path, default=None,
                         help='Output NativeAdrenoMetal.bundle path')
     parser.add_argument('--air-cache-tar', type=Path, default=None,
-                        help='Optional precompiled .nmir3 tar.gz to seed into Contents/Resources/air-cache')
+                        help='Optional precompiled .nmir3 tar.gz to seed into bundle air-cache')
     parser.add_argument('--os-root', type=Path, default=None,
                         help='Optional mounted macOS 27 OS root for automatic desktop .nmir3 seed precompilation')
     parser.add_argument('--no-seed-cache', action='store_true',
                         help='Skip automatic macOS 27 desktop .nmir3 seed cache generation')
     parser.add_argument('--debug', action='store_true',
                         help='Build with -O2 -g debug flags instead of Switch release hardening (-O3 -fno-exceptions)')
-    parser.add_argument('--mesa-arm64e', type=Path, default=DEFAULT_MESA_ARM64E,
+    parser.add_argument('--mesa-arm64e', type=Path, default=None,
                         help='arm64e Mesa compiler build dir')
     parser.add_argument('--mesa-host', type=Path, default=DEFAULT_MESA_HOST,
                         help='Host Mesa compiler build dir for offline .nmir3 seed precompilation')
     parser.add_argument('--mesa-src', type=Path, default=DEFAULT_MESA_SRC,
                         help='Pinned Mesa source checkout')
-    parser.add_argument('--work', type=Path, default=DEFAULT_WORK,
+    parser.add_argument('--work', type=Path, default=None,
                         help='Temporary build/link directory')
     parser.add_argument('--rust-crate', default='native-metal-v2-ffi',
                         help='Rust staticlib package name')
@@ -1088,22 +1160,26 @@ def main():
     parser.add_argument('--dry-run', action='store_true',
                         help='Verify host environment + source layout without building')
     args = parser.parse_args()
+    tcfg = TARGET_CONFIG[args.target]
+    out_path = (args.out or tcfg['default_out']).expanduser().resolve()
+    mesa_path = (args.mesa_arm64e or tcfg['default_mesa']).expanduser().resolve()
+    work_path = (args.work or tcfg['default_work']).expanduser().resolve()
 
     if args.check_env:
-        report = check_env(args.mesa_arm64e.expanduser().resolve(), args.mesa_src.expanduser().resolve())
+        report = check_env(mesa_path, args.mesa_src.expanduser().resolve(), target=args.target)
         print(json.dumps(report, indent=2))
         if not report['ok']:
             raise SystemExit(1)
-        print('PASS - macOS host environment is ready for NativeAdrenoMetalV2 arm64e builds')
+        print(f'PASS - host environment is ready for NativeAdrenoMetalV2 arm64e {args.target} builds')
         return
 
     build_bundle(
         args.source.expanduser().resolve(),
-        args.out.expanduser().resolve(),
-        args.mesa_arm64e.expanduser().resolve(),
+        out_path,
+        mesa_path,
         args.mesa_src.expanduser().resolve(),
         args.rust_crate,
-        args.work.expanduser().resolve(),
+        work_path,
         args.dry_run,
         args.air_cache_tar.expanduser().resolve() if args.air_cache_tar else None,
         debug=args.debug,
@@ -1111,6 +1187,7 @@ def main():
         no_seed_cache=args.no_seed_cache,
         mesa_host=args.mesa_host.expanduser().resolve(),
         pagesize=args.pagesize,
+        target=args.target,
     )
 
 

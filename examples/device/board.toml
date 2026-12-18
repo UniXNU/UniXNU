@@ -5,19 +5,43 @@ example = true
 name = "example"
 soc = "SM8550"
 soc_source = "sm8550"
-os_profile = "ipados-17.7.11-21H461"
+os_profile = "ipados-27.0.1-24A446"
 description = "Hardware values required"
 kit = "example"
 
+[arch]
+# Default 16 KiB CPU + 4 KiB GPU SMMU hybrid page tables (4 KiB CPU remains optional via *_4k_defconfig).
+page_size = 16384
+
 [components]
-include = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot"]
+# Mainline modern component stack:
+# - NativeMetal is the mainline direct Adreno 740 Metal frontend (AIR -> NIR -> ir3 -> PM4).
+#   AdrenoMetal (metal2vulkan + Turnip) is retained only as a deprecated fallback (--gpu-backend m2v).
+# - NativeIOA2Audio provides pure-kernel IOAudio2Device audio on iPadOS 27.
+# - AppleKeyStoreState handles AppleKeyStore state and selector calls.
+# Optional components to add when supported by the board:
+# - "QcomIris": Qualcomm SM8550 Iris VPU hardware video decoder/encoder and VideoToolbox bridge.
+# - "QcomSdx70Baseband": Qualcomm SM8550 / Snapdragon X70 (SDX70) cellular baseband bridge and WDS path.
+# - "Ath12kWifi", "QcaBluetooth", "QcomDwc3", "QcomGeniSpi", "RamBlock", "VerifiedRoot".
+include = [
+  "ArmDTPlatform",
+  "ArmCpu",
+  "SoftwareAES",
+  "XnuPrelink",
+  "DarwinBoot",
+  "GopFramebuffer",
+  "AppleKeyStoreState",
+  "Adreno740",
+  "NativeMetal",
+  "NativeIOA2Audio",
+]
 
 [kernel]
 defconfig = "example_defconfig"
 
 # The packaging script selects the defconfig of each OS profile from [package.defconfig].
-config_fragments = ["arch:configs/common.config", "soc:configs/sm8550.config", "os:configs/ipados.config"]
-patch_series = ["arch:patches/xnu/series", "soc:patches/xnu/series", "os:patches/xnu/series", "device:patches/xnu/series"]
+config_fragments = ["arch:configs/common.config", "os:configs/ipados.config"]
+patch_series = ["arch:patches/xnu/series", "soc:patches/xnu-12377/series", "os:patches/xnu/series", "device:patches/xnu/series"]
 
 [device_tree]
 source = "device:dts/board.dts"
@@ -57,22 +81,63 @@ volume = "EXAMPLE"
 size_mib = 192
 loader = "firmware"
 title = "UniXNU"
-kernel_args = ["-v", "serial=3"]
+kernel_args = ["-v", "serial=3", "aks=1", "aks-sls=3", "gpu-metal=1", "gpu-addon=1"]
+
+[payload.runtime]
+tool = "scripts/build-boot-runtime.py"
+target = "ios27"
+build = "24A446"
+# NativeMetal is the mainline GPU backend; pass --gpu-backend m2v (or UNIXNU_GPU_BACKEND=m2v)
+# only for the deprecated AdrenoMetal (metal2vulkan + Turnip) fallback.
+gpu_backend = "native"
+data_gib = 64
+trust_components = ["StaticTrustCache", "Cryptex1,SystemTrustCache", "Cryptex1,AppTrustCache"]
+# Optional Apple ID / Anisette / FairPlay userspace compatibility layer:
+# apple_auth_compat = true
+# Optional board firmware staging (for example QcomIris VPU firmware):
+# firmware_tools = ["scripts/stage-video-firmware.py"]
+
+[payload.adt]
+# Replace with the target profile chip ID (8142 for iPadOS 27, 6050 for macOS 27.3).
+# Supply the board's identity seed through --unique-chip-id or UNIXNU_UNIQUE_CHIP_ID.
+chip_id = "8142"
+unique_chip_id = "required"
 
 [package]
 # The UniXNU checkout, relative to this repository: scripts/package.sh reads it.
 unixnu = "../UniXNU"
 
 [package.defconfig]
-"ipados-17.7.11-21H461" = "example_defconfig"
-# A second OS profile of the same branch: only the values that differ, merged over the
-# board, with remove listing the dotted keys the board sets and this profile does not.
-# [os_overrides."ipados-26.5.2-23F84".kernel]
-# config_fragments = ["arch:configs/common.config", "os:configs/ipados.config"]
-# [os_overrides."ipados-26.5.2-23F84"]
-# remove = ["payload.root_policies"]
+"ipados-27.0.1-24A446" = "example_defconfig"
+# "macos-27.3-26C5035r" = "example_macos_defconfig"
 
-[payload.adt]
-# Supply the board's identity seed through --unique-chip-id.
-chip_id = "207"
-unique_chip_id = "required"
+# Optional second OS profile (macOS 27.3 desktop): only the values that differ are merged over
+# the board, with remove listing dotted keys set by the default profile that do not apply here.
+# [os_overrides."macos-27.3-26C5035r".kernel]
+# defconfig = "example_macos_defconfig"
+# config_fragments = ["arch:configs/common.config", "os:configs/macos.config"]
+# [os_overrides."macos-27.3-26C5035r".payload]
+# size_mib = 256
+# [os_overrides."macos-27.3-26C5035r".payload.adt]
+# chip_id = "6050"
+# [os_overrides."macos-27.3-26C5035r".payload.runtime]
+# target = "macos27"
+# build = "26C5035r"
+# gpu_addon = true
+# gpu_backend = "native"
+# data_seed_tool = "scripts/make-macos-data-seed.py"
+# apple_auth_compat = true
+# [os_overrides."macos-27.3-26C5035r".components]
+# include = [
+#   "ArmDTPlatform",
+#   "ArmCpu",
+#   "SoftwareAES",
+#   "XnuPrelink",
+#   "DarwinBoot",
+#   "GopFramebuffer",
+#   "AppleKeyStoreState",
+#   "Adreno740",
+#   "NativeMetal",
+# ]
+# [os_overrides."macos-27.3-26C5035r"]
+# remove = ["payload.skip_setup_tool"]

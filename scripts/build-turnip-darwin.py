@@ -34,7 +34,7 @@ pins = json.loads((ROOT / 'scripts/data/adreno-compiler-inputs.json').read_text(
 if read(['git', '-C', SOURCE, 'rev-parse', 'HEAD']) != pins['mesa']['commit']:
     sys.exit('Pinned Mesa source differs')
 validate_recorded_patches(ROOT, SOURCE, pins)
-if not shutil.which('glslangValidator'):
+if not args.configure_only and not shutil.which('glslangValidator'):
     sys.exit('glslangValidator is required by the Vulkan runtime build (brew install glslang)')
 
 env = {k: v for k, v in os.environ.items() if not k.startswith(('IR3_', 'FD_MESA_', 'NIR_', 'MESA_SHADER_', 'TU_'))}

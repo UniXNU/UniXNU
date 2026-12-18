@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
 import uuid
 from pathlib import Path
@@ -53,13 +54,13 @@ def resolve_gpu_backend(args, spec, environ=None):
     """Select userspace Metal GPU backend: --gpu-backend > UNIXNU_GPU_BACKEND > board.toml > target default."""
     env = os.environ if environ is None else environ
     target = spec.get('target', '')
-    default = 'native' if target == 'macos27' else 'm2v'
+    default = 'native' if target in ('macos27', 'ios27') else 'm2v'
     raw = getattr(args, 'gpu_backend', None) or env.get('UNIXNU_GPU_BACKEND') or spec.get('gpu_backend') or default
     backend = str(raw).strip().lower()
     if backend not in ('native', 'm2v'):
         raise Error(f'gpu_backend must be native or m2v, got {raw!r}')
-    if backend == 'native' and target != 'macos27':
-        raise Error(f'gpu_backend = "native" requires target macos27, got {target!r}')
+    if backend == 'native' and target not in ('macos27', 'ios27'):
+        raise Error(f'gpu_backend = "native" requires target macos27 or ios27, got {target!r}')
     return backend
 
 
@@ -83,9 +84,19 @@ def prepare(ctx, kernel_build=False):
     seed_tool = spec.get('data_seed_tool')
     if not seed.is_file() and seed_tool:
         # This seed keeps file owners, which only root can write.
-        raise Error(f'No Data seed. Create the first-install seed as root, then build again:\n'
-                    f'  sudo python3 {ctx.tree / seed_tool} {Ipsw(ctx).disk_image("OS")} {seed} --gib {spec["data_gib"]}'
-                    + (' --skip-setup' if spec.get('skip_setup') else ''))
+        os_image = Ipsw(ctx).disk_image('OS')
+        seed_cmd = [sys.executable, ctx.tree / seed_tool, os_image, seed, '--gib', str(spec['data_gib'])]
+        if spec.get('skip_setup'):
+            seed_cmd.append('--skip-setup')
+        if init and os.geteuid() == 0:
+            run(seed_cmd, cwd=ctx.tree, log_file=ctx.logs / 'runtime-seed.log')
+        elif init and subprocess.run(['sudo', '-n', 'true'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            run(['sudo', '-n', *seed_cmd], cwd=ctx.tree, log_file=ctx.logs / 'runtime-seed.log')
+            run(['sudo', '-n', 'chown', str(os.getuid()), seed], cwd=ctx.tree, log_file=ctx.logs / 'runtime-seed.log')
+        else:
+            raise Error(f'No Data seed. Create the first-install seed as root, then build again:\n'
+                        f'  sudo python3 {ctx.tree / seed_tool} {os_image} {seed} --gib {spec["data_gib"]}'
+                        + (' --skip-setup' if spec.get('skip_setup') else ''))
     if not seed.is_file() and not init:
         raise Error('No preserved Data seed. Pass --data-ramdisk FILE for an existing installation, '
                     'or --init-data for a FIRST installation; a missing cache never regenerates Data automatically')

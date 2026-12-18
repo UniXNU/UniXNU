@@ -36,11 +36,13 @@ def write_seed(path: Path):
 class GpuBackendSelectionTests(unittest.TestCase):
     def test_precedence_cli_over_env_over_board_over_default(self):
         macos_spec = {'target': 'macos27'}
-        ios_spec = {'target': 'ios27'}
+        ios27_spec = {'target': 'ios27'}
+        ios17_spec = {'target': 'ios'}
 
-        # Target defaults: native on macos27, m2v on ios*
+        # Target defaults: native on macos27 and ios27, m2v on legacy ios17/ios26
         self.assertEqual(runtime.resolve_gpu_backend(argparse.Namespace(gpu_backend=None), macos_spec, {}), 'native')
-        self.assertEqual(runtime.resolve_gpu_backend(argparse.Namespace(gpu_backend=None), ios_spec, {}), 'm2v')
+        self.assertEqual(runtime.resolve_gpu_backend(argparse.Namespace(gpu_backend=None), ios27_spec, {}), 'native')
+        self.assertEqual(runtime.resolve_gpu_backend(argparse.Namespace(gpu_backend=None), ios17_spec, {}), 'm2v')
 
         # board.toml overrides macos27 default
         board_m2v = {'target': 'macos27', 'gpu_backend': 'm2v'}
@@ -65,11 +67,11 @@ class GpuBackendSelectionTests(unittest.TestCase):
             'm2v',
         )
 
-        # Reject invalid backend and native on non-macos27
+        # Reject invalid backend and native on legacy non-27 targets
         with self.assertRaisesRegex(Error, 'gpu_backend must be native or m2v'):
             runtime.resolve_gpu_backend(argparse.Namespace(gpu_backend=None), macos_spec, {'UNIXNU_GPU_BACKEND': 'bogus'})
-        with self.assertRaisesRegex(Error, 'requires target macos27'):
-            runtime.resolve_gpu_backend(argparse.Namespace(gpu_backend='native'), ios_spec, {})
+        with self.assertRaisesRegex(Error, 'requires target macos27 or ios27'):
+            runtime.resolve_gpu_backend(argparse.Namespace(gpu_backend='native'), ios17_spec, {})
 
     def _run_prepare_for_backend(self, gpu_backend=None, env_override=None, board_backend=None):
         with tempfile.TemporaryDirectory() as td:
@@ -214,6 +216,11 @@ class NativeMetalPluginHardeningTests(unittest.TestCase):
         self.assertIn('-O2', dbg_c)
         self.assertIn('-g', dbg_mm)
         self.assertNotIn('-fno-exceptions', dbg_cxx)
+
+        ios_c, ios_cxx, ios_mm = self.builder.compiler_flag_sets('/FakeIosSDK', debug=False, target='ios27')
+        self.assertIn('arm64e-apple-ios27.0', ios_c)
+        self.assertIn('arm64e-apple-ios27.0', ios_cxx)
+        self.assertIn('arm64e-apple-ios27.0', ios_mm)
 
     def test_seed_framework_relpaths_are_relative_and_cover_desktop_apps(self):
         rels = self.builder.CORE_DESKTOP_FRAMEWORK_RELPATHS

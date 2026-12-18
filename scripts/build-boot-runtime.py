@@ -130,10 +130,11 @@ def build_plugin(target, pagesize=None):
     return ROOT / 'build' / {'ios27': 'adreno-metal-plugin27', 'macos27': 'adreno-metal-plugin-macos27'}.get(target, 'adreno-metal-plugin')
 
 
-def build_native_plugin(pagesize=None):
+def build_native_plugin(target='macos27', pagesize=None):
     pagesize = resolve_pagesize({'page_size': pagesize} if pagesize is not None else None)
-    out_dir = ROOT / 'build/native-metal-plugin-macos27'
-    script('build-native-metal-plugin.py', '--out', out_dir / 'NativeAdrenoMetal.bundle', '--pagesize', str(pagesize))
+    out_dir = ROOT / f'build/native-metal-plugin-{target}'
+    script('build-native-metal-plugin.py', '--target', target,
+           '--out', out_dir / 'NativeAdrenoMetal.bundle', '--pagesize', str(pagesize))
     return out_dir
 
 
@@ -451,13 +452,13 @@ def main():
                     script('make-data-seed.py', mount, seed, '--gib', str(request['data_gib']),
                            '--build', request['build'], *(['--skip-setup'] if request.get('skip_setup') else []))
                 if addon is None and want_addon:
-                    gpu_backend = request.get('gpu_backend') or ('native' if request['target'] == 'macos27' else 'm2v')
+                    gpu_backend = request.get('gpu_backend') or ('native' if request['target'] in ('macos27', 'ios27') else 'm2v')
                     if gpu_backend not in ('native', 'm2v'):
                         raise SystemExit(f'unsupported gpu_backend: {gpu_backend}')
                     prime_list = (make_prime_list(request, work, mount)
                                   if request['target'] == 'macos27' and gpu_backend == 'm2v' else None)
-                    plugin = (build_native_plugin(pagesize=pagesize)
-                              if request['target'] == 'macos27' and gpu_backend == 'native'
+                    plugin = (build_native_plugin(request['target'], pagesize=pagesize)
+                              if request['target'] in ('macos27', 'ios27') and gpu_backend == 'native'
                               else build_plugin(request['target'], pagesize=pagesize))
                     extra = []
                     if prime_list is not None:

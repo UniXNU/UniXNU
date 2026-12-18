@@ -1,5 +1,6 @@
 # Copy to unixnu.local.toml and fill in the paths for your device.
 # Relative paths start at this file's directory.
+# CLI flags (--device, --uefi, --gpu-backend, ...) and environment variables take precedence.
 [build]
 device = "../UniXNU-<device>"
 uefi = "../uefi-<device>"
@@ -7,7 +8,9 @@ dtb = "/path/to/firmware.dtb"
 kernelcache = "/path/to/kernelcache"
 trust_cache = "/path/to/trustcache.bundle"
 data_ramdisk = "/path/to/data-seed.dbr"
-unique_chip_id = "<hex>"
+unique_chip_id = "<8-hex-digits>"
+# Mainline Metal GPU backend ("native" selects NativeMetal; "m2v" selects the deprecated AdrenoMetal fallback).
+gpu_backend = "native"
 jobs = 8
 target = "DEBUG"
 # boot_menu_theme = "oc-like"
