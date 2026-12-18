@@ -6,7 +6,7 @@
 
 Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e donor. Verified on hardware through UFS OS/SystemOS/Data mounts, system-wide dyld shared cache mapping, launchd full boot, Adreno 740 GPU + NativeAdrenoMetal \(Turnip Darwin + metal2vulkan\) hardware-accelerated rendering, and live SpringBoard Home Screen via NativeLegacyDisplay \(1080x2400x32\).
 
-Source record: [porting.toml](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/porting.toml), `ad73ea73e7d0ffa099c4c740c39196aec75d54c1`.
+Source record: [porting.toml](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/porting.toml), `44fb686d9da7c4d5724e5a1169d723b74730a221`.
 
 This page is generated from the device record.
 
@@ -101,8 +101,8 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 ### Evidence {#configuration-evidence}
 
 - `source`: [The V57AP DeviceTree component encodes sha2-384 followed by NUL at /chosen/crypto-hash-method.](https://updates.cdn-apple.com/2026FallFCS/052dd27b-a831-4746-b00a-2e6a7f5a5586/iPhone18%2C3_27.0.1_24A446_Restore.ipsw)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/board.toml)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/configs/fuxi_defconfig)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/board.toml)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/configs/fuxi_defconfig)
 
 ## Firmware and boot {#firmware}
 
@@ -131,6 +131,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - On physical fuxi, the ABL-loaded 36 MiB image entered EDK II UEFI Shell v2.2 and ran memmap. Capture evidence/capture-fuxi-shell-03 has 30 descriptors, 32 MiB managed, and 4 MiB reserved including the 3 MiB FD at 0xa8001000. Scope is the secondary UEFI image only.
 - Pre-root read-only preflight: stock ABL bootconfig reported orange/unlocked; secondary UEFI VerifiedBoot protocol lookup returned EFI\_NOT\_FOUND. Android recovered.
 - The boot shim compares an FNV-1a checksum of the 3 MiB firmware volume with a constant and resets on a mismatch; scripts/swap-uefi.py updates both.
+- Round 555 built DEBUG UEFI with DarwinBoot f4fda813 and the rebased fuxi entry cache maintenance patch. Verified that the 3 MiB FD is present at offset 8192 in boot-ios27-round555.img and the payload matches the staged volume. Rounds 555 and 556 reached the lock screen. Round 559 restored the round 556 GPU bundle and enabled Apple USB. macOS detected iPhone18,3 and usbmuxd attached. Pairing remains unverified.
 
 ### Completion criteria {#firmware-completion}
 
@@ -146,9 +147,9 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Evidence {#firmware-evidence}
 
-- `device`: [Pre-root read-only preflight: stock ABL bootconfig reported orange/unlocked; secondary UEFI VerifiedBoot protocol lookup returned EFI\_NOT\_FOUND. Android recovered.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/evidence/fuxi-abl-verified-boot.json)
+- `device`: [Pre-root read-only preflight: stock ABL bootconfig reported orange/unlocked; secondary UEFI VerifiedBoot protocol lookup returned EFI\_NOT\_FOUND. Android recovered.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/evidence/fuxi-abl-verified-boot.json)
   Command: <code>fastboot boot preflight.img</code>. Revision: `b303410c8e401fc9419ae65a024356ed09a438ef`.
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/scripts/swap-uefi.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/scripts/swap-uefi.py)
 
 ## CPU and interrupts {#cpu}
 
@@ -187,7 +188,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/package/CpuFreqProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/package/CpuFreqProbe.cpp)
 
 ## Memory and DMA {#memory}
 
@@ -232,7 +233,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Evidence {#memory-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/dts/fuxi.dts)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/dts/fuxi.dts)
 
 ## Storage and root {#storage}
 
@@ -284,8 +285,8 @@ Components: `ShengUfs`, `RamBlock`, `VerifiedRoot`, `VirtioMmioBlock`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/package/SourceRootPolicies.cpp)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/board.toml)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/package/SourceRootPolicies.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/board.toml)
 
 ## Display {#display}
 
@@ -342,7 +343,7 @@ Components: `GopFramebuffer`, `AppleKeyStoreState`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/scripts/build-fuxi-legacy-display-27.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/scripts/build-fuxi-legacy-display-27.py)
 
 ## Input {#input}
 
@@ -385,8 +386,8 @@ Components: `QcomGeniSpi`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/package/FuxiTouchProbe.cpp)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/package/HidInputProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/package/FuxiTouchProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/package/HidInputProbe.cpp)
 
 ## GPU {#gpu}
 
@@ -439,9 +440,9 @@ Components: `Adreno740`, `AdrenoMetal`, `AirNir`, `AdrenoFirmware`, `AdrenoPM4`,
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/scripts/nativemetal/README.md)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/upstream-patches/NativeMetal.patch)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/patches/xnu/fuxi-metal-cache-access.patch)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/scripts/nativemetal/README.md)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/upstream-patches/NativeMetal.patch)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/patches/xnu/fuxi-metal-cache-access.patch)
 
 ## Network {#network}
 
@@ -480,9 +481,9 @@ Components: `Ath12kWifi`.
 
 ### Evidence {#network-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/scripts/build-ath12k-wifi.py)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/scripts/build-qca-bluetooth.py)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/upstream-patches/Ath12kWifi.patch)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/scripts/build-ath12k-wifi.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/scripts/build-qca-bluetooth.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/upstream-patches/Ath12kWifi.patch)
 
 ## Audio {#audio}
 
@@ -518,8 +519,8 @@ Components: `Ath12kWifi`.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/package/AudioProbe.cpp)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/hal/ShengAudioPlugIn.c)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/package/AudioProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/hal/ShengAudioPlugIn.c)
 
 ## Power {#power}
 
@@ -564,7 +565,7 @@ Components: `Ath12kWifi`.
 
 ### Evidence {#power-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/package/BatteryProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/package/BatteryProbe.cpp)
 
 ## Image assembly {#packaging}
 
@@ -623,8 +624,8 @@ Components: `Ath12kWifi`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/scripts/package.sh)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/scripts/repack-bootimg-v4-payload.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/scripts/package.sh)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/scripts/repack-bootimg-v4-payload.py)
 
 ## Diagnostics {#diagnostics}
 
@@ -681,9 +682,9 @@ Components: `Ath12kWifi`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/package/FuxiHwdt.inc.c)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/scripts/fuxi-ctl.py)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/scripts/fuxi-serial.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/package/FuxiHwdt.inc.c)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/scripts/fuxi-ctl.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/scripts/fuxi-serial.py)
 
 ## sensors {#sensors}
 
@@ -721,8 +722,8 @@ Components: `Ath12kWifi`.
 
 ### Evidence {#sensors-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/package/SensorsCore.c)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/package/fuxi-sensord.m)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/package/SensorsCore.c)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/package/fuxi-sensord.m)
 
 ## camera {#camera}
 
@@ -758,7 +759,7 @@ Components: `Ath12kWifi`.
 
 ### Evidence {#camera-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/package/FuxiCamSensorProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/package/FuxiCamSensorProbe.cpp)
 
 ## cellular {#cellular}
 
@@ -830,6 +831,6 @@ Collect evidence using the next action.
 
 ### Evidence {#video-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/ad73ea73e7d0ffa099c4c740c39196aec75d54c1/package/VideoProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/44fb686d9da7c4d5724e5a1169d723b74730a221/package/VideoProbe.cpp)
 
 </div>

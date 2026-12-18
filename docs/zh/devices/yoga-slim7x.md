@@ -6,7 +6,7 @@
 
 Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 bring-up repository via native ARM64 UEFI.
 
-源记录: [porting.toml](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/ff7aa8edb71681fea513846f38752624eac2690c/porting.toml), `ff7aa8edb71681fea513846f38752624eac2690c`.
+源记录: [porting.toml](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/porting.toml), `2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5`.
 
 本页按设备记录自动生成。
 
@@ -21,6 +21,7 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
 | [内存与 DMA](#memory) | `planned` |
 | [输入](#input) | `planned` |
 | [网络](#network) | `planned` |
+| [cellular](#cellular) | `not-applicable` |
 | [音频](#audio) | `planned` |
 | [电源](#power) | `planned` |
 | [诊断](#diagnostics) | `planned` |
@@ -46,6 +47,7 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
 
 ### 开发经验 {#configuration-findings}
 
+- Local firmware staged under the root .cache/firmware directory is ignored by Git; keep proprietary inputs out of the repository.
 - Added XNU object/fakeroot/xnu-work caching and switched the macOS 27.3 GPU addon build in .github/workflows/stage1-kernel.yml to standalone UniXNU/NativeMetal \(NativeAdrenoMetalV2: AIR-&gt;NIR-&gt;IR3 + PM4, zero metal2vulkan/Vulkan/Turnip\).
 - Snapshot 1102 \(\#76, 53b80f1\) hit wrong externalMethod for IOUserClient2022 @IOUserClient.cpp:6721 at 5.345 s from the legacy offline-mobile-graphics-client=1 probe on macOS 27.3 IOMobileFramebufferUserClient. Removed offline-mobile-graphics-client=1 from board.toml and added gpu-owned-coherent=1 explicitly.
 - Applied upstream UniXNU\#361 rust-pac-rewrite.py outlined tail-call x0-x28 classification in tools/build-yoga-gpu-addon-ci.py \(fixing CI \#74 FAIL-CLOSED br x23 in \_OUTLINED\_FUNCTION\_37 on Rust 1.98.0 macOS 26 runner\) and fixed stage1-kernel.yml bridge cache path to yoga\_slim7x\_macos.
@@ -390,15 +392,15 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
   Command: <code>python3 tools/read-yoga-boot-log.py kernel-boot-log.bin</code>. Revision: `aed92f2f6a611d0bc3955121a52a7660930da4da`.
 - `device`: [CRC-valid sequence 14 recorded root disk7s1, SystemOS disk3s1, Data disk2s1 and App disk5s1 mount completion. PID 1 mapped the dyld cache before the VA panic. No launchd child was recorded.](https://github.com/ccmd16/UniXNU-yoga-slim7x/actions/runs/48928727156)
   Command: <code>python3 tools/read-yoga-boot-log.py kernel-boot-log.bin</code>. Revision: `8e34b7d9c248a7c539f42bf8a0333333c0d8f462`.
-- `source`: [Right-port enumeration keeps an enabled SuperSpeed link and has the Snapintosh warm reset fallback. ARM64 syntax checking succeeded.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/ff7aa8edb71681fea513846f38752624eac2690c/package/yoga-usb/xhci.c)
-- `source`: [The host harness produced boot and panic snapshots with the same writer. The decoder verified the snapshot CRC and selected the panic record.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/ff7aa8edb71681fea513846f38752624eac2690c/package/yoga-usb/YogaBootLog.cpp)
-- `source`: [A panic snapshot reports success after the data and commit header are synchronized. The left CDC drain reports success after the connected host completes the queued transfers. The console uses these results to decide when to hold the panic on screen.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/ff7aa8edb71681fea513846f38752624eac2690c/package/yoga-usb/YogaBootLog.cpp)
-- `source`: [Yoga 1fb9bdf stopped at IOService.cpp:5399 while the IOMedia metaclass was absent. The verified kernel contains IOStorageFamily and APFS. A publication request with no parent now waits for a later registry quiet transition if the metaclass is absent.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/ff7aa8edb71681fea513846f38752624eac2690c/patches/xnu/defer-early-media-publication.patch)
-- `source`: [Yoga be61b52 reached BSD root storage setup and APFS module start. The first panic maps to memcpy from the BOT command builder with an unaligned destination at offset 15. The SCSI descriptor now uses byte stores for that DMA mapping.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/ff7aa8edb71681fea513846f38752624eac2690c/package/yoga-usb/usb_msc.c)
-- `source`: [Yoga 0ed4a2c read the right USB disk capacity and started the SourceStorage and Data block devices. NativeUfs timed out waiting for signed SystemOS volume discovery. The transport now validates the dedicated external log region before handing off to media publication.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/ff7aa8edb71681fea513846f38752624eac2690c/package/yoga-usb/YogaUsbTransport.cpp)
+- `source`: [Right-port enumeration keeps an enabled SuperSpeed link and has the Snapintosh warm reset fallback. ARM64 syntax checking succeeded.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/package/yoga-usb/xhci.c)
+- `source`: [The host harness produced boot and panic snapshots with the same writer. The decoder verified the snapshot CRC and selected the panic record.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/package/yoga-usb/YogaBootLog.cpp)
+- `source`: [A panic snapshot reports success after the data and commit header are synchronized. The left CDC drain reports success after the connected host completes the queued transfers. The console uses these results to decide when to hold the panic on screen.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/package/yoga-usb/YogaBootLog.cpp)
+- `source`: [Yoga 1fb9bdf stopped at IOService.cpp:5399 while the IOMedia metaclass was absent. The verified kernel contains IOStorageFamily and APFS. A publication request with no parent now waits for a later registry quiet transition if the metaclass is absent.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/patches/xnu/defer-early-media-publication.patch)
+- `source`: [Yoga be61b52 reached BSD root storage setup and APFS module start. The first panic maps to memcpy from the BOT command builder with an unaligned destination at offset 15. The SCSI descriptor now uses byte stores for that DMA mapping.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/package/yoga-usb/usb_msc.c)
+- `source`: [Yoga 0ed4a2c read the right USB disk capacity and started the SourceStorage and Data block devices. NativeUfs timed out waiting for signed SystemOS volume discovery. The transport now validates the dedicated external log region before handing off to media publication.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/package/yoga-usb/YogaUsbTransport.cpp)
 - `device`: [Both snapshots passed CRC. Sequence 2 recorded SystemOS publication, Data device startup and stage 11 followed by the \_unsafe\_kernel\_text\_initialized assertion. No signed media match or mount was established.](https://github.com/ccmd16/UniXNU-yoga-slim7x/actions/runs/48722065271)
   Command: <code>python3 tools/read-yoga-boot-log.py kernel-boot-log.bin</code>. Revision: `4ded231bec36f94cf84aaa1f95eeaf047a9baa9a`.
-- `source`: [startRoot owns the single IOService start. Observe first completions, verified reads, matching UUID candidates and their ancestry without changing the signed publication gate or triggering a diagnostic panic. Periodic snapshots skip a busy USB lock.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/ff7aa8edb71681fea513846f38752624eac2690c/scripts/build-yoga-usb-storage.py)
+- `source`: [startRoot owns the single IOService start. Observe first completions, verified reads, matching UUID candidates and their ancestry without changing the signed publication gate or triggering a diagnostic panic. Periodic snapshots skip a busy USB lock.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/scripts/build-yoga-usb-storage.py)
 - `device`: [Snapshot 8 passed CRC. All three signed windows matched their providers with 210 verified blocks and no read or integrity errors. APFS completed mounts for Macintosh HD, SystemOS, Data and App. AMFI rejected launchd and dyld with no external caches and the kernel reported PID 1 SIGKILL.](https://github.com/ccmd16/UniXNU-yoga-slim7x/actions/runs/48924135342)
   Command: <code>python3 tools/read-yoga-boot-log.py kernel-boot-log.bin</code>. Revision: `8134a67b17ebff833c783b8eed00aa1111e818fe`.
 
@@ -637,6 +639,44 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
 
 按下一步操作收集证据。
 
+## cellular {#cellular}
+
+`not-applicable`
+
+### 硬件与依赖 {#cellular-inputs}
+
+- Linux hamoa.dtsi and x1e80100-lenovo-yoga-slim7x.dts at torvalds/linux b83b037f934ea2bca81cc159e11e6814bb435ac7.
+
+### 配置 {#cellular-configuration}
+
+- No baseband or cellular component is selected.
+
+### 操作步骤 {#cellular-procedure}
+
+- Re-check the scope if a WWAN SKU or M.2 modem appears.
+
+### 开发经验 {#cellular-findings}
+
+- Lenovo lists WWAN as unsupported on the Yoga Slim 7x 83ED; neither hamoa.dtsi nor the 83ED Linux DTS describes an MPSS remoteproc or modem node.
+
+### 完成条件 {#cellular-completion}
+
+- Cellular scope confirmed as absent.
+
+### 当前范围 {#cellular-limits}
+
+- Not applicable to the documented Yoga Slim 7x 83ED configurations.
+
+### 下一步 {#cellular-next_action}
+
+- None unless a cellular variant is found.
+
+### 证据 {#cellular-evidence}
+
+- `source`: [No MPSS remoteproc or modem node.](https://github.com/torvalds/linux/blob/b83b037f934ea2bca81cc159e11e6814bb435ac7/arch/arm64/boot/dts/qcom/hamoa.dtsi)
+- `source`: [No modem or WWAN node in the device tree.](https://github.com/torvalds/linux/blob/b83b037f934ea2bca81cc159e11e6814bb435ac7/arch/arm64/boot/dts/qcom/x1e80100-lenovo-yoga-slim7x.dts)
+- `source`: [WWAN listed as not supported.](https://psref.lenovo.com/Product/Yoga/Yoga_Slim_7_14Q8X9)
+
 ## 音频 {#audio}
 
 `planned`
@@ -853,6 +893,7 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
 
 ### 开发经验 {#packaging-findings}
 
+- The stock ARM64 UEFI external USB ESP is built by .github/workflows/stage1-kernel.yml. The generic scripts/package.sh route calls unixnu release to produce an Android boot image, not the Yoga USB ESP. The device workflow resolves its configured inputs during fetch; there is no checked-in unixnu.lock.
 - Extended tools/build-yoga-gpu-addon-ci.py to withhold supportsBGR10A2 and isRGB10A2GammaSupported alongside supportsExtendedXR10Formats=NO in NativeAdrenoMetalV2.mm, log exact XR10 IOSurface fourcc/plane/bpr/alloc, and map XR10 pixel formats \(550/551/554/555 -&gt; Bgr10A2Unorm + plane-1 R8Unorm, 552/553 -&gt; Rgba16Float\) in rust/native-metal-v2-ffi/src/lib.rs.
 - Patched NativeAdrenoMetalV2.mm supportsExtendedXR10Formats to NO in tools/build-yoga-gpu-addon-ci.py so macOS 27.3 WindowServer does not select unmapped MTLPixelFormatRGB10A8\_2P\_XR10 \(550\) for its 2944x1840 composite destination IOSurface.
 - Extended tools/build-yoga-gpu-addon-ci.py to patch A740\_GEN2 chip\_id checks in pm4-a740/src/emitter.cpp for Adreno X1-85 \(0x43050c01\) and mirror nm\_v2\_oslog\_err \(ensuring cache dir via mkdir and warning-clean write\) into plain ASCII at /private/var/tmp/NativeAdrenoMetal.cache/nmv2-err.log for direct host inspection.

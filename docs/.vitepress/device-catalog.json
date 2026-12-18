@@ -980,6 +980,11 @@
     "title_zh": "wuji"
   },
   {
+    "name": "models/x1s",
+    "title": "x1s",
+    "title_zh": "x1s"
+  },
+  {
     "name": "models/x9",
     "title": "x9",
     "title_zh": "x9"

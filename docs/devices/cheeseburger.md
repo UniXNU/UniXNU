@@ -6,7 +6,7 @@
 
 iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under development, with system GPU composition not yet working.
 
-Source record: [porting.toml](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/porting.toml), `49ee5de0d0db7f71d156382731bffa93144b3c03`.
+Source record: [porting.toml](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/porting.toml), `f971fa1df92985d0244b84d34cde0af4328d24cf`.
 
 This page is generated from the device record.
 
@@ -63,7 +63,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`.
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## Firmware and boot {#firmware}
 
@@ -101,7 +101,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## CPU and interrupts {#cpu}
 
@@ -137,7 +137,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## Memory and DMA {#memory}
 
@@ -173,7 +173,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## Storage and root {#storage}
 
@@ -214,7 +214,7 @@ Components: `VerifiedRoot`, `RamBlock`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## Display {#display}
 
@@ -252,7 +252,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## Input {#input}
 
@@ -289,7 +289,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## GPU {#gpu}
 
@@ -327,9 +327,9 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [记录受控 AIR 四帧回读、门控桌面和系统 Metal abort 的实机结果与限制。](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/HANDOFF.md)
-- `source`: [A540 用户客户端、BO 和 GPU 提交实现。](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/package/BoardRuntime/CheeseburgerGpuService.cpp)
-- `source`: [受控 Metal 图形与资源复用结果；非系统 GPU 合成。](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_METAL_CONTINUOUS_20261106.md)
+- `source`: [记录受控 AIR 四帧回读、门控桌面和系统 Metal abort 的实机结果与限制。](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/HANDOFF.md)
+- `source`: [A540 用户客户端、BO 和 GPU 提交实现。](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/package/BoardRuntime/CheeseburgerGpuService.cpp)
+- `source`: [受控 Metal 图形与资源复用结果；非系统 GPU 合成。](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_METAL_CONTINUOUS_20261106.md)
 
 ## Network {#network}
 
@@ -365,7 +365,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#network-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## Audio {#audio}
 
@@ -401,7 +401,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## Power {#power}
 
@@ -439,7 +439,7 @@ Components: `AppleKeyStoreState`.
 
 ### Evidence {#power-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## Image assembly {#packaging}
 
@@ -475,7 +475,7 @@ Components: `AppleKeyStoreState`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## Diagnostics {#diagnostics}
 
@@ -512,7 +512,7 @@ Components: `AppleKeyStoreState`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## cellular {#cellular}
 

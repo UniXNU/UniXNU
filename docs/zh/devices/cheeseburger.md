@@ -6,7 +6,7 @@
 
 iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under development, with system GPU composition not yet working.
 
-源记录: [porting.toml](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/porting.toml), `49ee5de0d0db7f71d156382731bffa93144b3c03`.
+源记录: [porting.toml](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/porting.toml), `f971fa1df92985d0244b84d34cde0af4328d24cf`.
 
 本页按设备记录自动生成。
 
@@ -63,7 +63,7 @@ iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## 固件与启动 {#firmware}
 
@@ -101,7 +101,7 @@ iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## CPU 与中断 {#cpu}
 
@@ -137,7 +137,7 @@ iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## 内存与 DMA {#memory}
 
@@ -173,7 +173,7 @@ iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under
 
 ### 证据 {#memory-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## 存储与根卷 {#storage}
 
@@ -214,7 +214,7 @@ iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under
 
 ### 证据 {#storage-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## 显示 {#display}
 
@@ -252,7 +252,7 @@ iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under
 
 ### 证据 {#display-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## 输入 {#input}
 
@@ -289,7 +289,7 @@ iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under
 
 ### 证据 {#input-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## GPU {#gpu}
 
@@ -327,9 +327,9 @@ iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [记录受控 AIR 四帧回读、门控桌面和系统 Metal abort 的实机结果与限制。](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/HANDOFF.md)
-- `source`: [A540 用户客户端、BO 和 GPU 提交实现。](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/package/BoardRuntime/CheeseburgerGpuService.cpp)
-- `source`: [受控 Metal 图形与资源复用结果；非系统 GPU 合成。](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_METAL_CONTINUOUS_20261106.md)
+- `source`: [记录受控 AIR 四帧回读、门控桌面和系统 Metal abort 的实机结果与限制。](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/HANDOFF.md)
+- `source`: [A540 用户客户端、BO 和 GPU 提交实现。](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/package/BoardRuntime/CheeseburgerGpuService.cpp)
+- `source`: [受控 Metal 图形与资源复用结果；非系统 GPU 合成。](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_METAL_CONTINUOUS_20261106.md)
 
 ## 网络 {#network}
 
@@ -365,7 +365,7 @@ iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under
 
 ### 证据 {#network-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## 音频 {#audio}
 
@@ -401,7 +401,7 @@ iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under
 
 ### 证据 {#audio-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## 电源 {#power}
 
@@ -439,7 +439,7 @@ iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under
 
 ### 证据 {#power-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## 镜像组装 {#packaging}
 
@@ -475,7 +475,7 @@ iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## 诊断 {#diagnostics}
 
@@ -512,7 +512,7 @@ iPadOS 17.7.11 desktop and touch run on OnePlus 5; A540 Metal rendering is under
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/49ee5de0d0db7f71d156382731bffa93144b3c03/docs/P21_OFFICIAL_ADAPTATION.md)
+- `source`: [当前适配与待办记录，非新镜像实机成功声明](https://github.com/DinnerABC/UniXNU-cheeseburger/blob/f971fa1df92985d0244b84d34cde0af4328d24cf/docs/P21_OFFICIAL_ADAPTATION.md)
 
 ## cellular {#cellular}
 

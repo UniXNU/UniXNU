@@ -15,6 +15,7 @@ inputs = ["Lenovo Yoga Slim 7x (Qualcomm Snapdragon X Elite X1E-78-100, 12x Oryo
 configuration = ["Format 2 board.toml targets macos-27.3-26C5035r with yoga_slim7x_macos_defconfig and the verified source storage runtime."]
 procedure = ["Validate configuration with ./unixnu defconfig yoga_slim7x_macos_defconfig -D ../UniXNU-yoga-slim7x and porting-record.py check."]
 findings = [
+  "Local firmware staged under the root .cache/firmware directory is ignored by Git; keep proprietary inputs out of the repository.",
   "Added XNU object/fakeroot/xnu-work caching and switched the macOS 27.3 GPU addon build in .github/workflows/stage1-kernel.yml to standalone UniXNU/NativeMetal (NativeAdrenoMetalV2: AIR->NIR->IR3 + PM4, zero metal2vulkan/Vulkan/Turnip).",
   "Snapshot 1102 (#76, 53b80f1) hit wrong externalMethod for IOUserClient2022 @IOUserClient.cpp:6721 at 5.345 s from the legacy offline-mobile-graphics-client=1 probe on macOS 27.3 IOMobileFramebufferUserClient. Removed offline-mobile-graphics-client=1 from board.toml and added gpu-owned-coherent=1 explicitly.",
   "Applied upstream UniXNU#361 rust-pac-rewrite.py outlined tail-call x0-x28 classification in tools/build-yoga-gpu-addon-ci.py (fixing CI #74 FAIL-CLOSED br x23 in _OUTLINED_FUNCTION_37 on Rust 1.98.0 macOS 26 runner) and fixed stage1-kernel.yml bridge cache path to yoga_slim7x_macos.",
@@ -410,6 +411,24 @@ next_action = ["Enable after Stage 3 GPU bring-up."]
 evidence = []
 
 [[area]]
+id = "cellular"
+status = "not-applicable"
+components = []
+paths = ["package/*Modem*", "package/*Cellular*"]
+inputs = ["Linux hamoa.dtsi and x1e80100-lenovo-yoga-slim7x.dts at torvalds/linux b83b037f934ea2bca81cc159e11e6814bb435ac7."]
+configuration = ["No baseband or cellular component is selected."]
+procedure = ["Re-check the scope if a WWAN SKU or M.2 modem appears."]
+findings = ["Lenovo lists WWAN as unsupported on the Yoga Slim 7x 83ED; neither hamoa.dtsi nor the 83ED Linux DTS describes an MPSS remoteproc or modem node."]
+completion = ["Cellular scope confirmed as absent."]
+limits = ["Not applicable to the documented Yoga Slim 7x 83ED configurations."]
+next_action = ["None unless a cellular variant is found."]
+evidence = [
+  { kind = "source", reference = "https://github.com/torvalds/linux/blob/b83b037f934ea2bca81cc159e11e6814bb435ac7/arch/arm64/boot/dts/qcom/hamoa.dtsi", result = "No MPSS remoteproc or modem node." },
+  { kind = "source", reference = "https://github.com/torvalds/linux/blob/b83b037f934ea2bca81cc159e11e6814bb435ac7/arch/arm64/boot/dts/qcom/x1e80100-lenovo-yoga-slim7x.dts", result = "No modem or WWAN node in the device tree." },
+  { kind = "source", reference = "https://psref.lenovo.com/Product/Yoga/Yoga_Slim_7_14Q8X9", result = "WWAN listed as not supported." },
+]
+
+[[area]]
 id = "audio"
 status = "planned"
 components = []
@@ -553,6 +572,7 @@ inputs = ["UniXNU Format 2 packaging and macos-26 GitHub Actions CI."]
 configuration = ["stage1-kernel.yml validates the porting record, signs and validates the pinned IPSW windows, prelinks the native EL1 4 KiB kernel, and packages it with the EFI loaders, verified policy bundle and Data seed."]
 procedure = ["Run stage1-kernel.yml and porting-record.yml on every push to main."]
 findings = [
+  "The stock ARM64 UEFI external USB ESP is built by .github/workflows/stage1-kernel.yml. The generic scripts/package.sh route calls unixnu release to produce an Android boot image, not the Yoga USB ESP. The device workflow resolves its configured inputs during fetch; there is no checked-in unixnu.lock.",
   "Extended tools/build-yoga-gpu-addon-ci.py to withhold supportsBGR10A2 and isRGB10A2GammaSupported alongside supportsExtendedXR10Formats=NO in NativeAdrenoMetalV2.mm, log exact XR10 IOSurface fourcc/plane/bpr/alloc, and map XR10 pixel formats (550/551/554/555 -> Bgr10A2Unorm + plane-1 R8Unorm, 552/553 -> Rgba16Float) in rust/native-metal-v2-ffi/src/lib.rs.",
   "Patched NativeAdrenoMetalV2.mm supportsExtendedXR10Formats to NO in tools/build-yoga-gpu-addon-ci.py so macOS 27.3 WindowServer does not select unmapped MTLPixelFormatRGB10A8_2P_XR10 (550) for its 2944x1840 composite destination IOSurface.",
   "Extended tools/build-yoga-gpu-addon-ci.py to patch A740_GEN2 chip_id checks in pm4-a740/src/emitter.cpp for Adreno X1-85 (0x43050c01) and mirror nm_v2_oslog_err (ensuring cache dir via mkdir and warning-clean write) into plain ASCII at /private/var/tmp/NativeAdrenoMetal.cache/nmv2-err.log for direct host inspection.",

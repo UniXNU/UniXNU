@@ -1,0 +1,237 @@
+schema_version = 1
+
+[device]
+name = "merlinx"
+soc = "MT6768"
+os_profile = "ios-16.7.16-20H392"
+# Related repositories (rendered by the device documentation workflow):
+#   UniXNU-merlinx, uefi-merlinx, UniXNU-MT6768-common, NativeEmmc, Mali-G52, MaliMetal
+summary = "Redmi Note 9 (merlinx, MT6768) iOS 16.7.16 (20H392, iPhone10,6) bring-up (temporarily paused Dec 2026; may resume if specific needs or other factors arise): hardware-verified through Step 5 with 3 GiB RAM, 8-core AMP 6E+2P (__ARM_AMP__=1, armcpu-self-ipi=1, 0 panics), NativeEmmc HS200 (164.3 MB/s DMA + IRQ), MT6768 OVL0 hardware double-buffering + Mali-G52 GPU fence sync (0 tearing), Mali-G52 + MaliMetal (0 Resprings), FT8719 SPI0 touch + edge gestures, KTD3136 backlight, CS35L41 speaker audio + Volume HUD, MT6768/MT6358 DVFS + 8-sensor thermal throttling, and kernel-side MT6358 AUXADC battery sensing."
+repositories = [
+  { name = "UniXNU-merlinx", url = "https://github.com/Dracen-W/UniXNU-merlinx", role = "device" },
+  { name = "uefi-merlinx", url = "https://github.com/Dracen-W/uefi-merlinx", role = "firmware" },
+  { name = "UniXNU-MT6768-common", url = "https://github.com/Dracen-W/UniXNU-MT6768-common", role = "soc" },
+  { name = "NativeEmmc", url = "https://github.com/Dracen-W/NativeEmmc", role = "storage" },
+  { name = "Mali-G52", url = "https://github.com/Dracen-W/Mali-G52", role = "gpu-kernel" },
+  { name = "MaliMetal", url = "https://github.com/Dracen-W/MaliMetal", role = "gpu-userland" },
+  { name = "FocalTechTouch-FT8719", url = "https://github.com/Dracen-W/FocalTechTouch-FT8719", role = "touch" },
+]
+
+[[area]]
+id = "configuration"
+status = "device-verified"
+components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "AppleKeyStoreState", "DarwinBoot", "XnuPrelink"]
+paths = ["board.toml", "configs/**", "components.toml", ".github/**"]
+inputs = ["MT6768 board resources, PMIC keys, p33 boot partition and the iPhone10,6 iOS 16.7.16 (20H392) restore profile."]
+configuration = ["board.toml layers soc:configs/mt6768.config -> configs/merlinx_defconfig -> configs/merlinx-iOS16.7.config (final OS override for APFS UUIDs and all CONFIG_XNU_DW_* component parameters) via scripts/dw_config.py."]
+procedure = ["Build the firmware, kernel, payload and boot image, then flash the image to p33 with fastboot."]
+findings = ["The bootloader rejects fastboot boot, so every test image is written to p33 with fastboot flash boot."]
+completion = ["Source pins resolve, the defconfig applies and the selected board tests boot from p33."]
+limits = ["iOS 16.7.16 (20H392) is active on this branch while iPadOS 17.7.11 (21H461) remains on the iPadOS branch; full end-to-end app and stress testing is not yet complete."]
+next_action = ["Keep the board keys and OS profile synchronized with the packaging manifest."]
+evidence = [
+  { kind = "source", reference = "board.toml", result = "Board name, SoC, OS profile, components and package defconfig are declared." },
+  { kind = "device", reference = "https://github.com/Dracen-W/UniXNU-merlinx", command = "fastboot flash boot <merlinx-boot.img>", revision = "237c204655577c1ed1c9536a4bdc890bb2eaf1cc", result = "The UEFI menu, kernel and payload start on the phone." },
+]
+
+[[area]]
+id = "firmware"
+status = "device-verified"
+components = ["DarwinBoot", "XnuPrelink"]
+paths = ["dts/**", "scripts/make-merlinx-adt.py", "board.toml", "patches/xnu/**"]
+inputs = ["merlinx.dts, the firmware volume from uefi-merlinx and the boot image parameters for p33."]
+configuration = ["The boot image wraps the fixed BootShim, the 3 MiB firmware volume, the trimmed DTB and the payload ramdisk."]
+procedure = ["Build the firmware volume, generate the ADT sidecar and pack the p33 boot image."]
+findings = ["The BootShim self-overwrite is fixed by relocating the copy and clean block before loading the firmware volume."]
+completion = ["Firmware enters UniXNU, publishes the framebuffer and boots the payload from p33."]
+limits = ["The bootloader does not support fastboot boot. Recovery uses a stock boot image."]
+next_action = ["Record the firmware revision and the boot image hash for each hardware run."]
+evidence = [
+  { kind = "source", reference = "dts/merlinx.dts", result = "The device tree reserves the splash region and describes the board." },
+  { kind = "device", reference = "https://github.com/Dracen-W/UniXNU-merlinx", command = "fastboot flash boot <merlinx-boot.img>", revision = "237c204655577c1ed1c9536a4bdc890bb2eaf1cc", result = "UniXNU and DarwinBoot start from p33." },
+]
+
+[[area]]
+id = "cpu"
+status = "device-verified"
+components = ["ArmCpu"]
+paths = ["configs/merlinx_defconfig", "patches/xnu/native-smp-secondary.patch", "patches/xnu/architectural-timer-entry.patch"]
+inputs = ["MT6768 CPU affinities, GIC and the ARM generic timer."]
+configuration = ["merlinx_defconfig enables ArmCpu, the architectural timer and the native SMP secondary path."]
+procedure = ["Build the kernel and inspect the CPU and interrupt initialization path on hardware."]
+findings = ["XNU reaches the scheduler and userland with the native timer entry."]
+completion = ["Every enabled CPU enters the scheduler and timer handling works on each CPU."]
+limits = ["GIC affinity and per-CPU interrupt coverage are not fully audited."]
+next_action = ["Record the per-CPU startup checkpoints and the GIC configuration."]
+evidence = [
+  { kind = "source", reference = "configs/merlinx_defconfig", result = "ArmCpu and the architectural timer are selected." },
+  { kind = "device", reference = "https://github.com/Dracen-W/UniXNU-merlinx", command = "fastboot flash boot <merlinx-boot.img>", revision = "a237899424ffcfe33e405a023e75a6cb9eaec84e", result = "8-core AMP (6xCortex-A55 + 2xCortex-A75) enters scheduler with __ARM_AMP__=1, armcpu-edge=1 and armcpu-self-ipi=1 (0 IPI panics)." },
+]
+
+[[area]]
+id = "memory"
+status = "device-verified"
+components = ["ArmDTPlatform"]
+paths = ["scripts/make-merlinx-adt.py", "dts/merlinx.dts", "configs/merlinx_defconfig"]
+inputs = ["4 GiB DRAM, the owned memory window and the firmware framebuffer reservations."]
+configuration = ["The ADT generator receives DRAM size, owned memory size and CPU register values from board.toml."]
+procedure = ["Generate the ADT sidecar and boot the kernel with the reserved memory layout."]
+findings = ["The kernel window and owned memory handoff allow XNU entry and root mount."]
+completion = ["Every reserved region is described, and the kernel does not overlap firmware or framebuffer memory."]
+limits = ["DMA ownership and SMMU translation are not implemented for this board."]
+next_action = ["Audit the reserved-memory and DMA windows against the final device tree."]
+evidence = [
+  { kind = "source", reference = "scripts/make-merlinx-adt.py", result = "The generator encodes the DRAM and owned-memory values." },
+  { kind = "device", reference = "https://github.com/Dracen-W/UniXNU-merlinx", command = "fastboot flash boot <merlinx-boot.img>", revision = "a237899424ffcfe33e405a023e75a6cb9eaec84e", result = "3 GiB owned_memory_size with jetsam_memlimit_floor_mb=256 boots cleanly with 0 SpringBoard Resprings across 340s+ runs." },
+]
+
+[[area]]
+id = "storage"
+status = "device-verified"
+components = ["NativeEmmc", "RamBlock"]
+paths = ["drivers/NativeEmmc", "drivers/RamBlock", "patches/xnu/offline-owner-*", "configs/merlinx_defconfig", "data-seed.json"]
+inputs = ["The eMMC userdata partition, the OS and SystemOS APFS volumes and the local Data seed."]
+configuration = ["NativeEmmc publishes userdata and the OS and SystemOS volumes. The owner path mounts the SystemOS cache carrier and a packed Data seed."]
+procedure = ["Flash the boot image, start XNU and read the ROM/status output."]
+findings = ["NativeEmmc replaces the timed-out UEFI storage path. The kernel mounts SystemOS, executes initproc and reaches launchd and xpcproxy. lsd completes its first LaunchServices build and SpringBoard draws the Lock Screen and Dock. The macOS-generated Data seed mounts read-write and disables watchdogd through the launchd disabled plist."]
+completion = ["Root and SystemOS mount, initproc runs, Data is writable and the launchd service graph remains alive."]
+limits = ["Data is a bring-up seed. The NativeEmmc manifest backend and UFS persistence are stubbed, so the Data store is volatile and the full user data set is not present."]
+next_action = ["Verify writable /private/var across reboot, then replace the bring-up stubs and keep watchdogd disabled only for diagnostics."]
+evidence = [
+  { kind = "source", reference = "configs/merlinx_defconfig", result = "NativeEmmc, RamBlock and the owner Data path are selected." },
+  { kind = "device", reference = "https://github.com/Dracen-W/UniXNU-merlinx", command = "fastboot flash boot <merlinx-boot.img>", revision = "237c204655577c1ed1c9536a4bdc890bb2eaf1cc", result = "SystemOS mounts, initproc runs and launchd exec succeeds." },
+]
+
+[[area]]
+id = "display"
+status = "device-verified"
+components = ["GopFramebuffer"]
+paths = ["patches/xnu/offline-owner-systemos-mount.patch", "scripts/xnu-panic-screen.c", "configs/merlinx_defconfig", "package/MerlinxLegacyDisplay.cpp", "scripts/build-gop-legacy-display.py"]
+inputs = ["The UEFI GOP framebuffer at 1080x2340 and the panning offset observed on the panel."]
+configuration = ["The legacy display provider keeps the GOP framebuffer for panic and boot text, then reads the live OVL0 L3 layer address as the foreground scanout base and clears the L0 LK splash, without changing the enabled layer set."]
+procedure = ["Flash a diagnostic image and read the status lines from the panel."]
+findings = ["OVL0 starts with SRC=0x9, i.e. L0 (the LK splash at 0x7cdb0000) and L3 (the real foreground framebuffer) are both enabled. Forcing SRC_CON=1 disabled the working L3 and turned the panel black right after the colour bars, so the provider now leaves the layer set alone, takes L3_ADDR as the scanout base, aligns its offset to the XNU framebuffer and wipes L0 to opaque black. The ~1 cm vertical offset and the LK OEM/Android logo are gone, and a BOOT 0-100% bar above the framebuffer tracks ROOT, VOL, CACHE, LAUNCHD and the first SpringBoard frame."]
+completion = ["The kernel console is visible, userland presentation reaches the Lock Screen and the panel scans the framebuffer without an offset."]
+limits = ["Backlight control is not yet wired; display scanout still uses CPU copy into OVL0 double buffers synchronized via NativeMali GPU fences (zero tearing verified: sync=600 tmo=0, gpu_waits=436/600)."]
+next_action = ["Add panel backlight control and investigate GPU DVFS 850 MHz boost scaling to reduce gpu_waits latency spikes in Step 4."]
+evidence = [
+  { kind = "source", reference = "patches/xnu/offline-owner-systemos-mount.patch", result = "The GOP status lines and panic screen are linked into the kernel." },
+  { kind = "device", reference = "https://github.com/Dracen-W/UniXNU-merlinx", command = "fastboot flash boot <merlinx-boot.img>", revision = "a237899424ffcfe33e405a023e75a6cb9eaec84e", result = "OVL0 hardware double-buffering (buf0/buf1) + NativeMali GPU fence sync renders Lock Screen and Home Screen with 0 tearing (sync=600 tmo=0); KTD3136 backlight verified." },
+]
+
+[[area]]
+id = "input"
+status = "device-verified"
+components = ["FocalTechTouch"]
+paths = ["drivers/FocalTechTouch/**", "package/**", "scripts/**", "dts/**"]
+inputs = ["FocalTech FT8719 on SPI0 CS0 (GPIO85..88, reset GPIO92, IRQ GPIO1), Xinli panel firmware and PMIC/GPIO keys."]
+configuration = ["drivers/FocalTechTouch is registered as a submodule and built with package/MerlinxHidInput.cpp and package/MerlinxLegacyDisplay.cpp into libNativeLegacyDisplay.late.a; fts-touch=3 and sheng-touch-hid=1 enable the touch probe and IOHIDDevice bridge."]
+procedure = ["Boot with fts-touch=3 and sheng-touch-hid=1, inspect [FTS-HW] and [FTS-HID] lines over USB serial or run the touch USB command, and test touch gestures on Lock Screen."]
+findings = ["The FT8719 SPI protocol, Xinli PRAM firmware download and 10-contact seqlock snapshot bridge into IOHIDDevice (NativeHidInput) for backboardd."]
+completion = ["Touch or buttons produce stable HID events in userland."]
+limits = ["Touch reporting currently polls the FT8719 snapshot; pure IRQ-pushed delivery via GPIO1 EINT is scheduled for Step 4."]
+next_action = ["Switch FocalTechTouch to IRQ-pushed delivery via fts_board_irq_wait to reduce touch-to-display latency."]
+evidence = [
+  { kind = "source", reference = "https://github.com/Dracen-W/FocalTechTouch-FT8719/blob/main/FtsProbe.cpp", result = "Staged FT8719 SPI probe, firmware loader and HID contact snapshot are wired to the board SPI0 and NativeHidInput bridge." },
+  { kind = "device", reference = "https://github.com/Dracen-W/UniXNU-merlinx", command = "fastboot flash boot <merlinx-boot.img>", revision = "a237899424ffcfe33e405a023e75a6cb9eaec84e", result = "FT8719 SPI0 firmware load (id8719 ver10), live multi-touch, iPhone X bottom-edge gestures and PMIC hardware buttons verified on device." },
+]
+
+[[area]]
+id = "gpu"
+status = "device-verified"
+components = ["MaliG52", "MaliMetal"]
+paths = ["components.toml", "drivers/MaliG52/**", "drivers/MaliMetal/**", "scripts/build-mali-g52.py", "scripts/make-merlinx-adt.py", "patches/xnu/native-mali-personality.patch", "board.toml", "configs/merlinx_defconfig"]
+inputs = ["Mali-G52 r1p0 at 0x13040000, MT6358 VGPU/VSRAM via pwrap WACS2, and the SPM, INFRACFG, topckgen and mfgcfg clock and power windows.", "NativeMali fixed external-method ABI and the MaliMetal MM3 pan_kmod seam."]
+configuration = ["MaliG52 is selected by board.toml and components.toml. The kernel personality matches mediatek,mali. build-mali-g52.py is invoked with --m2-writes --m3-writes --m4-writes --m6-writes so power, reset, MMU and job-write stages are compiled in. The IOKit glue, archive layout and build integration follow the official Adreno740 driver as the reference implementation; the Mali register, power and clock facts remain from MediaTek and panfrost sources. MaliMetal is the userland Metal/PanVK frontend and is not yet selected by the kernel build."]
+procedure = ["Build the kernel, build a payload with the Mali diagnostic image, flash it to p33 and read the MALI status lines through the GOP framebuffer.", "For the userland path, build PanVK with the MaliMetal patch series and open the NativeMali service from the MaliMetal bundle."]
+findings = ["Mali-G52 kernel service (849 MHz, M2/M3/M4/M6 writes) and MaliMetal are confirmed working on iPadOS 17.7.11 (not yet fully stress-tested).", "On iOS 16.7.16 (20H392), Mali-G52 boots cleanly (GPU_ID 0x74021000, MALI M1 QUERY OK, MALI M2 INFO OK) for mediaserverd and backboardd.", "Root-caused iOS 16 ERR0_null in MaliMetal NativeBridgeMetalFrontend.mm (hardcoded 536-byte iPadOS 17 _MTLDevice size assert) and parameterized it via CONFIG_XNU_DW_MALIMETAL_MTLDEVICE_SIZE=0."]
+completion = ["M2 completes, GPU_ID reads 0x70021000 with the expected feature and present masks, and a bounded GPU submission returns a completed fence."]
+limits = ["GPU DVFS currently caps at 586 MHz under touch boost instead of ramping to 850 MHz; post-GPU invalidateForCpu audit and on-demand/purgeable BO backing remain for Step 4."]
+next_action = ["Fix GPU DVFS 850 MHz boost scaling in Step 4a, audit non-coherent GPU-to-CPU cache invalidation, and evaluate AdrenoMetal upstream migration."]
+evidence = [
+  { kind = "source", reference = "https://github.com/Dracen-W/Mali-G52/blob/main/xnu/NativeMaliGpuService.cpp", result = "The IOKit service matches the ADT Mali node, maps the GPU and power windows and exposes the diagnostic stages." },
+  { kind = "source", reference = "components.toml", result = "The MaliG52 component pins revision be5ed4437fed98def5b9e392f9fa4da790b341e1 and the M2/M3/M4/M6 build recipe." },
+  { kind = "device", reference = "https://github.com/Dracen-W/UniXNU-merlinx", command = "fastboot flash boot out/merlinx-uefi-emmc-mali-m4m6.img", revision = "22f479e03dcdf22006415cb22300f509faa75bbf", result = "MALI RC 0; GPU_ID 0x74021000; M3 reset, M4 MMU and M6 job-write stages enabled." },
+  { kind = "host", reference = "https://github.com/Dracen-W/MaliMetal/actions/runs/41444900463", command = "tests/run.sh; meson setup build-vk ...; ninja -C build-vk src/panfrost/vulkan/libvulkan_panfrost.so", revision = "df45b652c8d321c4a98d4195c8eb47896c62072d", result = "All five jobs passed, including the full mesa-panvk compile of the 0001-0006 patch series." },
+]
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["drivers/**", "package/**", "scripts/**"]
+inputs = ["Wi-Fi and Bluetooth controllers and their firmware."]
+configuration = ["No network driver is selected."]
+procedure = ["Inventory the wireless hardware and firmware before implementing a driver."]
+findings = ["No network path exists in the current image."]
+completion = ["Scanning, association and sustained traffic pass with the selected firmware."]
+limits = ["Network support is outside the current bring-up scope."]
+next_action = ["Inventory the wireless hardware when userland services are stable."]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "device-verified"
+components = []
+paths = ["package/MerlinxAudio.cpp", "package/MerlinxAudio.h", "scripts/build-gop-legacy-display.py"]
+inputs = ["MT6768 AFE DL1 + I2S3 (48 kHz 16-bit), Cirrus Logic CS35L41 B2 SmartPA (SPI3) and CoreAudio AudioServerPlugIn."]
+configuration = ["MerlinxAudio bridges CoreAudio AudioServerPlugIn to UniXNU-MT6768-common AFE DL1/I2S3 and CS35L41 speaker amplification."]
+procedure = ["Flash the boot image, trigger audio playback and adjust volume via hardware buttons or Control Center."]
+findings = ["End-to-end speaker playback, Volume HUD, hardware volume keys and Control Center slider work on device."]
+completion = ["A declared route carries audio through playback or capture."]
+limits = ["3.5 mm headphone jack and microphone capture are not yet implemented while development is paused."]
+next_action = ["Temporarily paused; may add jack and microphone routing if development resumes."]
+evidence = [
+  { kind = "source", reference = "package/MerlinxAudio.cpp", result = "MerlinxAudioService and CS35L41/AFE playback bridge are linked into the kernel." },
+  { kind = "device", reference = "https://github.com/Dracen-W/UniXNU-merlinx", command = "fastboot flash boot <merlinx-boot.img>", revision = "a8b08d4f56e4d8c1b9c42d20523d6058f675a83e", result = "CS35L41 (devid=0x00035a40 revid=0xb2) and MT6768 AFE DL1/I2S3 play 48 kHz speaker audio with working Volume HUD." },
+]
+
+[[area]]
+id = "power"
+status = "device-verified"
+components = []
+paths = ["package/MerlinxDvfsBridge.cpp", "package/MerlinxBattery.cpp", "package/ShengPlatformPower.cpp", "scripts/build-merlinx-platform-power.py"]
+inputs = ["MT6768 PLL/DVFS, MT6358 PMIC VSRAM/VPROC/VGPU rails, MT6768 8-sensor thermal bank and MT6358 AUXADC."]
+configuration = ["MerlinxDvfsBridge runs CPU/GPU/CCI DVFS with 4-level 8-sensor thermal hysteresis throttling; MerlinxBattery publishes an IOPMPowerSource from MT6358 AUXADC."]
+procedure = ["Flash the boot image and observe [DVFS], [THERM] and [BATT] telemetry over the MUSB log channel."]
+findings = ["CPU/GPU/CCI DVFS (400-850 MHz stepless GPU DDS), 8-sensor thermal throttling (L1 at 70C -> L0 at 64.5C) and kernel AUXADC battery telemetry (90-99%, 4.30-4.40V, 36.6-38.2C) work on hardware."]
+completion = ["Declared power controls and battery readings match the board and sleep/resume restores peripherals."]
+limits = ["iOS 16 powerlogHelperd / status-bar battery UI integration and suspend/resume remain incomplete while development is paused."]
+next_action = ["Temporarily paused; DVFS, thermal throttling and MT6358 AUXADC drivers remain maintained in UniXNU-MT6768-common."]
+evidence = [
+  { kind = "source", reference = "scripts/build-merlinx-platform-power.py", result = "The platform power archive is built for the kernel." },
+  { kind = "device", reference = "https://github.com/Dracen-W/UniXNU-merlinx", command = "fastboot flash boot <merlinx-boot.img>", revision = "a8b08d4f56e4d8c1b9c42d20523d6058f675a83e", result = "Dynamic CPU/GPU/CCI DVFS, 8-sensor thermal throttling (L1/L0 hysteresis) and MT6358 AUXADC battery telemetry verified on hardware." },
+]
+
+[[area]]
+id = "packaging"
+status = "implemented"
+components = ["DarwinBoot", "XnuPrelink"]
+paths = ["scripts/package.sh", "scripts/make-merlinx-adt.py", "scripts/make-data-seed-*.py", "data-seed.json", "board.toml", "patches/**"]
+inputs = ["Kernel, firmware volume, DTB, payload and the packed Data seed."]
+configuration = ["board.toml declares the p33 boot size, package defconfig and payload inputs. scripts/package.sh is the fixed release entry point."]
+procedure = ["Run scripts/package.sh with the selected OS profile and local inputs, then flash the boot image to p33."]
+findings = ["Kernel and payload builds succeed with the packed Data seed. The validation image carries the seed and boot stages."]
+completion = ["The release command writes boot.img, payload.img and kernel.macho with a manifest that verifies."]
+limits = ["The current Data seed uses bring-up stubs and is not a production image. The package release has not replaced the manual build loop."]
+next_action = ["Run scripts/package.sh --check and record its manifest in this area."]
+evidence = [
+  { kind = "source", reference = "scripts/package.sh", result = "The fixed packaging entry point is present." },
+]
+
+[[area]]
+id = "diagnostics"
+status = "device-verified"
+components = []
+paths = ["patches/xnu/offline-owner-cache-*", "scripts/xnu-panic-screen.c", "scripts/merlinx_usb_log.py", "docs/devices/merlinx.md"]
+inputs = ["Panel output, panic screen and the GOP status lines."]
+configuration = ["The kernel draws ROOT, VOL, CACHE, EXEC and LAUNCHD through the GOP framebuffer and exposes a Mode A MUSB EP0 log/command channel (VID 0x05AC, PID 0x12A8). The panic screen renders kernel panics on the panel."]
+procedure = ["Flash a diagnostic image to p33, read the panel, and stream the ring with scripts/merlinx_usb_log.py watch."]
+findings = ["The status lines identified the cache and launchd checkpoints without a UART. The Mali diagnostics add MATCH, START, RC, M2W, M2P, PMIC, GIC and staged M2 voltage markers. The MUSB channel now carries the kernel ring, ps, fault records and display/touch/tap/swipe/home/cpufreq commands to a host."]
+completion = ["Each claimed milestone has a panel checkpoint, a USB log line or a reproducible panic result."]
+limits = ["There is no UART; the MUSB channel needs the host-side pyusb client and depends on the EP0 PIO driver. The Mali image omits the panic screen unless the local UEFI font input is available."]
+next_action = ["Keep the USB command set and the panel markers in sync with new drivers."]
+evidence = [
+  { kind = "source", reference = "docs/devices/merlinx.md", result = "The device page records the panel checkpoints and their limits." },
+  { kind = "device", reference = "https://github.com/Dracen-W/UniXNU-merlinx", command = "fastboot flash boot <merlinx-boot.img>", revision = "237c204655577c1ed1c9536a4bdc890bb2eaf1cc", result = "The panel shows ROOT, VOL, CACHE, EXEC and LAUNCHD." },
+]
