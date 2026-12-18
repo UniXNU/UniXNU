@@ -46,6 +46,9 @@
       "0xfffffe000b430ab8": 1,
       "0xfffffe000b430bd4": 1
     },
+    "com.apple.iokit.IOPCIFamily": {
+      "0xfffffe000aec5fac": 1
+    },
     "com.apple.iokit.IOStorageFamily": {
       "0xfffffe000b430ab8": 1,
       "0xfffffe000b430bd4": 1
