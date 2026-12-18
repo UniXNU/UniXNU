@@ -60,7 +60,12 @@ def run(command, *, cwd=None, env=None, log_file=None, capture=False):
         with Path(log_file).open('w') as stream:
             result = subprocess.run(command, cwd=cwd, env=env, stdout=stream, stderr=subprocess.STDOUT)
         if result.returncode:
-            tail = Path(log_file).read_text(errors='replace').splitlines()[-100:]
+            all_lines = Path(log_file).read_text(errors='replace').splitlines()
+            err_lines = [l for l in all_lines if ': error:' in l or 'fatal error:' in l or 'Undefined symbols' in l]
+            if err_lines:
+                print('== compiler/linker errors ==', file=sys.stderr)
+                print('\n'.join(err_lines[:60]), file=sys.stderr)
+            tail = all_lines[-100:]
             print('\n'.join(tail), file=sys.stderr)
             raise Error(f'{command[0]} failed ({result.returncode}); full log: {log_file}')
         return ''

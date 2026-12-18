@@ -295,8 +295,10 @@ def build(ctx, modules):
         try:
             run(['bash', script], cwd=ctx.tree, env=subprocess_env, log_file=ctx.logs / 'kernel-bootstrap.log')
         except Error:
-            if not record.is_file() or not any((framework / directory / 'kern/clock.h').is_file()
-                                              for directory in ('Headers', 'PrivateHeaders')):
+            if not record.is_file() or not (obj_dir / 'link.filelist').is_file() or not any(
+                (framework / directory / 'kern/clock.h').is_file()
+                for directory in ('Headers', 'PrivateHeaders')
+            ):
                 raise
     # Revalidate the selected source and regenerate headers on every archive build.
     # A pre-existing directory can belong to a different OS profile/revision.
