@@ -72,7 +72,8 @@ mapping. Each register range must have one matching translation. Referenced
 providers require unique nonzero phandles and their argument-cell counts.
 Interrupt specifiers must match the selected interrupt controller.
 An exported interrupt provider also gets `AAPL,phandle` with the same value as `phandle`. XNU uses it to resolve `interrupt-parent` references in the ADT.
-The generator rejects an interrupt parent that is disabled, not exported or has no `#interrupt-cells`, because XNU would not find it at boot.
+The generator rejects an interrupt parent that is disabled, not exported, not an `interrupt-controller` or has no `#interrupt-cells`,
+and an empty `interrupts` property: XNU would not find the parent, or would loop or read past the property, at boot.
 
 The generator exports enabled nodes with `unixnu,adt-name`. Exported names are
 unique. Add a typed binding in the common converter when a driver needs another

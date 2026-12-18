@@ -30,7 +30,6 @@ TREE = '''/dts-v1/;
         ranges;
         intc: interrupt-controller@17000000 {
             compatible = "arm,gic-v3";
-            interrupt-controller;
             reg = <0 0x17000000 0 0x10000>;
             %(intc)s
         };
@@ -50,17 +49,18 @@ TREE = '''/dts-v1/;
     };
 };
 '''
-PROVIDER = 'unixnu,adt-name = "intc"; #interrupt-cells = <3>;'
+PROVIDER = 'interrupt-controller; unixnu,adt-name = "intc"; #interrupt-cells = <3>;'
 MODES = {
     'explicit': ('', 'interrupt-parent = <&intc>; interrupts = <0 42 4>;'),
     'inherited': ('interrupt-parent = <&intc>;', 'interrupts = <0 42 4>;'),
     'parent-only': ('', 'interrupt-parent = <&intc>;'),
 }
 DEFECTS = {
-    'unexported': '#interrupt-cells = <3>;',
+    'unexported': 'interrupt-controller; #interrupt-cells = <3>;',
     'disabled': PROVIDER + ' status = "disabled";',
-    'missing-cells': 'unixnu,adt-name = "intc";',
-    'zero-cells': 'unixnu,adt-name = "intc"; #interrupt-cells = <0>;',
+    'missing-cells': 'interrupt-controller; unixnu,adt-name = "intc";',
+    'zero-cells': 'interrupt-controller; unixnu,adt-name = "intc"; #interrupt-cells = <0>;',
+    'not-a-controller': 'unixnu,adt-name = "intc"; #interrupt-cells = <3>;',
 }
 
 
@@ -77,7 +77,8 @@ def adt(blob):
             offset += 36
             properties[key.rstrip(b'\0').decode()] = blob[offset:offset + length]
             offset += -(-length // 4) * 4
-        path = f"{parent}/{properties['name'].rstrip(b'\0').decode()}"
+        name = properties['name'].rstrip(b'\0').decode()
+        path = f'{parent}/{name}'
         nodes[path] = properties
         for _ in range(children):
             offset = walk(offset, path)
@@ -117,6 +118,12 @@ class InterruptProviderTests(unittest.TestCase):
     def test_specifier_width_is_checked(self):
         with self.assertRaisesRegex(Error, 'interrupt specifier is invalid'):
             build('explicit', uart='interrupt-parent = <&intc>; interrupts = <0 42>;')
+        with self.assertRaisesRegex(Error, 'interrupt specifier is invalid'):
+            build('explicit', uart='interrupt-parent = <&intc>; interrupts;')
+
+    def test_interrupt_parent_is_one_phandle(self):
+        with self.assertRaisesRegex(Error, 'interrupt-parent requires one cell'):
+            build('parent-only', uart='interrupt-parent = <&intc &intc>;')
 
 
 if __name__ == '__main__':
