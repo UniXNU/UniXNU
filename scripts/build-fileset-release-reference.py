@@ -7,6 +7,7 @@ import shutil
 import hashlib
 import argparse
 import fnmatch
+import sys
 from pathlib import Path
 import subprocess
 
@@ -125,6 +126,8 @@ def main():
     env = dict(os.environ, KERNEL_SDKROOT=str(sdk),
                XNU_AVAILABILITY_PL=str(sdk/'usr/local/libexec/availability.pl'))
     flags = '-Wno-reserved-identifier -Wno-pre-c11-compat -Wno-missing-designated-field-initializers -Wno-suggest-override -Wno-unnecessary-virtual-specifier -Wno-suggest-destructor-override -Wno-ms-bitfield-padding -DXNU_NATIVE_PAN=1 -DXNU_SOURCE_CORECRYPTO14=1 -DXNU_BOOT_PROGRESS=0'
+    if os.environ.get('XNU_ARM64_16K_PAGES') == '1':
+        flags += ' -DXNU_ARM64_16K_PAGES=1'
     args = ['make','-C',str(source),'build','SDKROOT=iphoneos',
         'ARCH_CONFIGS=ARM64','MACHINE_CONFIGS=BCM2837','KERNEL_CONFIGS=RELEASE',
         'ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64e','LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY',
@@ -151,7 +154,9 @@ def main():
     build_log = (output / f'{mode}-build.log').read_text()
     require_link_phase(output / f'{mode}-obj/RELEASE_ARM64_BCM2837', options.lto,
                        result.returncode, build_log, output / f'{mode}-build.log')
-    stub_names = sorted(set(re.findall(r'^\s+"(_(?:native_[a-z0-9_]+|boot_log_[a-z0-9_]+|boot_cache_input_capture))"', build_log, re.M)))
+    stub_names = sorted(set(re.findall(
+        r'^\s+"(_(?:native_[a-z0-9_]+|sheng_[a-z0-9_]+|boot_log_[a-z0-9_]+|boot_progress_[a-z0-9_]+|boot_cache_input_capture|cs_native4k_[a-z0-9_]+))"',
+        build_log, re.M)))
     if stub_names:
         (output / 'native-stubs.c').write_text(''.join(f'long {name[1:]};\n' for name in stub_names))   # the linker names carry the leading underscore
         iphoneos = subprocess.check_output(['xcrun', '--sdk', 'iphoneos', '--show-sdk-path'], text=True).strip()
@@ -185,6 +190,11 @@ def main():
         result = subprocess.run(args, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT)
     print('RELEASE reference exit', result.returncode, 'log', output / f'{mode}-build.log', flush=True)
     if result.returncode:
+        second_log = (output / f'{mode}-build.log').read_text(errors='replace').splitlines()
+        diag = [line for line in second_log if 'error:' in line or 'Undefined symbols' in line or line.startswith('  "_')]
+        if diag:
+            print('RELEASE reference diagnostics:\n' + '\n'.join(diag[-40:]), file=sys.stderr, flush=True)
+        print('RELEASE reference log tail:\n' + '\n'.join(second_log[-80:]), file=sys.stderr, flush=True)
         raise SystemExit(result.returncode)
     built = output / f'{mode}-obj/RELEASE_ARM64_BCM2837/mach.release.bcm2837.unstripped'
     temporary = final.with_suffix('.tmp')

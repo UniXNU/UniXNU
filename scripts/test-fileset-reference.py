@@ -103,6 +103,57 @@ class ReferenceCacheTests(unittest.TestCase):
             header.write_text('next')
             self.assertNotEqual(first, reference.tree_hash(sdk))
 
+    def test_16k_flag_and_board_stub_matching(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ('.cache/xnu-work/osfmk/arm64/sleh.c',
+                         '.cache/xnu-work/config/Private.exports',
+                         '.cache/xnu-work/config/Private.arm64.exports',
+                         '.cache/fakeroot/usr/include/header.h',
+                         'build/corecrypto-2023/libcorecrypto_kernel_noasm-namespaced.a',
+                         'build/libpthread-kernel/libpthread_kernel.a',
+                         'build/armdt-platform/libArmDTPlatform.a',
+                         'build/armcpu/libArmCpu.a'):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('')
+            seen_cflags = []
+            seen_stubs = []
+
+            def run_stub(command, **kwargs):
+                if command[:2] == ['xcrun', 'nm']:
+                    return SimpleNamespace(returncode=0, stdout='')
+                if command[:2] == ['xcrun', 'clang']:
+                    stub_src = Path(command[-1])
+                    seen_stubs.append(stub_src.read_text())
+                    return SimpleNamespace(returncode=0)
+                values = dict(arg.split('=', 1) for arg in command if '=' in arg)
+                seen_cflags.append(values['CFLAGS_EXTRA'])
+                output = Path(values['OBJROOT']) / 'RELEASE_ARM64_BCM2837'
+                output.mkdir(parents=True, exist_ok=True)
+                (output / 'link.filelist').write_text('')
+                (output / 'mach.release.bcm2837.unstripped').write_text('ok')
+                if len(seen_cflags) == 1:
+                    kwargs['stdout'].write(
+                        'Undefined symbols for architecture arm64e:\n'
+                        '  "_sheng_boot_watchdog_policy", referenced from:\n'
+                        '      _kern_exec in kern_exec.o\n'
+                        '  "_native_adreno_connect_granted", referenced from:\n'
+                        '      _iokit in iokit.o\n'
+                    )
+                    return SimpleNamespace(returncode=2)
+                return SimpleNamespace(returncode=0)
+
+            with patch.dict(os.environ, {'XNU_ARM64_16K_PAGES': '1'}), \
+                    patch.object(reference.subprocess, 'run', side_effect=run_stub), \
+                    patch.object(reference.subprocess, 'check_output', return_value='compiler'), \
+                    patch('sys.argv', ['reference', '--tree', str(root)]):
+                reference.main()
+            self.assertIn('-DXNU_ARM64_16K_PAGES=1', seen_cflags[0])
+            self.assertEqual(len(seen_stubs), 1)
+            self.assertIn('long sheng_boot_watchdog_policy;\n', seen_stubs[0])
+            self.assertIn('long native_adreno_connect_granted;\n', seen_stubs[0])
+
 
 if __name__ == '__main__':
     unittest.main()
