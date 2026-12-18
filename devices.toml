@@ -10,10 +10,10 @@ legacy_page = "preserve"
 soc = "SM8550"
 summary = "[Implementation and evidence by area](/devices/sheng)"
 repository_id = 1425469865
-revision = "d2e65cc112bf0b4d3e9637c8610b33b0e306f77d"
+revision = "ad4d376082d9eb7237431e14a345ae436729ea3d"
 board = "sheng"
 os_profile = "ipados-27.0.1-24A446"
-components = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "ShengPreflight", "ShengUfs", "RamBlock", "GopFramebuffer", "AppleKeyStoreState", "Adreno740", "AdrenoMetal"]
+components = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "ShengPreflight", "ShengUfs", "VerifiedRoot", "RamBlock", "GopFramebuffer", "AppleKeyStoreState", "Adreno740", "NativeMetal", "NativeIOA2Audio", "QcomIris", "QcaBluetooth", "Ath12kWifi", "QcomDwc3", "QcomGeniSpi", "ShengHidInput", "ShengNovatekTouch"]
 record_state = "available"
 
 [[device]]
