@@ -73,6 +73,7 @@ arch:../../../patches/xnu-12377/darwin26-shared-region.patch
 ../xnu-12377/switch-memorystatus-clean-warn.patch
 ../xnu-12377/xnuconfig-macos-idle-compressor.patch
 ../xnu-12377/macos-owner-volume-group.patch
+../xnu-12377/macos-owner-data-system-mount.patch
 ../xnu-12377/iokit-dt-property-miss-report.patch
 ../xnu-12377/iokit-fairplay-uc-call-report.patch
 ../xnu-12377/owner-compat-inject.patch
