@@ -80,3 +80,4 @@ arch:../../../patches/xnu-12377/darwin26-shared-region.patch
 ../xnu-12377/macos-jetsam-swap-policy.patch
 ../xnu-12377/macos-dyld-16k-image-alignment.patch
 ../xnu-12377/macos-bt-h4-prestop-pac-guard.patch
+../xnu-12377/macos-owner-volume-group-vfs.patch
