@@ -1,0 +1,29 @@
+Hide the owner Data volume from browsing and protect it from ordinary unmount requests.
+
+The Data mount had no MNT_DONTBROWSE, so Finder listed the disk named Data and offered to eject it; accepting unmounts the
+volume the running system lives on. With MNT_DONTBROWSE and the MNTK_SYSTEM mark of vfs_setmntsystem(), only a process
+with the system volume unmount entitlement can unmount it, also by force; the final vfs_unmountall() pass at shutdown
+still does. vfs_setmntsystemdata() is left out: MNTK_SYSTEMDATA reports MNT_EXT_ROOT_DATA_VOL, which
+macos-owner-volume-group.patch keeps unset because System and Data come from separate APFS containers.
+
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -9717,7 +9717,7 @@
+ 	memcpy(payload + 0x144, &anonymous_owner, sizeof(anonymous_owner));
+ 	memcpy(payload + 0x148, &anonymous_owner, sizeof(anonymous_owner));
+ 	struct mount_args request = {.type = scratch + 0x100, .path = scratch + 0x120,
+-	    .flags = 0, .data = scratch + 0x200};
++	    .flags = MNT_DONTBROWSE, .data = scratch + 0x200};
+ 	int32_t result = 0;
+ 	_Static_assert(sizeof(NATIVE_OWNER_DATA_MOUNT_POINT) <= 0x40, "mount point overlaps the device path");
+ 	if ((error = copyout("apfs", request.type, 5)) ||
+@@ -9742,6 +9742,8 @@
+ 	if (!error) error = native_owner_data_firmlinks(vfs_context_current());
+ 	if (!error) native_owner_data_stage = 5;
+ 	if (!error) {
++		/* Only an entitled process can unmount it, even by force; MNTK_SYSTEMDATA stays clear (see above). */
++		vfs_setmntsystem(data_mount);
+ 		/* The root is the read-only system volume and its Data volume is mounted (kern_newsysctl.c). */
+ 		extern volatile int native_owner_rosv_state;
+ 		native_owner_rosv_state = 2;
