@@ -6,7 +6,7 @@
 
 Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e donor. Verified on hardware through UFS OS/SystemOS/Data mounts, system-wide dyld shared cache mapping, launchd full boot, Adreno 740 GPU + NativeAdrenoMetal \(Turnip Darwin + metal2vulkan\) hardware-accelerated rendering, and live SpringBoard Home Screen via NativeLegacyDisplay \(1080x2400x32\).
 
-源记录: [porting.toml](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/porting.toml), `8797e079c5448af4a51d467d35d16c720bb2c1cd`.
+源记录: [porting.toml](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/porting.toml), `b87bae435db6fbf57f2397a3ddce81f231701249`.
 
 本页按设备记录自动生成。
 
@@ -101,8 +101,8 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 ### 证据 {#configuration-evidence}
 
 - `source`: [The V57AP DeviceTree component encodes sha2-384 followed by NUL at /chosen/crypto-hash-method.](https://updates.cdn-apple.com/2026FallFCS/052dd27b-a831-4746-b00a-2e6a7f5a5586/iPhone18%2C3_27.0.1_24A446_Restore.ipsw)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/board.toml)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/configs/fuxi_defconfig)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/board.toml)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/configs/fuxi_defconfig)
 
 ## 固件与启动 {#firmware}
 
@@ -147,9 +147,9 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#firmware-evidence}
 
-- `device`: [Pre-root read-only preflight: stock ABL bootconfig reported orange/unlocked; secondary UEFI VerifiedBoot protocol lookup returned EFI\_NOT\_FOUND. Android recovered.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/evidence/fuxi-abl-verified-boot.json)
+- `device`: [Pre-root read-only preflight: stock ABL bootconfig reported orange/unlocked; secondary UEFI VerifiedBoot protocol lookup returned EFI\_NOT\_FOUND. Android recovered.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/evidence/fuxi-abl-verified-boot.json)
   Command: <code>fastboot boot preflight.img</code>. Revision: `b303410c8e401fc9419ae65a024356ed09a438ef`.
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/scripts/swap-uefi.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/scripts/swap-uefi.py)
 
 ## CPU 与中断 {#cpu}
 
@@ -188,7 +188,7 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/package/CpuFreqProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/package/CpuFreqProbe.cpp)
 
 ## 内存与 DMA {#memory}
 
@@ -233,7 +233,7 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#memory-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/dts/fuxi.dts)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/dts/fuxi.dts)
 
 ## 存储与根卷 {#storage}
 
@@ -285,8 +285,8 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#storage-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/package/SourceRootPolicies.cpp)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/board.toml)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/package/SourceRootPolicies.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/board.toml)
 
 ## 显示 {#display}
 
@@ -343,7 +343,7 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#display-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/scripts/build-fuxi-legacy-display-27.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/scripts/build-fuxi-legacy-display-27.py)
 
 ## 输入 {#input}
 
@@ -386,8 +386,8 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#input-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/package/FuxiTouchProbe.cpp)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/package/HidInputProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/package/FuxiTouchProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/package/HidInputProbe.cpp)
 
 ## GPU {#gpu}
 
@@ -440,9 +440,9 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/scripts/nativemetal/README.md)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/upstream-patches/NativeMetal.patch)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/patches/xnu/fuxi-metal-cache-access.patch)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/scripts/nativemetal/README.md)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/upstream-patches/NativeMetal.patch)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/patches/xnu/fuxi-metal-cache-access.patch)
 
 ## 网络 {#network}
 
@@ -481,9 +481,9 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#network-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/scripts/build-ath12k-wifi.py)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/scripts/build-qca-bluetooth.py)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/upstream-patches/Ath12kWifi.patch)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/scripts/build-ath12k-wifi.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/scripts/build-qca-bluetooth.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/upstream-patches/Ath12kWifi.patch)
 
 ## 音频 {#audio}
 
@@ -519,8 +519,8 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#audio-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/package/AudioProbe.cpp)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/hal/ShengAudioPlugIn.c)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/package/AudioProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/hal/ShengAudioPlugIn.c)
 
 ## 电源 {#power}
 
@@ -565,7 +565,7 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#power-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/package/BatteryProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/package/BatteryProbe.cpp)
 
 ## 镜像组装 {#packaging}
 
@@ -624,8 +624,8 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/scripts/package.sh)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/scripts/repack-bootimg-v4-payload.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/scripts/package.sh)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/scripts/repack-bootimg-v4-payload.py)
 
 ## 诊断 {#diagnostics}
 
@@ -682,9 +682,9 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/package/FuxiHwdt.inc.c)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/scripts/fuxi-ctl.py)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/scripts/fuxi-serial.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/package/FuxiHwdt.inc.c)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/scripts/fuxi-ctl.py)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/scripts/fuxi-serial.py)
 
 ## sensors {#sensors}
 
@@ -722,8 +722,8 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#sensors-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/package/SensorsCore.c)
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/package/fuxi-sensord.m)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/package/SensorsCore.c)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/package/fuxi-sensord.m)
 
 ## camera {#camera}
 
@@ -759,7 +759,7 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#camera-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/package/FuxiCamSensorProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/package/FuxiCamSensorProbe.cpp)
 
 ## cellular {#cellular}
 
@@ -831,6 +831,6 @@ Xiaomi 13 \(fuxi, SM8550\) with iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e
 
 ### 证据 {#video-evidence}
 
-- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/8797e079c5448af4a51d467d35d16c720bb2c1cd/package/VideoProbe.cpp)
+- `source`: [Implementation of this area.](https://github.com/Kerfand/UniXNU-fuxi/blob/b87bae435db6fbf57f2397a3ddce81f231701249/package/VideoProbe.cpp)
 
 </div>

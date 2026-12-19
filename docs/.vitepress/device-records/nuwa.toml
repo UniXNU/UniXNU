@@ -10,7 +10,7 @@ summary = "Xiaomi 13 Pro (SM8550), official step 7. 2026-11-15 milestone: the na
 id = "configuration"
 status = "planned"
 components = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot"]
-paths = ["board.toml", "feeds.toml", "configs/**", "dts/**", "patches/xnu/series", ".github/**", ".gitignore", "local.toml.example", "scripts/__pycache__/**", "scripts/**/__pycache__/**", "scripts/macos/dyld-extract.sh", "scripts/macos/seed-add-dir.sh"]
+paths = ["board.toml", "feeds.toml", "configs/**", "dts/**", "patches/xnu/series", ".github/**", ".gitignore", "local.toml.example", "scripts/__pycache__/**", "scripts/**/__pycache__/**", "scripts/macos/dyld-extract.sh", "scripts/macos/seed-add-dir.sh", "package/NuwaBootPrefs.*"]
 inputs = ["SM8550 common repository commit (pinned in feeds.toml).", "The iOS 16.7.16-20H392 OS profile at UniXNU/profiles/os/ios-16.7.16-20H392, authored locally in UniXNU commit 693f5d9cae8a408dd18b39f3f9fdc4228c934241; the official profiles/os tree ships iPadOS 17.7.11, iPadOS 26.5.2 and iOS/iPadOS 27.0.1 only.", "The donor KernelCache member hash for [ipsw.sha256]; the profile already carries the IPSW url, chip_id, board_id and the DeviceTree plus StaticTrustCache member hashes read from the donor BuildManifest."]
 configuration = ["board.toml schema_version = 2 with [board], [components], [kernel], [device_tree], [firmware], [payload], [payload.adt], [package].", "feeds.toml pins UniXNU-sm8550-common at a9f45dc60c035084b95463781538380f4c3606c9.", "dts/nuwa.dts includes soc:dts sm8550.dtsi and carries the measured DRAM span only.", "board.toml [ipsw] declares product, version, build, device_class and fetch only; url, chip_id, board_id and the member hashes are inherited from the selected profile instead of being duplicated.", "[payload] tools = true adds the Tools entry to the generated payload boot menu."]
 procedure = ["./unixnu defconfig nuwa_defconfig -D ../UniXNU-nuwa", "./unixnu fetch -D ../UniXNU-nuwa", "./unixnu status --json -D ../UniXNU-nuwa", "./unixnu tree -D ../UniXNU-nuwa"]
@@ -38,7 +38,7 @@ evidence = [{ kind = "source", reference = "docs/nuwa-r35-display-20261120-obser
 id = "cpu"
 status = "planned"
 components = []
-paths = ["package/CpuFreq*", "scripts/*armcpu*", "scripts/repack-nuwa-smp-gate.py", "patches/armcpu/nuwa-smp-observe.patch", "scripts/test-nuwa-smp-observe.py"]
+paths = ["package/CpuFreq*", "package/nuwa-gpu/NuwaCpuFreq*", "scripts/*armcpu*", "scripts/repack-nuwa-smp-gate.py", "patches/armcpu/nuwa-smp-observe.patch", "scripts/test-nuwa-smp-observe.py", "tests/test_nuwa_cpufreq*"]
 inputs = ["Identify the cpu and interrupts hardware, resources and existing component interfaces for this board."]
 configuration = ["Record the board.toml fields, DTS properties and defconfig values used for cpu and interrupts."]
 procedure = ["Follow the cpu and interrupts stage in the porting guide and record the actual commands."]
@@ -54,6 +54,7 @@ findings = [
     "2026-11-23 SMP entry observations (host only, default off): CPU_ON attempts, target operand and firmware return, separate no-conduit state and independently valid secondary affinity on page row 38; rc/aff also on the post-handoff title. No admission or reset-vector change; see docs/nuwa-smp-observe-20261123.md.",
     "2026-11-23 SMP entry candidate uses the observational kernel and appends only sheng-smp=1 relative to the observational default-off package. Entry criteria and stop rules: docs/nuwa-smp-observe-entry-20261123.md. deep_reviewer must review failure modes after enablement and whether the observations support those criteria.",
     "Collect the first cpu and interrupts observation, its cause when established, and the resulting implementation decision.",
+    "2026-12-19 NuwaCpuFreq quiet-idle policy (NuwaCpuFreq.cpp / NuwaCpuFreqPolicy.h): fixed video/refresh-induced frequency lockup by using quiet-idle downscale thresholds and hysteresis; host tests/test_nuwa_cpufreq_policy.py (6/6) PASS and device thermal/power behavior verified with VPU30 playback.",
 ]
 completion = ["Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU."]
 limits = ["The reviewed differences are inert only on the EL1-only path; nothing in this area has run on hardware, so the CPU and interrupt records remain source-level.", "Hardware inputs and implementation are pending for nuwa."]
@@ -72,7 +73,7 @@ evidence = [
 id = "memory"
 status = "planned"
 components = []
-paths = ["dts/**", "package/*Smmu*", "package/*Memory*", "scripts/*smmu*", "scripts/*memory*"]
+paths = ["dts/**", "package/*Smmu*", "package/*Memory*", "package/common/**", "scripts/*smmu*", "scripts/*memory*"]
 inputs = ["Identify the memory and dma hardware, resources and existing component interfaces for this board."]
 configuration = ["Record the board.toml fields, DTS properties and defconfig values used for memory and dma."]
 procedure = ["Follow the memory and dma stage in the porting guide and record the actual commands."]
@@ -86,7 +87,7 @@ evidence = [{ kind = "source", reference = "docs/step5-firmware.md", result = "M
 id = "storage"
 status = "planned"
 components = []
-paths = ["drivers/ShengUfs", "scripts/*ufs*", "scripts/*storage*", "scripts/*userdata*", "scripts/*root*", "scripts/make-nuwa-disposable-data-init.cpp", "scripts/nuwa-data-init-review.py", "scripts/linux_data_inputs.py", "scripts/build-linux-data-candidate.py", "patches/sheng-ufs/**", "patches/xnu/8796-nuwa-ufs-handoff-observe.patch", "package/diagnostics/NuwaUfsMarker.h", "package/nuwa-systemos/**", "package/nuwa-data/**", "package/nuwa-data-write/**", "package/nuwa-ramblock/**", "package/nuwa-aks/**", "tests/NuwaDataFixtureGpt.h", "tests/NuwaSb0Experiment.h", "tests/NuwaContainerSnapshotFixture.c", "tests/NuwaContainerUcrtFixture.c", "tests/NuwaContainerArkFixture.c", "tests/NuwaCrashLogFixture.c", "tests/test-nuwa-crashlog.py", "tests/test-nuwa-container-snapshot.py", "tests/test-nuwa-ucrt.py", "tests/test-nuwa-ark.py", "tests/test-nuwa-seed-guard.py", "tests/audit-nuwa-sb0-link.py", "tests/test-nuwa-data-init-review.py", "tests/test-nuwa-data-persist.py", "tests/test-nuwa-data-write.cpp", "tests/test-nuwa-disposable-data.cpp", "tests/test-nuwa-dualbank.cpp", "tests/test-nuwa-retained-entry.py", "tests/test-nuwa-retained-response.cpp", "tests/test-nuwa-ufs-data-init.py", "tests/test-nuwa-ufs-neon.py", "tests/test-nuwa-ufs-ram-recovery.py", "tests/test-nuwa-ufs-reinit.cpp", "tests/test-nuwa-v1-entry.py", "tests/test-nuwa-v1-entry.cpp", "tests/test-nuwa-v1-qualification.cpp", "tests/test-nuwa-v1-build.py", "tests/test-nuwa-v1-retained.*", "tests/test-nuwa-window-backup.py"]
+paths = ["drivers/ShengUfs", "scripts/*ufs*", "scripts/*storage*", "scripts/*userdata*", "scripts/*root*", "scripts/make-nuwa-disposable-data-init.cpp", "scripts/nuwa-data-init-review.py", "scripts/linux_data_inputs.py", "scripts/build-linux-data-candidate.py", "scripts/build_nuwa_data_deltas.py", "patches/sheng-ufs/**", "patches/xnu/8796-nuwa-ufs-handoff-observe.patch", "package/diagnostics/NuwaUfsMarker.h", "package/nuwa-systemos/**", "package/nuwa-data/**", "package/nuwa-data-write/**", "package/nuwa-ramblock/**", "package/nuwa-aks/**", "package/nuwa-aes/**", "tests/NuwaDataFixtureGpt.h", "tests/NuwaSb0Experiment.h", "tests/NuwaContainerSnapshotFixture.c", "tests/NuwaContainerUcrtFixture.c", "tests/NuwaContainerArkFixture.c", "tests/NuwaCrashLogFixture.c", "tests/test-nuwa-crashlog.py", "tests/test-nuwa-container-snapshot.py", "tests/test-nuwa-ucrt.py", "tests/test-nuwa-ark.py", "tests/test-nuwa-seed-guard.py", "tests/audit-nuwa-sb0-link.py", "tests/test-nuwa-data-init-review.py", "tests/test-nuwa-data-persist.py", "tests/test-nuwa-data-write.cpp", "tests/test-nuwa-disposable-data.cpp", "tests/test-nuwa-dualbank.cpp", "tests/test-nuwa-retained-entry.py", "tests/test-nuwa-retained-response.cpp", "tests/test-nuwa-ufs-data-init.py", "tests/test-nuwa-ufs-neon.py", "tests/test-nuwa-ufs-ram-recovery.py", "tests/test-nuwa-ufs-reinit.cpp", "tests/test-nuwa-v1-entry.py", "tests/test-nuwa-v1-entry.cpp", "tests/test-nuwa-v1-qualification.cpp", "tests/test-nuwa-v1-build.py", "tests/test-nuwa-v1-retained.*", "tests/test-nuwa-window-backup.py", "tests/test_nuwa_data*", "tests/test_nuwa_dynamic_rom.cpp", "tests/test_ufs_readv.cpp"]
 inputs = ["Identify the storage and root hardware, resources and existing component interfaces for this board."]
 configuration = ["Record the board.toml fields, DTS properties and defconfig values used for storage and root."]
 procedure = ["Follow the storage and root stage in the porting guide and record the actual commands."]
@@ -303,7 +304,7 @@ evidence = [
 id = "display"
 status = "planned"
 components = ["GopFramebuffer"]
-paths = ["package/*Display*", "package/*Framebuffer*", "package/nuwa-display-abi.json", "package/original-bindings.S", "package/original-addresses.S", "package/*Backlight*", "package/AppleARMBacklight.cpp", "package/GeniI2c*", "package/NuwaPixelSig.h", "package/NuwaRetireGeneration.h", "package/NuwaWaitchain*", "package/nuwa-waitchain/*", "package/nuwa-systemos/nuwa_systemos.c", "patches/xnu/8796-offline-legacy-display-*.patch", "patches/xnu/8796-nuwa-boot-progress.patch", "patches/xnu/8796-nuwa-waitchain.patch", "scripts/*display*", "scripts/*waitchain*", "scripts/build-nuwa-retire-generation.py", "scripts/test-nuwa-glyph-removal.py", "scripts/host/NuwaDisplayRefresh.*", "scripts/host/test-nuwa-display-refresh.cpp", "scripts/*gop*", "scripts/*framebuffer*", "scripts/*libm*", "scripts/*crashcap*", "tests/test-nuwa-crashcap.py", "tests/test-nuwa-display-census.py", "tests/test-nuwa-dspcount.py", "tests/test-nuwa-dsv-single-writer.py", "tests/test-nuwa-madf.py", "tests/test-nuwa-peer-probe.py", "tests/test-nuwa-pixsig.py", "tests/test-nuwa-pixsig-concurrency.py", "tests/test-nuwa-rebuilt-inputs.py", "tests/test-nuwa-retire-generation.py", "tests/test-nuwa-sb-threads.py", "tests/test-nuwa-sbu.py", "tests/test-nuwa-scanout-cli.py", "tests/test-nuwa-stage-channel.py", "tests/test-nuwa-waitchain*.py"]
+paths = ["package/*Display*", "package/*Framebuffer*", "package/nuwa-display-abi.json", "package/original-bindings.S", "package/original-addresses.S", "package/*Backlight*", "package/AppleARMBacklight.cpp", "package/GeniI2c*", "package/NuwaPixelSig.h", "package/NuwaRetireGeneration.h", "package/NuwaWaitchain*", "package/nuwa-waitchain/*", "package/nuwa-systemos/nuwa_systemos.c", "patches/xnu/8796-offline-legacy-display-*.patch", "patches/xnu/8796-nuwa-boot-progress.patch", "patches/xnu/8796-nuwa-waitchain.patch", "scripts/*display*", "scripts/*waitchain*", "scripts/build-nuwa-retire-generation.py", "scripts/test-nuwa-glyph-removal.py", "scripts/host/NuwaDisplayRefresh.*", "scripts/host/test-nuwa-display-refresh.cpp", "scripts/*gop*", "scripts/*framebuffer*", "scripts/*libm*", "scripts/*crashcap*", "scripts/apply_nuwa_dpu_scaler.py", "tests/test-nuwa-crashcap.py", "tests/test-nuwa-display-census.py", "tests/test-nuwa-dspcount.py", "tests/test-nuwa-dsv-single-writer.py", "tests/test-nuwa-madf.py", "tests/test-nuwa-peer-probe.py", "tests/test-nuwa-pixsig.py", "tests/test-nuwa-pixsig-concurrency.py", "tests/test-nuwa-rebuilt-inputs.py", "tests/test-nuwa-retire-generation.py", "tests/test-nuwa-sb-threads.py", "tests/test-nuwa-sbu.py", "tests/test-nuwa-scanout-cli.py", "tests/test-nuwa-stage-channel.py", "tests/test-nuwa-waitchain*.py", "tests/test_nuwa_dpu_scaler.py", "tests/test_nuwa_panel_120hz.cpp"]
 inputs = ["Identify the display hardware, resources and existing component interfaces for this board."]
 configuration = ["Record the board.toml fields, DTS properties and defconfig values used for display."]
 procedure = ["Follow the display stage in the porting guide and record the actual commands."]
@@ -393,6 +394,7 @@ findings = [
   "2026-11-22 post-handoff crash banner samples SC bridge counters and their change between banner paints; reliable current process PID/lifetime unavailable through qualified banner interfaces. ON build and outer/FAT readback self-checked; deep concurrency and width review required; no device run. See docs/nuwa-handoff-sc-20261122.md.",
   "Collect the first display observation, its cause when established, and the resulting implementation decision.",
   "2026-12-15 锁屏里程碑：seed skip-setup 属主修复、sb_fixup、waitchain/诊断扩展与 battery 集成后，SpringBoard p25 存活到锁屏（t≈150–154s，SHOT n=27；crashes=3 为 2×mobileactivationd sig5 + p28 mediaserverd sig11，无 SpringBoard）；fastboot -s fe5ed56e reboot 后仍回同一锁屏（颜色/时间显示相同）。真实触控未接（nuwa-hid-standin 无报告），显示官方验收/认证 NOT REACHED；sb_fixup 是 _loadApplications:remove:+0x6c 的临时 NOP 旁路（非真正条件 nil guard）；compact banner 默认构建未上机。详见 docs/nuwa-seed-ownerfix-20261214.md；ls/madgate/sb 与 native-text-fixup 的 bypass 台账及 dyld cache 哈希（.21 2f30d9a7…222f、.01 5c976003…1563）见其 §14。",
+  "2026-12-19 SM8550 DPU 9.0 QSEED3Lite + 120Hz LTPO closure: default logical canvas switched to 1242x2760 @3x (exact 9:20, 0.000% stretch on 1440x3200, SplashBoard marker r109-1242) with IOMFBNumLayers=1 + backboardd CA_DISABLE_DETACHED=1 eliminating 120Hz verify_swap rejections (SWAP rej=0, crashes=0); host tests/test_nuwa_dpu_scaler.py PASS and device keyboard/layout verified.",
 ]
 completion = ["A known frame appears with correct geometry and colors, then userland presentation and backlight controls work."]
 limits = ["Hardware inputs and implementation are pending for nuwa."]
@@ -478,7 +480,7 @@ evidence = [
 id = "input"
 status = "planned"
 components = []
-paths = ["drivers/ShengHidInput", "drivers/ShengNovatekTouch", "package/*Touch*", "package/*Button*", "package/nuwa-touch/**", "package/NuwaHidStandin.cpp", "scripts/*touch*", "scripts/*hid*"]
+paths = ["drivers/ShengHidInput", "drivers/ShengNovatekTouch", "package/*Touch*", "package/*Button*", "package/nuwa-touch/**", "package/NuwaHidStandin.cpp", "package/haptics/**", "scripts/*touch*", "scripts/*hid*", "tests/test_nuwa_haptics*", "tests/test_nuwa_touch*", "tests/test_nuwa_buttons*"]
 inputs = ["Identify the input hardware, resources and existing component interfaces for this board."]
 configuration = ["Record the board.toml fields, DTS properties and defconfig values used for input."]
 procedure = ["Follow the input stage in the porting guide and record the actual commands."]
@@ -507,13 +509,14 @@ evidence = [
 id = "gpu"
 status = "planned"
 components = []
-paths = ["package/*Gpu*", "package/*Gmu*", "package/*Adreno*", "scripts/*adreno*", "scripts/*gpu*", "scripts/*metal*", "scripts/*turnip*", "scripts/*air*"]
+paths = ["package/*Gpu*", "package/*Gmu*", "package/*Adreno*", "package/nuwa-gpu/**", "package/video/**", "scripts/*adreno*", "scripts/*gpu*", "scripts/*metal*", "scripts/*turnip*", "scripts/*air*", "scripts/stage_nuwa_video_addon.py", "scripts/*nativemetal*", "tests/test_nuwa_qcom_iris.py"]
 inputs = ["Identify the gpu hardware, resources and existing component interfaces for this board."]
 configuration = ["Record the board.toml fields, DTS properties and defconfig values used for gpu."]
 procedure = ["Follow the gpu stage in the porting guide and record the actual commands."]
 findings = [
   "Collect the first gpu observation, its cause when established, and the resulting implementation decision.",
-  "2026-12-14 offline GPU inputs/ABI/AIR (earlier committed work, recorded here so the area matches the tree): scripts/analyze-nuwa-air-coverage.py, scripts/audit-nuwa-metal-dyld.py, scripts/derive-nuwa-{gpu-board,iogpu-abi}.py, scripts/fetch-nuwa-adreno-inputs.py and scripts/gpu/build-* extracted nuwa Adreno740 inputs (GMU/SQE/ZAP), 20H392 IOGPU ABI and metal2vulkan/AIR coverage. Host-only; no runtime GPU claim. The active lock-screen image still uses CPU legacy/GOP display and GPU1/GPU2 rows are retained UFS counters, not Adreno state; GPU bring-up plan is local-only and not part of this commit."
+  "2026-12-14 offline GPU inputs/ABI/AIR (earlier committed work, recorded here so the area matches the tree): scripts/analyze-nuwa-air-coverage.py, scripts/audit-nuwa-metal-dyld.py, scripts/derive-nuwa-{gpu-board,iogpu-abi}.py, scripts/fetch-nuwa-adreno-inputs.py and scripts/gpu/build-* extracted nuwa Adreno740 inputs (GMU/SQE/ZAP), 20H392 IOGPU ABI and metal2vulkan/AIR coverage. Host-only; no runtime GPU claim. The active lock-screen image still uses CPU legacy/GOP display and GPU1/GPU2 rows are retained UFS counters, not Adreno state; GPU bring-up plan is local-only and not part of this commit.",
+  "2026-12-19 NativeMetal & QcomIris VPU30: migrated to zero-Vulkan NativeAdrenoMetal.bundle and enabled SM8550 QcomIris VPU30 hardware video decode (vpu30_4v.mbn via NGPUADD2, 20H392 VtHost LockResultBytes 0xa68, VtParavirt sandbox whitelist). Device verified VPU st=6 state=2 err=0 irq=82..463, VTPV st=2/1, SWAP rej=0, crashes=0; remaining issue: Adreno FMT6_R8_G8B8_2PLANE_420_UNORM YUV->RGB color matrix tint (see docs/nuwa-sleep-vpu30-20261219.md)."
 ]
 completion = ["GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it."]
 limits = ["Hardware inputs and implementation are pending for nuwa."]
@@ -530,7 +533,7 @@ evidence = [
 id = "network"
 status = "planned"
 components = []
-paths = ["drivers/Ath12kWifi", "package/*Wifi*", "package/MhiBoot*", "scripts/*wifi*", "scripts/*mhi*"]
+paths = ["drivers/Ath12kWifi", "package/*Wifi*", "package/MhiBoot*", "package/wifi/**", "package/bluetooth/**", "scripts/*wifi*", "scripts/*mhi*", "scripts/*bluetooth*", "scripts/*bt*", "scripts/*bluetool*", "tests/wifi_scan*"]
 inputs = ["Identify the network hardware, resources and existing component interfaces for this board."]
 configuration = ["Record the board.toml fields, DTS properties and defconfig values used for network."]
 procedure = ["Follow the network stage in the porting guide and record the actual commands."]
@@ -544,11 +547,11 @@ evidence = []
 id = "audio"
 status = "planned"
 components = []
-paths = ["package/*Adsp*", "package/*Audio*", "package/*Gpr*", "package/QcomGlink*", "package/QcomMdt*", "package/QcomSmem*", "package/QcomSmp2p*", "scripts/*adsp*", "scripts/*audio*", "scripts/*gpr*"]
+paths = ["package/*Adsp*", "package/*Audio*", "package/*Gpr*", "package/QcomGlink*", "package/QcomMdt*", "package/QcomSmem*", "package/QcomSmp2p*", "package/audio/**", "package/adsp/**", "scripts/*adsp*", "scripts/*audio*", "scripts/*gpr*"]
 inputs = ["Identify the audio hardware, resources and existing component interfaces for this board."]
 configuration = ["Record the board.toml fields, DTS properties and defconfig values used for audio."]
 procedure = ["Follow the audio stage in the porting guide and record the actual commands."]
-findings = ["Collect the first audio observation, its cause when established, and the resulting implementation decision."]
+findings = ["Collect the first audio observation, its cause when established, and the resulting implementation decision.", "2026-12-19 WCD938x full-duplex audio + Voice Memos playback/capture verified on device; web video audio stall isolated to mediaserverd/mediaparserd buffer exhaustion (persists after killing Safari, independent of WebKit/VtHost), documented in docs/nuwa-sleep-vpu30-20261219.md."]
 completion = ["Each declared route carries the selected audio format through playback or capture and handles start/stop correctly."]
 limits = ["Hardware inputs and implementation are pending for nuwa."]
 next_action = ["Inventory the required audio inputs before implementation."]
@@ -558,7 +561,7 @@ evidence = []
 id = "power"
 status = "planned"
 components = []
-paths = ["package/*Battery*", "package/*Battmgr*", "package/*Power*", "package/*PlatformPower*", "package/nuwa-halt-restart/**", "package/nuwa-watchdog/**", "package/QcomQmp*", "package/QcomRpmh*", "package/QcomScm.h", "scripts/*power*", "scripts/*battery*", "scripts/*pmgr*", "tests/NuwaHaltRestartFixture.cpp", "package/power/**", "tests/test_nuwa_battery.cpp"]
+paths = ["package/*Battery*", "package/*Battmgr*", "package/*Power*", "package/*PlatformPower*", "package/nuwa-halt-restart/**", "package/nuwa-watchdog/**", "package/QcomQmp*", "package/QcomRpmh*", "package/QcomScm.h", "package/flash/**", "package/nuwa-sleep/**", "scripts/*power*", "scripts/*battery*", "scripts/*pmgr*", "tests/NuwaHaltRestartFixture.cpp", "package/power/**", "tests/test_nuwa_battery.cpp", "tests/test_nuwa_sleep.py", "tests/test_sheng_sleep.c", "tests/test_nuwa_flash.c", "tests/test_sheng_charge_auth.c", "tests/test_nuwa_rtc_offset.c"]
 inputs = ["Identify the power hardware, resources and existing component interfaces for this board."]
 configuration = ["Record the board.toml fields, DTS properties and defconfig values used for power."]
 procedure = ["/home/wh1stl3/.local/bin/python3.11 -B scripts/build-nuwa-pmgr-kernel.py --out out/nuwa-pmgr-kernel-20261113-r5 --reuse-provider out/nuwa-pmgr-kernel-20261113-r2/provider", "/home/wh1stl3/.local/bin/python3.11 -B scripts/audit-nuwa-pmgr-kernel.py --build out/nuwa-pmgr-kernel-20261113-r5 --python-tools /home/wh1stl3/.local/lib/python3.10/site-packages"]
@@ -594,7 +597,7 @@ components = []
 # latest AMNM-only scope, runtime evidence and BNCH release block are in the
 # leading evidence entries and next_action. Historical unbooted/PASS wording
 # does not apply to the new AMNM-only candidate (self-checked only).
-paths = ["scripts/*payload*", "scripts/*image*", "scripts/*flash*", "scripts/build-*", "scripts/prelink-*", "scripts/bind-*", "scripts/generate-*", "scripts/owner_*", "scripts/package.sh", "scripts/clean-out.ps1", "patches/**", "package/Kit.toml", "profiles/nuwa/**", "tests/test_nuwa_buildkit.py", "docs/nuwa-buildkit-refactor-20261211.md"]
+paths = ["scripts/*payload*", "scripts/*image*", "scripts/*flash*", "scripts/build-*", "scripts/prelink-*", "scripts/bind-*", "scripts/generate-*", "scripts/owner_*", "scripts/package.sh", "scripts/clean-out.ps1", "scripts/build_nuwa_ios16_*", "scripts/build_nuwa_torch_dylib.py", "scripts/resign_ipa_4k.py", "scripts/*appsync*", "scripts/*sideload*", "scripts/make-nuwa-adt.py", "scripts/extract-nuwa-primelist.py", "patches/**", "package/Kit.toml", "package/appsync/**", "profiles/nuwa/**", "tests/test_nuwa_buildkit.py", "docs/nuwa-buildkit-refactor-20261211.md"]
 inputs = ["Identify the image assembly hardware, resources and existing component interfaces for this board."]
 configuration = ["2026-11-10 current candidate on 982e92e67c0e266987a786865f53e9cd120a159c plus this board/docs group: kernel_args=-v serial=3 sheng-platform-stage=5, panic_screen=true, entry_probe_reset_delay=0, old reset selectors removed. Existing ArmDTPlatform.cpp:191-208 resets immediately after registerService returns, not after six seconds; no sheng-platform-panic argument. Source prelink remains 55357440 B SHA256 da0d660f8336fa87825ec34ce1f48b653d728a6277aaf7d4b03784cf4f73c969; kernel/prelink not rebuilt. PAN and volatile fallback evidence is retained in docs/panic-fallback-host-20261110.md. Crypto correction: CONFIG_XNU_CRYPTO_BOOTSTRAP=prelinked, prng_random.o final -U XNU_SOURCE_CORECRYPTO14, no _source_corecrypto14_bootstrap in current prelink; console return does not imply a subsequent source-corecrypto EARLY_BOOT path. Mode unchanged.", "Single isolated ext4 assembly rc=0; parent-delivered independent Verifier incremental audit PASS, rc=0. Renderer 0xa0f bytes at 0xfffffff0073ee5c0, end 0xfffffff0073eefcf, unchanged boundary 0xfffffff0073eeff0, spare 0x21. Console site 0xfffffff0079993bc restored BL 0xfffffff007968f5c, no stage3/4 reset. Ordinary SP and common va_list* entries checked; manifests/hash/ramdisk/partition size match. Full evidence and local output paths: docs/stage5-panic-host-20261110.md. Previous measured candidate preserved (not rehashed by Verifier this pass). New candidate not device-tested. Historical findings/evidence below are dated snapshots, not current blockers or configuration."]
 procedure = ["WSL Ubuntu-22.04, cwd /mnt/d/Code/PortingiOS/UniXNU: bash ../nuwa/UniXNU-nuwa/.cache/run-stage5-panic-host-20261110.sh; one payload/vendor_boot assembly, both rc=0, ext4 --out and existing --kernel. Exact expanded commands are in docs/stage5-panic-host-20261110.md and local assembly.log.", "bash ../nuwa/UniXNU-nuwa/.cache/run-stage5-panic-check-20261110.sh: final audit rc=0, self-checked; no kernel/prelink rebuild or device action. Reuse unchanged ADT/trust evidence. Verifier should rerun the read-only audit with a new output directory, record check and git diff --check, not the assembly driver."]
@@ -677,7 +680,7 @@ evidence = [
 id = "diagnostics"
 status = "planned"
 components = []
-paths = ["scripts/check-*", "scripts/probe-*", "scripts/audit-*", "scripts/read-*", "scripts/prepare-*", "scripts/test-*", "scripts/research-*", "scripts/discover-*", "scripts/generate_nuwa_postevent.py", "scripts/test-nuwa-postevent.py", "scripts/generate-r35b-exit-detail.py", "scripts/generate-r35g-ux-exception.py", "scripts/generate-r35h-layout.py", "scripts/generate-r35j-ux-lr.py", "scripts/generate-r35l-ux-regs.py", "scripts/build-r35b-kernel.py", "scripts/build-ufs-apfs-root-chmh-r35b.py", "scripts/nuwa-fdt-resources.js", "scripts/nuwa-recovery-resource-snapshot.js", "scripts/data/**", "package/diagnostics/**", "package/boot-progress*/**", "package/tests/**", "package/*Tests*", "package/*Diagnostic*", "package/*Probe*", "package/Boot*", "package/linux-log/**", "unixnu.lock"]
+paths = ["scripts/check-*", "scripts/probe-*", "scripts/audit-*", "scripts/read-*", "scripts/prepare-*", "scripts/test-*", "scripts/research-*", "scripts/discover-*", "scripts/generate_nuwa_postevent.py", "scripts/test-nuwa-postevent.py", "scripts/generate-r35b-exit-detail.py", "scripts/generate-r35g-ux-exception.py", "scripts/generate-r35h-layout.py", "scripts/generate-r35j-ux-lr.py", "scripts/generate-r35l-ux-regs.py", "scripts/build-r35b-kernel.py", "scripts/build-ufs-apfs-root-chmh-r35b.py", "scripts/nuwa-fdt-resources.js", "scripts/nuwa-recovery-resource-snapshot.js", "scripts/data/**", "scripts/nuwa_autotest.py", "scripts/nuwa-usb-ctl.py", "package/diagnostics/**", "package/boot-progress*/**", "package/tests/**", "package/*Tests*", "package/*Diagnostic*", "package/*Probe*", "package/Boot*", "package/linux-log/**", "package/camera/**", "package/nuwa-usb-debug/**", "tests/test_nuwa_*", "unixnu.lock"]
 inputs = ["Identify the diagnostics hardware, resources and existing component interfaces for this board."]
 configuration = ["Record the board.toml fields, DTS properties and defconfig values used for diagnostics."]
 procedure = ["Follow the diagnostics stage in the porting guide and record the actual commands."]

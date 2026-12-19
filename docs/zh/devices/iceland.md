@@ -6,7 +6,7 @@
 
 OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 3392x2400, Adreno 840 0x44050a31\) \[12GB+256GB adaptation of the upstream 16GB+512GB repo\]. Source-only UniXNU Format 2 device repository targeting macOS 27.3 \(26C5035r, arm64e\) on a dedicated 84 GiB UFS unixnu partition \(plan-B dual boot\) with Adreno 840 KMD + pure NativeMetal, DPU 13.0 direct scanout + dual KTZ8869 backlight, NT36536 SPI touch, SM8850P DWC3 USB-C, ADSP/GLINK + 6x TFA9866 TDM audio, WCN7860 PCIe0/Ath12kWifi + QUP3 SE5 Bluetooth, SCMI PDP0/PDP1 cpufreq, and SOCCP BATTMGR + SC8547D SuperVOOC telemetry.
 
-源记录: [porting.toml](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/porting.toml), `79db8021cbb4a354fd9cf497a4473ddefc96147a`.
+源记录: [porting.toml](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/porting.toml), `fa4838793fff526e1aa67b4afb6bd464a7c049ca`.
 
 本页按设备记录自动生成。
 
@@ -50,6 +50,7 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 - 2026-12-06: \(upstream\) Bound dedicated non-overlapping 300.000 GiB sda16 unixnu partition \(LBA 45801216..124444415\), added dyld text\_fixups for 8-bit BGRA WindowServer scanout, reserved Low-DDR DMA arenas \(0xac000000 Audio + 0xb0000000 Wi-Fi\), and set product-soc-name to Qualcomm Snapdragon 8 Elite Gen 5.
 - 2026-12-13: 12GB+256GB adaptation: live FDT of the SAMSUNG KLUEG4RHKF-F0H1 unit \(61,853,696 x 4096 B\) shows ddr-regions 2+4+6 GiB \(top 0xb00000000\); plan-B dual boot binds unixnu LBA 39833595..61853690 \(84 GiB, Android userdata 135 GiB\); dts high window 0x8c0000000 + 9 GiB; data\_gib 64.
 - 2026-12-13: Added .github/workflows/macos-lab.yml: GitHub Actions macOS-26 runner builds the 26C5035r Data seed, XNU kernel, payload and boot image in the cloud \(no local Mac\); vendor DXE and GPU/touch firmware come from a private repo via deploy key; board.toml gained \[payload\] dram\_size=0x240000000 \(9 GiB ADT check\) and \[payload.runtime\] gpu\_addon=false for the first-boot milestone.
+- 2026-12-19: macos-lab.yml pinned core\_ref to 46e733132a52 \(UIXNU main of 2026-12-12 whose patch series all iceland patches apply on; main moved to 173+ patches and broke iceland-4k-39bit-va on pmap.c\), added a pre-package Ath12kWifi object build step \(sheng build-ath12k-wifi.py with PYTHONPATH=UniXNU/scripts and UNIXNU\_XNU\_ARCH=arm64e/UNIXNU\_IOS\_VERSION=27.0\), and an SDK header diagnostic step.
 - 2026-12-07: Removed machine-specific absolute paths from board.toml and Python build helpers via portable scripts/ wrappers and environment-overridable relative paths, and hardened .gitignore to exclude all binary/firmware artifacts.
 
 ### 完成条件 {#configuration-completion}
@@ -66,9 +67,9 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Format 2 board configuration targeting macos-27.3-26C5035r with portable archive wrappers, 84 GiB plan-B unixnu LBAs \(39833595..61853690\), 12GB+256GB board description, data\_gib 64, and Low-DDR DMA reservations.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/board.toml)
-- `source`: [Official UniXNU/UniXNU porting-record reusable CI workflow.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/.github/workflows/porting-record.yml)
-- `source`: [Strict no-binaries ignore rules covering firmware, object, archive, image, and cache artifacts.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/.gitignore)
+- `source`: [Format 2 board configuration targeting macos-27.3-26C5035r with portable archive wrappers, 84 GiB plan-B unixnu LBAs \(39833595..61853690\), 12GB+256GB board description, data\_gib 64, and Low-DDR DMA reservations.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/board.toml)
+- `source`: [Official UniXNU/UniXNU porting-record reusable CI workflow.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/.github/workflows/porting-record.yml)
+- `source`: [Strict no-binaries ignore rules covering firmware, object, archive, image, and cache artifacts.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/.gitignore)
 
 ## 固件与启动 {#firmware}
 
@@ -107,8 +108,8 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [Firmware build config for uefi-iceland \(iceland.dsc, 0x300000 FD, UEFI\_DRIVER AdvancedLogger, PSCI reset path\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/board.toml)
-- `source`: [Complete local-only inventory of OPD2513 GPU, Touch, Wi-Fi, Bluetooth, and ADSP firmware files \(zero blobs tracked\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/proprietary-files.txt)
+- `source`: [Firmware build config for uefi-iceland \(iceland.dsc, 0x300000 FD, UEFI\_DRIVER AdvancedLogger, PSCI reset path\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/board.toml)
+- `source`: [Complete local-only inventory of OPD2513 GPU, Touch, Wi-Fi, Bluetooth, and ADSP firmware files \(zero blobs tracked\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/proprietary-files.txt)
 
 ## CPU 与中断 {#cpu}
 
@@ -147,9 +148,9 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [OPD2513 device tree referencing SM8850P 8-core topology, GICv3, and PSCI 1.0.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/dts/iceland.dts)
-- `source`: [EL1 5-key PAC probe, LowExceptionVectorBase PSCI 0x84000009 reset, and opd\_vm\_ready guard.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/patches/xnu-12377/iceland-board-ufs-pac.patch)
-- `source`: [SM8850P Oryon V3 ARM SCMI 0x13 PDP0/PDP1 cpufreq with TSENS guard and adaptive idle OPP.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/power/IcelandCpuFreqProbe.cpp)
+- `source`: [OPD2513 device tree referencing SM8850P 8-core topology, GICv3, and PSCI 1.0.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/dts/iceland.dts)
+- `source`: [EL1 5-key PAC probe, LowExceptionVectorBase PSCI 0x84000009 reset, and opd\_vm\_ready guard.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/patches/xnu-12377/iceland-board-ufs-pac.patch)
+- `source`: [SM8850P Oryon V3 ARM SCMI 0x13 PDP0/PDP1 cpufreq with TSENS guard and adaptive idle OPP.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/power/IcelandCpuFreqProbe.cpp)
 
 ## 内存与 DMA {#memory}
 
@@ -188,10 +189,10 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 ### 证据 {#memory-evidence}
 
-- `source`: [12 GB RAM high window \(0x8c0000000 + 9 GiB\) and reserved-memory map extracted from the live 12GB+256GB OPD2513 \(upstream had the 16 GB window\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/dts/iceland.dts)
-- `source`: [Shared SM8850P Gunyah-safe SMMU context-bank and bypass helpers.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/common/IcelandSmmuBypass.h)
-- `source`: [4K page 39-bit VA address space support for SM8850P arm64e macOS 27.3.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/patches/xnu-12377/iceland-4k-39bit-va.patch)
-- `source`: [Normal Non-Cacheable DMA attribute support for Peach WCN7860 rings.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/patches/xnu-12377/iceland-wifi-dma-normal-nc.patch)
+- `source`: [12 GB RAM high window \(0x8c0000000 + 9 GiB\) and reserved-memory map extracted from the live 12GB+256GB OPD2513 \(upstream had the 16 GB window\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/dts/iceland.dts)
+- `source`: [Shared SM8850P Gunyah-safe SMMU context-bank and bypass helpers.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/common/IcelandSmmuBypass.h)
+- `source`: [4K page 39-bit VA address space support for SM8850P arm64e macOS 27.3.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/patches/xnu-12377/iceland-4k-39bit-va.patch)
+- `source`: [Normal Non-Cacheable DMA attribute support for Peach WCN7860 rings.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/patches/xnu-12377/iceland-wifi-dma-normal-nc.patch)
 
 ## 存储与根卷 {#storage}
 
@@ -217,6 +218,7 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 - 2026-12-13: \(adaptation\) 256GB unit has no room for a 300 GiB partition; plan-B dual boot shrinks Android userdata to 135 GiB and creates 84 GiB unixnu \(LBA 39833595..61853690\), matching adapted/gpt-plan-B \(primary+backup GPT CRC-verified\).
 - 2026-12-13: board.toml \[payload\] dram\_size=0x240000000 added \(ADT build-time check of the 9 GiB high window\) and \[payload.runtime\] gpu\_addon=false set for the first-boot milestone \(upstream NativeMetal has no A840 yet\); the plan-B LBAs in board.toml were already covered by the 2026-12-13 adaptation entry.
 - 2026-12-13: build-iceland-source-storage.py dropped -Wno-unused-but-set-global \(removed from the Xcode 26 clang; CI round 3 failed on -Wunknown-warning-option for IcelandUfs.cpp\).
+- 2026-12-13: IcelandSourceStorage.cpp defines the no-op sheng\_sched\_note\_gpu\_client\_thread hook: the UniXNU Adreno740 kit \(NativeAdrenoPublish runCore\) calls sheng's AMP scheduler hook which iceland does not patch in \(link fix, CI round 16\).
 - 2026-12-02: Real-silicon verified on OPD2513 \(full-6subsys-v15\): IcelandUfs + IcelandSourceStorage mounted OS/SystemOS/App + persistent Data on sda16 and booted macOS 27.3 launchd/WindowServer cleanly.
 - 2026-12-05: Serialized UFS heartbeat flushes with iceland\_ufs\_io\_lock, added iceland-ufs-part-read.patch for partition-backed firmware reads, and refactored build-iceland-source-storage.py to remove hardcoded workspace paths.
 
@@ -237,10 +239,10 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 ### 证据 {#storage-evidence}
 
-- `source`: [SM8850P UFS 4.1 block driver \(Gunyah-safe, HIBERN8+SSU wake, serialized I/O lock\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/IcelandUfs.cpp)
-- `source`: [SourceStorage volume provider mounting OS/SystemOS/App and persistent Data on sda16.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/IcelandSourceStorage.cpp)
-- `source`: [Portable archive wrapper delegating to package/build-iceland-source-storage.py.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/scripts/build-iceland-source-storage.py)
-- `device`: [Real-silicon OPD2513 \(16GB+512GB baseline\): IcelandUfs + IcelandSourceStorage mounted 300 GiB sda16 unixnu volumes and booted macOS 27.3 WindowServer with zero panics.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/evidence/full-6subsys-v15-boot.log)
+- `source`: [SM8850P UFS 4.1 block driver \(Gunyah-safe, HIBERN8+SSU wake, serialized I/O lock\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/IcelandUfs.cpp)
+- `source`: [SourceStorage volume provider mounting OS/SystemOS/App and persistent Data on sda16.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/IcelandSourceStorage.cpp)
+- `source`: [Portable archive wrapper delegating to package/build-iceland-source-storage.py.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/scripts/build-iceland-source-storage.py)
+- `device`: [Real-silicon OPD2513 \(16GB+512GB baseline\): IcelandUfs + IcelandSourceStorage mounted 300 GiB sda16 unixnu volumes and booted macOS 27.3 WindowServer with zero panics.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 ## 显示 {#display}
@@ -266,6 +268,7 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 - 2026-12-02: Real-silicon verified on OPD2513 \(full-6subsys-v15\): 3392x2400 NativeLegacyDisplay + NativeGOPPresenter + WindowServer 8-bit BGRA presentation active with zero faults.
 - 2026-12-06: Implemented SM8850P DPU 13.0 zero-copy direct scanout \(package/IcelandDpuDirect.cpp, dpu-direct=1\) with Display SMMU context bank mapping and vsync-lock support, plus dual KTZ8869 I2C backlight control \(package/power/IcelandBacklight.cpp\).
 - 2026-12-13: build-iceland-legacy-display.py dropped -Wno-unused-but-set-global \(Xcode 26 clang removed the option\).
+- 2026-12-13: package/legacy-display-26C5035r.json gained the \_native\_legacy\_relbufinfo\_notify\_dispatch binding \(0xfffffe000ac2e780\) that sheng's ABI JSON has; the generated NativeLegacyDisplay referenced it and the link failed without it \(CI round 16\).
 
 ### 完成条件 {#display-completion}
 
@@ -281,10 +284,10 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 ### 证据 {#display-evidence}
 
-- `source`: [SM8850P DPU 13.0 zero-copy direct scanout and vsync-lock implementation.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/IcelandDpuDirect.cpp)
-- `source`: [3392x2400 NativeLegacyDisplay probe and DPU direct scanout integration.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/IcelandLegacyDisplayProbe.cpp)
-- `source`: [Portable archive wrapper delegating to package/build-iceland-legacy-display.py.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/scripts/build-iceland-legacy-display.py)
-- `device`: [Real-silicon OPD2513: 3392x2400 NativeLegacyDisplay + WindowServer presentation active without faults.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/evidence/full-6subsys-v15-boot.log)
+- `source`: [SM8850P DPU 13.0 zero-copy direct scanout and vsync-lock implementation.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/IcelandDpuDirect.cpp)
+- `source`: [3392x2400 NativeLegacyDisplay probe and DPU direct scanout integration.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/IcelandLegacyDisplayProbe.cpp)
+- `source`: [Portable archive wrapper delegating to package/build-iceland-legacy-display.py.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/scripts/build-iceland-legacy-display.py)
+- `device`: [Real-silicon OPD2513: 3392x2400 NativeLegacyDisplay + WindowServer presentation active without faults.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 ## 输入 {#input}
@@ -323,9 +326,9 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 ### 证据 {#input-evidence}
 
-- `source`: [NT36536 PIO/FIFO SPI touch + NativeHidInput IOHIDDevice \(76 PAC bindings\) prelinked cleanly.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/touch/IcelandTouchProbe.cpp)
-- `source`: [SM8850P DWC3 AppleUSBXDCI+XHCI \(299 PAC bindings\) with USB30\_PRIM GDSC/clock guards prelinked cleanly.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/usb/IcelandDwc3.cpp)
-- `device`: [Real-silicon OPD2513: NT36536 id=15 0e 00 23 65 03 cascade=1, FW download rc=0 att=1 polls=1 crcf=0x00 ilm=68d95ad2/68d95ad2 dlm=d654612f/d654612f rst=a0 evbuf=0x130900 ver=0x15 max=33920x24000, AppleUserHIDEventDriver start\(IOHIDInterface\) ok; DWC3 GSNPSID=0x33313130 AppleUSBXDCI/XHCI READY stage=12 with live SOF ticking.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/evidence/full-6subsys-v15-boot.log)
+- `source`: [NT36536 PIO/FIFO SPI touch + NativeHidInput IOHIDDevice \(76 PAC bindings\) prelinked cleanly.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/touch/IcelandTouchProbe.cpp)
+- `source`: [SM8850P DWC3 AppleUSBXDCI+XHCI \(299 PAC bindings\) with USB30\_PRIM GDSC/clock guards prelinked cleanly.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/usb/IcelandDwc3.cpp)
+- `device`: [Real-silicon OPD2513: NT36536 id=15 0e 00 23 65 03 cascade=1, FW download rc=0 att=1 polls=1 crcf=0x00 ilm=68d95ad2/68d95ad2 dlm=d654612f/d654612f rst=a0 evbuf=0x130900 ver=0x15 max=33920x24000, AppleUserHIDEventDriver start\(IOHIDInterface\) ok; DWC3 GSNPSID=0x33313130 AppleUSBXDCI/XHCI READY stage=12 with live SOF ticking.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 ## GPU {#gpu}
@@ -366,9 +369,9 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [Adreno 840 KMD + AGXAccelerator \(MetalPluginName=NativeAdrenoMetal\) build and prelink with portable ICELAND\_GPU\_FW\_DIR resolution.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/build-iceland-adreno840.py)
-- `source`: [Adreno 840 GMU/HFI bring-up, DCVS, coherence probe, gpuIrq guard, 45s boot boost, and 160 MHz idle power-save.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/adreno840/IcelandGpuPower.cpp)
-- `device`: [Real-silicon OPD2513: KMD 34/34 ok \(chip\_id 0x44050a31\) + WindowServer &amp; Installer Progress NativeMetal rendering retired fence=7 \(sub=7 ret=7, opens=5, grants=3, zero hangs/faults\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/evidence/full-6subsys-v15-boot.log)
+- `source`: [Adreno 840 KMD + AGXAccelerator \(MetalPluginName=NativeAdrenoMetal\) build and prelink with portable ICELAND\_GPU\_FW\_DIR resolution.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/build-iceland-adreno840.py)
+- `source`: [Adreno 840 GMU/HFI bring-up, DCVS, coherence probe, gpuIrq guard, 45s boot boost, and 160 MHz idle power-save.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/adreno840/IcelandGpuPower.cpp)
+- `device`: [Real-silicon OPD2513: KMD 34/34 ok \(chip\_id 0x44050a31\) + WindowServer &amp; Installer Progress NativeMetal rendering retired fence=7 \(sub=7 ret=7, opens=5, grants=3, zero hangs/faults\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 ## 网络 {#network}
@@ -391,6 +394,8 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 - 2026-12-02: Real-silicon verified on OPD2513 \(full-6subsys-v15\): Wi-Fi PCIe0 RC 17cb:0123 brought up with GDSC/clocks/PIPE active; Bluetooth QUP3 SE5 HS-UART PIO ready \(fw=0x00000206, proto=2\), /dev/cu.BLTH registered \(rc=0\), bluetooth tty power=1.
 - 2026-12-04: Refactored IcelandWifiProbe.cpp into modular IcelandWifiRuntime.cpp + IcelandWifiNet.cpp + IcelandWifiPcie.inc/Power.inc/Dma.inc + IcelandPciePhyTable.h + IcelandWifiPbkdf2.h covering WCN7860 Phases 1-4 \(QMP Gen3x2 PHY table, 6-rail RPMh power, Normal-NC 4K DMA/MRRS, Ath12kWifi mission mode, association event patch, and en0 interface\); expanded IcelandBluetoothProbe.cpp with pmh0104 GPIO5 + shared WCN RPMh power sequencing.
+- 2026-12-13: build\_wifi.py added -Wno-missing-field-initializers: the pinned Ath12kWifi headers gained rx\_packet\_ex in nw\_wifi\_events and Xcode 26 clang with -Werror rejected the shorter aggregate initializer in IcelandWifiRuntime.cpp \(CI round 14\).
+- 2026-12-13: IcelandWifiNet.cpp scan-multiple names offset now follows WifiScan.h at compile time \(SHENG\_WIFI\_SCAN\_MULTIPLE\_CHANNELS + SHENG\_WIFI\_SCAN\_CHANNELS\_READ \* SHENG\_WIFI\_SCAN\_CHANNEL\_ENTRY, 64-aligned\): sheng raised CHANNELS\_READ to 128 so the request copy \(2068 B\) outgrew the former hardcoded 0x600 \(1536 B\) and the static\_assert failed \(CI round 15\).
 
 ### 完成条件 {#network-completion}
 
@@ -406,11 +411,11 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 ### 证据 {#network-evidence}
 
-- `source`: [Modular SM8850P PCIe0 + QMP PHY + SMMU + WCN7860 \(17cb:110e\) Ath12kWifi runtime.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/wifi/IcelandWifiRuntime.cpp)
-- `source`: [Wi-Fi networking, WPA2/PBKDF2 handshake, and en0 data path integration.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/wifi/IcelandWifiNet.cpp)
-- `source`: [SM8850P QUP3 SE5 PIO UART + /dev/cu.BLTH + pmh0104 bt\_en driver.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/bluetooth/IcelandBluetoothProbe.cpp)
-- `source`: [macOS 27.3 IOEthernetController/IOEthernetInterface PAC-bound network interface.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/ShengEthernet.cpp)
-- `device`: [Real-silicon OPD2513: PCIe0 RC 17cb:0123 + GDSCs + clocks + PIPE active; QUP3 SE5 UART PIO ready \(fw=0x206, proto=2\) + /dev/cu.BLTH registered + bluetooth tty power=1.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/evidence/full-6subsys-v15-boot.log)
+- `source`: [Modular SM8850P PCIe0 + QMP PHY + SMMU + WCN7860 \(17cb:110e\) Ath12kWifi runtime.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/wifi/IcelandWifiRuntime.cpp)
+- `source`: [Wi-Fi networking, WPA2/PBKDF2 handshake, and en0 data path integration.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/wifi/IcelandWifiNet.cpp)
+- `source`: [SM8850P QUP3 SE5 PIO UART + /dev/cu.BLTH + pmh0104 bt\_en driver.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/bluetooth/IcelandBluetoothProbe.cpp)
+- `source`: [macOS 27.3 IOEthernetController/IOEthernetInterface PAC-bound network interface.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/ShengEthernet.cpp)
+- `device`: [Real-silicon OPD2513: PCIe0 RC 17cb:0123 + GDSCs + clocks + PIPE active; QUP3 SE5 UART PIO ready \(fw=0x206, proto=2\) + /dev/cu.BLTH registered + bluetooth tty power=1.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 ## 音频 {#audio}
@@ -450,10 +455,10 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 ### 证据 {#audio-evidence}
 
-- `source`: [SM8850P ADSP/GLINK + PRIMARY\_TDM\_RX\_0 6-speaker playback + 2-stage HPF/EQ + ShengAudioService integration.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/audio/IcelandAudioProbe.cpp)
-- `source`: [BSD VFS ADSP firmware image loader for SM8850P.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/audio/IcelandAdspFirmware.c)
-- `source`: [6x NXP TFA9866 I2C amplifier initialization and 4-step DAPM control.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/audio/IcelandTfa98xx.c)
-- `device`: [Real-silicon OPD2513: ADSP GLINK ready + ShengAudioService published \(postRc=0\) + 6/6 NXP TFA9866 speaker amps probed \(mask=0x3f, revs=9866x6\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/evidence/full-6subsys-v15-boot.log)
+- `source`: [SM8850P ADSP/GLINK + PRIMARY\_TDM\_RX\_0 6-speaker playback + 2-stage HPF/EQ + ShengAudioService integration.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/audio/IcelandAudioProbe.cpp)
+- `source`: [BSD VFS ADSP firmware image loader for SM8850P.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/audio/IcelandAdspFirmware.c)
+- `source`: [6x NXP TFA9866 I2C amplifier initialization and 4-step DAPM control.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/audio/IcelandTfa98xx.c)
+- `device`: [Real-silicon OPD2513: ADSP GLINK ready + ShengAudioService published \(postRc=0\) + 6/6 NXP TFA9866 speaker amps probed \(mask=0x3f, revs=9866x6\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 ## 电源 {#power}
@@ -491,12 +496,12 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 ### 证据 {#power-evidence}
 
-- `source`: [PSCI SYSTEM\_OFF / SYSTEM\_RESET via PE\_halt\_restart and shared power diagnostic logger.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/power/IcelandPlatformPower.cpp)
-- `source`: [Native SM8850P SOCCP BATTMGR + AppleSmartBattery + BatteryData \(mAh/100% health\) + USB-PD 9V/27W + 5A FCC.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/power/IcelandBatteryProbe.cpp)
-- `source`: [Dual SC8547D I2C telemetry + WCD939x DPDM switch probe + safe VOOC PHY handshake probe \(CP off\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/power/IcelandSuperVooc.cpp)
-- `source`: [Read-only SPMI observer power/volume button driver feeding NativeHidInput.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/power/IcelandButtonsProbe.cpp)
-- `source`: [Shared WCN786x 6-rail RPMh VRM sequencer and pmh0104 GPIO5 Bluetooth enable.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/power/IcelandWcnPower.cpp)
-- `source`: [Dual KTZ8869 QUP3 SE1/SE2 I2C AppleARMBacklight driver.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/power/IcelandBacklight.cpp)
+- `source`: [PSCI SYSTEM\_OFF / SYSTEM\_RESET via PE\_halt\_restart and shared power diagnostic logger.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/power/IcelandPlatformPower.cpp)
+- `source`: [Native SM8850P SOCCP BATTMGR + AppleSmartBattery + BatteryData \(mAh/100% health\) + USB-PD 9V/27W + 5A FCC.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/power/IcelandBatteryProbe.cpp)
+- `source`: [Dual SC8547D I2C telemetry + WCD939x DPDM switch probe + safe VOOC PHY handshake probe \(CP off\).](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/power/IcelandSuperVooc.cpp)
+- `source`: [Read-only SPMI observer power/volume button driver feeding NativeHidInput.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/power/IcelandButtonsProbe.cpp)
+- `source`: [Shared WCN786x 6-rail RPMh VRM sequencer and pmh0104 GPIO5 Bluetooth enable.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/power/IcelandWcnPower.cpp)
+- `source`: [Dual KTZ8869 QUP3 SE1/SE2 I2C AppleARMBacklight driver.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/power/IcelandBacklight.cpp)
 
 ## 镜像组装 {#packaging}
 
@@ -536,10 +541,10 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [APFS Data seed UUID \(auto-rebound by the runtime to the locally generated seed\) and enabled source storage, legacy display, and Adreno 840 archives.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/configs/iceland_macos_defconfig)
-- `source`: [9-patch SM8850P OPD2513 XNU 12377 series cleanly ordered for arm64e macOS 27.3.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/patches/xnu-12377/series)
-- `source`: [AppleKeyStoreState runtime probe prelinked into libNativeLegacyDisplay.late.a.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/KeyStoreProbe.cpp)
-- `source`: [26C5035r IOAESAccelerator PAC-bound SoftwareAES probe.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/package/SoftwareAesProbe.cpp)
+- `source`: [APFS Data seed UUID \(auto-rebound by the runtime to the locally generated seed\) and enabled source storage, legacy display, and Adreno 840 archives.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/configs/iceland_macos_defconfig)
+- `source`: [9-patch SM8850P OPD2513 XNU 12377 series cleanly ordered for arm64e macOS 27.3.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/patches/xnu-12377/series)
+- `source`: [AppleKeyStoreState runtime probe prelinked into libNativeLegacyDisplay.late.a.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/KeyStoreProbe.cpp)
+- `source`: [26C5035r IOAESAccelerator PAC-bound SoftwareAES probe.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/package/SoftwareAesProbe.cpp)
 
 ## 诊断 {#diagnostics}
 
@@ -576,8 +581,8 @@ OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [Implemented OPD2513LOG01 XNU rawdump writer, panic dump, and PSCI auto-reset loop.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/patches/xnu-12377/iceland-board-ufs-pac.patch)
-- `device`: [Full plain-text unattended hardware boot log verifying storage, display, Adreno 840/NativeMetal, NT36536 touch, DWC3 USB-C, ADSP/6x TFA9866 audio, PCIe0 Wi-Fi, and QUP3 SE5 Bluetooth.](https://github.com/KMUIPRO/UniXNU-iceland/blob/79db8021cbb4a354fd9cf497a4473ddefc96147a/evidence/full-6subsys-v15-boot.log)
+- `source`: [Implemented OPD2513LOG01 XNU rawdump writer, panic dump, and PSCI auto-reset loop.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/patches/xnu-12377/iceland-board-ufs-pac.patch)
+- `device`: [Full plain-text unattended hardware boot log verifying storage, display, Adreno 840/NativeMetal, NT36536 touch, DWC3 USB-C, ADSP/6x TFA9866 audio, PCIe0 Wi-Fi, and QUP3 SE5 Bluetooth.](https://github.com/KMUIPRO/UniXNU-iceland/blob/fa4838793fff526e1aa67b4afb6bd464a7c049ca/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 </div>

@@ -4,16 +4,16 @@
 
 <div v-pre>
 
-v0.0.1 离线硬件调查。两版固件、四种基础树，未建立真机启动能力。
+iOS 27.0.1 适配。Madrid Art v2 真机只读核对内存、Android 引导交接与双屏。未验证替代固件启动。
 
-Source record: [porting.toml](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/porting.toml), `75637d2ed3d37d0941726b170e34125a303274fd`.
+Source record: [porting.toml](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/porting.toml), `a72965be70d179b571b9e577a1d11eb3989ed540`.
 
 This page is generated from the device record.
 
 | Area | Status |
 | --- | --- |
-| [Configuration](#configuration) | `planned` |
-| [Firmware and boot](#firmware) | `planned` |
+| [Configuration](#configuration) | `host-verified` |
+| [Firmware and boot](#firmware) | `host-verified` |
 | [CPU and interrupts](#cpu) | `planned` |
 | [Memory and DMA](#memory) | `planned` |
 | [Storage and root](#storage) | `planned` |
@@ -28,43 +28,51 @@ This page is generated from the device record.
 
 ## Configuration {#configuration}
 
-`planned`
+`host-verified`
+
+Components: `ArmDTPlatform`, `ArmCpu`, `DarwinBoot`.
 
 ### Hardware and dependencies {#configuration-inputs}
 
-- madrid / SM8975，目标 iPadOS 17.7.11
+- SM8975 5176230，UniXNU 0f59c67，iOS 27.0.1 24A446 的 iPhone17,1 身份
 
 ### Configuration {#configuration-configuration}
 
-- Format 2，example 保持开启，组件为空
+- Format 2，madrid\_ios27\_defconfig 与 madrid\_ios27\_4k\_defconfig，主机构建使用上游 v4 内嵌载荷格式
 
 ### Procedure {#configuration-procedure}
 
-- 核对两版 DTBO 的 model 和 msm-id
+- 在隔离的临时上游副本中解析本仓库的手机 profile，编译五个板级变体
 
 ### Development findings {#configuration-findings}
 
-- 两版都声明 Madrid，均包含四组 SoC 标识
+- 增加 DarwinBoot 固件组件。CI 跟踪上游 main。基线五份 DTB 通过，16K 和 4K 两组配置均核对 93 个补丁的顺序和摘要。模拟 ADT 为 D93AP，只有首核、GIC 和 timer
 
 ### Completion criteria {#configuration-completion}
 
-- 板型与一个运行中 FDT 唯一匹配
+- 配置、静态树和模拟 ADT 的身份与资源检查通过
 
 ### Current limits {#configuration-limits}
 
-- 尚未选定 SoC feed
+- 未验证常驻内存布局、固件、预链接或 arm64e 运行时 ABI
 
 ### Next action {#configuration-next_action}
 
-- 核对实际芯片修订和运行树
+- 对照 24A446 目标 XNU 验证 boot\_args 布局，开始补丁应用与内核编译
+- 并行核实固件内存图与 CPU 特性
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [两版都声明 Madrid，均包含四组 SoC 标识](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/docs/hardware.md)
+- `host`: [在隔离副本中用 UniXNU 0f59c67 和 Madrid 本地 iOS profile 解析到 93 条补丁路径。早期试验未应用补丁。](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/docs/roadmap.md)
+  Command: <code>python3 -c "import sys,tempfile,pathlib; sys.path.insert(0,'tools'); import check_board as b; b.UPSTREAM='0f59c6709de4cab67de1e0dc5e69942ebda2d3d5'; t=tempfile.TemporaryDirectory(); p=pathlib.Path; b.resolve(p(t.name),p('../out/upstream-0f59c67').resolve(),p('../UniXNU-sm8975-common').resolve())" </code>. Revision: `8819a879cafe04186fc8dd342baa2bff69c878ff`.
+- `host`: [双配置、93 条有序补丁摘要、DTB 和临时 ADT 验证通过，缺少 RAM 的真实树拒绝 ADT 生成](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/tools/check_board.py)
+  Command: <code>python3 tools/check_board.py --soc ../UniXNU-sm8975-common --upstream ../unixnu-upstream</code>. Revision: `ccf33ec3aef8858c63e894fc33b666eb5ab76661`.
 
 ## Firmware and boot {#firmware}
 
-`planned`
+`host-verified`
+
+Components: `DarwinBoot`.
 
 ### Hardware and dependencies {#firmware-inputs}
 
@@ -73,14 +81,17 @@ This page is generated from the device record.
 ### Configuration {#firmware-configuration}
 
 - 原厂 ELF 仅作离线输入
+- QEMU 使用原版 DarwinBoot、合成 Mach-O 和独立虚拟内存图
 
 ### Procedure {#firmware-procedure}
 
 - 用 trees.py 解码内嵌 FDT
+- 比对两次只读采集与原厂清单
 
 ### Development findings {#firmware-findings}
 
-- 两版各 23 份辅助 FDT，按索引哈希匹配
+- QEMU 中两种载荷均经 DarwinBoot 到达 EL1 合成入口
+- Android 交接的 initrd 由运行树与 iomem 共同确认，FDT 物理地址和 EFI 内存图仍未知
 
 ### Completion criteria {#firmware-completion}
 
@@ -92,11 +103,15 @@ This page is generated from the device record.
 
 ### Next action {#firmware-next_action}
 
-- 核对固件启动能力与内存交接条件
+- 确认原厂交接寄存器、内存图与正常启动保障
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [两版各 23 份辅助 FDT，按索引哈希匹配](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/evidence/firmware.json)
+- `host`: [QEMU virt 经 /chosen 和 v4 BootShim 交接均通过，PC 0x42000000，x0 0x42004000。未执行 XNU。](https://github.com/Logic-Studio/uefi-madrid/actions/runs/50478755361)
+  Command: <code>cd ../uefi-madrid &amp;&amp; python3 tools/handoff.py</code>. Revision: `1e87c05ca55da0feea87c8dc1f50339b04d07193`.
+- `source`: [两版各 23 份辅助 FDT，按索引哈希匹配](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/firmware.json)
+- `device`: [Android 交接的 initrd 由运行树与 iomem 共同确认，FDT 物理地址和 EFI 内存图仍未知](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/runtime.json)
+  Command: <code>python3 -B tools/runtime.py --collect</code>. Revision: `3234670ad8a35edcff2d84c5388984cddc35f989`.
 
 ## CPU and interrupts {#cpu}
 
@@ -113,10 +128,11 @@ This page is generated from the device record.
 ### Procedure {#cpu-procedure}
 
 - 比对八份合并树的 CPU、中断与 timer
+- 比对两次只读采集与原厂清单
 
 ### Development findings {#cpu-findings}
 
-- 8 个节点且 timer 为 19.2 MHz，GIC 中断为三个单元
+- 8 核在线，MIDR 分为 3、3、2 三组，4 KiB 页，运行树 timer 19.2 MHz
 
 ### Completion criteria {#cpu-completion}
 
@@ -132,7 +148,9 @@ This page is generated from the device record.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [8 个节点且 timer 为 19.2 MHz，GIC 中断为三个单元](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/evidence/hardware.json)
+- `source`: [8 个节点且 timer 为 19.2 MHz，GIC 中断为三个单元](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/hardware.json)
+- `device`: [8 核在线，MIDR 分为 3、3、2 三组，4 KiB 页，运行树 timer 19.2 MHz](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/runtime.json)
+  Command: <code>python3 -B tools/runtime.py --collect</code>. Revision: `3234670ad8a35edcff2d84c5388984cddc35f989`.
 
 ## Memory and DMA {#memory}
 
@@ -149,10 +167,11 @@ This page is generated from the device record.
 ### Procedure {#memory-procedure}
 
 - 对 64 个静态区排序查重叠
+- 比对两次只读采集与原厂清单
 
 ### Development findings {#memory-findings}
 
-- 静态区没有重叠，另有 12 个动态区及 1 个其他节点
+- 运行树主内存 22 对记录对应 20 段 System RAM，14 个 CMA 池共 530 MiB，单靠保留段覆盖无法确定显示池地址
 
 ### Completion criteria {#memory-completion}
 
@@ -160,15 +179,17 @@ This page is generated from the device record.
 
 ### Current limits {#memory-limits}
 
-- 主 memory 为占位值
+- 未取得带名称的物理基址，推算结果不用于内存分配
 
 ### Next action {#memory-next_action}
 
-- 核对运行树的 DRAM 和动态保留区
+- 核对带名称的动态保留区基址和固件占用
 
 ### Evidence {#memory-evidence}
 
-- `source`: [静态区没有重叠，另有 12 个动态区及 1 个其他节点](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/evidence/memory-map.json)
+- `source`: [静态区没有重叠，另有 12 个动态区及 1 个其他节点](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/memory-map.json)
+- `device`: [运行树主内存 22 对记录对应 20 段 System RAM，14 个 CMA 池共 530 MiB](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/runtime.json)
+  Command: <code>python3 -B tools/runtime.py --collect</code>. Revision: `6181540eca6c462b00406f0cec5f4288514527e0`.
 
 ## Storage and root {#storage}
 
@@ -204,7 +225,7 @@ This page is generated from the device record.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [apps SMMU 在 0x2e00000，SID 为 0x60](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/evidence/hardware.json)
+- `source`: [apps SMMU 在 0x2e00000，SID 为 0x60](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/hardware.json)
 
 ## Display {#display}
 
@@ -216,15 +237,16 @@ This page is generated from the device record.
 
 ### Configuration {#display-configuration}
 
-- 仅记录候选时序
+- 区分面板时序、Android 合成缓冲和启动扫描缓冲
 
 ### Procedure {#display-procedure}
 
 - 读取六个 Madrid 面板节点
+- 比对两次只读采集与原厂清单
 
 ### Development findings {#display-findings}
 
-- 正屏 1208×2624，背屏 596×976
+- 主背屏面板名已确认。Android AB24 合成缓冲的行跨度分别为 1216 和 640 像素。显示堆关联 200 MiB 动态池，SDE 地址不能直接用于扫描
 
 ### Completion criteria {#display-completion}
 
@@ -232,15 +254,17 @@ This page is generated from the device record.
 
 ### Current limits {#display-limits}
 
-- 无法确定活动面板
+- 六组电源组合已观察，Android 图形参数不能证明固件显示交接
 
 ### Next action {#display-next_action}
 
-- 查证已有显示交接信息
+- 确认启动扫描缓冲地址、格式与行跨度
 
 ### Evidence {#display-evidence}
 
-- `source`: [正屏 1208×2624，背屏 596×976](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/evidence/hardware.json)
+- `source`: [正屏 1208×2624，背屏 596×976](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/hardware.json)
+- `device`: [主背屏面板名已确认。Android AB24 合成缓冲的行跨度分别为 1216 和 640 像素](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/runtime.json)
+  Command: <code>python3 -B tools/runtime.py --collect</code>. Revision: `6181540eca6c462b00406f0cec5f4288514527e0`.
 
 ## Input {#input}
 
@@ -252,15 +276,15 @@ This page is generated from the device record.
 
 ### Configuration {#input-configuration}
 
-- 主背屏映射按坐标推断
+- 主屏 Input\_0 竖屏坐标按 100 单位每像素换算
 
 ### Procedure {#input-procedure}
 
-- 解析 GPIO 引用并比对输入范围
+- 解析 GPIO 引用并比对输入范围，逐点匹配主屏五个目标
 
 ### Development findings {#input-findings}
 
-- GT9926 与 GT9615 各有独立 SPI 控制器
+- 主屏五点方向一致，横轴向右、纵轴向下。GT9926 与 GT9615 各有独立 SPI 控制器
 
 ### Completion criteria {#input-completion}
 
@@ -268,7 +292,7 @@ This page is generated from the device record.
 
 ### Current limits {#input-limits}
 
-- 未验证触控固件
+- 未验证触控固件与背屏触控方向
 
 ### Next action {#input-next_action}
 
@@ -276,7 +300,8 @@ This page is generated from the device record.
 
 ### Evidence {#input-evidence}
 
-- `source`: [GT9926 与 GT9615 各有独立 SPI 控制器](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/evidence/hardware.json)
+- `source`: [GT9926 与 GT9615 各有独立 SPI 控制器](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/hardware.json)
+- `source`: [主屏五点与六组显示电源状态已记录，背屏触控跳过](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/docs/runtime.md)
 
 ## GPU {#gpu}
 
@@ -293,10 +318,11 @@ This page is generated from the device record.
 ### Procedure {#gpu-procedure}
 
 - 对照四组 msm-id 和 GPU compatible
+- 比对两次只读采集与原厂清单
 
 ### Development findings {#gpu-findings}
 
-- 两个修订 ID 为 0x44051400 和 0x44051401
+- GPU 0x44051401 与 soc\_id 707、2.0、dtb\_idx 0 共同确认 Art v2
 
 ### Completion criteria {#gpu-completion}
 
@@ -308,11 +334,15 @@ This page is generated from the device record.
 
 ### Next action {#gpu-next_action}
 
-- 用实际 GPU 身份交叉校验板型
+- 核实 GPU 固件和实际 IOMMU 交接条件
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [两个修订 ID 为 0x44051400 和 0x44051401](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/evidence/firmware.json)
+- `host`: [QEMU virt 经 /chosen 和 v4 BootShim 交接均通过，PC 0x42000000，x0 0x42004000。未执行 XNU。](https://github.com/Logic-Studio/uefi-madrid/actions/runs/50478755361)
+  Command: <code>cd ../uefi-madrid &amp;&amp; python3 tools/handoff.py</code>. Revision: `1e87c05ca55da0feea87c8dc1f50339b04d07193`.
+- `source`: [两个修订 ID 为 0x44051400 和 0x44051401](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/firmware.json)
+- `device`: [GPU 0x44051401 与 soc\_id 707、2.0、dtb\_idx 0 共同确认 Art v2](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/runtime.json)
+  Command: <code>python3 -B tools/runtime.py --collect</code>. Revision: `3234670ad8a35edcff2d84c5388984cddc35f989`.
 
 ## Network {#network}
 
@@ -348,7 +378,7 @@ This page is generated from the device record.
 
 ### Evidence {#network-evidence}
 
-- `source`: [发现 wcn8850-bt 兼容串](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/evidence/hardware.json)
+- `source`: [发现 wcn8850-bt 兼容串](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/hardware.json)
 
 ## Audio {#audio}
 
@@ -384,7 +414,7 @@ This page is generated from the device record.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [三个功放地址为 0x34、0x35、0x36](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/evidence/hardware.json)
+- `source`: [三个功放地址为 0x34、0x35、0x36](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/hardware.json)
 
 ## Power {#power}
 
@@ -420,7 +450,7 @@ This page is generated from the device record.
 
 ### Evidence {#power-evidence}
 
-- `source`: [两路地址同为 0x55，父总线不同](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/evidence/hardware.json)
+- `source`: [两路地址同为 0x55，父总线不同](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/evidence/hardware.json)
 
 ## Image assembly {#packaging}
 
@@ -456,7 +486,7 @@ This page is generated from the device record.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [boot 内核体相同，vendor\_boot DTB 偏移有差异](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/docs/hardware.md)
+- `source`: [boot 内核体相同，vendor\_boot DTB 偏移有差异](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/docs/hardware.md)
 
 ## Diagnostics {#diagnostics}
 
@@ -468,7 +498,7 @@ This page is generated from the device record.
 
 ### Configuration {#diagnostics-configuration}
 
-- 仅主机检测
+- 默认离线回归，显式启用真机只读采集
 
 ### Procedure {#diagnostics-procedure}
 
@@ -476,7 +506,7 @@ This page is generated from the device record.
 
 ### Development findings {#diagnostics-findings}
 
-- 10 项离线测试通过
+- 检查 DarwinBoot 组件和 v4 封装配置，记录上游提交，基线强校验补丁顺序和摘要，新提交报告差异，另有五组板级 DTB 和模拟 ADT 检查
 
 ### Completion criteria {#diagnostics-completion}
 
@@ -484,15 +514,15 @@ This page is generated from the device record.
 
 ### Current limits {#diagnostics-limits}
 
-- 不覆盖运行时行为
+- 没有跨重启或自定义固件启动验证
 
 ### Next action {#diagnostics-next_action}
 
-- 补充经脱敏的运行态匹配测试
+- 补充跨启动周期的独立证据
 
 ### Evidence {#diagnostics-evidence}
 
-- `host`: [10 项离线测试通过](https://github.com/Logic-Studio/UniXNU-madrid/blob/75637d2ed3d37d0941726b170e34125a303274fd/tools/test_hardware.py)
-  Command: <code>python3 tools/test_hardware.py -v</code>. Revision: `65bd9ac63e96f59d4fcdb01adb68fec0aa5258a7`.
+- `host`: [21 项离线测试通过，另有五组板级 DTB 和模拟 ADT 检查](https://github.com/Logic-Studio/UniXNU-madrid/blob/a72965be70d179b571b9e577a1d11eb3989ed540/tools/test_hardware.py)
+  Command: <code>python3 tools/test_hardware.py -v</code>. Revision: `6181540eca6c462b00406f0cec5f4288514527e0`.
 
 </div>

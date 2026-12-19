@@ -190,6 +190,11 @@
     "title_zh": "diting"
   },
   {
+    "name": "models/divo",
+    "title": "divo",
+    "title_zh": "divo"
+  },
+  {
     "name": "models/dizi",
     "title": "dizi",
     "title_zh": "dizi"
@@ -343,6 +348,11 @@
     "name": "models/guamp",
     "title": "guamp",
     "title_zh": "guamp"
+  },
+  {
+    "name": "models/h7000",
+    "title": "h7000",
+    "title_zh": "h7000"
   },
   {
     "name": "models/hawaii",
@@ -840,6 +850,11 @@
     "title_zh": "sm-t970"
   },
   {
+    "name": "models/socrates",
+    "title": "socrates",
+    "title_zh": "socrates"
+  },
+  {
     "name": "models/songyuan",
     "title": "songyuan",
     "title_zh": "songyuan"
@@ -988,6 +1003,11 @@
     "name": "models/x9",
     "title": "x9",
     "title_zh": "x9"
+  },
+  {
+    "name": "models/xuanyuan",
+    "title": "xuanyuan",
+    "title_zh": "xuanyuan"
   },
   {
     "name": "models/xun",
