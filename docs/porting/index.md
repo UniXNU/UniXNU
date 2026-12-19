@@ -29,3 +29,10 @@ Shared code lives in UniXNU and its component repositories. SoC repositories add
 ## Next
 
 Follow [Port a device](/porting/steps) in order. Review [OS profiles and arm64e](/porting/arm64e), [macOS profile](/porting/macos), and [Page tables](/porting/page-tables) (16 KiB CPU + 4 KiB GPU hybrid default, or optional 4 KiB CPU mode) before configuring your board.
+
+## Guide Map
+
+- **Foundation**: [Steps](/porting/steps), [Device repository](/porting/device-repository), [Device tree](/porting/device-tree), [SoC support](/porting/soc-support), [UEFI firmware](/porting/uefi-firmware), [Page tables](/porting/page-tables), [Dual-system partition](/porting/dual-system-partition)
+- **OS Profiles**: [arm64e and OS profiles](/porting/arm64e), [macOS](/porting/macos), [Bring-up](/porting/bring-up), [Platform](/porting/platform)
+- **Subsystems**: [Drivers](/porting/drivers), [Develop a driver](/porting/driver-development), [UFS](/porting/ufs), [Display](/porting/display), [GPU](/porting/gpu), [GPU diagnostics](/porting/gpu-diagnostics), [Network](/porting/network), [Bluetooth](/porting/bluetooth), [USB](/porting/usb), [Input](/porting/input), [Audio](/porting/audio), [Video](/porting/video), [Baseband](/porting/baseband), [Security services](/porting/security-services), [Power and sleep](/porting/power)
+- **Packaging & Records**: [Packaging](/porting/packaging), [Log capture](/porting/log-capture), [Records](/porting/records), [Migration](/porting/migration)

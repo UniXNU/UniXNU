@@ -15,6 +15,8 @@ Touch, stylus, physical button, and keyboard/trackpad integration with `IOHIDFam
 
 The implementation uses board touch/input state and the selected `IOHIDFamily` ABI. Its archive builder reads a qualified prelinked candidate and its ABI records. Board policy and the selected OS ABI are required inputs.
 
+On macOS a separate touch screen service observes IOHIDEventDriver publication through IOKit. A failed report schedules a retry.
+
 ## Integration
 
 The catalog records implementation scope, hardware and OS requirements, board dependencies, revision, build stage, outputs, and runtime identifiers. The selected profile orders build commands by dependency.
