@@ -72,6 +72,7 @@ constexpr uint32_t fourcc(char a, char b, char c, char d) noexcept {
 
 constexpr uint32_t kBoxMoov = fourcc('m', 'o', 'o', 'v');
 constexpr uint32_t kBoxTrak = fourcc('t', 'r', 'a', 'k');
+constexpr uint32_t kBoxTkhd = fourcc('t', 'k', 'h', 'd');
 constexpr uint32_t kBoxMdia = fourcc('m', 'd', 'i', 'a');
 constexpr uint32_t kBoxMdhd = fourcc('m', 'd', 'h', 'd');
 constexpr uint32_t kBoxMinf = fourcc('m', 'i', 'n', 'f');
@@ -861,32 +862,39 @@ bool parseFmp4InitSegment(const uint8_t *data, size_t len, Fmp4InitInfo *out) {
     }
     *out = Fmp4InitInfo{};
 
-    std::function<void(size_t, size_t)> walk;
-    std::function<void(size_t, size_t)> walkStsd;
+    struct TrexEntry {
+        uint32_t trackId = 0;
+        uint32_t defaultDuration = 0;
+        uint32_t defaultSize = 0;
+    };
+    std::vector<TrexEntry> trexes;
 
-    walkStsd = [&](size_t s, size_t e) {
+    std::function<void(size_t, size_t, Fmp4InitInfo *, uint32_t *)> walk;
+    std::function<void(size_t, size_t, Fmp4InitInfo *, uint32_t *)> walkStsd;
+
+    walkStsd = [&](size_t s, size_t e, Fmp4InitInfo *target, uint32_t *curTrakId) {
         forEachBox(data, s, e, [&](uint32_t btype, size_t /*p*/, size_t ds, size_t pe) {
             if (btype == kBoxEnca || btype == kBoxMp4a || btype == kBoxAlac || btype == kBoxEc3 || btype == kBoxAc3) {
-                if (btype != kBoxEnca && out->origFormat == 0) {
-                    out->origFormat = btype;
+                if (btype != kBoxEnca && target->origFormat == 0) {
+                    target->origFormat = btype;
                 }
                 if (ds + 28 <= pe) {
                     uint16_t ch = readBE16(data + ds + 16);
                     uint32_t sr1616 = readBE32(data + ds + 24);
-                    if (ch > 0) out->audioChannels = ch;
-                    if ((sr1616 >> 16) > 0) out->audioSampleRate = sr1616 >> 16;
+                    if (ch > 0) target->audioChannels = ch;
+                    if ((sr1616 >> 16) > 0) target->audioSampleRate = sr1616 >> 16;
                 }
                 size_t hlen = audioSampleEntryHeaderLen(data, ds, pe);
                 if (ds + hlen <= pe) {
                     // Inner child boxes inside AudioSampleEntry (esds, alac, sinf, ...)
                     forEachBox(data, ds + hlen, pe, [&](uint32_t cbtype, size_t /*cp*/, size_t cds, size_t cpe) {
                         if (cbtype == kBoxEsds && cds + 4 < cpe) {
-                            out->esdsCookie.assign(data + cds + 4, data + cpe);
+                            target->esdsCookie.assign(data + cds + 4, data + cpe);
                         } else if (cbtype == kBoxAlac && cds + 28 <= cpe) {
                             // FullBox (4B version+flags) + 24B ALACSpecificConfig
-                            out->alacCookie.assign(data + cds + 4, data + cds + 28);
+                            target->alacCookie.assign(data + cds + 4, data + cds + 28);
                         } else if (isContainerBox(cbtype)) {
-                            walk(cds, cpe);
+                            walk(cds, cpe, target, curTrakId);
                         }
                     });
                 }
@@ -894,52 +902,76 @@ bool parseFmp4InitSegment(const uint8_t *data, size_t len, Fmp4InitInfo *out) {
         });
     };
 
-    walk = [&](size_t s, size_t e) {
+    walk = [&](size_t s, size_t e, Fmp4InitInfo *target, uint32_t *curTrakId) {
         forEachBox(data, s, e, [&](uint32_t btype, size_t /*p*/, size_t ds, size_t pe) {
-            if (isContainerBox(btype)) {
-                walk(ds, pe);
+            if (btype == kBoxTrak) {
+                Fmp4InitInfo trakInfo{};
+                trakInfo.mdhdTimescale = 0;
+                uint32_t trakId = 0;
+                walk(ds, pe, &trakInfo, &trakId);
+                if (out->origFormat == 0 && trakInfo.origFormat != 0) {
+                    if (trakInfo.mdhdTimescale == 0) {
+                        trakInfo.mdhdTimescale = 44100;
+                    }
+                    trakInfo.audioTrackId = trakId;
+                    *out = std::move(trakInfo);
+                }
+            } else if (isContainerBox(btype)) {
+                walk(ds, pe, target, curTrakId);
+            } else if (btype == kBoxTkhd) {
+                if (curTrakId && ds + 16 <= pe) {
+                    uint8_t ver = data[ds];
+                    if (ver == 0 && ds + 16 <= pe) {
+                        *curTrakId = readBE32(data + ds + 12);
+                    } else if (ver == 1 && ds + 24 <= pe) {
+                        *curTrakId = readBE32(data + ds + 20);
+                    }
+                }
             } else if (btype == kBoxMdhd) {
                 if (ds + 16 <= pe) {
                     uint8_t ver = data[ds];
                     if (ver == 0 && ds + 16 <= pe) {
                         uint32_t ts = readBE32(data + ds + 12);
-                        if (ts > 0) out->mdhdTimescale = ts;
+                        if (ts > 0) target->mdhdTimescale = ts;
                     } else if (ver == 1 && ds + 24 <= pe) {
                         uint32_t ts = readBE32(data + ds + 20);
-                        if (ts > 0) out->mdhdTimescale = ts;
+                        if (ts > 0) target->mdhdTimescale = ts;
                     }
                 }
             } else if (btype == kBoxTrex) {
                 if (ds + 24 <= pe) {
-                    out->trexDefaultDuration = readBE32(data + ds + 12);
-                    out->trexDefaultSize = readBE32(data + ds + 16);
+                    TrexEntry entry;
+                    entry.trackId = readBE32(data + ds + 4);
+                    entry.defaultDuration = readBE32(data + ds + 12);
+                    entry.defaultSize = readBE32(data + ds + 16);
+                    trexes.push_back(entry);
                 }
             } else if (btype == kBoxStsd) {
                 if (ds + 8 <= pe) {
-                    walkStsd(ds + 8, pe);
+                    walkStsd(ds + 8, pe, target, curTrakId);
                 }
             } else if (btype == kBoxFrma) {
                 if (ds + 4 <= pe) {
-                    out->origFormat = readBE32(data + ds);
+                    target->origFormat = readBE32(data + ds);
                 }
             } else if (btype == kBoxSchm) {
                 if (ds + 8 <= pe) {
-                    out->schemeType = readBE32(data + ds + 4);
+                    target->schemeType = readBE32(data + ds + 4);
                 }
             } else if (btype == kBoxTenc) {
                 if (ds + 24 <= pe) {
                     uint8_t ver = data[ds];
                     uint8_t cryptSkip = data[ds + 5];
                     if (ver >= 1) {
-                        out->defaultCryptBlocks = (cryptSkip >> 4) & 0x0Fu;
-                        out->defaultSkipBlocks = cryptSkip & 0x0Fu;
+                        target->defaultCryptBlocks = (cryptSkip >> 4) & 0x0Fu;
+                        target->defaultSkipBlocks = cryptSkip & 0x0Fu;
                     }
                     uint8_t ivSz = data[ds + 7];
-                    out->defaultIvSize = ivSz;
+                    target->defaultIvSize = ivSz;
                     if (ivSz == 0 && ds + 25 <= pe) {
                         uint8_t civLen = data[ds + 24];
                         if (ds + 25u + civLen <= pe) {
-                            out->defaultConstantIv.assign(data + ds + 25, data + ds + 25 + civLen);
+                            target->defaultConstantIv.assign(data + ds + 25, data + ds + 25 + civLen);
                         }
                     }
                 }
@@ -947,7 +979,25 @@ bool parseFmp4InitSegment(const uint8_t *data, size_t len, Fmp4InitInfo *out) {
         });
     };
 
-    walk(0, len);
+    walk(0, len, out, nullptr);
+
+    if (out->origFormat != 0 && !trexes.empty()) {
+        if (out->audioTrackId != 0) {
+            for (const auto &t : trexes) {
+                if (t.trackId == out->audioTrackId) {
+                    out->trexDefaultDuration = t.defaultDuration;
+                    out->trexDefaultSize = t.defaultSize;
+                    break;
+                }
+            }
+        } else {
+            out->trexDefaultDuration = trexes[0].defaultDuration;
+            out->trexDefaultSize = trexes[0].defaultSize;
+            if (trexes.size() == 1) {
+                out->audioTrackId = trexes[0].trackId;
+            }
+        }
+    }
     return out->origFormat != 0;
 }
 
@@ -957,15 +1007,47 @@ bool parseFmp4MediaSegment(const uint8_t *data, size_t len, const Fmp4InitInfo &
     }
     *out = Fmp4SegmentInfo{};
 
-    struct MoofParsed {
-        size_t moofStart = 0;
-        bool hasTfdt = false;
-        uint64_t tfdt = 0;
+    struct TrunParsed {
         bool hasDataOffset = false;
         int32_t dataOffset = 0;
         std::vector<uint32_t> sizes;
         std::vector<uint32_t> durations;
         std::vector<int32_t> ctsOffsets;
+    };
+
+    struct TrafParsed {
+        uint32_t trackId = 0;
+        bool hasBaseDataOffset = false;
+        uint64_t baseDataOffset = 0;
+        bool defaultBaseIsMoof = false;
+        uint32_t defaultDuration = 0;
+        uint32_t defaultSize = 0;
+        bool hasTfdt = false;
+        uint64_t tfdt = 0;
+        std::vector<TrunParsed> truns;
+    };
+
+    struct MoofParsed {
+        size_t moofStart = 0;
+        std::vector<TrafParsed> trafs;
+    };
+
+    auto tryAddInMdat = [](uint64_t base, int32_t delta, size_t ds, size_t pe, size_t *outOff) -> bool {
+        uint64_t resolved = 0;
+        if (delta >= 0) {
+            uint64_t d = static_cast<uint64_t>(delta);
+            if (base > UINT64_MAX - d) return false;
+            resolved = base + d;
+        } else {
+            uint64_t neg = static_cast<uint64_t>(-static_cast<int64_t>(delta));
+            if (neg > base) return false;
+            resolved = base - neg;
+        }
+        if (resolved < static_cast<uint64_t>(ds) || resolved > static_cast<uint64_t>(pe)) {
+            return false;
+        }
+        *outOff = static_cast<size_t>(resolved);
+        return true;
     };
 
     bool havePendingMoof = false;
@@ -976,113 +1058,203 @@ bool parseFmp4MediaSegment(const uint8_t *data, size_t len, const Fmp4InitInfo &
         if (btype == kBoxMoof) {
             curMoof = MoofParsed{};
             curMoof.moofStart = p;
-            uint32_t defDur = initInfo.trexDefaultDuration;
-            uint32_t defSize = initInfo.trexDefaultSize;
 
-            std::function<void(size_t, size_t)> walkMoof = [&](size_t s, size_t e) {
-                forEachBox(data, s, e, [&](uint32_t mb, size_t /*mp*/, size_t mds, size_t mpe) {
-                    if (isContainerBox(mb)) {
-                        walkMoof(mds, mpe);
-                    } else if (mb == kBoxTfhd && mds + 8 <= mpe) {
-                        uint32_t flags = readBE32(data + mds) & 0xFFFFFFu;
-                        size_t off = mds + 8;
-                        if (flags & 0x000001u) off += 8; // base_data_offset
-                        if (flags & 0x000002u) off += 4; // sample_description_index
-                        if ((flags & 0x000008u) && off + 4 <= mpe) {
-                            defDur = readBE32(data + off);
+            forEachBox(data, ds, pe, [&](uint32_t mb, size_t /*mp*/, size_t mds, size_t mpe) {
+                if (mb != kBoxTraf) {
+                    return;
+                }
+                TrafParsed traf;
+                traf.defaultDuration = initInfo.trexDefaultDuration;
+                traf.defaultSize = initInfo.trexDefaultSize;
+
+                forEachBox(data, mds, mpe, [&](uint32_t tb, size_t /*tp*/, size_t tds, size_t tpe) {
+                    if (tb == kBoxTfhd && tds + 8 <= tpe) {
+                        uint32_t flags = readBE32(data + tds) & 0xFFFFFFu;
+                        traf.trackId = readBE32(data + tds + 4);
+                        traf.defaultBaseIsMoof = (flags & 0x020000u) != 0;
+                        size_t off = tds + 8;
+                        if (flags & 0x000001u) {
+                            if (off + 8 > tpe) return;
+                            traf.baseDataOffset = readBE64(data + off);
+                            traf.hasBaseDataOffset = true;
+                            off += 8;
+                        }
+                        if (flags & 0x000002u) {
+                            if (off + 4 > tpe) return;
+                            off += 4; // sample_description_index
+                        }
+                        if (flags & 0x000008u) {
+                            if (off + 4 > tpe) return;
+                            traf.defaultDuration = readBE32(data + off);
                             off += 4;
                         }
-                        if ((flags & 0x000010u) && off + 4 <= mpe) {
-                            defSize = readBE32(data + off);
+                        if (flags & 0x000010u) {
+                            if (off + 4 > tpe) return;
+                            traf.defaultSize = readBE32(data + off);
                             off += 4;
                         }
-                    } else if (mb == kBoxTfdt && mds + 8 <= mpe) {
-                        uint8_t ver = data[mds];
-                        if (ver == 0 && mds + 8 <= mpe) {
-                            curMoof.tfdt = readBE32(data + mds + 4);
-                            curMoof.hasTfdt = true;
-                        } else if (ver == 1 && mds + 12 <= mpe) {
-                            curMoof.tfdt = readBE64(data + mds + 4);
-                            curMoof.hasTfdt = true;
+                    } else if (tb == kBoxTfdt && tds + 8 <= tpe) {
+                        uint8_t ver = data[tds];
+                        if (ver == 0 && tds + 8 <= tpe) {
+                            traf.tfdt = readBE32(data + tds + 4);
+                            traf.hasTfdt = true;
+                        } else if (ver == 1 && tds + 12 <= tpe) {
+                            traf.tfdt = readBE64(data + tds + 4);
+                            traf.hasTfdt = true;
                         }
-                    } else if (mb == kBoxTrun && mds + 8 <= mpe) {
-                        uint32_t flags = readBE32(data + mds) & 0xFFFFFFu;
-                        uint32_t count = readBE32(data + mds + 4);
-                        size_t off = mds + 8;
-                        if ((flags & 0x000001u) && off + 4 <= mpe) {
-                            curMoof.dataOffset = static_cast<int32_t>(readBE32(data + off));
-                            curMoof.hasDataOffset = true;
+                    } else if (tb == kBoxTrun && tds + 8 <= tpe) {
+                        uint32_t flags = readBE32(data + tds) & 0xFFFFFFu;
+                        uint32_t count = readBE32(data + tds + 4);
+                        size_t off = tds + 8;
+                        TrunParsed trun;
+                        if (flags & 0x000001u) {
+                            if (off + 4 > tpe) return;
+                            trun.dataOffset = static_cast<int32_t>(readBE32(data + off));
+                            trun.hasDataOffset = true;
                             off += 4;
                         }
-                        if (flags & 0x000004u) off += 4; // first_sample_flags
-                        for (uint32_t i = 0; i < count; ++i) {
-                            uint32_t dur = defDur;
-                            uint32_t sz = defSize;
+                        if (flags & 0x000004u) {
+                            if (off + 4 > tpe) return;
+                            off += 4; // first_sample_flags
+                        }
+                        size_t entryStride =
+                            ((flags & 0x000100u) ? 4u : 0u) +
+                            ((flags & 0x000200u) ? 4u : 0u) +
+                            ((flags & 0x000400u) ? 4u : 0u) +
+                            ((flags & 0x000800u) ? 4u : 0u);
+                        size_t maxEntries = (entryStride > 0) ? ((tpe - off) / entryStride) : std::min<size_t>(count, len);
+                        uint32_t safeCount = static_cast<uint32_t>(std::min<size_t>(count, maxEntries));
+                        trun.sizes.reserve(safeCount);
+                        trun.durations.reserve(safeCount);
+                        trun.ctsOffsets.reserve(safeCount);
+                        for (uint32_t i = 0; i < safeCount; ++i) {
+                            uint32_t dur = traf.defaultDuration;
+                            uint32_t sz = traf.defaultSize;
                             int32_t cts = 0;
                             if (flags & 0x000100u) {
-                                if (off + 4 > mpe) break;
                                 dur = readBE32(data + off);
                                 off += 4;
                             }
                             if (flags & 0x000200u) {
-                                if (off + 4 > mpe) break;
                                 sz = readBE32(data + off);
                                 off += 4;
                             }
                             if (flags & 0x000400u) {
-                                if (off + 4 > mpe) break;
                                 off += 4; // sample_flags
                             }
                             if (flags & 0x000800u) {
-                                if (off + 4 > mpe) break;
                                 cts = static_cast<int32_t>(readBE32(data + off));
                                 off += 4;
                             }
-                            curMoof.sizes.push_back(sz);
-                            curMoof.durations.push_back(dur ? dur : (initInfo.origFormat == kBoxAlac ? 4096u : 1024u));
-                            curMoof.ctsOffsets.push_back(cts);
+                            trun.sizes.push_back(sz);
+                            trun.durations.push_back(dur ? dur : (initInfo.origFormat == kBoxAlac ? 4096u : 1024u));
+                            trun.ctsOffsets.push_back(cts);
+                        }
+                        if (!trun.sizes.empty()) {
+                            traf.truns.push_back(std::move(trun));
                         }
                     }
                 });
-            };
-            walkMoof(ds, pe);
-            havePendingMoof = !curMoof.sizes.empty();
+
+                if (!traf.truns.empty()) {
+                    curMoof.trafs.push_back(std::move(traf));
+                }
+            });
+
+            havePendingMoof = !curMoof.trafs.empty();
         } else if (btype == kBoxMdat && havePendingMoof) {
-            size_t baseOff = ds;
-            if (curMoof.hasDataOffset) {
-                int64_t computed = static_cast<int64_t>(curMoof.moofStart) + static_cast<int64_t>(curMoof.dataOffset);
-                if (computed >= static_cast<int64_t>(ds) && computed <= static_cast<int64_t>(pe)) {
-                    baseOff = static_cast<size_t>(computed);
+            for (const auto &traf : curMoof.trafs) {
+                if (initInfo.audioTrackId != 0 && traf.trackId != 0 && traf.trackId != initInfo.audioTrackId) {
+                    continue;
                 }
-            }
-            if (curMoof.hasTfdt) {
-                if (!out->hasTfdt) {
-                    out->hasTfdt = true;
-                    out->firstTfdtTicks = curMoof.tfdt;
+                if (traf.hasTfdt) {
+                    if (!out->hasTfdt) {
+                        out->hasTfdt = true;
+                        out->firstTfdtTicks = traf.tfdt;
+                    }
+                    runningPts = static_cast<int64_t>(traf.tfdt);
                 }
-                runningPts = static_cast<int64_t>(curMoof.tfdt);
-            }
-            size_t curOff = baseOff;
-            for (size_t i = 0; i < curMoof.sizes.size(); ++i) {
-                uint32_t sz = curMoof.sizes[i];
-                uint32_t dur = curMoof.durations[i];
-                if (sz == 0 || curOff + sz > pe) {
-                    break;
+                size_t curOff = ds;
+                bool haveCurOff = false;
+                for (size_t ti = 0; ti < traf.truns.size(); ++ti) {
+                    const auto &trun = traf.truns[ti];
+                    if (trun.hasDataOffset) {
+                        size_t resolved = 0;
+                        bool ok = false;
+                        if (traf.hasBaseDataOffset) {
+                            ok = tryAddInMdat(traf.baseDataOffset, trun.dataOffset, ds, pe, &resolved);
+                            if (!ok && traf.baseDataOffset > static_cast<uint64_t>(pe)) {
+                                // HLS byte-range subsegment with file-absolute base_data_offset:
+                                // fall back to moof-relative offset.
+                                ok = tryAddInMdat(static_cast<uint64_t>(curMoof.moofStart), trun.dataOffset, ds, pe, &resolved);
+                            }
+                        } else {
+                            ok = tryAddInMdat(static_cast<uint64_t>(curMoof.moofStart), trun.dataOffset, ds, pe, &resolved);
+                        }
+                        if (!ok) {
+                            haveCurOff = false;
+                            continue;
+                        }
+                        curOff = resolved;
+                        haveCurOff = true;
+                    } else if (!haveCurOff) {
+                        if (ti != 0) {
+                            // Preceding trun had an invalid/OOB data_offset; do not guess continuation bytes.
+                            continue;
+                        }
+                        if (traf.hasBaseDataOffset && traf.baseDataOffset >= static_cast<uint64_t>(ds) &&
+                            traf.baseDataOffset <= static_cast<uint64_t>(pe)) {
+                            curOff = static_cast<size_t>(traf.baseDataOffset);
+                        } else {
+                            curOff = ds;
+                        }
+                        haveCurOff = true;
+                    }
+
+                    for (size_t i = 0; i < trun.sizes.size(); ++i) {
+                        uint32_t sz = trun.sizes[i];
+                        uint32_t dur = trun.durations[i];
+                        if (sz == 0 || static_cast<size_t>(sz) > pe - curOff) {
+                            break;
+                        }
+                        Fmp4Sample samp;
+                        samp.offset = curOff;
+                        samp.size = sz;
+                        samp.durationTicks = dur;
+                        samp.ptsTicks = runningPts + static_cast<int64_t>(trun.ctsOffsets[i]);
+                        out->samples.push_back(samp);
+                        curOff += static_cast<size_t>(sz);
+                        runningPts += static_cast<int64_t>(dur);
+                    }
                 }
-                Fmp4Sample samp;
-                samp.offset = curOff;
-                samp.size = sz;
-                samp.durationTicks = dur;
-                samp.ptsTicks = runningPts + static_cast<int64_t>(curMoof.ctsOffsets[i]);
-                out->samples.push_back(samp);
-                curOff += sz;
-                runningPts += static_cast<int64_t>(dur);
             }
             havePendingMoof = false;
         }
     });
 
     return !out->samples.empty();
+}
+
+bool recordAutoFlushAndCheckLoop(std::deque<AutoFlushEvent> &history, double nowMono, double mediaSec) {
+    constexpr double kAutoFlushWindowSec = 10.0;
+    constexpr size_t kAutoFlushMaxWithLowProgress = 6;
+    constexpr double kAutoFlushMinProgressSec = 2.0;
+    constexpr size_t kAutoFlushHardMaxInWindow = 12;
+
+    while (!history.empty() && (nowMono - history.front().monoSec) > kAutoFlushWindowSec) {
+        history.pop_front();
+    }
+    history.push_back(AutoFlushEvent{nowMono, mediaSec});
+    if (history.size() > kAutoFlushHardMaxInWindow) {
+        return true;
+    }
+    if (history.size() > kAutoFlushMaxWithLowProgress) {
+        double netProgress = mediaSec - history.front().mediaSec;
+        if (netProgress < kAutoFlushMinProgressSec) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool probeCoreFpFairPlayAvailable(const std::string &socketPath, double timeoutSec) {
@@ -1274,7 +1446,11 @@ struct MusicFairPlayController::Impl {
     AVSampleBufferAudioRenderer *renderer = nil;
     AVSampleBufferRenderSynchronizer *synchronizer = nil;
     id flushObserver = nil;
-    std::atomic<bool> needsRequeueAfterFlush{false};
+    // Protected by cmdMu (written by flushObserver / testing hook, consumed by runLoop)
+    bool needsRequeueAfterFlush = false;
+    double pendingFlushTimeSec = -1.0;
+    // Worker-thread owned rolling history of automatic flush events for loop protection
+    std::deque<AutoFlushEvent> autoFlushHistory;
 
     // Cached FairPlay cert & MovieId session in unixnu-corefp-helper
     std::string cachedBagCertUrl;
@@ -1295,6 +1471,13 @@ struct MusicFairPlayController::Impl {
     Fmp4InitInfo initInfo;
     AudioStreamBasicDescription activeAsbd {};
     CMAudioFormatDescriptionRef activeFormatDesc = nullptr;
+    static constexpr size_t kMaxTrackKeyCache = 4;
+    struct TrackKeySession {
+        std::string keyUri;
+        uint32_t exchangeSid = 0;
+        uint32_t decryptSid = 0;
+    };
+    std::deque<TrackKeySession> trackKeyCache; // Per-track LRU key cache (front=LRU, back=MRU)
     std::string activeKeyUri;
     uint32_t activeExchangeSid = 0;
     uint32_t activeDecryptSid = 0;
@@ -1393,9 +1576,18 @@ struct MusicFairPlayController::Impl {
                                 object:renderer
                                  queue:nil
                             usingBlock:^(NSNotification *note) {
-                                (void)note;
-                                selfPtr->needsRequeueAfterFlush.store(true, std::memory_order_release);
-                                selfPtr->cmdCv.notify_all();
+                                double flushSec = -1.0;
+                                id rawVal = note.userInfo[AVSampleBufferAudioRendererFlushTimeKey];
+                                if ([rawVal isKindOfClass:[NSValue class]]) {
+                                    CMTime ft = [static_cast<NSValue *>(rawVal) CMTimeValue];
+                                    if (CMTIME_IS_NUMERIC(ft)) {
+                                        double s = CMTimeGetSeconds(ft);
+                                        if (isfinite(s) && s >= 0.0) {
+                                            flushSec = s;
+                                        }
+                                    }
+                                }
+                                selfPtr->notifyAutoFlush(flushSec);
                             }];
             }
         });
@@ -1430,16 +1622,43 @@ struct MusicFairPlayController::Impl {
         }
     }
 
+    void notifyAutoFlush(double flushTimeSec) {
+        if (stopEvent.load(std::memory_order_acquire)) {
+            return;
+        }
+        {
+            std::lock_guard<std::mutex> lk(cmdMu);
+            pendingFlushTimeSec = flushTimeSec;
+            needsRequeueAfterFlush = true;
+        }
+        cmdCv.notify_all();
+    }
+
+    void clearPendingAutoFlush() {
+        std::lock_guard<std::mutex> lk(cmdMu);
+        needsRequeueAfterFlush = false;
+        pendingFlushTimeSec = -1.0;
+    }
+
+    void destroyKeySession(uint32_t exchangeSid, uint32_t decryptSid) {
+        if (decryptSid != 0) {
+            coreFpCall(config.corefpSocketPath, kOpKdDestroyDecrypt, decryptSid, nullptr, 0, 0.25);
+        }
+        if (exchangeSid != 0) {
+            coreFpCall(config.corefpSocketPath, kOpKdDestroyExchange, exchangeSid, nullptr, 0, 0.25);
+        }
+    }
+
     void destroyTrackCryptoSessions() {
-        if (activeDecryptSid != 0) {
-            coreFpCall(config.corefpSocketPath, kOpKdDestroyDecrypt, activeDecryptSid, nullptr, 0, 0.25);
-            activeDecryptSid = 0;
+        while (!trackKeyCache.empty()) {
+            TrackKeySession entry = std::move(trackKeyCache.front());
+            trackKeyCache.pop_front();
+            destroyKeySession(entry.exchangeSid, entry.decryptSid);
         }
-        if (activeExchangeSid != 0) {
-            coreFpCall(config.corefpSocketPath, kOpKdDestroyExchange, activeExchangeSid, nullptr, 0, 0.25);
-            activeExchangeSid = 0;
-        }
+        activeDecryptSid = 0;
+        activeExchangeSid = 0;
         activeKeyUri.clear();
+        owner->cachedKeyCount_.store(0, std::memory_order_release);
     }
 
     void destroyAllCryptoSessions() {
@@ -2369,16 +2588,40 @@ struct MusicFairPlayController::Impl {
     bool ensureKeyReadyForSegment(const M3u8KeyInfo &key, uint64_t myGen, std::string *outErr) {
         if (initInfo.schemeType == 0 || key.uri.empty()) {
             // Unencrypted segment
+            activeKeyUri.clear();
+            activeExchangeSid = 0;
+            activeDecryptSid = 0;
             return true;
         }
-        if (activeDecryptSid != 0 && activeKeyUri == key.uri) {
-            return true;
+        for (auto it = trackKeyCache.begin(); it != trackKeyCache.end(); ++it) {
+            if (it->keyUri == key.uri && it->decryptSid != 0) {
+                TrackKeySession hit = std::move(*it);
+                trackKeyCache.erase(it);
+                trackKeyCache.push_back(hit);
+                activeKeyUri = hit.keyUri;
+                activeExchangeSid = hit.exchangeSid;
+                activeDecryptSid = hit.decryptSid;
+                return true;
+            }
         }
-        destroyTrackCryptoSessions();
 
         if (!ensureMovieIdSession(activeTrackReq, myGen, outErr)) {
             return false;
         }
+        // Evict LRU entry before allocating a new exchange/decrypt session so active CoreFP slots
+        // remain strictly bounded per track (well below COREFP_MAX_SESSIONS=64).
+        while (trackKeyCache.size() >= kMaxTrackKeyCache) {
+            TrackKeySession evicted = std::move(trackKeyCache.front());
+            trackKeyCache.pop_front();
+            destroyKeySession(evicted.exchangeSid, evicted.decryptSid);
+            if (activeKeyUri == evicted.keyUri) {
+                activeKeyUri.clear();
+                activeExchangeSid = 0;
+                activeDecryptSid = 0;
+            }
+            owner->cachedKeyCount_.store(trackKeyCache.size(), std::memory_order_release);
+        }
+
         // Build KD_GEN_SPC payload: u32 extra_len(0) | u32 asset_id_len | u8 asset_id[]
         std::vector<uint8_t> spcReq;
         spcReq.reserve(8 + key.uri.size());
@@ -2389,7 +2632,8 @@ struct MusicFairPlayController::Impl {
         CoreFpResp spcResp = coreFpCall(config.corefpSocketPath, kOpKdGenSpc, cachedMovieSid,
                                         spcReq.data(), static_cast<uint32_t>(spcReq.size()));
         if (spcResp.transportOk && spcResp.status == kStatusNoSession) {
-            // Helper daemon restarted; recreate MovieId once and retry.
+            // Helper daemon restarted; discard stale cached sessions and recreate MovieId once.
+            destroyTrackCryptoSessions();
             cachedMovieSid = 0;
             if (!ensureMovieIdSession(activeTrackReq, myGen, outErr)) {
                 return false;
@@ -2402,23 +2646,31 @@ struct MusicFairPlayController::Impl {
             if (outErr) *outErr = "kd_gen_spc_failed:" + std::to_string(rc);
             return false;
         }
-        activeExchangeSid = spcResp.sessionId;
+        uint32_t newExchangeSid = spcResp.sessionId;
 
         std::vector<uint8_t> ckc;
         if (!exchangeSpcForCkc(activeTrackReq, key.uri, spcResp.body, myGen, &ckc, outErr)) {
-            destroyTrackCryptoSessions();
+            destroyKeySession(newExchangeSid, 0);
             return false;
         }
 
-        CoreFpResp ckcResp = coreFpCall(config.corefpSocketPath, kOpKdProcessCkc, activeExchangeSid,
+        CoreFpResp ckcResp = coreFpCall(config.corefpSocketPath, kOpKdProcessCkc, newExchangeSid,
                                         ckc.data(), static_cast<uint32_t>(ckc.size()));
         if (!ckcResp.transportOk || ckcResp.status != kStatusOk || ckcResp.sessionId == 0) {
             int32_t rc = (ckcResp.body.size() == 4) ? readLE32S(ckcResp.body.data()) : static_cast<int32_t>(ckcResp.status);
-            destroyTrackCryptoSessions();
+            destroyKeySession(newExchangeSid, 0);
             if (outErr) *outErr = "kd_process_ckc_failed:" + std::to_string(rc);
             return false;
         }
-        activeDecryptSid = ckcResp.sessionId;
+        uint32_t newDecryptSid = ckcResp.sessionId;
+        TrackKeySession entry;
+        entry.keyUri = key.uri;
+        entry.exchangeSid = newExchangeSid;
+        entry.decryptSid = newDecryptSid;
+        trackKeyCache.push_back(entry);
+        owner->cachedKeyCount_.store(trackKeyCache.size(), std::memory_order_release);
+        activeExchangeSid = newExchangeSid;
+        activeDecryptSid = newDecryptSid;
         activeKeyUri = key.uri;
         return true;
     }
@@ -2457,6 +2709,10 @@ struct MusicFairPlayController::Impl {
             CoreFpResp r = coreFpCall(config.corefpSocketPath, kOpKdDecryptBatch, activeDecryptSid,
                                       req.data(), static_cast<uint32_t>(req.size()));
             if (!r.transportOk || r.status != kStatusOk) {
+                if (r.transportOk && r.status == kStatusNoSession) {
+                    destroyTrackCryptoSessions();
+                    cachedMovieSid = 0;
+                }
                 int32_t rc = (r.body.size() >= 4) ? readLE32S(r.body.data()) : static_cast<int32_t>(r.status);
                 if (outErr) *outErr = "kd_decrypt_batch_failed:" + std::to_string(rc);
                 return false;
@@ -2772,7 +3028,8 @@ struct MusicFairPlayController::Impl {
         lastEnqueuedEndSec = 0.0;
         seekFloorSec = 0.0;
         allSegmentsEnqueued = false;
-        needsRequeueAfterFlush.store(false, std::memory_order_release);
+        clearPendingAutoFlush();
+        autoFlushHistory.clear();
         clearPendingSamples();
         setPlaybackRateAndTime(false, true, 0.0);
         flushAudioOutput();
@@ -2871,7 +3128,7 @@ struct MusicFairPlayController::Impl {
         seekFloorSec = target;
         lastEnqueuedEndSec = target;
         allSegmentsEnqueued = false;
-        needsRequeueAfterFlush.store(false, std::memory_order_release);
+        clearPendingAutoFlush();
 
         std::string err;
         if (!pumpOneSegment(myGen, &err)) {
@@ -2920,6 +3177,7 @@ struct MusicFairPlayController::Impl {
                 break;
             case FpCmdOp::Seek:
                 if (cmd.gen != curGen) break;
+                autoFlushHistory.clear();
                 execSeek(cmd.seekTime, cmd.gen);
                 break;
             case FpCmdOp::Volume:
@@ -2940,21 +3198,28 @@ struct MusicFairPlayController::Impl {
         while (!stopEvent.load(std::memory_order_acquire)) {
             FpCmd cmd;
             bool hasCmd = false;
+            bool doRequeueFlush = false;
+            double flushTimeSec = -1.0;
             {
                 std::unique_lock<std::mutex> lk(cmdMu);
-                if (cmdQueue.empty()) {
+                if (cmdQueue.empty() && !needsRequeueAfterFlush) {
                     auto waitMs = (trackLoaded && hasPendingSamples() && desiredPlay)
                                       ? std::chrono::milliseconds(40)
                                       : std::chrono::milliseconds(120);
                     cmdCv.wait_for(lk, waitMs, [&] {
                         return stopEvent.load(std::memory_order_acquire) || !cmdQueue.empty() ||
-                               needsRequeueAfterFlush.load(std::memory_order_acquire);
+                               needsRequeueAfterFlush;
                     });
                 }
                 if (!cmdQueue.empty()) {
                     cmd = std::move(cmdQueue.front());
                     cmdQueue.pop_front();
                     hasCmd = true;
+                } else if (needsRequeueAfterFlush) {
+                    doRequeueFlush = true;
+                    flushTimeSec = pendingFlushTimeSec;
+                    needsRequeueAfterFlush = false;
+                    pendingFlushTimeSec = -1.0;
                 }
             }
             if (stopEvent.load(std::memory_order_acquire)) {
@@ -2968,9 +3233,23 @@ struct MusicFairPlayController::Impl {
                 continue;
             }
             uint64_t myGen = generation.load(std::memory_order_acquire);
-            if (needsRequeueAfterFlush.exchange(false, std::memory_order_acq_rel)) {
-                double cur = currentPlaybackTime();
-                logLine("audio renderer flushed automatically; requeueing from " + std::to_string(cur));
+            if (doRequeueFlush) {
+                const bool usedFlushTime = (isfinite(flushTimeSec) && flushTimeSec >= 0.0);
+                double cur = usedFlushTime ? flushTimeSec : currentPlaybackTime();
+                if (recordAutoFlushAndCheckLoop(autoFlushHistory, monotonicNow(), cur)) {
+                    logLine("audio renderer automatic flush loop detected (flushes=" +
+                            std::to_string(autoFlushHistory.size()) +
+                            ", mediaTime=" + std::to_string(cur) + "); aborting track");
+                    trackLoaded = false;
+                    desiredPlay = false;
+                    clearPendingSamples();
+                    setPlaybackRateAndTime(false, false, 0.0);
+                    flushAudioOutput();
+                    updateSnapshot("error", "audio_renderer_flush_loop");
+                    continue;
+                }
+                logLine("audio renderer flushed automatically; requeueing from " + std::to_string(cur) +
+                        (usedFlushTime ? " (flushTime)" : " (clock)"));
                 execSeek(cur, myGen);
                 continue;
             }
@@ -3113,6 +3392,12 @@ void MusicFairPlayController::shutdown() {
 std::string MusicFairPlayController::lastCodecForTesting() const {
     std::lock_guard<std::mutex> lk(impl_->stateMu);
     return impl_->lastCodec;
+}
+
+void MusicFairPlayController::simulateAutoFlushForTesting(double flushTimeSec) {
+    if (impl_) {
+        impl_->notifyAutoFlush(flushTimeSec);
+    }
 }
 
 } // namespace unixnu::music
