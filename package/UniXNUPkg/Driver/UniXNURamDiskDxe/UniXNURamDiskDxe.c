@@ -224,23 +224,30 @@ PublishInitrd (
   UINT64      End;
   EFI_HANDLE  Handle;
 
-  Chosen = FdtPathOffset (Fdt, "/chosen");
-  if (Chosen < 0) {
-    DEBUG ((DEBUG_ERROR, "UNIXNURAMDISK: no /chosen\n"));
-    return;
-  }
+  CONST UINT64 *Mailbox = (CONST UINT64 *)(UINTN)0xA70FF000ULL;
 
-  StartProp = FdtGetProp (Fdt, Chosen, "linux,initrd-start", &StartLength);
-  EndProp   = FdtGetProp (Fdt, Chosen, "linux,initrd-end", &EndLength);
-  if ((StartProp == NULL) || (EndProp == NULL) ||
-      ((StartLength != 4) && (StartLength != 8)) || ((EndLength != 4) && (EndLength != 8)))
+  if ((Mailbox[0] == 0x314B44524E584E55ULL) && (Mailbox[1] != 0) &&
+      (Mailbox[2] >= PACKED_HEADER_SIZE) && (Mailbox[2] <= 256ULL * 1024 * 1024) &&
+      (Mailbox[1] <= MAX_UINT64 - Mailbox[2]) &&
+      (CompareMem ((CONST VOID *)(UINTN)Mailbox[1], "UNXNFAT1", 8) == 0))
   {
-    DEBUG ((DEBUG_ERROR, "UNIXNURAMDISK: no initrd in /chosen\n"));
-    return;
+    Start = Mailbox[1];
+    End   = Mailbox[1] + Mailbox[2];
+    DEBUG ((DEBUG_ERROR, "UNIXNURAMDISK: using embedded payload mailbox 0x%lx-0x%lx\n", Start, End));
+  } else {
+    Chosen = FdtPathOffset (Fdt, "/chosen");
+    StartProp = (Chosen >= 0) ? FdtGetProp (Fdt, Chosen, "linux,initrd-start", &StartLength) : NULL;
+    EndProp   = (Chosen >= 0) ? FdtGetProp (Fdt, Chosen, "linux,initrd-end", &EndLength) : NULL;
+    if ((StartProp != NULL) && (EndProp != NULL) &&
+        ((StartLength == 4) || (StartLength == 8)) && ((EndLength == 4) || (EndLength == 8)))
+    {
+      Start = ReadCells (StartProp, StartLength / 4);
+      End   = ReadCells (EndProp, EndLength / 4);
+    } else {
+      DEBUG ((DEBUG_ERROR, "UNIXNURAMDISK: no initrd in mailbox or /chosen\n"));
+      return;
+    }
   }
-
-  Start = ReadCells (StartProp, StartLength / 4);
-  End   = ReadCells (EndProp, EndLength / 4);
   if (End <= Start) {
     DEBUG ((DEBUG_ERROR, "UNIXNURAMDISK: empty initrd 0x%lx-0x%lx\n", Start, End));
     return;

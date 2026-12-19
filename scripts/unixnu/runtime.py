@@ -83,20 +83,34 @@ def prepare(ctx, kernel_build=False):
         raise Error('--init-data needs a kernel build to bind its new Data volume UUID')
     seed_tool = spec.get('data_seed_tool')
     if not seed.is_file() and seed_tool:
+        data_gib_raw = os.environ.get('UNIXNU_DATA_GIB', '').strip()
+        if data_gib_raw:
+            if not data_gib_raw.isdigit() or int(data_gib_raw) <= 0:
+                raise Error(f'UNIXNU_DATA_GIB must be a positive integer GiB, got {data_gib_raw!r}')
+            data_gib = int(data_gib_raw)
+        else:
+            data_gib = spec['data_gib']
         # This seed keeps file owners, which only root can write.
         os_image = Ipsw(ctx).disk_image('OS')
-        seed_cmd = [sys.executable, ctx.tree / seed_tool, os_image, seed, '--gib', str(spec['data_gib'])]
+        seed_cmd = [sys.executable, ctx.tree / seed_tool, os_image, seed, '--gib', str(data_gib)]
         if spec.get('skip_setup'):
             seed_cmd.append('--skip-setup')
+        lab_password = os.environ.get('UNIXNU_LAB_PASSWORD', '') or 'password'
+        seed_input = None
+        if spec.get('skip_setup'):
+            lab_user = os.environ.get('UNIXNU_LAB_USER', 'unixnu')
+            seed_cmd.extend(['--user-stdin', '--auto-login'])
+            seed_input = json.dumps({'name': lab_user, 'password': lab_password}) + '\n'
         if init and os.geteuid() == 0:
-            run(seed_cmd, cwd=ctx.tree, log_file=ctx.logs / 'runtime-seed.log')
+            subprocess.run(seed_cmd, cwd=ctx.tree, input=seed_input, text=True, check=True)
         elif init and subprocess.run(['sudo', '-n', 'true'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
-            run(['sudo', '-n', *seed_cmd], cwd=ctx.tree, log_file=ctx.logs / 'runtime-seed.log')
+            subprocess.run(['sudo', '-n', *seed_cmd], cwd=ctx.tree, input=seed_input, text=True, check=True)
             run(['sudo', '-n', 'chown', str(os.getuid()), seed], cwd=ctx.tree, log_file=ctx.logs / 'runtime-seed.log')
         else:
             raise Error(f'No Data seed. Create the first-install seed as root, then build again:\n'
-                        f'  sudo python3 {ctx.tree / seed_tool} {os_image} {seed} --gib {spec["data_gib"]}'
-                        + (' --skip-setup' if spec.get('skip_setup') else ''))
+                        f'  sudo python3 {ctx.tree / seed_tool} {os_image} {seed} --gib {data_gib}'
+                        + (' --skip-setup' if spec.get('skip_setup') else '')
+                        + (' [--user-stdin --auto-login with UNIXNU_LAB_PASSWORD]' if spec.get('skip_setup') else ''))
     if not seed.is_file() and not init:
         raise Error('No preserved Data seed. Pass --data-ramdisk FILE for an existing installation, '
                     'or --init-data for a FIRST installation; a missing cache never regenerates Data automatically')
@@ -135,7 +149,7 @@ def prepare(ctx, kernel_build=False):
             raise Error('QcaBluetooth source missing; run unixnu fetch')
         request['bluetooth_component'] = str(bluetooth.path.resolve())
     if (not seed.is_file() or not trust or (want_addon and not addon) or spec.get('wifi_tool') or spec.get('bluetooth_tool') or spec.get('appsync') or
-            spec.get('firmware_tools') or spec.get('fingerprint') or spec.get('focus_pen') or want_apple_auth):
+            spec.get('firmware_tools') or spec.get('fingerprint') or want_apple_auth):
         source = Ipsw(ctx)
         if not seed.is_file() or (want_addon and not addon) or spec.get('wifi_launchd_cache') or spec.get('bluetooth_tool') or spec.get('appsync') or want_apple_auth:
             request['os_image'] = str(source.disk_image('OS'))

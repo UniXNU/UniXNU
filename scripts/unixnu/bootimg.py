@@ -103,16 +103,7 @@ def build(ctx, uefi, fd, dtb, ramdisk=None, output=None):
             if tree[:4] != b'\xd0\x0d\xfe\xed' or struct.unpack_from('>I', tree, 4)[0] != len(tree):
                 raise Error('invalid compiled device tree')
         combined = shim + firmware
-        # [bootimg.image] kernel_compression selects the kernel encoding. The
-        # default keeps the gzip convention; "none" writes the uncompressed
-        # BootShim and firmware blob, which is useful when a vendor ABL is
-        # suspected of mishandling the compressed stream.
-        compression = str(image.get('kernel_compression', 'gzip')).lower()
-        if compression not in ('gzip', 'none'):
-            raise Error(f'unsupported kernel_compression: {compression}')
-        kernel = (gzip.compress(combined, mtime=0) if compression == 'gzip' else combined) + tree
-        kernel_path = scratch / (('Image.gz-dtb' if compression == 'gzip' else 'Image-dtb'))
-        kernel_path.write_bytes(kernel)
+        decoded_size = Path(ramdisk).stat().st_size if ramdisk else 0
         if ramdisk:
             ramdisk_path = Path(ramdisk)
             if not ramdisk_path.is_file():
@@ -120,7 +111,6 @@ def build(ctx, uefi, fd, dtb, ramdisk=None, output=None):
         else:
             ramdisk_path = scratch / 'ramdisk'
             ramdisk_path.write_bytes(b'')
-        decoded_size = ramdisk_path.stat().st_size
         encoding = image.get('ramdisk_compression', 'none')
         if encoding == 'uefi-chunks' and decoded_size:
             packed_ramdisk = scratch / 'ramdisk.packed'
@@ -131,6 +121,35 @@ def build(ctx, uefi, fd, dtb, ramdisk=None, output=None):
         maximum = image.get('ramdisk_max_bytes')
         if maximum and ramdisk_path.stat().st_size > maximum:
             raise Error(f'encoded ramdisk exceeds the board limit of {maximum} bytes')
+        # Optional v4 embedded UNXNFAT1 transport: append the packed payload directly
+        # after BootShim + FD, update ARM64 image_size so ABL copies the full span,
+        # and leave the Android boot v4 ramdisk slot empty.
+        embedded = bool(image.get('embed_ramdisk_in_kernel'))
+        if embedded and ramdisk_path.stat().st_size:
+            if image.get('header_version', 0) < 3:
+                raise Error('embed_ramdisk_in_kernel requires boot header_version >= 3')
+            payload_bytes = ramdisk_path.read_bytes()
+            if payload_bytes[:8] != b'UNXNFAT1':
+                raise Error('embed_ramdisk_in_kernel requires a UNXNFAT1 packed ramdisk')
+            pad = (-len(payload_bytes)) & 0xfff
+            if pad:
+                payload_bytes += b'\x00' * pad
+            combined_buf = bytearray(combined + payload_bytes)
+            if len(combined_buf) >= 60 and combined_buf[56:60] == b'ARM\x64':
+                struct.pack_into('<Q', combined_buf, 0x10, len(combined_buf))
+            combined = bytes(combined_buf)
+            ramdisk_path = scratch / 'empty-ramdisk'
+            ramdisk_path.write_bytes(b'')
+        # [bootimg.image] kernel_compression selects the kernel encoding. The
+        # default keeps the gzip convention; "none" writes the uncompressed
+        # BootShim and firmware blob, which is useful when a vendor ABL is
+        # suspected of mishandling the compressed stream.
+        compression = str(image.get('kernel_compression', 'gzip')).lower()
+        if compression not in ('gzip', 'none'):
+            raise Error(f'unsupported kernel_compression: {compression}')
+        kernel = (gzip.compress(combined, mtime=0) if compression == 'gzip' else combined) + tree
+        kernel_path = scratch / (('Image.gz-dtb' if compression == 'gzip' else 'Image-dtb'))
+        kernel_path.write_bytes(kernel)
         candidate = scratch / 'boot.img'
         command = ['python3', mkbootimg, '--kernel', kernel_path, '--ramdisk', ramdisk_path, '-o', candidate]
         for key in MKBOOTIMG_FLAGS:
