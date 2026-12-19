@@ -73,6 +73,12 @@ packages = ["{uefi}", "{tree}/package", "{tree}/drivers/DarwinBoot", "{edk2}"]
 # script builds it (docs/porting/packaging.md).
 # dtb = "build/example/example.dtb"
 
+[bootimg.image]
+# Android boot image header v4 with embedded UEFI-chunked UNXNFAT1 payload.
+header_version = 4
+embed_ramdisk_in_kernel = true
+ramdisk_compression = "uefi-chunks"
+
 [firmware.defines]
 DEVICE_MODEL = "example"
 
@@ -81,7 +87,7 @@ volume = "EXAMPLE"
 size_mib = 192
 loader = "firmware"
 title = "UniXNU"
-kernel_args = ["-v", "serial=3", "aks=1", "aks-sls=3", "gpu-metal=1", "gpu-addon=1"]
+kernel_args = ["-v", "serial=3", "aks=1", "aks-sls=3", "gpu-metal=1", "gpu-addon=1", "fb-bgra=1", "fb-gpu=1", "dpu-scanout=2"]
 
 [payload.runtime]
 tool = "scripts/build-boot-runtime.py"
@@ -99,7 +105,9 @@ trust_components = ["StaticTrustCache", "Cryptex1,SystemTrustCache", "Cryptex1,A
 
 [payload.adt]
 # Replace with the target profile chip ID (8142 for iPadOS 27, 6050 for macOS 27.3).
-# Supply the board's identity seed through --unique-chip-id or UNIXNU_UNIQUE_CHIP_ID.
+# Zero-config CI and scripts/package.sh default UNIXNU_UNIQUE_CHIP_ID to 00000001;
+# pair with aks-data-identity=2 (macOS) so each device generates a unique AKS identity on first boot.
+# Override via --unique-chip-id, UNIXNU_UNIQUE_CHIP_ID, or the CI unique_chip_id input.
 chip_id = "8142"
 unique_chip_id = "required"
 
@@ -118,6 +126,7 @@ unixnu = "../UniXNU"
 # config_fragments = ["arch:configs/common.config", "os:configs/macos.config"]
 # [os_overrides."macos-27.3-26C5035r".payload]
 # size_mib = 256
+# kernel_args = ["aks=1", "aks-sls=3", "aks-data-identity=2", "gpu-metal=1", "gpu-addon=1", "fb-bgra=1", "fb-gpu=1", "dpu-scanout=2"]
 # [os_overrides."macos-27.3-26C5035r".payload.adt]
 # chip_id = "6050"
 # [os_overrides."macos-27.3-26C5035r".payload.runtime]
@@ -126,6 +135,7 @@ unixnu = "../UniXNU"
 # gpu_addon = true
 # gpu_backend = "native"
 # data_seed_tool = "scripts/make-macos-data-seed.py"
+# skip_setup = true
 # apple_auth_compat = true
 # [os_overrides."macos-27.3-26C5035r".components]
 # include = [

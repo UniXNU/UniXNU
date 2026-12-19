@@ -27,6 +27,10 @@ Options:
   --dry-run               Print resolved paths, defconfig and command without building.
   -h, --help              Show this help text and exit.
 
+Environment overrides:
+  UNIXNU_UNIQUE_CHIP_ID   8-hex-digit platform seed (default: 00000001).
+  UNIXNU_DATA_GIB         Optional Data partition size in GiB.
+
 Any other options (such as --no-deps, --check, --unique-chip-id, --data-ramdisk, --ipsw)
 are forwarded directly to "unixnu release".
 EOF
@@ -247,6 +251,7 @@ esac
 
 export UNIXNU_PAGE_SIZE="$PAGE_SIZE_BYTES"
 export UNIXNU_GPU_BACKEND="$GPU_BACKEND"
+export UNIXNU_UNIQUE_CHIP_ID="${UNIXNU_UNIQUE_CHIP_ID:-00000001}"
 if [ "$SKIP_EXTRACT" = 1 ]; then
   export UNIXNU_ALLOW_MISSING_FIRMWARE=1
 fi
@@ -274,9 +279,13 @@ if [ "$NO_DEPS" = 0 ] && [ -f "$WIFI_FETCH" ] && [ ! -d "$DEVICE/drivers/Ath12kW
   python3 "$WIFI_FETCH"
 fi
 
-# Run board proprietary firmware extraction when a vendor source is provided.
-if [ "$SKIP_EXTRACT" = 0 ] && [ -f "$DEVICE/scripts/extract-files.py" ] && [ -n "$VENDOR_SOURCE" ]; then
-  python3 "$DEVICE/scripts/extract-files.py" "$VENDOR_SOURCE" --device "$DEVICE"
+# Run board proprietary firmware extraction (uses @fetch entries when VENDOR_SOURCE is unset).
+if [ "$SKIP_EXTRACT" = 0 ] && [ -f "$DEVICE/scripts/extract-files.py" ]; then
+  if [ -n "$VENDOR_SOURCE" ]; then
+    python3 "$DEVICE/scripts/extract-files.py" "$VENDOR_SOURCE" --device "$DEVICE"
+  else
+    python3 "$DEVICE/scripts/extract-files.py" --device "$DEVICE"
+  fi
 fi
 
 if [ -n "$DEFCONFIG_OVERRIDE" ]; then

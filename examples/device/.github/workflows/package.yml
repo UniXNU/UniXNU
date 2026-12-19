@@ -2,8 +2,8 @@ name: package
 
 # The example's copy of the packaging workflow (docs/porting/packaging.md).
 # Replace REPLACE/uefi-example and the "example" board name/defconfig paths below with this board's values.
-# The platform seed comes from the repository secret UNIXNU_UNIQUE_CHIP_ID and is baked into the images,
-# so the run's artifacts belong to one device alone: download them, then delete the run.
+# Works zero-config on forks: uses public default platform seed 00000001 (pair with aks-data-identity=2 so each
+# device generates a unique AKS identity on first boot) and default account unixnu/password when secrets are unset.
 # Run this workflow in a fork of the device repository.
 
 on:
@@ -31,7 +31,15 @@ on:
       init_data:
         description: "Create a NEW installation seed if no saved seed exists (iPadOS 27 / macOS 27)"
         type: boolean
-        default: false
+        default: true
+      data_size_gib:
+        description: "Optional Data partition size in GiB (empty: board.toml default)"
+        type: string
+        default: ""
+      unique_chip_id:
+        description: "Optional 8-hex-digit platform seed (empty: secret UNIXNU_UNIQUE_CHIP_ID, else default 00000001)"
+        type: string
+        default: ""
       data_seed_url:
         description: "Optional original data.dbr URL for an existing installation; otherwise use the saved cache"
         type: string
@@ -199,24 +207,37 @@ jobs:
           [ "$ok" = 1 ]
 
       - name: platform seed
-        env:
-          seed: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
-        run: |
-          if ! [[ "$seed" =~ ^[0-9a-fA-F]{8}$ ]]; then
-            echo 'Set the repository secret UNIXNU_UNIQUE_CHIP_ID: the platform seed of the device, 8 hex digits.' >&2
-            exit 1
-          fi
-
-      - name: seed cache identity
         id: seed-key
         env:
-          SEED: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
+          INPUT_SEED: ${{ inputs.unique_chip_id }}
+          SECRET_SEED: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
+          INPUT_DATA_GIB: ${{ inputs.data_size_gib }}
         run: |
-          python3 - <<'PY'
-          import hashlib, os
+          SEED="${INPUT_SEED:-${SECRET_SEED:-00000001}}"
+          if ! [[ "$SEED" =~ ^[0-9a-fA-F]{8}$ ]]; then
+            echo "unique_chip_id / UNIXNU_UNIQUE_CHIP_ID must be 8 hex digits, got '$SEED'" >&2
+            exit 1
+          fi
+          if [ -n "$INPUT_DATA_GIB" ] && ! [[ "$INPUT_DATA_GIB" =~ ^[1-9][0-9]*$ ]]; then
+            echo "data_size_gib must be a positive integer GiB, got '$INPUT_DATA_GIB'" >&2
+            exit 1
+          fi
+          if [ -z "$INPUT_SEED" ] && [ -z "$SECRET_SEED" ]; then
+            echo "::notice::Using public default platform seed 00000001 (aks-data-identity=2 generates a unique AKS identity per device on first boot)."
+          fi
+          python3 - "$SEED" <<'PY'
+          import hashlib, os, sys
+          seed = sys.argv[1].lower()
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-              out.write('key=data-seed-v2-' + hashlib.sha256(os.environ['SEED'].encode()).hexdigest()[:16] + '\n')
+              out.write('seed=' + seed + '\n')
+              out.write('key=data-seed-v3-' + hashlib.sha256(seed.encode()).hexdigest()[:16] + '\n')
           PY
+
+      - uses: actions/cache@v4
+        if: inputs.os == '27'
+        with:
+          path: UniXNU/.cache/apple-auth-deps
+          key: apple-auth-deps-v0.1.3-mbedtls-3.6.2-${{ hashFiles('UniXNU/scripts/apple-auth-compat/anisetted/apple-auth-store-v1-md.patch') }}-${{ inputs.os }}
 
       - uses: actions/cache/restore@v4
         id: data-cache
@@ -258,7 +279,9 @@ jobs:
       - name: package
         working-directory: device
         env:
-          UNIXNU_UNIQUE_CHIP_ID: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
+          UNIXNU_UNIQUE_CHIP_ID: ${{ steps.seed-key.outputs.seed }}
+          UNIXNU_LAB_PASSWORD: ${{ secrets.UNIXNU_LAB_PASSWORD }}
+          UNIXNU_DATA_GIB: ${{ inputs.data_size_gib }}
           GITHUB_TOKEN: ${{ github.token }}
           INIT_DATA: ${{ inputs.init_data }}
           OS_PROFILE: ${{ inputs.os }}
@@ -266,6 +289,11 @@ jobs:
           GPU_BACKEND: ${{ inputs.gpu_backend }}
           USES_SEED: ${{ steps.refs.outputs.uses_seed }}
         run: |
+          if [ -z "$UNIXNU_LAB_PASSWORD" ]; then
+            export UNIXNU_LAB_PASSWORD="password"
+            echo "::warning::UNIXNU_LAB_PASSWORD is not set; using public default password 'password' for user 'unixnu'. Change it after first login!"
+          fi
+          # Remove --skip-extract once scripts/extract-files.py and proprietary-files.txt @fetch entries are configured.
           args=(
             --os "$OS_PROFILE"
             --page-size "$PAGE_SIZE"
