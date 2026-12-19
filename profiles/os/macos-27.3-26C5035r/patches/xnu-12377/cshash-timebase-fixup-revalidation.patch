@@ -1,0 +1,236 @@
+Restore in-place ml_timebase_user_fixup() rewrites during code-signature revalidation and
+compressed-text verification, and preserve the owning vnode when cs_validate_hash() is
+called without a pager (such as cs_validate_range() from load_dylinker()).
+
+With timebase-user=1 and a 5/4 scaled timebase, vm_fault.c rewrites the 10-word ARM64
+mach_absolute_time routine inside resident validated pages. On native 16 KiB pages,
+/usr/lib/dyld initial 16 KiB page (0x120000..0x123fff) contains that routine at +0x2574,
+so once PID 1 faults and patches it in place, subsequent processes (starting with PID 2
+/sbin/fsck) fail load_dylinker() -> cs_validate_range() with EBADEXEC (85).
+
+diff --git a/bsd/kern/ubc_subr.c b/bsd/kern/ubc_subr.c
+--- a/bsd/kern/ubc_subr.c
++++ b/bsd/kern/ubc_subr.c
+@@ -6984,7 +6984,8 @@
+ 				size_t partial_size = MIN(size - i, (1U << blob->csb_hash_firstlevel_pageshift));
+ 
+ 				hashtype->cs_init(&partialctx);
+-				cs_text_fixup_hash(pager != NULL ? vnode_pager_lookup_vnode(pager) : NULL,
++				cs_text_fixup_hash(
++				    pager != NULL ? vnode_pager_lookup_vnode(pager) : blob->csb_vnode,
+ 				    page_offset + i, partial_data, partial_size, hashtype, &partialctx);
+ 				hashtype->cs_final(partial_digest, &partialctx);
+ 
+@@ -6994,7 +6995,8 @@
+ 				i += partial_size;
+ 			}
+ 		} else {
+-			cs_text_fixup_hash(pager != NULL ? vnode_pager_lookup_vnode(pager) : NULL,
++			cs_text_fixup_hash(
++			    pager != NULL ? vnode_pager_lookup_vnode(pager) : blob->csb_vnode,
+ 			    page_offset, data, size, hashtype, &mdctx);
+ 		}
+ 		hashtype->cs_final(actual_hash, &mdctx);
+@@ -7168,6 +7170,110 @@
+ STARTUP(EARLY_BOOT, STARTUP_RANK_MIDDLE, cs_text_fixup_init);
+ 
+ /*
++ * Match and restore the exact 10-word sequence written in place by ml_timebase_user_fixup()
++ * (osfmk/arm64/machine_routines.c) when timebase-user=1 with a 5/4 scaled timebase.
++ */
++static bool
++cs_timebase_fixup_match_at(memory_object_offset_t offset, const uint8_t *source,
++    size_t length, size_t at)
++{
++#if defined(__arm64__) || defined(CS_TIMEBASE_FIXUP_HOST_TEST)
++	static const uint32_t patched[10] = {
++		0xd5033fdf, 0xf9400061, 0xd53be040, 0xf9400062, 0xeb02003f,
++		0x54ffff81, 0x8b400800, 0x8b010000, 0xd65f03c0, 0xd53be0c0,
++	};
++	if (at > length || length - at < sizeof(patched)) {
++		return false;
++	}
++	/* ml_timebase_user_fixup only rewrites whole 10-word routines inside one PAGE_SIZE page. */
++	if (((uint64_t)(offset + at) & (uint64_t)PAGE_MASK) + sizeof(patched) > PAGE_SIZE) {
++		return false;
++	}
++	uint32_t first_word = 0;
++	memcpy(&first_word, source + at, sizeof(first_word));
++	if (first_word != patched[0]) {
++		return false;
++	}
++	return memcmp(source + at, patched, sizeof(patched)) == 0;
++#else
++	(void)offset;
++	(void)source;
++	(void)length;
++	(void)at;
++	return false;
++#endif
++}
++
++static bool
++cs_timebase_fixup_present(memory_object_offset_t offset, const uint8_t *source, size_t length)
++{
++#if defined(__arm64__) || defined(CS_TIMEBASE_FIXUP_HOST_TEST)
++	extern bool ml_timebase_user_scaled(void);
++	const size_t routine_bytes = 10 * sizeof(uint32_t);
++	if (!ml_timebase_user_scaled() || length < routine_bytes) {
++		return false;
++	}
++	const size_t rem = (size_t)(offset & 3ULL);
++	const size_t first_at = rem == 0 ? 0 : 4 - rem;
++	for (size_t at = first_at; at <= length - routine_bytes; at += sizeof(uint32_t)) {
++		if (cs_timebase_fixup_match_at(offset, source, length, at)) {
++			return true;
++		}
++	}
++#else
++	(void)offset;
++	(void)source;
++	(void)length;
++#endif
++	return false;
++}
++
++static void
++cs_timebase_fixup_restore_window(memory_object_offset_t offset, const uint8_t *source,
++    size_t length, size_t start, size_t part, uint8_t *snapshot)
++{
++#if defined(__arm64__) || defined(CS_TIMEBASE_FIXUP_HOST_TEST)
++	static const uint32_t original_tail[3] = {
++		0x8b010000, 0xd65f03c0, 0xf9400061,
++	};
++	const size_t routine_bytes = 10 * sizeof(uint32_t);
++	const size_t tail_off = 6 * sizeof(uint32_t);
++	const size_t tail_bytes = sizeof(original_tail);
++	const size_t tail_end_off = tail_off + tail_bytes;
++	if (length < routine_bytes) {
++		return;
++	}
++	size_t scan_start = start > tail_end_off ? start - tail_end_off : 0;
++	const size_t rem = (size_t)((offset + scan_start) & 3ULL);
++	if (rem != 0) {
++		scan_start += 4 - rem;
++	}
++	const size_t max_at = length - routine_bytes;
++	const uint8_t *orig_tail = (const uint8_t *)original_tail;
++	for (size_t at = scan_start;
++	    at <= max_at && at + tail_off < start + part;
++	    at += sizeof(uint32_t)) {
++		if (at + tail_end_off <= start ||
++		    !cs_timebase_fixup_match_at(offset, source, length, at)) {
++			continue;
++		}
++		const size_t mod_start = at + tail_off;
++		const size_t mod_end = at + tail_end_off;
++		const size_t first = MAX(mod_start, start);
++		const size_t last = MIN(mod_end, start + part);
++		memcpy(snapshot + (first - start), orig_tail + (first - mod_start), last - first);
++	}
++#else
++	(void)offset;
++	(void)source;
++	(void)length;
++	(void)start;
++	(void)part;
++	(void)snapshot;
++#endif
++}
++
++/*
+  * Hash the signed bytes of a resident page without undoing its executable fixups. The same vnode pages can be
+  * fetched again for a 16 KiB authentication or a 4 KiB revalidation. Only exact, configured replacement bytes
+  * are substituted; every other byte still has to match the original signature. No allocation or vnode I/O is
+@@ -7193,6 +7299,10 @@
+ 			break;
+ 		}
+ 	}
++	const bool has_timebase_fixup = cs_timebase_fixup_present(offset, source, length);
++	if (has_timebase_fixup) {
++		affected = true;
++	}
+ 	if (!affected) {
+ 		md->cs_update(ctx, source, length);
+ 		return;
+@@ -7202,8 +7312,9 @@
+ 		memcpy(snapshot, source + start, part);
+ 		for (uint32_t i = 0; i < cs_text_fixup_count; i++) {
+ 			const struct cs_text_fixup *f = &cs_text_fixups[i];
+-			if (strcmp(vp->v_name, f->name) != 0 || f->offset < offset ||
+-			    f->offset - offset > length || f->length > length - (f->offset - offset)) {
++			if (vp == NULLVP || vp->v_name == NULL || strcmp(vp->v_name, f->name) != 0 ||
++			    f->offset < offset || f->offset - offset > length ||
++			    f->length > length - (f->offset - offset)) {
+ 				continue;
+ 			}
+ 			const size_t at = (size_t)(f->offset - offset);
+@@ -7214,6 +7325,9 @@
+ 			const size_t first = MAX(at, start), last = MIN(at + f->length, start + part);
+ 			memcpy(snapshot + (first - start), f->original + (first - at), last - first);
+ 		}
++		if (has_timebase_fixup) {
++			cs_timebase_fixup_restore_window(offset, source, length, start, part, snapshot);
++		}
+ 		md->cs_update(ctx, snapshot, part);
+ 		start += part;
+ 	}
+@@ -7223,30 +7337,45 @@
+ void *
+ cs_text_fixup_signed_copy(struct vnode *vp, off_t offset, const void *data, size_t length)
+ {
+-	if (vp == NULLVP || vp->v_name == NULL || offset < 0) {
++	if (offset < 0) {
+ 		return NULL;
+ 	}
+ 	uint8_t *snapshot = NULL;
+-	for (uint32_t i = 0; i < cs_text_fixup_count; i++) {
+-		const struct cs_text_fixup *f = &cs_text_fixups[i];
+-		if (strcmp(vp->v_name, f->name) != 0 || f->offset < (uint64_t)offset ||
+-		    f->offset - (uint64_t)offset > length ||
+-		    f->length > length - (f->offset - (uint64_t)offset)) {
+-			continue;
+-		}
+-		const size_t at = (size_t)(f->offset - (uint64_t)offset);
+-		const uint8_t *source = snapshot ? snapshot : data;
+-		if (memcmp(source + at, f->replacement, f->length) != 0) {
+-			continue;
++	if (vp != NULLVP && vp->v_name != NULL) {
++		for (uint32_t i = 0; i < cs_text_fixup_count; i++) {
++			const struct cs_text_fixup *f = &cs_text_fixups[i];
++			if (strcmp(vp->v_name, f->name) != 0 || f->offset < (uint64_t)offset ||
++			    f->offset - (uint64_t)offset > length ||
++			    f->length > length - (f->offset - (uint64_t)offset)) {
++				continue;
++			}
++			const size_t at = (size_t)(f->offset - (uint64_t)offset);
++			const uint8_t *source = snapshot ? snapshot : data;
++			if (memcmp(source + at, f->replacement, f->length) != 0) {
++				continue;
++			}
++			if (snapshot == NULL) {
++				snapshot = kalloc_data(length, Z_WAITOK);
++				if (snapshot == NULL) {
++					return NULL;
++				}
++				memcpy(snapshot, data, length);
++			}
++			memcpy(snapshot + at, f->original, f->length);
+ 		}
++	}
++	const uint8_t *tb_source = snapshot ? snapshot : (const uint8_t *)data;
++	if (cs_timebase_fixup_present((memory_object_offset_t)offset, tb_source, length)) {
+ 		if (snapshot == NULL) {
+ 			snapshot = kalloc_data(length, Z_WAITOK);
+ 			if (snapshot == NULL) {
+ 				return NULL;
+ 			}
+ 			memcpy(snapshot, data, length);
++			tb_source = snapshot;
+ 		}
+-		memcpy(snapshot + at, f->original, f->length);
++		cs_timebase_fixup_restore_window((memory_object_offset_t)offset, tb_source, length,
++		    0, length, snapshot);
+ 	}
+ 	return snapshot;
+ }
