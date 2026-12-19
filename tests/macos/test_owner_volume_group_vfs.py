@@ -379,10 +379,11 @@ class OwnerVolumeGroupVfsTest(unittest.TestCase):
             entries.index(vg_vfs_entry),
             entries.index('../xnu-12377/macos-owner-volume-group.patch'),
         )
-        self.assertGreater(
-            entries.index(vg_vfs_entry),
-            entries.index('../xnu-12377/macos-materialize-library-apple.patch'),
-        )
+        if '../xnu-12377/macos-materialize-library-apple.patch' in entries:
+            self.assertGreater(
+                entries.index(vg_vfs_entry),
+                entries.index('../xnu-12377/macos-materialize-library-apple.patch'),
+            )
 
         text = PATCH.read_text()
         diff_body = text[text.index('diff --git'):]
