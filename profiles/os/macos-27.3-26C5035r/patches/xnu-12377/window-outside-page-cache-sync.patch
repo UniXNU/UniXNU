@@ -1,0 +1,20 @@
+Synchronize the caches of an adopted outside-window page by its address.
+
+window-outside-memory-adoption.patch makes pages outside the boot window VM pages and maps them in the physical aperture
+(ptov_table), but cache_sync_page() still took such a page for one without a kernel address: isphysmem() covers only the
+window, so it cleaned and invalidated the whole data cache by set and way, which reaches only the calling CPU's data
+cache, and invalidated the instruction cache. A page that pmap_valid_page() accepts has an aperture address, so it takes
+the by-address path.
+
+diff --git a/osfmk/arm/caches.c b/osfmk/arm/caches.c
+--- a/osfmk/arm/caches.c
++++ b/osfmk/arm/caches.c
+@@ -314,7 +314,7 @@
+ {
+ 	pmap_paddr_t    paddr = ptoa(pp);
+ 
+-	if (isphysmem(paddr)) {
++	if (isphysmem(paddr) || pmap_valid_page(pp)) {
+ 		vm_offset_t     vaddr = phystokv(paddr);
+ 		InvalidatePoU_IcacheRegion(vaddr, PAGE_SIZE);
+ 	} else {
