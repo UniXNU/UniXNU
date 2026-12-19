@@ -980,6 +980,20 @@ class AirdropCompatTests(unittest.TestCase):
             ).stderr
             self.assertIn("Page size=4096", cs)
             self.assertIn("Identifier=org.unixnu.airdrop-compat", cs)
+            out16 = Path(td) / "out16"
+            subprocess.run(
+                [sys.executable, str(AIRDROP_COMPAT_DIR / "build.py"), str(out16), "macos27", "--pagesize", "16384"],
+                check=True,
+            )
+            report16 = json.loads((out16 / "report.json").read_text(encoding="utf-8"))
+            self.assertEqual(report16["page_size"], 16384)
+            cs16 = subprocess.run(
+                ["codesign", "--display", "--verbose=4", str(out16 / "lib/libunixnu_airdrop_compat.dylib")],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stderr
+            self.assertIn("Page size=16384", cs16)
 
     def test_rapport_pairing_asan_ubsan(self) -> None:
         sdk = subprocess.check_output(["xcrun", "--sdk", "macosx", "--show-sdk-path"], text=True).strip()
