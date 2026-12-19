@@ -2,7 +2,26 @@
 
 按机型代号查看各仓库的设备说明与适配记录。
 
-构建与验证见[构建与启动](/zh/building)、[移植步骤](/zh/porting/steps)和[日志抓取](/zh/porting/log-capture)。
+## 快速安装
+
+遵循标准打包流程的设备仓库（例如 [UniXNU/UniXNU-sheng](https://github.com/UniXNU/UniXNU-sheng)）无需配置任何 Secret，即可通过 GitHub Actions 构建并安装：
+
+1. **Fork 并运行 CI**：Fork 设备仓库，打开 **Actions → `package` → Run workflow**，选择 `os`（如 `macos`）、`page_size`（`16k`）和 `ram`（`all`、`8gb`、`12gb` 或 `16gb`）。如需新建 Data 分区镜像可按需填写 `data_size_gib`，也可在仓库 Secret 中配置 `UNIXNU_UNIQUE_CHIP_ID` / `UNIXNU_LAB_PASSWORD`（默认：`00000001` 配合每机独立 `aks-data-identity=2`，账户 `unixnu` / `password`）。
+2. **下载产物**：在完成的运行页面下载 `images-<os>-<page_size>-all`（或 `-<ram>`），选择与内存匹配的镜像（`boot-8gb.img`、`boot-12gb.img` 或 `boot-16gb.img`）。
+3. **准备分区**：按[双系统分区](/zh/porting/dual-system-partition)完成一次分区布局。
+4. **启动或刷写**：重启进入 `fastboot` 后执行：
+
+```sh
+# 临时测试启动（不修改 boot 分区）
+fastboot boot boot-8gb.img
+
+# 或刷入当前活动槽位（按需将 boot_a 替换为 boot_b）
+fastboot flash boot_a boot-8gb.img
+```
+
+5. **首次登录**：默认跳过初始化向导并自动登录 `unixnu`（默认密码 `password`），登录后请立即修改密码。
+
+本地构建见[构建与启动](/zh/building)，移植与调试见[移植步骤](/zh/porting/steps)和[日志抓取](/zh/porting/log-capture)。
 
 ## 官方维护
 

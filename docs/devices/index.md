@@ -2,7 +2,26 @@
 
 Find device documentation and porting records by codename.
 
-Follow [Build and boot](/building), [porting steps](/porting/steps) and [log capture](/porting/log-capture) for build and validation procedures.
+## Quick install
+
+Devices following the standard packaging workflow (for example, [UniXNU/UniXNU-sheng](https://github.com/UniXNU/UniXNU-sheng)) can be built and installed through GitHub Actions with no required secrets:
+
+1. **Fork and run CI**: Fork the device repository, open **Actions → `package` → Run workflow**, and choose `os` (e.g. `macos`), `page_size` (`16k`), and `ram` (`all`, `8gb`, `12gb`, or `16gb`). Optionally set `data_size_gib` for a new Data seed or add `UNIXNU_UNIQUE_CHIP_ID` / `UNIXNU_LAB_PASSWORD` in repository secrets (defaults: seed `00000001` with per-device `aks-data-identity=2`, account `unixnu` / `password`).
+2. **Download artifacts**: Download `images-<os>-<page_size>-all` (or `-<ram>`) from the completed run and pick the image matching your RAM (`boot-8gb.img`, `boot-12gb.img`, or `boot-16gb.img`).
+3. **Prepare partitions**: Set up the dual-system layout once by following [dual-system partition](/porting/dual-system-partition).
+4. **Boot or flash**: Reboot into `fastboot` and run:
+
+```sh
+# Test boot without modifying the boot partition
+fastboot boot boot-8gb.img
+
+# Or flash to your active boot slot (replace boot_a with boot_b if needed)
+fastboot flash boot_a boot-8gb.img
+```
+
+5. **First login**: Setup Assistant is skipped with auto-login as `unixnu` (default password `password`). Change the password right after login.
+
+For local builds and validation, see [Build and boot](/building), [porting steps](/porting/steps) and [log capture](/porting/log-capture).
 
 ## Officially maintained
 
