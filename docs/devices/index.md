@@ -99,6 +99,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Xiaomi 13](/devices/models/fuxi) | fuxi | SM8550 | 21 |
 | [Gree G0245D \(格力手机 / 色界\)](/devices/models/g0245d) | g0245d | msm8996 | 2 |
 | [Gree G0345D \(格力手机 G3\)](/devices/models/g0345d) | g0345d | msm8996 | 1 |
+| [Huawei MateBook E Go](/devices/models/gaokun3) | gaokun3 | SC8280XP | 2 |
 | [Preliminary garnet bring-up; not bootable](/devices/models/garnet) | garnet | SM7435 | 1 |
 | [Motorola Moto G 5G](/devices/models/gauguin) | gauguin | SM7225 | 1 |
 | [Xiaomi Redmi Note 8 \(ginkgo, SM6125, Tianma NT36672A, 4GB/64GB eMMC\)](/devices/models/ginkgo) | ginkgo | SM6125 | 1 |

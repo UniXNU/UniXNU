@@ -1821,6 +1821,30 @@ components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoo
 record_state = "available"
 
 [[device]]
+name = "gaokun3"
+repository = "gaokun3/macos"
+title = "Huawei MateBook E Go (gaokun3)"
+title_zh = "华为 MateBook E Go（gaokun3）"
+format = 1
+legacy_page = "link"
+soc = "SC8280XP"
+repository_id = 1499704302
+revision = "cb05694220a6fd275929ca510ce331f8ee6ddb8d"
+board = "gaokun3"
+
+[[device]]
+name = "gaokun3-grayawa"
+repository = "grayawa/Gaokun3-UniXNU"
+title = "Huawei MateBook E Go (gaokun3): UniXNU iPadOS 17.7.11 port (grayawa)"
+title_zh = "华为 MateBook E Go（gaokun3）：UniXNU iPadOS 17.7.11 移植（grayawa）"
+format = 1
+legacy_page = "link"
+soc = "SC8280XP"
+repository_id = 1495351305
+revision = "691328224104a897131ad26764e4edf09c563a2d"
+board = "gaokun3"
+
+[[device]]
 name = "garnet"
 repository = "Scarpy19/UniXNU-garnet"
 title = "Preliminary garnet bring-up; not bootable"

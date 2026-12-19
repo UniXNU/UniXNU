@@ -99,6 +99,7 @@ fastboot flash boot_a boot-8gb.img
 | [小米 13](/zh/devices/models/fuxi) | fuxi | SM8550 | 21 |
 | [Gree G0245D \(格力手机 / 色界\)](/zh/devices/models/g0245d) | g0245d | msm8996 | 2 |
 | [Gree G0345D \(格力手机 G3\)](/zh/devices/models/g0345d) | g0345d | msm8996 | 1 |
+| [华为 MateBook E Go](/zh/devices/models/gaokun3) | gaokun3 | SC8280XP | 2 |
 | [Preliminary garnet bring-up; not bootable](/zh/devices/models/garnet) | garnet | SM7435 | 1 |
 | [摩托罗拉 Moto G 5G](/zh/devices/models/gauguin) | gauguin | SM7225 | 1 |
 | [Xiaomi Redmi Note 8 \(ginkgo, SM6125, Tianma NT36672A, 4GB/64GB eMMC\)](/zh/devices/models/ginkgo) | ginkgo | SM6125 | 1 |
