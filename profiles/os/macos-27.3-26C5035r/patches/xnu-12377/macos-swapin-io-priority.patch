@@ -15,9 +15,9 @@ Give native APFS demand swap-ins temporary I/O priority through the next user bo
  vm_compressor_init(void)
  {
  	thread_t        thread;
-+	int native_apfs = 0;
-+	PE_parse_boot_argn("native-apfs-root", &native_apfs, sizeof(native_apfs));
-+	vm_swapin_iotier_boost_enabled = native_apfs != 0;
++	int native_root = 0;
++	vm_swapin_iotier_boost_enabled = PE_parse_boot_argn("native-apfs-root", &native_root, sizeof(native_root)) && native_root != 0;
++	if (!vm_swapin_iotier_boost_enabled) { vm_swapin_iotier_boost_enabled = PE_parse_boot_argn("native-ufs-root", &native_root, sizeof(native_root)) && native_root != 0; }
 +	PE_parse_boot_argn("vm-swapin-io", &vm_swapin_iotier_boost_enabled,
 +	    sizeof(vm_swapin_iotier_boost_enabled));
 +	vm_swapin_iotier_boost_enabled = vm_swapin_iotier_boost_enabled != 0;
