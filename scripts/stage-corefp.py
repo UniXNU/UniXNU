@@ -35,6 +35,7 @@ COREFP_LIBS = (
     "libFPDIFor3P.so",
     "libCoreLSKD.so",
     "libstoreapi.so",
+    "libc++_shared.so",
 )
 
 
