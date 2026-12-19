@@ -2,11 +2,12 @@
 
 Follow [Port a device](https://unixnu.com/porting/) from input collection through publication. Complete the [driver adaptation checklist](https://unixnu.com/porting/drivers) before selecting board-dependent components.
 
-This template targets the modern UniXNU architecture on SM8550:
+This template mirrors the modern UniXNU architecture (aligned with `UniXNU-sheng`) on SM8550:
 
 - Default OS profile: `ipados-27.0.1-24A446` (with a commented `macos-27.3-26C5035r` desktop override in `board.toml`).
-- Hybrid page tables: 16 KiB CPU pages (`[arch] page_size = 16384`, `CONFIG_XNU_ARM64_16K_PAGES=y`) paired with 4 KiB GPU SMMU pages (`ArmSmmu4K`). Optional 4 KiB CPU builds remain available through `configs/example_4k_defconfig` and `--page-size 4k`.
-- Mainline graphics and audio: `NativeMetal` (`gpu_backend = "native"`, with `AdrenoMetal` / `--gpu-backend m2v` retained only as a deprecated fallback), `NativeIOA2Audio`, and `AppleKeyStoreState`.
+- Boot image header v4: `[bootimg.image]` sets `header_version = 4`, `embed_ramdisk_in_kernel = true`, and `ramdisk_compression = "uefi-chunks"`.
+- Hybrid page tables: 16 KiB CPU pages (`[arch] page_size = 16384`, `CONFIG_XNU_ARM64_16K_PAGES=y`, `CONFIG_XNU_NATIVE_CS_HASH_CACHE=n`) paired with 4 KiB GPU SMMU pages (`ArmSmmu4K`). Optional 4 KiB CPU builds remain available through `configs/example_4k_defconfig` and `--page-size 4k`.
+- Mainline graphics and audio: `NativeMetal` (`gpu_backend = "native"`, with `AdrenoMetal` / `--gpu-backend m2v` retained only as a deprecated fallback), `fb-bgra=1` / `fb-gpu=1` / `dpu-scanout=2`, `NativeIOA2Audio`, and `AppleKeyStoreState`.
 - Optional components documented in `board.toml`: `QcomIris` (hardware video decode/encode), `QcomSdx70Baseband` (Snapdragon X70 cellular modem), and `apple_auth_compat = true` (Apple ID / Anisette / FairPlay compatibility).
 
 Complete the hardware inputs before building.
@@ -31,6 +32,19 @@ board packaging. Shared resources come from the selected SoC and component sourc
 - [Component catalog](https://unixnu.com/reference/components)
 - [Migration](https://unixnu.com/porting/migration)
 
+## Zero-Config CI and Packaging
+
+> [!WARNING]
+> **Default Account & Password**: When `UNIXNU_LAB_PASSWORD` is not set in GitHub Secrets, CI creates the local administrator account `unixnu` with the public default password **`password`**, skips Setup Assistant (OOBE when `skip_setup = true`), and enables auto-login. **Change this password immediately after your first login.**
+
+Forking and running `.github/workflows/package.yml` works **with zero required secrets**:
+
+- `unique_chip_id` (optional input / `UNIXNU_UNIQUE_CHIP_ID` secret): defaults to public `00000001` in both CI and `scripts/package.sh`. On macOS 27.3, enable `aks-data-identity=2` so each device generates and persists a unique AKS identity in `/private/var/.unixnu-aks-identity-v1` on first boot. Set the input or secret to assign a device-specific platform seed.
+- `data_size_gib` (optional input / `UNIXNU_DATA_GIB`): overrides `[payload.runtime] data_gib` when creating a new installation Data seed. Cached seeds (`data-seed-v3-...`) are preserved across runs for the same seed/OS/page-size key.
+- `init_data` (default `true`): creates a new installation Data seed automatically when no cached seed exists, and preserves the cached seed on subsequent runs.
+- `header_version = 4` with `embed_ramdisk_in_kernel = true`: emits Android boot header v4 images with the `UNXNFAT1` payload embedded in the kernel image.
+- Remove `--skip-extract` in `.github/workflows/package.yml` once `scripts/extract-files.py` and `proprietary-files.txt` `@fetch` entries are configured.
+
 ## Packaging commands
 
 ```sh
@@ -38,10 +52,29 @@ scripts/package.sh --dry-run --os 27 --page-size 16k --gpu-backend native
 scripts/package.sh --check --os 27
 scripts/package.sh --os 27 --page-size 16k --gpu-backend native --uefi ../uefi-example
 scripts/package.sh --os macos --page-size 16k --gpu-backend native --uefi ../uefi-example --init-data
+
+# Custom Data volume size and optional platform seed
+UNIXNU_DATA_GIB=128 UNIXNU_UNIQUE_CHIP_ID=<8 hex digits> scripts/package.sh --os macos --init-data --uefi ../uefi-example
 ```
 
 Pass `--page-size 4k` to build the optional 4 KiB CPU defconfig (`*_4k_defconfig`),
 or `--gpu-backend m2v` to fall back to the deprecated `AdrenoMetal` backend.
+
+## Flashing
+
+1. Prepare the device partitions following the [dual-system partition guide](https://unixnu.com/porting/dual-system-partition).
+2. Download the `images-<os>-<page_size>` artifact from GitHub Actions (or use local outputs under `<UniXNU>/out/<device>/<os_profile>/<config>/`).
+3. Reboot into fastboot mode and test-boot or flash the v4 image:
+
+```sh
+# Temporary test boot without modifying the boot partition
+fastboot boot boot.img
+
+# Or flash to your active boot slot (replace boot_a with boot_b if needed)
+fastboot flash boot_a boot.img
+```
+
+4. On first boot (macOS with `skip_setup = true` and `aks-data-identity=2`), Setup Assistant is skipped, auto-login enters `unixnu` (default password `password`), and a unique AKS identity is persisted on disk. Change the account password immediately after login.
 
 ## Porting record
 
