@@ -495,7 +495,7 @@ def main() -> None:
 
         asan_stage = work / "host-asan-stage"
         run([sys.executable, str(ROOT / "scripts/session-restorer/build.py"), str(asan_stage), "host", "--asan"])
-        asan_bin = asan_stage / "bin/sheng-session-restorer"
+        asan_bin = asan_stage / "bin/unixnu-session-restorer"
 
         cfg_path = work / "config.plist"
         mru_path = work / "mru.plist"
