@@ -213,6 +213,7 @@ Follow [Build and boot](/building), [porting steps](/porting/steps) and [log cap
 | [OPPO Find X9](/devices/models/x9) | x9 | MT6993 | 1 |
 | [Xiaomi Redmi Pad SE 11"](/devices/models/xun) | xun | SM6225 | 1 |
 | [Lenovo Yoga Slim 7x \(Snapdragon X Elite X1E-78-100, Adreno X1-85\): native EL1 4 KiB macOS 27.3 bring-up via stock ARM64 UEFI](/devices/models/yoga-slim7x) | yoga-slim7x | X1E-78-100 | 1 |
+| [Xiaomi Pad 6 Max 14](/devices/models/yudi) | yudi | SM8475 | 1 |
 | [Redmi Pad format-2 qualification candidate; boot Mu and cust UniXNU must remain separate](/devices/models/yunluo) | yunluo | MT6789 | 1 |
 | [Microsoft Surface Duo 2](/devices/models/zeta) | zeta | SM8350 | 1 |
 | [Xiaomi 12 Pro](/devices/models/zeus) | zeus | SM8450 | 1 |

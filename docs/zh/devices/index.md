@@ -213,6 +213,7 @@
 | [OPPO Find X9](/zh/devices/models/x9) | x9 | MT6993 | 1 |
 | [Xiaomi Redmi Pad SE 11"](/zh/devices/models/xun) | xun | SM6225 | 1 |
 | [Lenovo Yoga Slim 7x \(Snapdragon X Elite X1E-78-100, Adreno X1-85\): native EL1 4 KiB macOS 27.3 bring-up via stock ARM64 UEFI](/zh/devices/models/yoga-slim7x) | yoga-slim7x | X1E-78-100 | 1 |
+| [Xiaomi Pad 6 Max 14](/zh/devices/models/yudi) | yudi | SM8475 | 1 |
 | [Redmi Pad format-2 qualification candidate; boot Mu and cust UniXNU must remain separate](/zh/devices/models/yunluo) | yunluo | MT6789 | 1 |
 | [Microsoft Surface Duo 2](/zh/devices/models/zeta) | zeta | SM8350 | 1 |
 | [Xiaomi 12 Pro](/zh/devices/models/zeus) | zeus | SM8450 | 1 |

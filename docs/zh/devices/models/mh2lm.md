@@ -4,4 +4,4 @@
 
 | 仓库 | 设备页面 | 文档 | SoC |
 | --- | --- | --- | --- |
-| [shenli99/UniXNU-mh2lm](https://github.com/shenli99/UniXNU-mh2lm) | [LG G8X ThinQ \(LM-G850, mh2lm\)](/zh/devices/mh2lm) | 仓库链接 | SM8150 |
+| [shenli99/UniXNU-mh2lm](https://github.com/shenli99/UniXNU-mh2lm) | [LG G8X ThinQ \(LM-G850, mh2lm\)](/zh/devices/mh2lm) | 适配记录 | SM8150 |
