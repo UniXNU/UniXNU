@@ -25,10 +25,10 @@ data_mp on "/System/Volumes/Data") without altering on-disk containers:
   ("<active> vget=<n> dirent=<n> anom=<n>"), and __DATA_CONST,__const format string.
 
 diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
-index e0c2a1e..5abc1de 100644
+index 517dd4f..0d4a795 100644
 --- a/bsd/kern/kern_exec.c
 +++ b/bsd/kern/kern_exec.c
-@@ -10476,6 +10476,8 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+@@ -9976,6 +9976,8 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
  	extern void native_owner_macos_data_device_internal(const char *data_mntfrom);
  	extern void native_owner_macos_volume_group(const char *sys_mntfrom,
  	    const char *base_mntfrom, const char *data_mntfrom);
@@ -37,7 +37,7 @@ index e0c2a1e..5abc1de 100644
  	uint64_t base = 0, size = 0;
  	dev_t device = NODEV;
  	int error = EINVAL;
-@@ -10508,7 +10510,7 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+@@ -10008,7 +10010,7 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
  	memcpy(payload + 0x144, &anonymous_owner, sizeof(anonymous_owner));
  	memcpy(payload + 0x148, &anonymous_owner, sizeof(anonymous_owner));
  	struct mount_args request = {.type = scratch + 0x100, .path = scratch + 0x120,
@@ -46,7 +46,7 @@ index e0c2a1e..5abc1de 100644
  	int32_t result = 0;
  	_Static_assert(sizeof(NATIVE_OWNER_DATA_MOUNT_POINT) <= 0x40, "mount point overlaps the device path");
  	if ((error = copyout("apfs", request.type, 5)) ||
-@@ -10543,6 +10545,10 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+@@ -10043,6 +10045,10 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
  		    sys_mount != NULL ? vfs_statfs(sys_mount)->f_mntfromname : NULL,
  		    base_mount != NULL ? vfs_statfs(base_mount)->f_mntfromname : NULL,
  		    vfs_statfs(data_mount)->f_mntfromname);
@@ -58,7 +58,7 @@ index e0c2a1e..5abc1de 100644
  	if (!error) native_owner_macos_hardware_volume(p, scratch);
  	if (!error) native_owner_macos_vm_volume(p, scratch);
 diff --git a/bsd/vfs/kpi_vfs.c b/bsd/vfs/kpi_vfs.c
-index 80cf721..933640d 100644
+index 6c14600..1c4e7a5 100644
 --- a/bsd/vfs/kpi_vfs.c
 +++ b/bsd/vfs/kpi_vfs.c
 @@ -778,6 +778,16 @@ vfs_getattr(mount_t mp, struct vfs_attr *vfa, vfs_context_t ctx)
@@ -78,7 +78,7 @@ index 80cf721..933640d 100644
  	return 0;
  }
  
-@@ -3138,6 +3148,10 @@ vnode_getattr(vnode_t vp, struct vnode_attr *vap, vfs_context_t ctx)
+@@ -3150,6 +3160,10 @@ vnode_getattr(vnode_t vp, struct vnode_attr *vap, vfs_context_t ctx)
  			}
  		}
  	}
@@ -90,10 +90,10 @@ index 80cf721..933640d 100644
  
  out:
 diff --git a/bsd/vfs/vfs_attrlist.c b/bsd/vfs/vfs_attrlist.c
-index 77f1503..b099f34 100644
+index 6a997a3..d9d3344 100644
 --- a/bsd/vfs/vfs_attrlist.c
 +++ b/bsd/vfs/vfs_attrlist.c
-@@ -240,6 +240,22 @@ attrlist_pack_variable(struct _attrlist_buf *ab, const void *source, ssize_t cou
+@@ -254,6 +254,22 @@ native_root_union_covered(mount_t mp)
  #if XNU_TARGET_OS_OSX
  extern mount_t native_union_identity(mount_t mp);
  extern void native_owner_root_vfsattr(mount_t mp, vfs_context_t ctx, struct vfs_attr *vap);
@@ -116,7 +116,7 @@ index 77f1503..b099f34 100644
  
  /*
   * The union that stands in for the volume of the object being packed (native_union_identity), or NULL: from the mount the file
-@@ -1791,10 +1807,15 @@ attr_pack_common(vfs_context_t ctx, mount_t mp, vnode_t vp, struct attrlist *alp
+@@ -1813,6 +1829,8 @@ attr_pack_common(vfs_context_t ctx, mount_t mp, vnode_t vp, struct attrlist *alp
  #if XNU_TARGET_OS_OSX
  	/* A file of the root volume under the union is on the union, in every form of the device id and fsid (also the "real" ones). */
  	const mount_t union_top = native_union_pack_top(mp, vp);
@@ -124,6 +124,10 @@ index 77f1503..b099f34 100644
 +	const bool vg_use_data_fsid = native_vg_pack_data_fsid(mp, vp, &vg_data_fsid);
  #endif
  	if (alp->commonattr & ATTR_CMN_DEVID) {
+ #if !XNU_TARGET_OS_OSX
+@@ -1822,7 +1840,10 @@ attr_pack_common(vfs_context_t ctx, mount_t mp, vnode_t vp, struct attrlist *alp
+ 		} else
+ #endif
  #if XNU_TARGET_OS_OSX
 -		if (union_top) {
 +		if (vg_use_data_fsid) {
@@ -133,9 +137,9 @@ index 77f1503..b099f34 100644
  			ATTR_PACK4((*abp), union_top->mnt_vfsstat.f_fsid.val[0]);
  			abp->actual.commonattr |= ATTR_CMN_DEVID;
  		} else
-@@ -1819,7 +1840,10 @@ attr_pack_common(vfs_context_t ctx, mount_t mp, vnode_t vp, struct attrlist *alp
- 	}
- 	if (alp->commonattr & ATTR_CMN_FSID) {
+@@ -1853,7 +1874,10 @@ attr_pack_common(vfs_context_t ctx, mount_t mp, vnode_t vp, struct attrlist *alp
+ 		} else
+ #endif
  #if XNU_TARGET_OS_OSX
 -		if (union_top) {
 +		if (vg_use_data_fsid) {
@@ -145,7 +149,7 @@ index 77f1503..b099f34 100644
  			ATTR_PACK8((*abp), union_top->mnt_vfsstat.f_fsid);
  			abp->actual.commonattr |= ATTR_CMN_FSID;
  		} else
-@@ -2964,6 +2988,15 @@ vfs_attr_pack_internal(mount_t mp, vnode_t vp, uio_t auio, struct attrlist *alp,
+@@ -3013,6 +3037,15 @@ vfs_attr_pack_internal(mount_t mp, vnode_t vp, uio_t auio, struct attrlist *alp,
  		bcopy(&(alp->commonattr), &ab.valid, sizeof(attribute_set_t));
  	}
  
@@ -161,7 +165,7 @@ index 77f1503..b099f34 100644
  	/* did we ask for something the filesystem doesn't support? */
  	if (vap->va_active &&
  	    (!VATTR_ALL_SUPPORTED(vap)
-@@ -3141,9 +3174,17 @@ vfs_attr_pack_internal(mount_t mp, vnode_t vp, uio_t auio, struct attrlist *alp,
+@@ -3190,9 +3223,17 @@ vfs_attr_pack_internal(mount_t mp, vnode_t vp, uio_t auio, struct attrlist *alp,
  	ab.needed = ab.allocated;
  
  	/* common attributes ************************************************/
@@ -744,10 +748,10 @@ index c54b8ea..3b4b683 100644
 +    NULL, 0, sysctl_vfs_owner_vg_vfs, "A", "");
  #endif /* XNU_TARGET_OS_OSX */
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
-index 07c6f35..c81131f 100644
+index b81a7f9..ead2969 100644
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
-@@ -3123,6 +3123,13 @@ dounmount(struct mount *mp, int flags, int withref, vfs_context_t ctx)
+@@ -3114,6 +3114,13 @@ dounmount(struct mount *mp, int flags, int withref, vfs_context_t ctx)
  		}
  	}
  
@@ -761,7 +765,7 @@ index 07c6f35..c81131f 100644
  	IOBSDMountChange(mp, kIOMountChangeUnmount);
  
  #if CONFIG_TRIGGERS
-@@ -3154,6 +3161,10 @@ dounmount(struct mount *mp, int flags, int withref, vfs_context_t ctx)
+@@ -3145,6 +3152,10 @@ dounmount(struct mount *mp, int flags, int withref, vfs_context_t ctx)
  
  	/* increment the operations count */
  	if (!error) {
@@ -772,7 +776,7 @@ index 07c6f35..c81131f 100644
  		OSAddAtomic(1, &vfs_nummntops);
  	}
  
-@@ -4322,6 +4333,21 @@ vnode_getfromid(int volfs_id, uint64_t objid, vfs_context_t ctx, int realfsid, v
+@@ -4323,6 +4334,21 @@ vnode_getfromid(int volfs_id, uint64_t objid, vfs_context_t ctx, int realfsid, v
  		return ENOTSUP;
  	}
  
@@ -794,7 +798,7 @@ index 07c6f35..c81131f 100644
  #if CONFIG_UNION_MOUNTS
  unionget:
  #endif /* CONFIG_UNION_MOUNTS */
-@@ -11260,8 +11286,36 @@ unionread:
+@@ -11277,8 +11303,36 @@ unionread:
  #endif /* MAC */
  
  	loff = fp->fp_glob->fg_offset;
@@ -831,7 +835,7 @@ index 07c6f35..c81131f 100644
  
  	if (flags & VNODE_READDIR_EXTENDED) {
  		error = vnode_readdir64(vp, auio, flags, eofflag, &numdirent, &context);
-@@ -11270,6 +11324,27 @@ unionread:
+@@ -11287,6 +11341,27 @@ unionread:
  		error = VNOP_READDIR(vp, auio, 0, eofflag, &numdirent, &context);
  		fp->fp_glob->fg_offset = uio_offset(auio);
  	}
@@ -860,12 +864,12 @@ index 07c6f35..c81131f 100644
  		(void)vnode_put(vp);
  		goto out;
 diff --git a/bsd/vfs/vfs_vnops.c b/bsd/vfs/vfs_vnops.c
-index 00a2567..513670f 100644
+index bc1bb88..706b732 100644
 --- a/bsd/vfs/vfs_vnops.c
 +++ b/bsd/vfs/vfs_vnops.c
-@@ -1596,8 +1596,10 @@ vn_stat_noauth(struct vnode *vp, void *sbptr, kauth_filesec_t *xsec, int isstat6
- 		sb->st_ino = (ino_t)va.va_fileid;
+@@ -1614,8 +1614,10 @@ vn_stat_noauth(struct vnode *vp, void *sbptr, kauth_filesec_t *xsec, int isstat6
  	}
+ #endif /* !XNU_TARGET_OS_OSX */
  #if XNU_TARGET_OS_OSX
 +	extern int native_vg_mount_role(mount_t mp);
  	/* A file of the root volume under the union is on the union (native_union_identity). */
