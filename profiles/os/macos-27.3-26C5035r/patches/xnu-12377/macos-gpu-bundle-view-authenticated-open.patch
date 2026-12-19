@@ -1,0 +1,20 @@
+Authenticated opens do not accept files of the GPU bundle view as files of the owner-verified root.
+
+With gpu-bundle-system=1, gpubundle-system-extensions-view.patch lets vfs_devvp() report the covered root's device for the
+read-only bindfs view of the Data volume's GPU bundles, without setting the view's mnt_devvp. The fallback of
+macos-owner-root-authenticated-open.patch compares vfs_devvp() with the verified root's device, so a file of that view, which
+the owner manifest never verified, was kept as a file of the root. The fallback now takes only a mount with a device of its own.
+
+diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
+--- a/bsd/vfs/vfs_syscalls.c
++++ b/bsd/vfs/vfs_syscalls.c
+@@ -5418,7 +5418,8 @@
+ 	vnode_t vp = NULLVP;
+ 	if (file_vnode(fd, &vp) == 0) {
+ 		mount_t mp = vnode_mount(vp);
+-		vnode_t devvp = mp ? vfs_devvp(mp) : NULLVP;
++		/* Only a volume of its own: vfs_devvp() names the root's device also for the view of Data's GPU bundles (gpu-bundle-system=1). */
++		vnode_t devvp = mp && mp->mnt_devvp ? vfs_devvp(mp) : NULLVP;
+ 		owner = devvp && (vfs_flags(mp) & MNT_RDONLY) && vnode_specrdev(devvp) == native_owner_root_mount_device;
+ 		if (devvp) {
+ 			vnode_put(devvp);
