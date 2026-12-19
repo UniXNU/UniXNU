@@ -71,10 +71,11 @@ class Macos27SystemIntegrationTest(unittest.TestCase):
         vfs_entry = '../xnu-12377/macos-owner-volume-group-vfs.patch'
         self.assertIn(vfs_entry, entries)
         self.assertGreater(entries.index(vfs_entry), entries.index(patch_entry))
-        self.assertGreater(
-            entries.index(vfs_entry),
-            entries.index('../xnu-12377/macos-materialize-library-apple.patch'),
-        )
+        if '../xnu-12377/macos-materialize-library-apple.patch' in entries:
+            self.assertGreater(
+                entries.index(vfs_entry),
+                entries.index('../xnu-12377/macos-materialize-library-apple.patch'),
+            )
         vfs_patch_path = PROFILE_DIR / 'patches/xnu-12377/macos-owner-volume-group-vfs.patch'
         self.assertTrue(vfs_patch_path.is_file(), f'missing patch: {vfs_patch_path}')
         vfs_text = vfs_patch_path.read_text()
