@@ -32,7 +32,7 @@ NativeHidInput.cpp  触点到 HID 报告
 struct nvt_bus {
   void *ctx;
   int (*xfer)(void *ctx, const uint8_t *tx, uint8_t *rx, size_t len);
-  void (*delay)(void *ctx, unsigned ms);
+  void (*delay_ms)(void *ctx, unsigned ms);
 };
 ```
 
@@ -42,17 +42,12 @@ struct nvt_bus {
 
 `NvtTouchCore.c` 处理 40 乘 60 的 16 位矩阵：
 
-1. 收集 72 帧启动数据。
-2. 用启动帧的中位数形成每个节点的参考值。
-3. 减去参考值得到 delta 矩阵。
-4. 对高于噪声阈值的节点按最陡上升标记。
-5. 找局部极大值并形成 blob。
-6. 拒绝超过手掌节点数的 blob。
-7. 计算每个 blob 的加权质心。
-8. 应用边缘补偿。
-9. 用半径和 down/up 阈值跨帧跟踪触点。新触点至少要有两个高于噪声门限的节点，单个发热节点不会产生触点。
-10. 在第二次扫描确认按下，首次上报使用第一次扫描的位置，供 HID 识别边缘起手。
-11. 连续完成 8 帧无手指或手掌接触的扫描后，开始更新面板参考值。
+1. 使用首个类型 2 矩阵或 72 个类型 4 矩阵的逐节点中位数建立基线。
+2. 计算各节点相对基线的差值，对高于噪声阈值的节点按局部峰值分组。
+3. 根据整帧正负信号分布和区域面积识别手掌，计算其余区域的加权质心。
+4. 根据接地状况在六档阈值之间调整，按下阈值范围为 180 到 300。
+5. 同一区域至少两个节点超过噪声阈值且峰值达到按下阈值时，在首个符合条件的扫描周期上报。距边缘 67 像素内覆盖至少九个有效边界节点的接触按握持处理。
+6. 按触点 ID 跟踪位置，分别对两轴应用 One Euro 滤波。每连续十帧空闲扫描更新一次基线。
 
 多指并拢时，已跟踪手指各自对应的峰保持独立。整帧信号消失时立即松指。局部信号短暂中断时，最多保留三帧，触点在预测位置附近重新出现可沿用原 ID。
 
@@ -68,7 +63,7 @@ struct nvt_bus {
 | `nvt_fw_parse` | 把固件镜像解析为 ILM 和 DLM 部分 |
 | `nvt_download_firmware` | 复位 bootloader、写入部分、校验 SRAM |
 | `nvt_start_scanning` | 读取固件版本和矩阵几何 |
-| `nvt_peek_frame_header` | 读取 32 字节 THP 头 |
+| `nvt_peek_frame_header` | 读取 64 字节 THP 预读窗口 |
 | `nvt_read_frame` | 读取完整 THP 帧 |
 | `nvt_frame_header_valid` | 拒绝被撕裂的帧 |
 | `nvt_frame_matrix` | 解码矩阵 |
@@ -114,7 +109,7 @@ struct nvt_bus {
 8. 用 bypass stream 通过 apps SMMU 映射缓冲。
 9. 每次传输前后维护缓存。
 10. 复位触控 bootloader 并下载固件。
-11. 轮询 THP 头，读取完整帧并发布触点。
+11. 在 GPIO 25 上升沿中断后检查 THP 帧计数，读取新帧并发布触点。
 
 SMMU 映射沿用 UFS 驱动的 bypass 模型。DMA 缓冲是 cached 的，驱动在每次传输前后显式 clean 和 invalidate。
 

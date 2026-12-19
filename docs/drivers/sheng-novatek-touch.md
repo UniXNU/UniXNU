@@ -32,7 +32,7 @@ The pure core and the protocol take a `struct nvt_bus`:
 struct nvt_bus {
   void *ctx;
   int (*xfer)(void *ctx, const uint8_t *tx, uint8_t *rx, size_t len);
-  void (*delay)(void *ctx, unsigned ms);
+  void (*delay_ms)(void *ctx, unsigned ms);
 };
 ```
 
@@ -42,17 +42,12 @@ The host tests supply a fake bus. The kernel probe supplies the GENI SPI transfe
 
 `NvtTouchCore.c` processes a 40 by 60 matrix of 16-bit values:
 
-1. Collect 72 startup frames.
-2. Form a per-node reference from the median of the startup frames.
-3. Subtract the reference to get a delta matrix.
-4. Label nodes above the noise floor by steepest ascent.
-5. Find local maxima and form blobs.
-6. Reject blobs above the palm node count.
-7. Compute a weighted centroid per blob.
-8. Apply edge compensation.
-9. Track contacts across frames using distance and signal thresholds. A new contact requires at least two sensor nodes above the noise floor.
-10. Confirm tip-down on the second scan and report the first position so HID can identify edge starts.
-11. Update the panel reference after eight complete scans without a finger or palm.
+1. Use the first type 2 matrix or the per-node median of 72 type 4 matrices as the baseline.
+2. Group nodes above the noise floor by local maximum after baseline subtraction.
+3. Check the positive and negative areas and region sizes for palms. Compute weighted centroids.
+4. Adapt to grounding conditions with six levels of sensitivity and a down threshold from 180 to 300.
+5. Report on the first qualifying scan when the peak reaches the down threshold and at least two nodes in its region exceed the noise floor. Reject grips within 67 pixels of the edge spanning at least nine active border nodes.
+6. Track contacts by ID and apply a One Euro filter per axis. Adjust the baseline every ten quiet scans.
 
 During a pinch, distinct peaks assigned to established fingers stay separate. A quiet matrix releases the contacts. A partial dropout can retain the last reported position for up to three scans and rejoin near the predicted position.
 
@@ -68,7 +63,7 @@ The core has no allocation. Its scratch arrays live in `struct nvt_touch_core`, 
 | `nvt_fw_parse` | Parse the firmware image into ILM and DLM parts |
 | `nvt_download_firmware` | Reset the bootloader, write the parts, verify the SRAM |
 | `nvt_start_scanning` | Read the firmware version and matrix geometry |
-| `nvt_peek_frame_header` | Read the 32-byte THP header |
+| `nvt_peek_frame_header` | Read the 64-byte THP preview |
 | `nvt_read_frame` | Read a complete THP frame |
 | `nvt_frame_header_valid` | Reject a torn frame |
 | `nvt_frame_matrix` | Decode the matrix |
@@ -114,7 +109,7 @@ Each stage reports on the diagnostic page. The first failure stops the sequence.
 8. Map the buffer through the apps SMMU with a bypass stream.
 9. Maintain the cache around each transfer.
 10. Reset the touch bootloader and download the firmware.
-11. Poll the THP header, read complete frames and publish contacts.
+11. On a GPIO 25 rising edge, check the THP counter, read a fresh frame and publish contacts.
 
 The SMMU mapping follows the same bypass model as the UFS driver. The DMA buffer is cached, and the driver performs explicit clean and invalidate operations around each transfer.
 

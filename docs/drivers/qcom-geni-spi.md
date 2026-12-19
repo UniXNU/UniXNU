@@ -8,6 +8,8 @@ Qualcomm GENI serial-engine SPI controller operations.
 
 Callers provide register access and platform callbacks. The reference touch stack uses this component with ShengNovatekTouch. Match controller resources and callback requirements when reusing it.
 
+On sheng, `dma.wait_irq` waits for the GENI interrupt. TX and RX share a deadline. The driver reads final status on timeout.
+
 ## Integration
 
 The catalog records implementation scope, hardware and OS requirements, board dependencies, revision, build stage, outputs, and runtime identifiers. The selected profile orders build commands by dependency.

@@ -29,3 +29,10 @@ flowchart TD
 ## 下一步
 
 按顺序阅读[移植设备](/zh/porting/steps)。移植 macOS 时同时阅读 [macOS 配置](/zh/porting/macos)。
+
+## 文档目录
+
+- **基础配置**：[步骤](/zh/porting/steps)、[设备仓库](/zh/porting/device-repository)、[设备树](/zh/porting/device-tree)、[SoC 支持](/zh/porting/soc-support)、[UEFI 固件](/zh/porting/uefi-firmware)、[页表配置](/zh/porting/page-tables)、[双系统分区](/zh/porting/dual-system-partition)
+- **系统配置**：[arm64e 与系统配置](/zh/porting/arm64e)、[macOS](/zh/porting/macos)、[点亮与启动](/zh/porting/bring-up)、[平台](/zh/porting/platform)
+- **子系统**：[驱动](/zh/porting/drivers)、[开发驱动](/zh/porting/driver-development)、[UFS](/zh/porting/ufs)、[显示](/zh/porting/display)、[GPU](/zh/porting/gpu)、[GPU 诊断](/zh/porting/gpu-diagnostics)、[网络](/zh/porting/network)、[蓝牙](/zh/porting/bluetooth)、[USB](/zh/porting/usb)、[输入](/zh/porting/input)、[音频](/zh/porting/audio)、[视频](/zh/porting/video)、[基带](/zh/porting/baseband)、[安全服务](/zh/porting/security-services)、[电源与休眠](/zh/porting/power)
+- **打包与记录**：[打包脚本](/zh/porting/packaging)、[日志抓取](/zh/porting/log-capture)、[适配记录](/zh/porting/records)、[迁移指南](/zh/porting/migration)
