@@ -54,6 +54,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Redmi Note 14 Pro+ 5G](/devices/models/amethyst) | amethyst | SM7635 | 2 |
 | [Xiaomi Mi Mix 3 5G](/devices/models/andromeda) | andromeda | SM8150 | 2 |
 | [Xiaomi Mi 10T / Mi 10T Pro / Redmi K30S Ultra \(apollo\), SM8250](/devices/models/apollo) | apollo | SM8250 | 2 |
+| [Lenovo Legion Y700 Gen 2 \(2023, TB320FC\)](/devices/models/asphalt) | asphalt | SM8475 | 1 |
 | [Nothing Phone \(3a\)](/devices/models/asteroids) | asteroids | SM7635 | 2 |
 | [OnePlus Ace 3 PJE110](/devices/models/aston) | aston | SM8550 | 2 |
 | [Xiaomi MIX Fold 3](/devices/models/babylon) | babylon | SM8550 | 1 |

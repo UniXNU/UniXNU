@@ -50,6 +50,11 @@
     "title_zh": "apollo"
   },
   {
+    "name": "models/asphalt",
+    "title": "asphalt",
+    "title_zh": "asphalt"
+  },
+  {
     "name": "models/asteroids",
     "title": "asteroids",
     "title_zh": "asteroids"

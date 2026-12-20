@@ -140,6 +140,20 @@ revision = "80f5551caab4f028bbdd38b1ee5640125166fe2b"
 command = "python3 tomllib check on board.toml"
 result = "Removed ca-free-wakeup=1 from macos-27.3-26C5035r kernel_args (now 875 bytes, <1000 B) after decoupling the PR #75 WindowServer finishExternalUpdate: hook in NativeMetal#79. Host-verified only; awaiting on-device verification."
 
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "732eb51fb83c06f7d7dc0fc62fba09fc4193f0e1"
+command = "python3 tomllib check on board.toml"
+result = "Added AppPredictionClient signed-text fixup (dyld_shared_cache_arm64e.11 +0x7389ac4) in macOS 27.3 board.toml so firmlinked user apps and Safari appear in Apps.app; TOML syntax validated."
+
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "532d4a8c1ac122cde7fe7522ac2d65428a5789eb"
+command = "python3 tomllib check on board.toml"
+result = "Removed leftover bring-up debug boot-arg log-display=1 from macos-27.3-26C5035r kernel_args (keeping standard log=1); TOML syntax validated."
+
 [[area]]
 id = "firmware"
 status = "implemented"
@@ -227,6 +241,27 @@ reference = "package/CpuFreqProbe.cpp"
 command = "python3 scripts/check-cpufreq-snapshot-host.py && python3 scripts/check-thermal-policy-host.py"
 revision = "c3a70473c8895809b54ede6125962e810e260b7e"
 result = "Added panel-off P-core/SPI parking, Wave B1 bright-screen CPU/DDR idle saver (cpufreq-bright-save=1), bright-screen quiet L3 307 MHz scaling with SPI-burst debounce, desktop HID boost, and thermal/anti-LMh controls; 24/24 cpufreq snapshot host suites and thermal policy host suite PASS; CpuFreqProbe.cpp compiles cleanly with XNU flags and -Werror."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/legacy-display-26C5035r.json"
+revision = "548c70c0bf32b0f1f9fb71d986d23272c9f2e4d5"
+command = "python3 scripts/check-cpufreq-snapshot-host.py && python3 scripts/check-gpu-power-host.py && python3 scripts/check-thermal-policy-host.py && python3 scripts/check-thermal-level-host.py"
+result = "Wired IOMobileFramebufferLegacy::protectionBits() ABI/JSON (slot 367 macOS 26C5035r, slot 263 iPadOS 24A446, NATIVE_LEGACY_PROTECTION_BITS=1) and weak_import native_external_display_active clamshell guards in CpuFreqProbe, GpuPowerProbe, and ThermalProbe (cpu area). All host suites PASS (cpufreq panel-off-park 55 checks). Not run on hardware."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/CpuFreqProbe.cpp"
+revision = "4c623073f91a583af0cbcab39436e44ec866019c"
+command = "python3 scripts/check-cpufreq-snapshot-host.py && python3 scripts/check-thermal-policy-host.py"
+result = "Passed effPressure instead of lagging liveThermLevel to sheng_mem_bcm_effective_max_tier(); 24/24 cpufreq snapshot suites and thermal_policy_host PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/CpuFreqProbe.cpp"
+revision = "732eb51fb83c06f7d7dc0fc62fba09fc4193f0e1"
+command = "python3 scripts/check-cpufreq-snapshot-host.py"
+result = "Reported requested, capped, and failed mem_bcm tier votes in CpuFreqProbe.cpp; all 24/24 cpufreq snapshot host scenarios PASS."
 
 [[area]]
 id = "memory"
@@ -341,11 +376,18 @@ revision = "7d6a27c5678887b490b0783ce63a3098197905ca"
 command = "clang++ -std=c++17 -Wall -Wextra -Werror -Wno-unused-function -fsanitize=address,undefined tests/RootCommands.cpp"
 result = "Bumped drivers/ShengUfs to 7d6a27c5678887b490b0783ce63a3098197905ca (UniXNU/ShengUfs#22): streams PRDT directly into slot UCD and removes PRD recursion in hostRead4k/hostWrite4k/hostReadRuns (hostRead4k stack frame 1168 B -> 288 B). ASan/UBSan RootCommands tests PASS."
 
+[[area.evidence]]
+kind = "host"
+reference = "https://github.com/UniXNU/ShengUfs/commit/d9cdb02ce0f9a601224612cbbc791dc71c101801"
+revision = "d9cdb02ce0f9a601224612cbbc791dc71c101801"
+command = "git update-index --cacheinfo 160000,d9cdb02ce0f9a601224612cbbc791dc71c101801,drivers/ShengUfs"
+result = "Bumped drivers/ShengUfs to d9cdb02ce0f9a601224612cbbc791dc71c101801 (UniXNU/ShengUfs#21): aligns configureVerification() policy buffer allocation to PAGE_SIZE for 16K pages."
+
 [[area]]
 id = "display"
 status = "implemented"
 components = ["GopFramebuffer"]
-paths = ["package/*Display*", "package/*Framebuffer*", "package/*Backlight*", "package/AppleARMBacklight.cpp", "package/ShengDscPps.h", "package/ShengPanelPower.*", "package/ShengDpu9Backend.cpp", "package/GeniI2c*", "scripts/*display*", "scripts/*gop*", "scripts/*framebuffer*", "scripts/check-dpu9-backend-host.py", "package/LidClamshell.h"]
+paths = ["package/*Display*", "package/*Framebuffer*", "package/*Backlight*", "package/AppleARMBacklight.cpp", "package/ShengDscPps.h", "package/ShengPanelPower.*", "package/ShengDpu9Backend.cpp", "package/ShengDp*", "package/ShengQmpDpTables.h", "package/GeniI2c*", "scripts/*display*", "scripts/*gop*", "scripts/*framebuffer*", "scripts/check-dpu9-backend-host.py", "scripts/gen-qmp-dp-table.py", "package/LidClamshell.h"]
 inputs = ["UEFI GOP framebuffer, stride, pixel format, splash reservation and board panel/backlight controls."]
 configuration = ["Select GopFramebuffer; CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y; artwork-display-gamut = sRGB.", "vsync=120 requests board display timing.", "dpu-scanout=2 lets the display pipes fetch the compositor surface through a stage 1 window of the display bank (TCR2 SEP 7); off by default. The flip waits for the GPU fence of the frame (always on).", "backlight=1 starts the backlight driver; backlight-control=0 leaves out backlight-control and the AppleARMBacklight metaclass answer."]
 procedure = ["Verify GOP address, dimensions, stride and pixel layout before enabling presentation.", "Build the late display archive with the selected OS ABI records, then check display publication and frame presentation."]
@@ -426,6 +468,76 @@ reference = "package/GeniI2c.c"
 revision = "80f5551caab4f028bbdd38b1ee5640125166fe2b"
 command = "GENI I2C host tests"
 result = "Added GENI_STATUS/GENI_M_CMD_ACTIVE/GENI_OP_STOP_ON_BUS, M_IRQ_CLEAR on start, 2-word RFR clock-stretch headroom, and geni_i2c_recover(); 3185 GENI I2C host checks PASS. Host-verified only."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/legacy-display-26C5035r.json"
+revision = "548c70c0bf32b0f1f9fb71d986d23272c9f2e4d5"
+command = "python3 scripts/check-cpufreq-snapshot-host.py && python3 scripts/check-gpu-power-host.py && python3 scripts/check-thermal-policy-host.py && python3 scripts/check-thermal-level-host.py"
+result = "Wired IOMobileFramebufferLegacy::protectionBits() ABI/JSON (slot 367 macOS 26C5035r, slot 263 iPadOS 24A446, NATIVE_LEGACY_PROTECTION_BITS=1) and weak_import native_external_display_active clamshell guards in CpuFreqProbe, GpuPowerProbe, and ThermalProbe (display area). All host suites PASS (cpufreq panel-off-park 55 checks). Not run on hardware."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengExternalDisplay.cpp"
+revision = "82aca6834c04b1192042e491f8d7c45e40428396"
+command = "python3 scripts/check-sheng-dp-host.py && python3 scripts/check-display-standby-host.py && python3 scripts/check-log-formats.py"
+result = "Added SM8550 USB-C DisplayPort Alt-Mode (dp=1|2|3) with QMP v6 DP PLL tables, AUX/DPCD/EDID, Linux-aligned TU/dual-LM/INTF math, DPU 9.0 CTL_1/INTF_0 ShengExternalDisplay scanout (sRGB BGRA, PAGE_SIZE scratch alignment), shared MDSS SPI 83 INTF_0 VSync/underrun dispatch, and link/pixel clock quiesce before PHY PLL reset on unplug/HPD drop. Host suites PASS (sheng_dp_core_host 208x2, display_standby_host 196x2, 144 IOLog checks)."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengDisplayStandby.cpp"
+revision = "732eb51fb83c06f7d7dc0fc62fba09fc4193f0e1"
+command = "python3 scripts/check-display-standby-host.py && python3 scripts/check-panel-power-host.py"
+result = "Armed standby wait guard during debounce so active flips cancel wantOff, captured system-sleep state under lock for panel bias cut, and hardened NT36532E cold-init wake recovery; display_standby_host (210x2) and panel_power_host (221x2) PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "532d4a8c1ac122cde7fe7522ac2d65428a5789eb"
+command = "python3 scripts/check-audio-lifecycle-host.py"
+result = "Added ShengStockFallbackEq.h to the build-gop-legacy-display-27.py source list; display driver logic unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengExternalDisplay.cpp"
+revision = "da8e0a0622ea40bb23a1025b550e8cdf23471a97"
+command = "python3 scripts/check-sheng-dp-host.py"
+result = "Replaced undeclared native_legacy_background_only_state() call in ShengExternalDisplay.cpp:1329 with local extBackgroundOnlyState() helper (CI run 50525077005 archive-18 fix; avoids colliding with future GopFramebuffer headers); sheng_dp_host PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengExternalDisplay.cpp"
+revision = "79050c5f68a13b9298a4f7f9e1bc7bc17ad03f3d"
+command = "python3 scripts/check-sheng-dp-host.py"
+result = "Added protectionBits() override returning 0 in ShengExternalDisplay under NATIVE_LEGACY_PROTECTION_BITS (matching GopFramebuffer#18 and fixing CI run 50528747055 unbound slot 367 PAC check); sheng_dp_host PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengDisplayStandby.cpp"
+revision = "d3ce90488831742d5972b7f464331c01e55b9d13"
+command = "python3 scripts/check-display-standby-host.py && python3 scripts/check-sheng-dp-host.py"
+result = "Defined native_external_display_active = 0u in ShengDisplayStandby.cpp and updated it atomically on plug/unplug in ShengExternalDisplay.cpp (fixes CI run 50532258598 final kernel link error); display_standby_host and sheng_dp_host PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "ca91e778aaa515d71e99b7241ad47c3a5bb5ff87"
+command = "CI run 50535900651 prelink.log check"
+result = "Switched cold/init files ShengDp, ShengExternalDisplay, and FingerprintProbe from -Os to -Oz in build-gop-legacy-display-27.py to clear the 952 B (0x3b8) __PRELINK_TEXT overflow (0x1dbb08 vs 0x1db750) without touching hot paths."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "ddeab4c3fb5f94edc5857e05153d5e18dbc9789a"
+command = "cc -std=c11 -Oz -Wall -Wextra -Werror -c package/ShengAudioReach.c package/ShengCs35Halo.c && size"
+result = "Compiled cold audio graph/DSP-init files ShengAudioReach.c (-17724 B: 24736 -> 7012) and ShengCs35Halo.c (-1924 B: 8515 -> 6591) with -Oz, freeing 19648 B vs the 872 B (0x368) __PRELINK_TEXT shortfall in CI run 50539415963."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengPanelPower.h"
+revision = "c7c1b95a8a8c89eeb1a5c23669fc74f7944ee829"
+command = "cc -std=c11 -Os -Wall -Wextra -Werror -c package/ShengRpmb.c && size -m && python3 scripts/check-display-standby-host.py && python3 scripts/check-panel-power-host.py"
+result = "Moved ShengPanelPower.h (704 B), ShengRpmb.c (512 B), GpuIfpc.h (296 B), ShengStockFallbackEq.h (140 B), and ShengDisplayStandby.h (48 B) read-only tables to __DATA_CONST,__const (-1700 B from __TEXT/__PRELINK_TEXT vs 872 B shortfall); display_standby_host (212x2) and panel_power_host (221x2) PASS."
 
 [[area]]
 id = "input"
@@ -527,6 +639,13 @@ reference = "package/TouchProbe.cpp"
 command = "python3 scripts/check-display-standby-host.py"
 revision = "18528b19301b88071755c40ad6858134e26632ca"
 result = "Wired sheng_touch_post_display_wake() TDDI recovery verifying fw_info and advancing THP frames after display wake, reloading touch firmware with SPI waits disarmed and resetting touch core via nvt_touch_reset() when stalled, and exporting [touch] wake counters. TouchProbe.cpp compiles cleanly with XNU flags and -Werror against upstream ShengNovatekTouch and ShengHidInput."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/check-vmm-hide-policy-host.py"
+revision = "732eb51fb83c06f7d7dc0fc62fba09fc4193f0e1"
+command = "python3 scripts/check-vmm-hide-policy-host.py"
+result = "Extended macOS vmm-hide host test coverage for Weather and WeatherWidget (16 names, 184/255 bytes); input paths unchanged."
 
 [[area]]
 id = "keyboard"
@@ -636,6 +755,48 @@ reference = "package/KeyboardProbe.cpp"
 revision = "80f5551caab4f028bbdd38b1ee5640125166fe2b"
 command = "WN8030, GENI I2C, keyboard service, keyboard HID (iPadOS/macOS), keyboard link host tests"
 result = "Fixed SharkyWOA-aligned keyboard/trackpad hang causes: 400 kHz I2C (5/12/24), GPIO 62 TLMM_PULL_NONE + stuck-LOW heal + multi-frame drain, recoverController(), polled RPMh TCS 2, applyInputState() fail-fast, wn8030_keep_lone_contact=1 default with confidence bit promotion. All host checks PASS (GENI I2C 3185, WN8030 2851, service 123, iPadOS HID 5200, macOS HID 8189, link 25). Host-verified only; awaiting on-device verification."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/legacy-display-26C5035r.json"
+revision = "548c70c0bf32b0f1f9fb71d986d23272c9f2e4d5"
+command = "python3 scripts/check-cpufreq-snapshot-host.py && python3 scripts/check-gpu-power-host.py && python3 scripts/check-thermal-policy-host.py && python3 scripts/check-thermal-level-host.py"
+result = "Wired IOMobileFramebufferLegacy::protectionBits() ABI/JSON (slot 367 macOS 26C5035r, slot 263 iPadOS 24A446, NATIVE_LEGACY_PROTECTION_BITS=1) and weak_import native_external_display_active clamshell guards in CpuFreqProbe, GpuPowerProbe, and ThermalProbe (keyboard area). All host suites PASS (cpufreq panel-off-park 55 checks). Not run on hardware."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "532d4a8c1ac122cde7fe7522ac2d65428a5789eb"
+command = "python3 scripts/check-audio-lifecycle-host.py"
+result = "Added ShengStockFallbackEq.h to the build-gop-legacy-display-27.py source list; keyboard code and tests unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "ca91e778aaa515d71e99b7241ad47c3a5bb5ff87"
+command = "CI run 50535900651 prelink.log check"
+result = "Switched ShengDp, ShengExternalDisplay, and FingerprintProbe to -Oz for __PRELINK_TEXT headroom; keyboard code unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengRpmb.c"
+revision = "c7c1b95a8a8c89eeb1a5c23669fc74f7944ee829"
+command = "cc -std=c11 -Os -Wall -Wextra -Werror -c package/ShengRpmb.c && size -m"
+result = "Moved read_result_reg[512] (512 B) to __DATA_CONST,__const under __APPLE__ (verified via size -m); keyboard behavior unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "ddeab4c3fb5f94edc5857e05153d5e18dbc9789a"
+command = "cc -std=c11 -Oz -Wall -Wextra -Werror -c package/ShengAudioReach.c package/ShengCs35Halo.c"
+result = "Compiled ShengAudioReach.c and ShengCs35Halo.c with -Oz (~19.6 KiB saved); keyboard code unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "82aca6834c04b1192042e491f8d7c45e40428396"
+command = "python3 -m py_compile scripts/build-gop-legacy-display-27.py && python3 scripts/check-sheng-dp-host.py"
+result = "Registered ShengDp (-Os) and macOS-only ShengExternalDisplay compilation units and source-hash inputs in scripts/build-gop-legacy-display-27.py; keyboard build units unchanged."
 
 [[area]]
 id = "gpu"
@@ -765,6 +926,41 @@ reference = "package/GpuPowerProbe.cpp"
 command = "python3 scripts/check-gpu-power-host.py && python3 scripts/check-gpu-dcvs-policy-host.py"
 revision = "c3a70473c8895809b54ede6125962e810e260b7e"
 result = "Added opt-in GPU IFPC with active-3D keepalive (GpuIfpc.h), SM8550 GPU LLCC v4.1 SCID 9/11 bring-up (GpuLlcc.h), sleep quiesce, and Wave B1 bright-screen desktop L1 (220 MHz) idle floor (GpuDcvsPolicy.h); gpu_ifpc_host (216 checks), gpu_llcc_host, check-gpu-power-host.py, and check-gpu-dcvs-policy-host.py ALL PASS; GpuPowerProbe.cpp compiles cleanly with XNU flags and -Werror."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/legacy-display-26C5035r.json"
+revision = "548c70c0bf32b0f1f9fb71d986d23272c9f2e4d5"
+command = "python3 scripts/check-cpufreq-snapshot-host.py && python3 scripts/check-gpu-power-host.py && python3 scripts/check-thermal-policy-host.py && python3 scripts/check-thermal-level-host.py"
+result = "Wired IOMobileFramebufferLegacy::protectionBits() ABI/JSON (slot 367 macOS 26C5035r, slot 263 iPadOS 24A446, NATIVE_LEGACY_PROTECTION_BITS=1) and weak_import native_external_display_active clamshell guards in CpuFreqProbe, GpuPowerProbe, and ThermalProbe (gpu area). All host suites PASS (cpufreq panel-off-park 55 checks). Not run on hardware."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/GpuIfpc.h"
+revision = "732eb51fb83c06f7d7dc0fc62fba09fc4193f0e1"
+command = "python3 scripts/check-gpu-power-host.py && python3 scripts/check-gpu-dcvs-policy-host.py"
+result = "Added IRQ-safe keepalive spinlock/refcount, IFPC and non-IFPC GX MMIO/IRQ hang guards, level-IRQ livelock prevention, SMMU CB0 fault logging, paired SPI 332 unmask, and regression check keeping RBBM_SW_RESET_CMD recovery when gpu-ifpc=0 gpu-acd=0; gpu_ifpc_host (470 checks), gpu_llcc_host, and gpu_dcvs_policy_host PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/GpuDcvsPolicy.h"
+revision = "4c623073f91a583af0cbcab39436e44ec866019c"
+command = "clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined package/tests/gpu_dcvs_policy_host.cpp"
+result = "Added SM8550 DTS-aligned 1 C hysteresis on intermediate GPU warm thermal ramp (warm_cap in ShengGpuDcvsState) and 2 s thermal snapshot freshness check in GpuPowerProbe.cpp before updating gpuMc (holds active cooldown when stale); gpu_dcvs_policy_host ASan/UBSan PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/GpuPowerProbe.cpp"
+revision = "25d4ab9dd3f0b0fdfec50db29fd217cc79ddfe55"
+command = "CI run 50521553106 archive-18 error log check + grep native_gpu_acd"
+result = "Removed undeclared native_gpu_acd[0] references in gpuRestart() (lines 2212 and 2259), leaving gVoteInputs.enable_acd as the single ACD flag source; fixes macOS 27.3 kernel compile break."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/GpuIfpc.h"
+revision = "c7c1b95a8a8c89eeb1a5c23669fc74f7944ee829"
+command = "cc -std=c11 -Os -Wall -Wextra -Werror (size -m section check)"
+result = "Moved ShengA740IfpcRegs (232 B) and ShengA740PwrupRegs (64 B) to __DATA_CONST,__const under __APPLE__ to free __PRELINK_TEXT; register lists unchanged."
 
 [[area]]
 id = "bluetooth"
@@ -946,6 +1142,62 @@ revision = "5c0e2a72092df81cdc02ebf69f6d40a1204c8bd1"
 command = "git apply --check and patch --dry-run against xnu-12377.121.6 bsd/kern/mach_loader.c"
 result = "Added temporary workaround scoped strictly to dyld offset 0x120000 in parse_machfile(); USB paths unchanged."
 
+[[area.evidence]]
+kind = "host"
+reference = "scripts/legacy-display-26C5035r.json"
+revision = "548c70c0bf32b0f1f9fb71d986d23272c9f2e4d5"
+command = "python3 scripts/check-cpufreq-snapshot-host.py && python3 scripts/check-gpu-power-host.py && python3 scripts/check-thermal-policy-host.py && python3 scripts/check-thermal-level-host.py"
+result = "Wired IOMobileFramebufferLegacy::protectionBits() ABI/JSON (slot 367 macOS 26C5035r, slot 263 iPadOS 24A446, NATIVE_LEGACY_PROTECTION_BITS=1) and weak_import native_external_display_active clamshell guards in CpuFreqProbe, GpuPowerProbe, and ThermalProbe (usb area). All host suites PASS (cpufreq panel-off-park 55 checks). Not run on hardware."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengBattery.cpp"
+revision = "82aca6834c04b1192042e491f8d7c45e40428396"
+command = "python3 scripts/check-battery-host.py && python3 scripts/check-sheng-dp-host.py"
+result = "Routed PMIC GLINK Alt-Mode opcode 32780 packets to sheng_dp_altmode_receive (weak_import) in ShengBattery.cpp while keeping UCSI opcode 32779 and battery manager behavior intact; 16073 + 25 battery host checks and USB-C DP host wiring invariants PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "732eb51fb83c06f7d7dc0fc62fba09fc4193f0e1"
+command = "python3 tomllib check on board.toml"
+result = "Updated macOS 27.3 board.toml text_fixups with AppPredictionClient entry; USB boot arguments and wiring unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "https://github.com/UniXNU/QcomDwc3/commit/094920db1ce8348b079add904d037b815867c1b3"
+revision = "094920db1ce8348b079add904d037b815867c1b3"
+command = "git update-index --cacheinfo 160000,094920db1ce8348b079add904d037b815867c1b3,drivers/QcomDwc3"
+result = "Bumped drivers/QcomDwc3 to 094920db1ce8348b079add904d037b815867c1b3 (UniXNU/QcomDwc3#3): PS5169/QMP COM DP Alt-Mode coordination hooks and XDCI HS keepalive."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "ca91e778aaa515d71e99b7241ad47c3a5bb5ff87"
+command = "CI run 50535900651 prelink.log check"
+result = "Switched ShengDp, ShengExternalDisplay, and FingerprintProbe to -Oz for __PRELINK_TEXT headroom; USB code unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "ddeab4c3fb5f94edc5857e05153d5e18dbc9789a"
+command = "cc -std=c11 -Oz -Wall -Wextra -Werror -c package/ShengAudioReach.c package/ShengCs35Halo.c"
+result = "Compiled ShengAudioReach.c and ShengCs35Halo.c with -Oz (~19.6 KiB saved); USB code unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "https://github.com/UniXNU/QcomDwc3/commit/7c13943a757cd5e0234b51e13b159c858de6b57b"
+revision = "7c13943a757cd5e0234b51e13b159c858de6b57b"
+command = "git update-index --cacheinfo 160000,7c13943a757cd5e0234b51e13b159c858de6b57b,drivers/QcomDwc3"
+result = "Bumped drivers/QcomDwc3 to 7c13943a757cd5e0234b51e13b159c858de6b57b (UniXNU/QcomDwc3#4): aligned UCSI 1.2/2.0 PPM init, strict ACK_CC/ACK_CI, CCI_BUSY CANCEL, async IND_READ stale CC cleanup, and gUcsi.ready gating with SharkyWoA/QcomAudio qcom_battmgr_mipps.c (8531b88); ASan/UBSan ucsi_host tests and check-sheng-dp-host.py (208 C + 208 C++ checks) PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/AudioProbe.cpp"
+revision = "29b410533e411a6301a89188ef1bb9628e857a73"
+command = "python3 scripts/check-audio-lifecycle-host.py && python3 scripts/check-log-formats.py"
+result = "AudioProbe.cpp macOS low-latency port (1 ms periods, BASEPRI_PREEMPT_HIGH audioThread) preserves TCS 2 / AppsSmmuLock serialization and does not alter USB stacks; lifecycle (26635 checks) and 154 IOLog checks PASS."
+
 [[area]]
 id = "network"
 status = "implemented"
@@ -1031,7 +1283,7 @@ result = "Fixed MHI M3 wake ordering in sheng_wifi_sleep_radio(0): wait up to 80
 id = "audio"
 status = "implemented"
 components = ["NativeIOA2Audio"]
-paths = ["package/*Adsp*", "package/*Audio*", "package/*Gpr*", "package/*Cs35l43*", "package/*Cs35Halo*", "package/GeniI2c*", "package/FatVolume*", "package/QcomGlink*", "package/QcomMdt*", "package/QcomQrtr*", "package/ShengQrtr*", "package/QcomSmem*", "package/QcomSmp2p*", "package/tests/audioreach*", "package/tests/cs35l43*", "package/tests/cs35_halo*", "package/tests/geni_i2c*", "hal/**", "patches/xnu/zzyd-*", "scripts/*adsp*", "scripts/*audio*", "scripts/*gpr*", "scripts/*cs35*", "scripts/*geni*", "scripts/*modem-fw*", "scripts/*qrtr*", "package/ShengSpeakerEffects.h"]
+paths = ["package/*Adsp*", "package/*Audio*", "package/*Gpr*", "package/*Cs35l43*", "package/*Cs35Halo*", "package/GeniI2c*", "package/FatVolume*", "package/QcomGlink*", "package/QcomMdt*", "package/QcomQrtr*", "package/ShengQrtr*", "package/QcomSmem*", "package/QcomSmp2p*", "package/tests/audioreach*", "package/tests/cs35l43*", "package/tests/cs35_halo*", "package/tests/geni_i2c*", "hal/**", "patches/xnu/zzyd-*", "scripts/*adsp*", "scripts/*audio*", "scripts/*gpr*", "scripts/*cs35*", "scripts/*geni*", "scripts/*modem-fw*", "scripts/*qrtr*", "package/ShengSpeakerEffects.h", "package/ShengStockFallbackEq.h"]
 inputs = ["ADSP firmware from modem_a, SMEM, SMP2P, GLINK, the GPR channel adsp_apps.", "Speakers: six CS35L43 amplifiers on QUP1 SE5 and QUP2 SE0 (I2C 0x40 to 0x42), shared reset gpio90, secondary MI2S (gpio121 to 124).", "Microphones: WCD938x codec on the TX SoundWire master (0x6d30000), reset gpio108, supply ldob15; TX and VA macros."]
 configuration = ["audio takes bits (adsp=2 is required): any nonzero value serves the audio service, 2 plays a 1.5 s 750 Hz test tone at boot, 4 brings up the microphone path and reads two seconds of capture, 8 runs the lock sound test.", "audio-pa moves the DSP period buffer (default 0xd0000000); audio-tone-ms and audio-atten set the tone.", "The payload addon carries hal/ShengAudio.driver under audio/; patches/xnu/zzyd-sheng-audio-addon-mount.patch mounts it over /System/Library/Audio/Plug-Ins/HAL. Its CDHash joins the owner trust cache."]
 procedure = ["Read the [audio], [amps], [audio-glink], [audio-buffer], [mic], [mic regs] and [mic capture] log lines with scripts/read-sheng-log.py.", "Read [audio-props], [audio-service], [audio-io], [audio-thread], [audio-clock], [audio-requests] and [audio-sync] for the iOS path: the plug-in's volume and peak, late and silent periods, write-ahead and read-behind, IO cycle intervals, clock skew, the audio server's IO thread scheduling and host clock, and the plug-in's last start and stop requests.", "Run scripts/check-audioreach-host.py, scripts/check-cs35l43-host.py and scripts/check-geni-i2c-host.py after changing the codecs."]
@@ -1079,6 +1331,27 @@ reference = "package/GeniI2c.c"
 revision = "80f5551caab4f028bbdd38b1ee5640125166fe2b"
 command = "GENI I2C host tests"
 result = "GENI I2C recovery/STOP_ON_BUS and RFR headroom changes keep shared bus host checks passing (3185 checks); audio-specific paths unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengStockFallbackEq.h"
+revision = "532d4a8c1ac122cde7fe7522ac2d65428a5789eb"
+command = "python3 scripts/check-cs35l43-host.py && python3 scripts/check-audio-stock-host.py && python3 scripts/check-audio-lifecycle-host.py && python3 scripts/check-audio-enhancement-host.py && cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -Ipackage package/tests/stock_fallback_eq_host.c"
+result = "Added SharkyWOA-aligned CS35L43 VBST_CTL_2/AMP_GAIN_ZC/AMP_HPF_EN on both routes, legacy-only -6 dB tweeter trim (amps 1/3), and legacy-only 7-stage Q5.27 biquad EQ + -2.16 dB pregain + softclip (ShengStockFallbackEq.h; stock AudioReach/Dolby DAP route is never double-EQ'd). All host suites PASS (cs35l43 1073, stock 321+59559, lifecycle 26635, enhancement, ASan/UBSan stock_fallback_eq)."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengStockFallbackEq.h"
+revision = "c7c1b95a8a8c89eeb1a5c23669fc74f7944ee829"
+command = "cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -Ipackage package/tests/stock_fallback_eq_host.c"
+result = "Moved kShengFbEqStages (140 B) to __DATA_CONST,__const under __APPLE__ to free __PRELINK_TEXT; stock_fallback_eq_host ASan/UBSan PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "hal/ShengAudioPlugIn.c"
+revision = "29b410533e411a6301a89188ef1bb9628e857a73"
+command = "All 10 audio host suites + python3 scripts/build-sheng-audio-hal.py <out> arm64e-apple-macos27.0"
+result = "Rebased macOS CoreAudio low-latency port from #182 onto 16K main preserving effects_mode, volume_gain_q24, ar_stream_reserve()/kCfgOffset, CS35L43/fallback EQ, 16K PAGE_SIZE lambda, and per-client close(client). Latched ZeroTimeStampPeriod once (no dynamic period jump), enforced max-10 ms static_assert, skipped stale WriteMix frames (t < out_consumed), and added audio-* boot-args. All host suites and macOS HAL bundle build PASS (CDHash eba939f7b4cffe93ae3d95fa7cfa9495e7705247)."
 
 [[area]]
 id = "power"
@@ -1196,6 +1469,55 @@ reference = "package/ShengLed.cpp"
 revision = "80f5551caab4f028bbdd38b1ee5640125166fe2b"
 command = "brace-balance check on package/ShengLed.cpp"
 result = "Dropped the 2 s sleep fallback wake in ShengLed.cpp once sleepNotifier is registered (infinite assert_wait). Host-verified only; awaiting on-device verification."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/legacy-display-26C5035r.json"
+revision = "548c70c0bf32b0f1f9fb71d986d23272c9f2e4d5"
+command = "python3 scripts/check-cpufreq-snapshot-host.py && python3 scripts/check-gpu-power-host.py && python3 scripts/check-thermal-policy-host.py && python3 scripts/check-thermal-level-host.py"
+result = "Wired IOMobileFramebufferLegacy::protectionBits() ABI/JSON (slot 367 macOS 26C5035r, slot 263 iPadOS 24A446, NATIVE_LEGACY_PROTECTION_BITS=1) and weak_import native_external_display_active clamshell guards in CpuFreqProbe, GpuPowerProbe, and ThermalProbe (power area). All host suites PASS (cpufreq panel-off-park 55 checks). Not run on hardware."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengSleep.cpp"
+revision = "82aca6834c04b1192042e491f8d7c45e40428396"
+command = "python3 scripts/check-sheng-sleep-host.py && python3 scripts/check-battery-host.py"
+result = "Wired sheng_dp_sleep_quiesce() and sheng_dp_sleep_wake() (weak_import) into ShengSleep.cpp sleep/wake transitions and deferred DISP_CC clock gating until external DP stops; 467 sleep host checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengSleep.cpp"
+revision = "732eb51fb83c06f7d7dc0fc62fba09fc4193f0e1"
+command = "python3 scripts/check-sheng-sleep-host.py && python3 scripts/check-panel-power-host.py"
+result = "Defaulted platform-sleep PSCI deep wait to core-level 0x40000004 (avoiding cluster 0x41000044 fastboot reset on lid wake) and hardened panel bias sleep/wake state capture; 467 sleep checks and 221x2 panel power checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/GpuPowerProbe.cpp"
+revision = "4c623073f91a583af0cbcab39436e44ec866019c"
+command = "clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined package/tests/gpu_dcvs_policy_host.cpp && python3 scripts/check-cpufreq-snapshot-host.py && python3 scripts/check-thermal-policy-host.py"
+result = "Aligned GPU warm thermal ramp with SM8550 DTS 1 C hysteresis, added 2 s thermal snapshot freshness check (holding active cooldown when stale), and passed effPressure to mem_bcm cap; all host tests PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/GpuPowerProbe.cpp"
+revision = "25d4ab9dd3f0b0fdfec50db29fd217cc79ddfe55"
+command = "CI run 50521553106 archive-18 error log check + grep native_gpu_acd"
+result = "Removed undeclared native_gpu_acd[0] references in gpuRestart() (power area); gVoteInputs.enable_acd remains the single ACD state source."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengPanelPower.h"
+revision = "c7c1b95a8a8c89eeb1a5c23669fc74f7944ee829"
+command = "python3 scripts/check-panel-power-host.py && python3 scripts/check-display-standby-host.py"
+result = "Moved ShengPanelPower.h (704 B) and ShengDisplayStandby.h (48 B) read-only tables to __DATA_CONST,__const under __APPLE__ to clear __PRELINK_TEXT; all host tests PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengChargeAuth.c"
+revision = "e7449e9057d85c108d2eeb2212a264a22945dfc9"
+command = "python3 scripts/check-charger-auth-host.py && python3 scripts/check-battery-host.py && python3 scripts/check-log-formats.py"
+result = "Aligned ShengChargeAuth, ShengBattmgr check_limit(), and ShengBattery observeCable() 1:1 with SharkyWoA/QcomAudio qcom_battmgr_mipps.c (8531b88); all host parity tests PASS (16671 battery checks + 25 contract checks, 154 literal IOLog checks)."
 
 [[area]]
 id = "packaging"
@@ -1456,6 +1778,27 @@ revision = "5c0e2a72092df81cdc02ebf69f6d40a1204c8bd1"
 command = "git apply --check and patch --dry-run against xnu-12377.121.6 bsd/kern/mach_loader.c"
 result = "Appended sheng-tmp-dyld-initial-page-workaround.patch (temporary, scoped to dyld offset 0x120000) to patches/xnu-12377/series."
 
+[[area.evidence]]
+kind = "host"
+reference = "scripts/legacy-display-26C5035r.json"
+revision = "548c70c0bf32b0f1f9fb71d986d23272c9f2e4d5"
+command = "python3 scripts/check-cpufreq-snapshot-host.py && python3 scripts/check-gpu-power-host.py && python3 scripts/check-thermal-policy-host.py && python3 scripts/check-thermal-level-host.py"
+result = "Wired IOMobileFramebufferLegacy::protectionBits() ABI/JSON (slot 367 macOS 26C5035r, slot 263 iPadOS 24A446, NATIVE_LEGACY_PROTECTION_BITS=1) and weak_import native_external_display_active clamshell guards in CpuFreqProbe, GpuPowerProbe, and ThermalProbe (packaging area). All host suites PASS (cpufreq panel-off-park 55 checks). Not run on hardware."
+
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "732eb51fb83c06f7d7dc0fc62fba09fc4193f0e1"
+command = "python3 tomllib check on board.toml"
+result = "Updated macOS 27.3 board.toml text_fixups with AppPredictionClient entry; packaging layout unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "532d4a8c1ac122cde7fe7522ac2d65428a5789eb"
+command = "python3 tomllib check on board.toml"
+result = "Removed log-display=1 from macos-27.3-26C5035r kernel_args; packaging layout and CI defaults unchanged."
+
 [[area]]
 id = "diagnostics"
 status = "implemented"
@@ -1658,6 +2001,76 @@ reference = "package/BootLog.c"
 revision = "80f5551caab4f028bbdd38b1ee5640125166fe2b"
 command = "log format check (126 IOLog calls) and brace balance check"
 result = "Added weak_import native_dpu9_stats[8] [dpu9] telemetry row to BootLog.c (__DATA_CONST,__const format). Host-verified only."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/legacy-display-26C5035r.json"
+revision = "548c70c0bf32b0f1f9fb71d986d23272c9f2e4d5"
+command = "python3 scripts/check-cpufreq-snapshot-host.py && python3 scripts/check-gpu-power-host.py && python3 scripts/check-thermal-policy-host.py && python3 scripts/check-thermal-level-host.py"
+result = "Wired IOMobileFramebufferLegacy::protectionBits() ABI/JSON (slot 367 macOS 26C5035r, slot 263 iPadOS 24A446, NATIVE_LEGACY_PROTECTION_BITS=1) and weak_import native_external_display_active clamshell guards in CpuFreqProbe, GpuPowerProbe, and ThermalProbe (diagnostics area). All host suites PASS (cpufreq panel-off-park 55 checks). Not run on hardware."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/BootDiagExport.c"
+revision = "82aca6834c04b1192042e491f8d7c45e40428396"
+command = "python3 scripts/check-sheng-dp-host.py && python3 scripts/check-display-standby-host.py && python3 scripts/check-log-formats.py"
+result = "Exported kern.unixnu_dp_status (RO) and root-only kern.unixnu_dp_ctrl (RW) sysctls via weak_import hooks and added package/tests/sheng_dp_core_host.c plus scripts/check-sheng-dp-host.py; all 208x2 DP checks, 196x2 display standby checks, and 144 IOLog checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/BootWatchdogPolicy.c"
+revision = "732eb51fb83c06f7d7dc0fc62fba09fc4193f0e1"
+command = "python3 scripts/check-vmm-hide-policy-host.py && python3 scripts/check-aks-diag-export-host.py && python3 scripts/check-log-formats.py"
+result = "Added Weather/WeatherWidget to vmm-hide (184/255 B), excluded AKSHandle.systemKeychain (-6) from per-user KeyStoreProbe counter, added synchronous UFS BootLog flush, and verified all host suites plus 136 IOLog format checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/tests/stock_fallback_eq_host.c"
+revision = "532d4a8c1ac122cde7fe7522ac2d65428a5789eb"
+command = "python3 scripts/check-cs35l43-host.py && python3 scripts/check-audio-lifecycle-host.py && cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -Ipackage package/tests/stock_fallback_eq_host.c"
+result = "Added stock_fallback_eq_host.c (ASan/UBSan clean) and updated cs35l43_host.c and audio_lifecycle_host.cpp for legacyEq and SharkyWOA CS35L43 controls; all suites PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/tests/gpu_dcvs_policy_host.cpp"
+revision = "4c623073f91a583af0cbcab39436e44ec866019c"
+command = "clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined package/tests/gpu_dcvs_policy_host.cpp && python3 scripts/check-cpufreq-snapshot-host.py && python3 scripts/check-thermal-policy-host.py && python3 scripts/check-log-formats.py"
+result = "Added 1 C warm-ramp hysteresis coverage in gpu_dcvs_policy_host.cpp; ASan/UBSan host tests, 24/24 cpufreq suites, thermal_policy_host, and 154 IOLog checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/check-gpu-power-host.py"
+revision = "25d4ab9dd3f0b0fdfec50db29fd217cc79ddfe55"
+command = "python3 scripts/check-gpu-power-host.py (needle check)"
+result = "Dropped undeclared native_gpu_acd[0] != 0 string assertion from check-gpu-power-host.py to match GpuPowerProbe.cpp; gVoteInputs.enable_acd != 0u assertion remains."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/check-sheng-dp-host.py"
+revision = "da8e0a0622ea40bb23a1025b550e8cdf23471a97"
+command = "python3 scripts/check-sheng-dp-host.py"
+result = "Updated ShengExternalDisplay marker assertion in check-sheng-dp-host.py to extBackgroundOnlyState; all checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/BootLog.c"
+revision = "2b312fb569841bb39500164381d7a53bafe2bb83"
+command = "python3 scripts/check-boot-log-host.py && python3 scripts/check-boot-log-prev-host.py && python3 scripts/check-log-formats.py"
+result = "Moved 25 BootLog.c snprintf format strings (boot_log_dc_fmt_62..86, 2668 B) to __DATA_CONST,__const to clear the 1048 B __PRELINK_TEXT shortfall (0x1db418 vs 0x1db000 in CI run 50546752955); boot-log, prev-log, and 154 IOLog checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/tests/battmgr_host.c"
+revision = "e7449e9057d85c108d2eeb2212a264a22945dfc9"
+command = "python3 scripts/check-charger-auth-host.py && python3 scripts/check-battery-host.py"
+result = "Added SharkyWoA 1:1 parity tests to charge_auth_host.c and battmgr_host.c (PD_VERIFIED/FASTCHGMODE skip, HostRole 3000 ms SVID fallback and -16 DP guard, VDM5 500 ms delays, transient VdmState poll, AdapterId 15x100 ms retry, 3x1000 ms whole-MiPPS retry, FG1 15 s late retry, and SDP/CDP ICL priority); all host tests PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/tests/audio_lifecycle_host.cpp"
+revision = "29b410533e411a6301a89188ef1bb9628e857a73"
+command = "python3 scripts/check-audio-lifecycle-host.py"
+result = "Updated audio_lifecycle_host.cpp mock gAudio with periodFrames/periodBytes/capBytes/inFlightMax for runtime-configurable macOS low-latency periods; 26635 lifecycle checks PASS."
 
 [[area]]
 id = "arm64e-os"
