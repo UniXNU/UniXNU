@@ -6,7 +6,7 @@
 
 Gree G0245D \(GREE\) iOS 16.5 \(20F66\) XNU bring-up on MSM8996. Stage-1 LK/aboot BootShim contract proven end-to-end; kernel reaches IOKit with framebuffer console diagnostics \(pinned rows + bit-grid\). v783 adds block-path SCSI discipline \(IS W1C, sense capture, REQUEST SENSE UA clear, retry&lt;=6\) after v782 proved the UFS transport retires commands but the SCSI layer returns CHECK CONDITION on READ\(10\) from an uncleared power-on UNIT ATTENTION. Next: boot v783, read the row-55 failure-scene counters, then iterate GPT/APFS root matching on the real UFS LUN.
 
-Source record: [porting.toml](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/porting.toml), `7442a72dd778c8d9b57c355d8e8aa03d27871905`.
+Source record: [porting.toml](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/porting.toml), `3e94ded68242708759034931f9861a9ac517bce1`.
 
 This page is generated from the device record.
 
@@ -72,8 +72,8 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [firmware/extracted/G0245D\_Gree\_user\_QFIL\_images/board.dtb \(341047 bytes\) -&gt; board.dts \(16530 lines\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/board.toml)
-- `source`: [README.md, AGENTS.md, LICENSE, scripts/, patches/xnu/series, REA-WORKFLOW.md added.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/configs/g0245d_defconfig)
+- `source`: [firmware/extracted/G0245D\_Gree\_user\_QFIL\_images/board.dtb \(341047 bytes\) -&gt; board.dts \(16530 lines\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/board.toml)
+- `source`: [README.md, AGENTS.md, LICENSE, scripts/, patches/xnu/series, REA-WORKFLOW.md added.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/configs/g0245d_defconfig)
 
 ## Firmware and boot {#firmware}
 
@@ -122,12 +122,12 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [readelf -h/-l/-S on xbl.elf \(17 program headers, no sections\) and M8996AAAAAAAAQ1234.elf \(8 LOAD segments, entry 0xb0100000\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/proprietary-files.txt)
-- `source`: [python struct parse of emmc\_appsboot.mbn header + ANDROID\! @0x7e168 context; strings grep for boot\_verifier/VERIFIED\_BOOT\_SIG/DTB.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/extract-files.py)
-- `source`: [splash.img header decode: 'SPLASH\!\!' magic, w=1080, h=1920, 3 frames x RGB888 = 18663936 B total.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/extract-qfil.sh)
-- `source`: [readelf -sW vmlinux: fts\_ts/synaptics\_dsx\_i2c/cnss\_pci/ufs\_qcom/mdss\_mdp/kgsl symbols; strings: nt35596, tm23\_g..tm30\_g panel names.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/README.md)
-- `source`: [rawprogram\_unsparse\*.xml full label-&gt;filename map \(boot/aboot/modem/xbl/splash/...\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/proprietary-files.txt)
-- `source`: [xbl.elf strings -t x: 32-entry XBL/UEFI memory map table \(QcomPkg/XBLCore/UefiPlatCfg.c\); key DDR carveouts HLOS0 0x80100000, UEFI FD 0x80200000, Display Reserved 0x80400000/8MB, HLOS2 0x84000000, HYP 0x85800000, SMEM 0x86000000, TZ 0x86400000, Stargate 0x87400000, PIL\_REGION 0x88800000-0x90F00000 \(135 MB\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/extract-files.py)
+- `source`: [readelf -h/-l/-S on xbl.elf \(17 program headers, no sections\) and M8996AAAAAAAAQ1234.elf \(8 LOAD segments, entry 0xb0100000\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/proprietary-files.txt)
+- `source`: [python struct parse of emmc\_appsboot.mbn header + ANDROID\! @0x7e168 context; strings grep for boot\_verifier/VERIFIED\_BOOT\_SIG/DTB.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/extract-files.py)
+- `source`: [splash.img header decode: 'SPLASH\!\!' magic, w=1080, h=1920, 3 frames x RGB888 = 18663936 B total.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/extract-qfil.sh)
+- `source`: [readelf -sW vmlinux: fts\_ts/synaptics\_dsx\_i2c/cnss\_pci/ufs\_qcom/mdss\_mdp/kgsl symbols; strings: nt35596, tm23\_g..tm30\_g panel names.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/README.md)
+- `source`: [rawprogram\_unsparse\*.xml full label-&gt;filename map \(boot/aboot/modem/xbl/splash/...\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/proprietary-files.txt)
+- `source`: [xbl.elf strings -t x: 32-entry XBL/UEFI memory map table \(QcomPkg/XBLCore/UefiPlatCfg.c\); key DDR carveouts HLOS0 0x80100000, UEFI FD 0x80200000, Display Reserved 0x80400000/8MB, HLOS2 0x84000000, HYP 0x85800000, SMEM 0x86000000, TZ 0x86400000, Stargate 0x87400000, PIL\_REGION 0x88800000-0x90F00000 \(135 MB\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/extract-files.py)
 
 ## CPU and interrupts {#cpu}
 
@@ -165,7 +165,7 @@ Components: `ArmCpu`.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [board.dts cpu nodes: compatible 'arm,cortex-a72','qcom,kryo'; reg &lt;0 0x0&gt;/&lt;0 0x1&gt;/&lt;0 0x100&gt;/&lt;0 0x101&gt;; enable-method 'qcom,psci'.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/dts/g0245d.dts)
+- `source`: [board.dts cpu nodes: compatible 'arm,cortex-a72','qcom,kryo'; reg &lt;0 0x0&gt;/&lt;0 0x1&gt;/&lt;0 0x100&gt;/&lt;0 0x101&gt;; enable-method 'qcom,psci'.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/dts/g0245d.dts)
 
 ## Memory and DMA {#memory}
 
@@ -213,10 +213,10 @@ Components: `ArmSmmu4K`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [board.dts reserved-memory node transcribed verbatim into porting.toml inputs.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/dts/g0245d.dts)
-- `source`: [xbl.elf: 17 program headers parsed; LOAD segments cover 0x6208000/0x625f000/0x626a000/0x6680000/0x6683000/0x66a2000 \(low\), 0x85e00000/0x85e80000/0x85eb0000/0x85ec0000 \(high, inside removed\_regions\), 0x80200000 \(DDR training 0xf0000\), IMEM 0x21e000/0x207000/0x217800/0x219800.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/board.toml)
-- `source`: [emmc\_appsboot.mbn MBN parse: entry 0x91600000, main segment file 0x8000..0xb907c -&gt; 0x91600000..0x916b907c.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/dts/g0245d.dts)
-- `source`: [boot.img v0 header: kernel\_addr 0x80008000 confirmed by vmlinux entry 0xffffffc000080000 \(PHYS\_OFFSET 0x80000000\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/board.toml)
+- `source`: [board.dts reserved-memory node transcribed verbatim into porting.toml inputs.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/dts/g0245d.dts)
+- `source`: [xbl.elf: 17 program headers parsed; LOAD segments cover 0x6208000/0x625f000/0x626a000/0x6680000/0x6683000/0x66a2000 \(low\), 0x85e00000/0x85e80000/0x85eb0000/0x85ec0000 \(high, inside removed\_regions\), 0x80200000 \(DDR training 0xf0000\), IMEM 0x21e000/0x207000/0x217800/0x219800.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/board.toml)
+- `source`: [emmc\_appsboot.mbn MBN parse: entry 0x91600000, main segment file 0x8000..0xb907c -&gt; 0x91600000..0x916b907c.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/dts/g0245d.dts)
+- `source`: [boot.img v0 header: kernel\_addr 0x80008000 confirmed by vmlinux entry 0xffffffc000080000 \(PHYS\_OFFSET 0x80000000\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/board.toml)
 
 ## Storage and root {#storage}
 
@@ -269,17 +269,17 @@ Components: `ShengUfs`, `VerifiedRoot`, `VirtioMmioBlock`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [rawprogram\_unsparse\*.xml and gpt\_main\*.bin parsed; firehose programmer prog\_ufs\_firehose\_8996\_ddr.elf present.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/board.toml)
-- `source`: [firmware/g0245d-firmware.json carries the per-partition LBA table.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/extract-qfil.sh)
-- `device`: [devfs\_mount completes once the SHA-256 in vm\_kernel\_addrhash\_internal is replaced by an integer mix; the trace advances 74 lines past v304's dm kalloc freeze.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/linux/patch_v311.py)
+- `source`: [rawprogram\_unsparse\*.xml and gpt\_main\*.bin parsed; firehose programmer prog\_ufs\_firehose\_8996\_ddr.elf present.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/board.toml)
+- `source`: [firmware/g0245d-firmware.json carries the per-partition LBA table.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/extract-qfil.sh)
+- `device`: [devfs\_mount completes once the SHA-256 in vm\_kernel\_addrhash\_internal is replaced by an integer mix; the trace advances 74 lines past v304's dm kalloc freeze.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/linux/patch_v311.py)
   Command: <code>fastboot flash boot auto/v311/boot.img &amp;&amp; fastboot reboot; photo of the on-screen trace ring</code>. Revision: `eebf337e89a70e511ecb0376b531da8b4b699e11`.
-- `device`: [devfs\_kernel\_mount returns 0, siginit / utaskbootstrap / mountroot\_post\_hook complete, bsd\_init returns \(v248 bsd init done\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/linux/patch_v320.py)
+- `device`: [devfs\_kernel\_mount returns 0, siginit / utaskbootstrap / mountroot\_post\_hook complete, bsd\_init returns \(v248 bsd init done\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/linux/patch_v320.py)
   Command: <code>fastboot flash boot auto/v320/boot.img &amp;&amp; fastboot reboot; photo of the on-screen trace ring</code>. Revision: `eebf337e89a70e511ecb0376b531da8b4b699e11`.
-- `device`: [mdevstrategy serves a 4096-byte read from the mockfs memory disk \(v313 read virt, v314 biodone ok\) before exec runs.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/linux/patch_v320.py)
+- `device`: [mdevstrategy serves a 4096-byte read from the mockfs memory disk \(v313 read virt, v314 biodone ok\) before exec runs.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/linux/patch_v320.py)
   Command: <code>fastboot flash boot auto/v320/boot.img &amp;&amp; fastboot reboot; read the final heartbeat and label</code>. Revision: `eebf337e89a70e511ecb0376b531da8b4b699e11`.
-- `device`: [v329 pan i 2 / v329 pan err 8 / 'Process 1 exec of /sbin/launchd failed, errno 8' prove the exec result was ENOEXEC, correcting the earlier v320-based reading.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/linux/patch_v329.py)
+- `device`: [v329 pan i 2 / v329 pan err 8 / 'Process 1 exec of /sbin/launchd failed, errno 8' prove the exec result was ENOEXEC, correcting the earlier v320-based reading.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/linux/patch_v329.py)
   Command: <code>fastboot flash boot auto/v329/boot.img &amp;&amp; fastboot reboot; photo of the trace ring</code>. Revision: `9def9a981e9e15a45680c5bf690659b7f165d290`.
-- `device`: [with the rebuilt Mach-O the ENOEXEC disappears; the failure moves to v328 far 0x1000 plus repeated ESR\_EC 0x25, i.e. the scratch-page copyout.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/linux/patch_v330.py)
+- `device`: [with the rebuilt Mach-O the ENOEXEC disappears; the failure moves to v328 far 0x1000 plus repeated ESR\_EC 0x25, i.e. the scratch-page copyout.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/linux/patch_v330.py)
   Command: <code>fastboot flash boot auto/v330/boot.img &amp;&amp; fastboot reboot; photo of the trace ring</code>. Revision: `9def9a981e9e15a45680c5bf690659b7f165d290`.
 
 ## Display {#display}
@@ -320,8 +320,8 @@ Components: `ShengUfs`, `VerifiedRoot`, `VirtioMmioBlock`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [board.dts line 1510: qcom,mdss\_dsi\_ft8716\_1080p\_video with full timing/porch/init data.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/dts/panel-ft8716.txt)
-- `source`: [splash.img: 'SPLASH\!\!' header w=1080 h=1920 + 3x6220800 B RGB888 frames \(total 18663936 B\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/dts/g0245d.dts)
+- `source`: [board.dts line 1510: qcom,mdss\_dsi\_ft8716\_1080p\_video with full timing/porch/init data.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/dts/panel-ft8716.txt)
+- `source`: [splash.img: 'SPLASH\!\!' header w=1080 h=1920 + 3x6220800 B RGB888 frames \(total 18663936 B\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/dts/g0245d.dts)
 
 ## Input {#input}
 
@@ -359,8 +359,8 @@ Components: `ShengUfs`, `VerifiedRoot`, `VirtioMmioBlock`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [board.dts line 4608: synaptics@20 on i2c@75ba000 with gpio/regulator/coords.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/dts/g0245d.dts)
-- `source`: [board.dts line 8326: goodix\_touchfinger@0 \(fingerprint, SPI\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/dts/g0245d.dts)
+- `source`: [board.dts line 4608: synaptics@20 on i2c@75ba000 with gpio/regulator/coords.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/dts/g0245d.dts)
+- `source`: [board.dts line 8326: goodix\_touchfinger@0 \(fingerprint, SPI\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/dts/g0245d.dts)
 
 ## GPU {#gpu}
 
@@ -433,7 +433,7 @@ Collect evidence using the next action.
 
 ### Evidence {#network-evidence}
 
-- `source`: [board.dts line 8176: qcom,cnss node; line 16507: bt\_qca6174 node; qca\_cld\_wlan.ko in QFIL images.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/dts/g0245d.dts)
+- `source`: [board.dts line 8176: qcom,cnss node; line 16507: bt\_qca6174 node; qca\_cld\_wlan.ko in QFIL images.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/dts/g0245d.dts)
 
 ## Audio {#audio}
 
@@ -469,7 +469,7 @@ Collect evidence using the next action.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [board.dts line 8208: qcom,ssc@1c00000 \(slpi\) with full PAS/glink properties.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/dts/g0245d.dts)
+- `source`: [board.dts line 8208: qcom,ssc@1c00000 \(slpi\) with full PAS/glink properties.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/dts/g0245d.dts)
 
 ## Power {#power}
 
@@ -506,7 +506,7 @@ Collect evidence using the next action.
 
 ### Evidence {#power-evidence}
 
-- `source`: [board.dts qcom,battery-data + qcom,itech-3000mah node transcribed.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/dts/g0245d.dts)
+- `source`: [board.dts qcom,battery-data + qcom,itech-3000mah node transcribed.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/dts/g0245d.dts)
 
 ## Image assembly {#packaging}
 
@@ -556,13 +556,13 @@ Collect evidence using the next action.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [boot.img v0 header parsed; cmdline at offset 64 \(name\[16\]+unused\[2\] precede it\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/package-g0245d-boot.py)
-- `source`: [boot.img kernel slot: zlib decompressobj\(31\) -&gt; 26375904 B Image + unused\_data starting d0 0d fe ed \(FDT totalsize 341047\), byte-identical to board.dtb.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/board.toml)
-- `source`: [boot.img DTB table: 90 concatenated FDTs \(each 330177-349324 B, totals 30944820 B, no index header\) after the gzip stream; FDT\#0 == board.dtb; root ids qcom,msm-id=&lt;0xf6 0x30000&gt;, qcom,board-id=&lt;0x03 0x00&gt;, qcom,pmic-id=&lt;0x20009 0x2000a 0x00 0x00&gt;.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/linux/flash-boot.sh)
-- `source`: [vmlinux ELF64 LOAD segments: entry 0xffffffc000080000, phys 0x80008000-0x81c03570.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/package-g0245d-boot.py)
-- `source`: [emmc\_appsboot.mbn strings: boot\_verifier.c, VERIFIED\_BOOT\_SIG, 'Failed to jump to kernel', 'Cannot update chosen node \[bootargs\]', ANDROID\! @0x7e168; aboot partition mapping from rawprogram XML.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/board.toml)
-- `source`: [scripts/package-g0245d-boot.py end-to-end validated: real 120-byte BootShim \(clang, REQUIRES\_KERNEL\_HEADER=1\) + 0x300000 FD \(placeholder\) -&gt; gzip\(shim+FD\)+DTB container; v0 header round-trip, gzip/FD/appended-DTB round-trip, 16384 B container inside the 64 MiB boot partition; g0245d-uefi.img written to build/g0245d/boot/.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/linux/flash-boot.sh)
-- `source`: [Ghidra raw-binary analysis of emmc\_appsboot.mbn \(pyghidra, base 0x91600000, image file\[0x8000:\], analyze=False on the existing project at /tmp/test-proj-arm32\): decompiled FUN\_91635204 \(boot-from-mmc: read boot.img -&gt; gunzip to buffer tail -&gt; FUN\_916484e0 memcpy to kernel\_addr 0x80008000 -&gt; FUN\_9161981c DTB match -&gt; memcpy to tags\_addr 0x80000100 -&gt; FUN\_91633e50 header fixup\), FUN\_91634f74 \(boot\_linux: update\_device\_tree -&gt; 'ARMd' check at +0x38 -&gt; SCM call FUN\_9161b2bc scm cmd \(1&lt;&lt;10\)\|0xf / FUN\_9161b508 id 0x200010f -&gt; TZ jumps kernel\_entry with x0=DTB\), and the boot\_verifier gate \(FUN\_9160f7cc / FUN\_91635160 / FUN\_91633d24 / FUN\_9163436c\); xref/string scans over 102515 instructions across 725116 B.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/package-g0245d-boot.py)
+- `source`: [boot.img v0 header parsed; cmdline at offset 64 \(name\[16\]+unused\[2\] precede it\).](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/package-g0245d-boot.py)
+- `source`: [boot.img kernel slot: zlib decompressobj\(31\) -&gt; 26375904 B Image + unused\_data starting d0 0d fe ed \(FDT totalsize 341047\), byte-identical to board.dtb.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/board.toml)
+- `source`: [boot.img DTB table: 90 concatenated FDTs \(each 330177-349324 B, totals 30944820 B, no index header\) after the gzip stream; FDT\#0 == board.dtb; root ids qcom,msm-id=&lt;0xf6 0x30000&gt;, qcom,board-id=&lt;0x03 0x00&gt;, qcom,pmic-id=&lt;0x20009 0x2000a 0x00 0x00&gt;.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/linux/flash-boot.sh)
+- `source`: [vmlinux ELF64 LOAD segments: entry 0xffffffc000080000, phys 0x80008000-0x81c03570.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/package-g0245d-boot.py)
+- `source`: [emmc\_appsboot.mbn strings: boot\_verifier.c, VERIFIED\_BOOT\_SIG, 'Failed to jump to kernel', 'Cannot update chosen node \[bootargs\]', ANDROID\! @0x7e168; aboot partition mapping from rawprogram XML.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/board.toml)
+- `source`: [scripts/package-g0245d-boot.py end-to-end validated: real 120-byte BootShim \(clang, REQUIRES\_KERNEL\_HEADER=1\) + 0x300000 FD \(placeholder\) -&gt; gzip\(shim+FD\)+DTB container; v0 header round-trip, gzip/FD/appended-DTB round-trip, 16384 B container inside the 64 MiB boot partition; g0245d-uefi.img written to build/g0245d/boot/.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/linux/flash-boot.sh)
+- `source`: [Ghidra raw-binary analysis of emmc\_appsboot.mbn \(pyghidra, base 0x91600000, image file\[0x8000:\], analyze=False on the existing project at /tmp/test-proj-arm32\): decompiled FUN\_91635204 \(boot-from-mmc: read boot.img -&gt; gunzip to buffer tail -&gt; FUN\_916484e0 memcpy to kernel\_addr 0x80008000 -&gt; FUN\_9161981c DTB match -&gt; memcpy to tags\_addr 0x80000100 -&gt; FUN\_91633e50 header fixup\), FUN\_91634f74 \(boot\_linux: update\_device\_tree -&gt; 'ARMd' check at +0x38 -&gt; SCM call FUN\_9161b2bc scm cmd \(1&lt;&lt;10\)\|0xf / FUN\_9161b508 id 0x200010f -&gt; TZ jumps kernel\_entry with x0=DTB\), and the boot\_verifier gate \(FUN\_9160f7cc / FUN\_91635160 / FUN\_91633d24 / FUN\_9163436c\); xref/string scans over 102515 instructions across 725116 B.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/package-g0245d-boot.py)
 
 ## Diagnostics {#diagnostics}
 
@@ -607,12 +607,12 @@ Collect evidence using the next action.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [The stock DTS reference records serial@075b0000 enabled and serial@07570000 disabled; a captured XNU serial log is still pending.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/dts/g0245d.dts)
-- `source`: [The raw 1500 marker follows boot\_progress\_init\(\); raw 1520 follows configure\_timer\_apple\_regs\(\), wfe\_timeout\_configure\(\), wfe\_timeout\_init\(\), configure\_misc\_apple\_boot\_args\(\) and configure\_misc\_apple\_regs\(\). Local v211 photo IMG\_20261120\_151717.jpg contains the former marker and lacks the latter at its calibrated position; the photo is not published in this repository.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/patches/xnu/zzz211-g0245d-ios165-midinit-marks.patch)
-- `source`: [Adds six checkpoints using the existing framebuffer helper without changing initialization calls. The applied arm\_init.c in the build tree reverse-applies this patch cleanly, and the compiled kernel carries the six new band store sites. No image or device success is asserted.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/patches/xnu/zzz212-g0245d-ios165-timer-wfe-marks.patch)
-- `source`: [v298 probe set first reached VFS\_ROOT; the cumulative v298-v306 checkpoint series is committed in scripts/linux/.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/linux/patch_v298.py)
-- `source`: [v306 adds a BOOT SENTINEL at kernel\_bootstrap\(\) \(startup.c\) as the earliest on-screen marker, used to prove whether a freshly flashed kernel actually executes.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/linux/patch_v306.py)
-- `device`: [v367 boot image MD5 6b21b112fb20d35a56fc7a5f43479971. Built and flashed successfully to serial $G0245D\_SERIAL on 2026-11-25; fastboot product MSM8996, flash and reboot returned OKAY. Await new post-boot screen/serial evidence before claiming v367 executed.](https://github.com/midopix/UniXNU-g0245d-ios/blob/7442a72dd778c8d9b57c355d8e8aa03d27871905/scripts/linux/pipelines/v367-pipeline.sh)
+- `source`: [The stock DTS reference records serial@075b0000 enabled and serial@07570000 disabled; a captured XNU serial log is still pending.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/dts/g0245d.dts)
+- `source`: [The raw 1500 marker follows boot\_progress\_init\(\); raw 1520 follows configure\_timer\_apple\_regs\(\), wfe\_timeout\_configure\(\), wfe\_timeout\_init\(\), configure\_misc\_apple\_boot\_args\(\) and configure\_misc\_apple\_regs\(\). Local v211 photo IMG\_20261120\_151717.jpg contains the former marker and lacks the latter at its calibrated position; the photo is not published in this repository.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/patches/xnu/zzz211-g0245d-ios165-midinit-marks.patch)
+- `source`: [Adds six checkpoints using the existing framebuffer helper without changing initialization calls. The applied arm\_init.c in the build tree reverse-applies this patch cleanly, and the compiled kernel carries the six new band store sites. No image or device success is asserted.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/patches/xnu/zzz212-g0245d-ios165-timer-wfe-marks.patch)
+- `source`: [v298 probe set first reached VFS\_ROOT; the cumulative v298-v306 checkpoint series is committed in scripts/linux/.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/linux/patch_v298.py)
+- `source`: [v306 adds a BOOT SENTINEL at kernel\_bootstrap\(\) \(startup.c\) as the earliest on-screen marker, used to prove whether a freshly flashed kernel actually executes.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/linux/patch_v306.py)
+- `device`: [v367 boot image MD5 6b21b112fb20d35a56fc7a5f43479971. Built and flashed successfully to serial $G0245D\_SERIAL on 2026-11-25; fastboot product MSM8996, flash and reboot returned OKAY. Await new post-boot screen/serial evidence before claiming v367 executed.](https://github.com/midopix/UniXNU-g0245d-ios/blob/3e94ded68242708759034931f9861a9ac517bce1/scripts/linux/pipelines/v367-pipeline.sh)
   Command: <code>fastboot -s $G0245D_SERIAL flash boot auto/v367/boot.img &amp;&amp; fastboot -s $G0245D_SERIAL reboot</code>. Revision: `eebf337e89a70e511ecb0376b531da8b4b699e11`.
 
 </div>

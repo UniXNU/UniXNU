@@ -6,7 +6,7 @@
 
 Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.11 \(21H461\) on 13.822 GiB RAM, 8-core SCMI CPU, UFS 4.0 32-slot DMA + 110.00 GiB persistent APFS Data \(118 GB / 116.63 GB available\), DPU-3 120/165 Hz direct scanout, 360 Hz NT36536 touch + DT2W + AP501U stylus \(120 Hz\), pure NativeAdrenoMetalV2 \(W51-S19c, WebGL PASS\), WCN7861 Wi-Fi \(433-496 Mbps SpeedTest, full status-bar RSSI\), and Bluetooth SE-DMA + FreeArc A2DP audio. Internal AW88461 speakers and AW86937 dual LRA haptics remain safety-locked \(0/0\); landscape swipe/wake flash and Iris VPU 3.5 HW decode remain open.
 
-源记录: [porting.toml](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/porting.toml), `333895ae6fabda6e7cfd6a56ee26f45e41b4f810`.
+源记录: [porting.toml](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/porting.toml), `e67e20c6c42f451e7a376a144df2187923b8db5c`.
 
 本页按设备记录自动生成。
 
@@ -69,7 +69,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#configuration-evidence}
 
-- `host`: [All required areas, component coverage, 0 FP/SIMD and 30/30 prelink static checks pass.](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/docs/REPRODUCIBILITY.md)
+- `host`: [All required areas, component coverage, 0 FP/SIMD and 30/30 prelink static checks pass.](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/docs/REPRODUCIBILITY.md)
   Command: <code>python3 porting-record.py check --device UniXNU_elden</code>. Revision: `d18e7f47c5d35369f9cd37449c9865dca97db0cd`.
 
 ## 固件与启动 {#firmware}
@@ -113,7 +113,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#firmware-evidence}
 
-- `device`: [HA2A1PT2 booted 84 MiB FAT16 + UEFI-mem16g-outside-earlywdt.fd cleanly into iPadOS desktop \(11 min live session, 0 panic, clean fastboot return and Stock green-lock restore\).](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/docs/CURRENT-STATUS.md)
+- `device`: [HA2A1PT2 booted 84 MiB FAT16 + UEFI-mem16g-outside-earlywdt.fd cleanly into iPadOS desktop \(11 min live session, 0 panic, clean fastboot return and Stock green-lock restore\).](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/docs/CURRENT-STATUS.md)
   Command: <code>python tools/device/flash_verified_boot.py --write boot-signed-h18d-110g-120hz-pen.img</code>. Revision: `d18e7f47c5d35369f9cd37449c9865dca97db0cd`.
 
 ## CPU 与中断 {#cpu}
@@ -156,7 +156,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#cpu-evidence}
 
-- `device`: [8/8 CPUs online, SCMI PERF governor confirmed 800+ sets with 0 errors, 0 watchdog bites, 0 panics across 11-min live session.](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/docs/CURRENT-STATUS.md)
+- `device`: [8/8 CPUs online, SCMI PERF governor confirmed 800+ sets with 0 errors, 0 watchdog bites, 0 panics across 11-min live session.](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/docs/CURRENT-STATUS.md)
   Command: <code>python tools/device/elden_usb_console.py --listen --expect-session 3823dc65bea358ad</code>. Revision: `d18e7f47c5d35369f9cd37449c9865dca97db0cd`.
 
 ## 内存与 DMA {#memory}
@@ -197,7 +197,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#memory-evidence}
 
-- `device`: [ELDEN\_SMMU\_SHARED ready=1 groups=5 routes=10 fault=0/0; 0 SMMU faults across 11-min live session with &gt;1 GB Wi-Fi traffic and GPU rendering.](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/docs/CURRENT-STATUS.md)
+- `device`: [ELDEN\_SMMU\_SHARED ready=1 groups=5 routes=10 fault=0/0; 0 SMMU faults across 11-min live session with &gt;1 GB Wi-Fi traffic and GPU rendering.](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/docs/CURRENT-STATUS.md)
   Command: <code>python tools/device/elden_usb_console.py --listen --expect-session 3823dc65bea358ad</code>. Revision: `d18e7f47c5d35369f9cd37449c9865dca97db0cd`.
 
 ## 存储与根卷 {#storage}
@@ -240,7 +240,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#storage-evidence}
 
-- `device`: [11-min live human test PASS: 118 GB \(116.63 GB available\), KeyStore 32/32 result=0, 0 ENOSPC, 0 APP\_EXIT, 0 crash, Stock Android green-lock untouched.](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/docs/CURRENT-STATUS.md)
+- `device`: [11-min live human test PASS: 118 GB \(116.63 GB available\), KeyStore 32/32 result=0, 0 ENOSPC, 0 APP\_EXIT, 0 crash, Stock Android green-lock untouched.](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/docs/CURRENT-STATUS.md)
   Command: <code>python tools/device/flash_verified_boot.py --write boot-signed-h18d-110g-120hz-pen.img</code>. Revision: `d18e7f47c5d35369f9cd37449c9865dca97db0cd`.
 
 ## 显示 {#display}
@@ -282,7 +282,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#display-evidence}
 
-- `device`: [ELDEN\_DPU\_165HZ switch=1 hz=120-&gt;165 underrun=0x0, 120 Hz and 165 Hz live human sessions PASS with 0 gray screens.](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/docs/CURRENT-STATUS.md)
+- `device`: [ELDEN\_DPU\_165HZ switch=1 hz=120-&gt;165 underrun=0x0, 120 Hz and 165 Hz live human sessions PASS with 0 gray screens.](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/docs/CURRENT-STATUS.md)
   Command: <code>python tools/device/flash_verified_boot.py --write boot-signed-h18d-fix-165hz-full.img</code>. Revision: `d18e7f47c5d35369f9cd37449c9865dca97db0cd`.
 
 ## 输入 {#input}
@@ -325,7 +325,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#input-evidence}
 
-- `device`: [120 Hz A/B verified AP501U stylus \(4815 reports, 0 failures\), 360 Hz multi-touch, DT2W wake, 4-way rotation and BT volume keys.](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/docs/CURRENT-STATUS.md)
+- `device`: [120 Hz A/B verified AP501U stylus \(4815 reports, 0 failures\), 360 Hz multi-touch, DT2W wake, 4-way rotation and BT volume keys.](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/docs/CURRENT-STATUS.md)
   Command: <code>python tools/device/flash_verified_boot.py --write boot-signed-h18d-110g-120hz-pen.img</code>. Revision: `d18e7f47c5d35369f9cd37449c9865dca97db0cd`.
 
 ## GPU {#gpu}
@@ -366,7 +366,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#gpu-evidence}
 
-- `device`: [W51-S19c live human test PASS: full iPadOS UI + get.webgl.org rotating cube + 0 wrc=- + 0 GPU hangs + 0 SMMU faults.](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/docs/GPU-GOAL-STATUS.md)
+- `device`: [W51-S19c live human test PASS: full iPadOS UI + get.webgl.org rotating cube + 0 wrc=- + 0 GPU hangs + 0 SMMU faults.](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/docs/GPU-GOAL-STATUS.md)
   Command: <code>python tools/device/flash_verified_boot.py --write boot-signed-h18d-fix-165hz-full.img</code>. Revision: `d18e7f47c5d35369f9cd37449c9865dca97db0cd`.
 
 ## 网络 {#network}
@@ -405,7 +405,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#network-evidence}
 
-- `device`: [Wi-Fi 433-496 Mbps SpeedTest + full status-bar bars + HUAWEI FreeArc A2DP music playback + hardware BT volume control PASS.](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/docs/WIFI-STATUS.md)
+- `device`: [Wi-Fi 433-496 Mbps SpeedTest + full status-bar bars + HUAWEI FreeArc A2DP music playback + hardware BT volume control PASS.](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/docs/WIFI-STATUS.md)
   Command: <code>python tools/device/flash_verified_boot.py --write boot-signed-h18d-fix-165hz-full.img</code>. Revision: `d18e7f47c5d35369f9cd37449c9865dca97db0cd`.
 
 ## cellular {#cellular}
@@ -442,7 +442,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#cellular-evidence}
 
-- `source`: [Hardware definitive profile records TB322FC as Wi-Fi-only \(no modem/NFC/GNSS\).](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/README.md)
+- `source`: [Hardware definitive profile records TB322FC as Wi-Fi-only \(no modem/NFC/GNSS\).](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/README.md)
 
 ## 音频 {#audio}
 
@@ -479,7 +479,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#audio-evidence}
 
-- `device`: [HUAWEI FreeArc A2DP playback and volume control PASS under elden-audiomxd=1 elden-audio=0 \(0 speaker/motor writes\).](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/docs/CURRENT-STATUS.md)
+- `device`: [HUAWEI FreeArc A2DP playback and volume control PASS under elden-audiomxd=1 elden-audio=0 \(0 speaker/motor writes\).](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/docs/CURRENT-STATUS.md)
   Command: <code>python tools/device/flash_verified_boot.py --write boot-signed-h18d-fix-165hz-full.img</code>. Revision: `d18e7f47c5d35369f9cd37449c9865dca97db0cd`.
 
 ## 电源 {#power}
@@ -517,7 +517,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#power-evidence}
 
-- `device`: [ELDEN\_CHARGER\_EFCC\_GATE efcc=0 writes=0; ELDEN\_BATTERY and ELDEN\_THERMAL healthy across 11-min live session.](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/docs/CURRENT-STATUS.md)
+- `device`: [ELDEN\_CHARGER\_EFCC\_GATE efcc=0 writes=0; ELDEN\_BATTERY and ELDEN\_THERMAL healthy across 11-min live session.](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/docs/CURRENT-STATUS.md)
   Command: <code>python tools/device/elden_usb_console.py --listen --expect-session 3823dc65bea358ad</code>. Revision: `d18e7f47c5d35369f9cd37449c9865dca97db0cd`.
 
 ## 镜像组装 {#packaging}
@@ -556,7 +556,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#packaging-evidence}
 
-- `device`: [AVB verify\_image rc=0, 30/30 prelink, 0 FP/SIMD, full-image readback verified on HA2A1PT2.](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/docs/REPRODUCIBILITY.md)
+- `device`: [AVB verify\_image rc=0, 30/30 prelink, 0 FP/SIMD, full-image readback verified on HA2A1PT2.](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/docs/REPRODUCIBILITY.md)
   Command: <code>python tools/device/flash_verified_boot.py --write boot-signed-h18d-110g-120hz-pen.img</code>. Revision: `d18e7f47c5d35369f9cd37449c9865dca97db0cd`.
 
 ## 诊断 {#diagnostics}
@@ -594,7 +594,7 @@ Lenovo Legion Y700 Gen 4 \(TB322FC / SM8750P / Adreno 830\) running iPadOS 17.7.
 
 ### 证据 {#diagnostics-evidence}
 
-- `device`: [2.27 MB \(32,853 lines\) live USB-CDC capture saved; clean fastboot return and Stock Android green-lock restore verified.](https://github.com/zenkernelsam/UniXNU_elden/blob/333895ae6fabda6e7cfd6a56ee26f45e41b4f810/docs/CURRENT-STATUS.md)
+- `device`: [2.27 MB \(32,853 lines\) live USB-CDC capture saved; clean fastboot return and Stock Android green-lock restore verified.](https://github.com/zenkernelsam/UniXNU_elden/blob/e67e20c6c42f451e7a376a144df2187923b8db5c/docs/CURRENT-STATUS.md)
   Command: <code>python tools/device/elden_usb_console.py --listen --expect-session 3823dc65bea358ad</code>. Revision: `d18e7f47c5d35369f9cd37449c9865dca97db0cd`.
 
 </div>

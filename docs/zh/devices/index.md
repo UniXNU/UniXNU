@@ -143,7 +143,7 @@ fastboot flash boot_a boot-8gb.img
 | [Meizu 22 \(M2582, SM8735 Tuna, Adreno 825\)](/zh/devices/models/m2582) | m2582 | SM8735 | 1 |
 | [Xiaomi 18 Pro Max, offline hardware survey](/zh/devices/models/madrid) | madrid | SM8975 | 1 |
 | [POCO X7 / Redmi Note 14 Pro 5G](/zh/devices/models/malachite) | malachite | MT6878 | 1 |
-| [Redmi Note 12 Turbo / POCO F5](/zh/devices/models/marble) | marble | SM7475 | 4 |
+| [Redmi Note 12 Turbo / POCO F5](/zh/devices/models/marble) | marble | SM7475 | 5 |
 | [Meizu 15 \(M8810, eMMC, 4 GB DRAM, 1080x1920 AMOLED panel\)](/zh/devices/models/meizu15) | meizu15 | SDM660 | 1 |
 | [Meizu 21 \(M461Q\)](/zh/devices/models/meizu21) | meizu21 | SM8650 | 3 |
 | [Redmi Note 9](/zh/devices/models/merlinx) | merlinx | MT6768 | 2 |

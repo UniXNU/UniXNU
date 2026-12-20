@@ -6,7 +6,7 @@
 
 Xiaomi Pad 6 Pro \(liuqin, Qualcomm SM8475, 12GB/512GB\) running standalone iPadOS 27.0.1 \(24A446, arm64e\) under UniXNU Format 2 with Adreno 730 Metal, 440 GiB persistent APFS, QCA6490 Wi-Fi, 4xCS35L41 quad speakers, and NT36532 full-screen touch.
 
-Source record: [porting.toml](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/porting.toml), `3f97d128140a96009a86797e91752ffa00b4f876`.
+Source record: [porting.toml](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/porting.toml), `fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4`.
 
 This page is generated from the device record.
 
@@ -69,7 +69,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `XnuPrelink`, `DarwinBoot`, `AppleKeyStor
 
 ### Evidence {#configuration-evidence}
 
-- `device`: [Standalone PC-free boot into iPadOS 27.0.1 \(24A446\) verified on Xiaomi Pad 6 Pro \(e9f3d809\); IOKit busy 0 at 50 s.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/reports/build73-daily-driver.md)
+- `device`: [Standalone PC-free boot into iPadOS 27.0.1 \(24A446\) verified on Xiaomi Pad 6 Pro \(e9f3d809\); IOKit busy 0 at 50 s.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/reports/build73-daily-driver.md)
   Command: <code>fastboot flash boot_a boot-final-160m.img &amp;&amp; fastboot reboot</code>. Revision: `9ac08a50a0b3f953d1938344d9f751cc77947046`.
 
 ## Firmware and boot {#firmware}
@@ -112,7 +112,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `XnuPrelink`, `DarwinBoot`, `AppleKeyStor
 
 ### Evidence {#firmware-evidence}
 
-- `device`: [161.00 MiB v4 boot.img flashed cleanly to 192 MiB boot\_a in 4.393 s and booted standalone into iPadOS 27.0.1.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/reports/build73-daily-driver.md)
+- `device`: [161.00 MiB v4 boot.img flashed cleanly to 192 MiB boot\_a in 4.393 s and booted standalone into iPadOS 27.0.1.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/reports/build73-daily-driver.md)
   Command: <code>fastboot -s e9f3d809 flash boot_a boot-final-160m.img &amp;&amp; fastboot reboot</code>. Revision: `9ac08a50a0b3f953d1938344d9f751cc77947046`.
 
 ## CPU and interrupts {#cpu}
@@ -153,7 +153,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `XnuPrelink`, `DarwinBoot`, `AppleKeyStor
 
 ### Evidence {#cpu-evidence}
 
-- `device`: [smp=7, d0:e1 c1228..1920, d1:e1 c2745, d2:e1 v20@3187, L3:e1 v15@1804, ipi=1973794/1972524, 0 panics.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/reports/build73-daily-driver.md)
+- `device`: [smp=7, d0:e1 c1228..1920, d1:e1 c2745, d2:e1 v20@3187, L3:e1 v15@1804, ipi=1973794/1972524, 0 panics.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/reports/build73-daily-driver.md)
   Command: <code>fastboot boot boot.img (Build 73); read SHLOG liuqin-b73-00000008ea16a815</code>. Revision: `9ac08a50a0b3f953d1938344d9f751cc77947046`.
 
 ## Memory and DMA {#memory}
@@ -192,7 +192,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `XnuPrelink`, `DarwinBoot`, `AppleKeyStor
 
 ### Evidence {#memory-evidence}
 
-- `device`: [Full 10 GiB high DRAM split adopted cleanly \(\~9.37 GiB usable RAM, 0 SMMU/memory faults\).](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/reports/build73-daily-driver.md)
+- `device`: [Full 10 GiB high DRAM split adopted cleanly \(\~9.37 GiB usable RAM, 0 SMMU/memory faults\).](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/reports/build73-daily-driver.md)
   Command: <code>fastboot boot boot.img (Build 78 / Build 91); inspect /chosen darwinboot-memory-outside and SHLOG liuqin-b91-0000000343198e28</code>. Revision: `ca38b00696aa01c4ba4ae9cd3a0c8ac3a3b8c42c`.
 
 ## Storage and root {#storage}
@@ -234,7 +234,7 @@ Components: `ShengUfs`, `RamBlock`, `VerifiedRoot`, `VirtioMmioBlock`.
 
 ### Evidence {#storage-evidence}
 
-- `device`: [440 GiB persistent APFS Data mounted cleanly on LUN 0 with 0 errors across multiple reboots.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/reports/build73-daily-driver.md)
+- `device`: [440 GiB persistent APFS Data mounted cleanly on LUN 0 with 0 errors across multiple reboots.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/reports/build73-daily-driver.md)
   Command: <code>fastboot boot boot.img (Build 73) with data-persist=2; verify Settings storage and SHLOG</code>. Revision: `9ac08a50a0b3f953d1938344d9f751cc77947046`.
 
 ## Display {#display}
@@ -277,7 +277,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `device`: [\[display\] st=10 ok=4481 rej=0/0 gpu=4475/0 cpu=5/0, \[hw\] bl=4/1009/req=43/wr=2047/err=0; user confirmed zero flicker.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/reports/build73-daily-driver.md)
+- `device`: [\[display\] st=10 ok=4481 rej=0/0 gpu=4475/0 cpu=5/0, \[hw\] bl=4/1009/req=43/wr=2047/err=0; user confirmed zero flicker.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/reports/build73-daily-driver.md)
   Command: <code>fastboot boot boot.img (Build 73); test page/Today-View transitions and brightness slider</code>. Revision: `9ac08a50a0b3f953d1938344d9f751cc77947046`.
 
 ## Input {#input}
@@ -320,7 +320,7 @@ Components: `QcomGeniSpi`.
 
 ### Evidence {#input-evidence}
 
-- `device`: [\[touch\] ver=0x19 pid=0x5974 abs=18000x28800 bit16=1, touch=4/1253, btn=3/407/434/0, usb=12/pwr=1; user confirmed accurate full-screen touch.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/reports/build73-daily-driver.md)
+- `device`: [\[touch\] ver=0x19 pid=0x5974 abs=18000x28800 bit16=1, touch=4/1253, btn=3/407/434/0, usb=12/pwr=1; user confirmed accurate full-screen touch.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/reports/build73-daily-driver.md)
   Command: <code>fastboot boot boot.img (Build 73, touch-fw=1); test full-screen touch and buttons</code>. Revision: `9ac08a50a0b3f953d1938344d9f751cc77947046`.
 
 ## GPU {#gpu}
@@ -363,7 +363,7 @@ Components: `Adreno740`, `AdrenoMetal`, `AirNir`, `AdrenoFirmware`, `AdrenoPM4`,
 
 ### Evidence {#gpu-evidence}
 
-- `device`: [\[gpu\] st=9 rc=0 mhz=220..900, 0 GPU faults, 0 kernel fail-safes, up to 62 FPS flicker-free presentation.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/reports/build73-daily-driver.md)
+- `device`: [\[gpu\] st=9 rc=0 mhz=220..900, 0 GPU faults, 0 kernel fail-safes, up to 62 FPS flicker-free presentation.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/reports/build73-daily-driver.md)
   Command: <code>fastboot boot boot.img (Build 80 / Build 91); inspect [gpu], [metal], and [display] in SHLOG</code>. Revision: `ca38b00696aa01c4ba4ae9cd3a0c8ac3a3b8c42c`.
 
 ## Network {#network}
@@ -405,7 +405,7 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#network-evidence}
 
-- `device`: [Wi-Fi 5 80 MHz 2x2 VHT \(en0=192.168.6.226, 0 drops\); BT st=2 err=0 chip=13/400c1211, inq=6/6/0 ext-e=81/81/0 rep=1/0/355, remote name resolved and shown in Settings -&gt; Bluetooth.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/reports/build73-daily-driver.md)
+- `device`: [Wi-Fi 5 80 MHz 2x2 VHT \(en0=192.168.6.226, 0 drops\); BT st=2 err=0 chip=13/400c1211, inq=6/6/0 ext-e=81/81/0 rep=1/0/355, remote name resolved and shown in Settings -&gt; Bluetooth.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/reports/build73-daily-driver.md)
   Command: <code>Test Wi-Fi 5 80 MHz and Bluetooth discovery on Build 86/87/91; inspect [wifi] and [bluetooth scan] in SHLOG</code>. Revision: `ca38b00696aa01c4ba4ae9cd3a0c8ac3a3b8c42c`.
 
 ## cellular {#cellular}
@@ -442,7 +442,7 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#cellular-evidence}
 
-- `source`: [Wi-Fi-only tablet hardware configuration with no modem node.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/dts/liuqin.dts)
+- `source`: [Wi-Fi-only tablet hardware configuration with no modem node.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/dts/liuqin.dts)
 
 ## Audio {#audio}
 
@@ -479,7 +479,7 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#audio-evidence}
 
-- `device`: [\[audio\] st=60 amps=0xf/lock=0xf/err=0x0; \[mic\] st=9 swr=1070000 link=100001 slaves=4 scp=223 ms=67; \[mic cap\] st=7 status=0 peak=5372 mean=309 nonzero=95384; user confirmed live Voice Memos recording.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/reports/build73-daily-driver.md)
+- `device`: [\[audio\] st=60 amps=0xf/lock=0xf/err=0x0; \[mic\] st=9 swr=1070000 link=100001 slaves=4 scp=223 ms=67; \[mic cap\] st=7 status=0 peak=5372 mean=309 nonzero=95384; user confirmed live Voice Memos recording.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/reports/build73-daily-driver.md)
   Command: <code>Play audio and record Voice Memos on Build 89/91; inspect [audio], [mic], and [mic cap] in SHLOG</code>. Revision: `ca38b00696aa01c4ba4ae9cd3a0c8ac3a3b8c42c`.
 
 ## Power {#power}
@@ -517,7 +517,7 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#power-evidence}
 
-- `device`: [Idle draw reduced to -457 mA; AppleSMCSensorDispatcher registered cleanly.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/reports/build73-daily-driver.md)
+- `device`: [Idle draw reduced to -457 mA; AppleSMCSensorDispatcher registered cleanly.](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/reports/build73-daily-driver.md)
   Command: <code>Boot Build 80 / Build 91; inspect [io] bat= and AppleSMCSensorDispatcher</code>. Revision: `ca38b00696aa01c4ba4ae9cd3a0c8ac3a3b8c42c`.
 
 ## Image assembly {#packaging}
@@ -594,7 +594,7 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `device`: [Captured and decoded liuqin-b73-00000008ea16a815 \(155 slots, 128 KiB msgbuf, 0 errors\).](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/3f97d128140a96009a86797e91752ffa00b4f876/reports/build73-daily-driver.md)
+- `device`: [Captured and decoded liuqin-b73-00000008ea16a815 \(155 slots, 128 KiB msgbuf, 0 errors\).](https://github.com/jcs66/UniXNU-liuqin-ipados27/blob/fc2c363d4bd9291c73b7945aaf3d9e1cfa4950e4/reports/build73-daily-driver.md)
   Command: <code>fastboot boot liuqin-linux-log.img &amp;&amp; python3 scripts/read-liuqin-log.py --http --out logs</code>. Revision: `9ac08a50a0b3f953d1938344d9f751cc77947046`.
 
 </div>

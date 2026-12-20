@@ -157,9 +157,23 @@ result = "Removed leftover bring-up debug boot-arg log-display=1 from macos-27.3
 [[area.evidence]]
 kind = "host"
 reference = "board.toml"
+revision = "2407e9e0bd9a35406cc36f6d4cc71a01f91fbded"
+command = "python3 tomllib check on board.toml && kernel_args byte-length check (899 bytes < 1000)"
+result = "Enabled awdl=1 (AirDrop) and als=2 (QSH ALS auto-brightness with TFTP/FastRPC sensorspd and embedded OS3.0.305.0.WNXMIXM sensor configs) in macos-27.3-26C5035r kernel_args."
+
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
 revision = "79050c5f68a13b9298a4f7f9e1bc7bc17ad03f3d"
 command = "python3 check on board.toml and dyld_shared_cache_arm64e.01 otool -tV verification"
 result = "Added LaunchServices signed-text fixups (dyld_shared_cache_arm64e.01 +0x5aacc7c and +0x58b4f90) in macOS 27.3 board.toml so firmlinked /Applications appex lookups and SafariServices ExtensionHelper ownership checks succeed; TOML syntax and arm64e instruction bytes validated. Not run on hardware."
+
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "3e752a961685cc6d292f31ac0a3b2376df4a4363"
+command = "lldb LaunchServices _LSBundleCreateNode +140 live probe, sandbox-exec FSNode canonicalization check, and dyld_shared_cache_arm64e.01 byte verification"
+result = "Added LaunchServices _LSBundleCreateNode (+0x5953320) and _LSPluginCopyNode (+0x5a3b2bc) text_fixups (mov w3, #0x1 -> #0x21) in macOS 27.3 board.toml so _LSAliasGetPath app/plugin node lookups canonicalize /System/Volumes/Data/Applications/... to /Applications/...; verified via lldb that LSApplicationRecord.URL, LSApplicationExtensionRecord.containingBundleRecord.URL, and LSPlugInKitProxy.containingBundle.bundleURL canonicalize without breaking system/cryptex or sandboxed paths. Rebuilt image not yet booted on hardware."
 
 [[area]]
 id = "firmware"
@@ -269,6 +283,13 @@ reference = "package/CpuFreqProbe.cpp"
 revision = "732eb51fb83c06f7d7dc0fc62fba09fc4193f0e1"
 command = "python3 scripts/check-cpufreq-snapshot-host.py"
 result = "Reported requested, capped, and failed mem_bcm tier votes in CpuFreqProbe.cpp; all 24/24 cpufreq snapshot host scenarios PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/CpuFreqProbe.cpp"
+revision = "2407e9e0bd9a35406cc36f6d4cc71a01f91fbded"
+command = "python3 scripts/check-cpufreq-snapshot-host.py"
+result = "Set sheng_bright_save default to 0 to disable heuristic CPU/DDR bright-screen idle overrides and align with mainline scaling behavior; all 24/24 cpufreq snapshot scenarios PASS."
 
 [[area]]
 id = "memory"
@@ -394,7 +415,7 @@ result = "Bumped drivers/ShengUfs to d9cdb02ce0f9a601224612cbbc791dc71c101801 (U
 id = "display"
 status = "implemented"
 components = ["GopFramebuffer"]
-paths = ["package/*Display*", "package/*Framebuffer*", "package/*Backlight*", "package/AppleARMBacklight.cpp", "package/ShengDscPps.h", "package/ShengPanelPower.*", "package/ShengDpu9Backend.cpp", "package/ShengDp*", "package/ShengQmpDpTables.h", "package/GeniI2c*", "scripts/*display*", "scripts/*gop*", "scripts/*framebuffer*", "scripts/check-dpu9-backend-host.py", "scripts/gen-qmp-dp-table.py", "package/LidClamshell.h"]
+paths = ["package/*Display*", "package/*Framebuffer*", "package/*Backlight*", "package/AppleARMBacklight.cpp", "package/ShengDscPps.h", "package/ShengPanelPower.*", "package/ShengDpu9Backend.cpp", "package/ShengDp*", "package/ShengQmpDpTables.h", "package/GeniI2c*", "scripts/*display*", "scripts/*gop*", "scripts/*framebuffer*", "scripts/check-dpu9-backend-host.py", "scripts/gen-qmp-dp-table.py", "package/LidClamshell.h", "package/QcomQshPb.h", "package/QcomQshAls.h", "package/ShengAls.c", "package/QcomTftpQrtr.h", "package/ShengTftp.c", "package/QcomFastrpcProto.h", "package/QcomFastrpcListener.h", "package/ShengSensorsVfs.h", "package/ShengSensorsRegistryData.h", "package/ShengFastRpc.cpp"]
 inputs = ["UEFI GOP framebuffer, stride, pixel format, splash reservation and board panel/backlight controls."]
 configuration = ["Select GopFramebuffer; CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y; artwork-display-gamut = sRGB.", "vsync=120 requests board display timing.", "dpu-scanout=2 lets the display pipes fetch the compositor surface through a stage 1 window of the display bank (TCR2 SEP 7); off by default. The flip waits for the GPU fence of the frame (always on).", "backlight=1 starts the backlight driver; backlight-control=0 leaves out backlight-control and the AppleARMBacklight metaclass answer."]
 procedure = ["Verify GOP address, dimensions, stride and pixel layout before enabling presentation.", "Build the late display archive with the selected OS ABI records, then check display publication and frame presentation."]
@@ -510,6 +531,83 @@ reference = "package/ShengExternalDisplay.cpp"
 revision = "da8e0a0622ea40bb23a1025b550e8cdf23471a97"
 command = "python3 scripts/check-sheng-dp-host.py"
 result = "Replaced undeclared native_legacy_background_only_state() call in ShengExternalDisplay.cpp:1329 with local extBackgroundOnlyState() helper (CI run 50525077005 archive-18 fix; avoids colliding with future GopFramebuffer headers); sheng_dp_host PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengExternalDisplay.cpp"
+revision = "79050c5f68a13b9298a4f7f9e1bc7bc17ad03f3d"
+command = "python3 scripts/check-sheng-dp-host.py"
+result = "Added protectionBits() override returning 0 in ShengExternalDisplay under NATIVE_LEGACY_PROTECTION_BITS (matching GopFramebuffer#18 and fixing CI run 50528747055 unbound slot 367 PAC check); sheng_dp_host PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengDisplayStandby.cpp"
+revision = "d3ce90488831742d5972b7f464331c01e55b9d13"
+command = "python3 scripts/check-display-standby-host.py && python3 scripts/check-sheng-dp-host.py"
+result = "Defined native_external_display_active = 0u in ShengDisplayStandby.cpp and updated it atomically on plug/unplug in ShengExternalDisplay.cpp (fixes CI run 50532258598 final kernel link error); display_standby_host and sheng_dp_host PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "ca91e778aaa515d71e99b7241ad47c3a5bb5ff87"
+command = "CI run 50535900651 prelink.log check"
+result = "Switched cold/init files ShengDp, ShengExternalDisplay, and FingerprintProbe from -Os to -Oz in build-gop-legacy-display-27.py to clear the 952 B (0x3b8) __PRELINK_TEXT overflow (0x1dbb08 vs 0x1db750) without touching hot paths."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "ddeab4c3fb5f94edc5857e05153d5e18dbc9789a"
+command = "cc -std=c11 -Oz -Wall -Wextra -Werror -c package/ShengAudioReach.c package/ShengCs35Halo.c && size"
+result = "Compiled cold audio graph/DSP-init files ShengAudioReach.c (-17724 B: 24736 -> 7012) and ShengCs35Halo.c (-1924 B: 8515 -> 6591) with -Oz, freeing 19648 B vs the 872 B (0x368) __PRELINK_TEXT shortfall in CI run 50539415963."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengPanelPower.h"
+revision = "c7c1b95a8a8c89eeb1a5c23669fc74f7944ee829"
+command = "cc -std=c11 -Os -Wall -Wextra -Werror -c package/ShengRpmb.c && size -m && python3 scripts/check-display-standby-host.py && python3 scripts/check-panel-power-host.py"
+result = "Moved ShengPanelPower.h (704 B), ShengRpmb.c (512 B), GpuIfpc.h (296 B), ShengStockFallbackEq.h (140 B), and ShengDisplayStandby.h (48 B) read-only tables to __DATA_CONST,__const (-1700 B from __TEXT/__PRELINK_TEXT vs 872 B shortfall); display_standby_host (212x2) and panel_power_host (221x2) PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/AppleARMBacklight.cpp"
+revision = "ca144a524f8a6ecb82b1db0f4ee3da1db990d5ba"
+command = "python3 scripts/check-backlight-curve-host.py && python3 scripts/check-display-standby-host.py && python3 scripts/check-log-formats.py"
+result = "Aligned kMacMarketingTable[17], kMinLevel=100, and lMinProduct/lMidProduct/lMaxProduct 1:1 with SharkyWoA Adreno740-KMD g_PctToDbv[101] (linear DBV 100..2047; bar 0 stays dim-readable at DBV 100 / 1355 mNits instead of turning BL_EN off). All backlight curve (394204 + 129809 + 129809), standby (212x2), and 154 IOLog checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengAls.c"
+revision = "77d03e20444939cfe8bb10517a151277a544985d"
+command = "python3 scripts/check-qsh-als-host.py && python3 scripts/check-qrtr-host.py && python3 scripts/check-backlight-curve-host.py && python3 scripts/check-power-policy-host.py && python3 scripts/check-display-standby-host.py && python3 scripts/check-log-formats.py"
+result = "Added opt-in QSH ALS auto-brightness (als=0 default, als=1 observe-only, als=2 closed-loop) using integer-only IEEE-754/curve math, EMA smoothing, hysteresis, manual override pause, and NO_WAKEUP display-off gating. Audit fixes: always enable on SUID_EVENT even while display is off, align floor to 1355 mNits (matching #244 kMacMarketingTable[0]/DBV 100), ignore duplicate NEW_SERVER for the same node:port, and relabel native_als_stats[12] to suppressed samples (sup=%d). All host tests PASS (qsh_als 123, qrtr 41, backlight curve 394204+129809+129809, power policy 8441+44, standby 212x2, 154 IOLog checks)."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengFastRpc.cpp"
+revision = "2407e9e0bd9a35406cc36f6d4cc71a01f91fbded"
+command = "python3 scripts/check-sensors-fastrpc-host.py && python3 scripts/check-qsh-als-host.py && python3 scripts/check-qrtr-host.py && python3 scripts/check-log-formats.py"
+result = "Added ALS Phase 2 stack: TFTP-over-QRTR (svc 4096), FastRPC sensorspd listener over SMMU compute-cb@3 (SID 0x1003/0x0080 and 0x1063, fail-closed <4 GiB DMA), shared ShengSensorsVfs with 512 RW overlay slots and multi-chunk fwrite, and embedded stock OS3.0.305.0.WNXMIXM sensor configs (50 files, 107300 B). All ASan/UBSan suites PASS (sensors_fastrpc 153, qsh_als 123, qrtr 41, 154 IOLog checks)."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengFastRpc.cpp"
+revision = "82c7918d64323ac8065adec9df01e9d21eb29db4"
+command = "xcrun clang++ -std=gnu++2b -Wall -Wextra -Werror (stub XNU headers) && python3 scripts/check-sensors-fastrpc-host.py && python3 scripts/check-log-formats.py"
+result = "Fixed XNU kernel build of ShengFastRpc.cpp: replaced missing IOKit/IOMemoryMap.h with IOKit/IOMemoryDescriptor.h, added IOKit/IOLocks.h and kern/sched_prim.h, used const_cast<uint32_t *> before reinterpret_cast<event_t>, replaced deprecated volatile ++ with + 1, and cast kIODirectionInOut/kIOMemoryPhysicallyContiguous to IOOptionBits. Strict stub compile, sensors_fastrpc (153 checks), and 154 IOLog checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengSensorsRegistryData.h"
+revision = "2b40a2c0536be2c24b99a9dc94255519741e6e66"
+command = "xcrun size -m && python3 scripts/check-sensors-fastrpc-host.py && python3 scripts/check-qsh-als-host.py && python3 scripts/check-qrtr-host.py && python3 scripts/check-log-formats.py"
+result = "Moved kShengSensorRegBlob (107300 B) and kShengSensorRegPaths (1316 B) into __DATA,__firmware on macOS (XNU_TARGET_OS_OSX, matching touch/keyboard firmware placement) and __DATA_CONST,__const on other Darwin builds (verified 0 B in __TEXT,__const/__TEXT,__cstring via size -m), keeping kShengSensorRegFiles (1200 B) relocatable in __DATA,__const; compiled ShengAls.c and ShengTftp.c with -Oz in build-gop-legacy-display-27.py to clear the 107432 B (0x1a3a8) __PRELINK_TEXT overflow (0x1f5af8 vs 0x1db750 in CI run 50602390066); all host suites PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengSensorsVfs.h"
+revision = "3c5ab850656e1066d92490c3152f4dea51afe5e3"
+command = "xcrun size -m && python3 scripts/check-sensors-fastrpc-host.py && python3 scripts/check-qsh-als-host.py && python3 scripts/check-qrtr-host.py && python3 scripts/check-log-formats.py"
+result = "Moved ShengSensorsVfs.h static config/prefix/dir strings and QcomFastrpcListener.h kPath into __DATA,__firmware on macOS (__DATA_CONST,__const on other Darwin) to free ~1.5 KiB from __PRELINK_TEXT vs the 688 B (0x2b0) shortfall (0x1db2b0 vs 0x1db000 whole pages in CI run 50604889806); all host suites PASS."
 
 [[area]]
 id = "input"
@@ -745,9 +843,51 @@ result = "Added ShengStockFallbackEq.h to the build-gop-legacy-display-27.py sou
 [[area.evidence]]
 kind = "host"
 reference = "scripts/build-gop-legacy-display-27.py"
+revision = "ca91e778aaa515d71e99b7241ad47c3a5bb5ff87"
+command = "CI run 50535900651 prelink.log check"
+result = "Switched ShengDp, ShengExternalDisplay, and FingerprintProbe to -Oz for __PRELINK_TEXT headroom; keyboard code unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengRpmb.c"
+revision = "c7c1b95a8a8c89eeb1a5c23669fc74f7944ee829"
+command = "cc -std=c11 -Os -Wall -Wextra -Werror -c package/ShengRpmb.c && size -m"
+result = "Moved read_result_reg[512] (512 B) to __DATA_CONST,__const under __APPLE__ (verified via size -m); keyboard behavior unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "ddeab4c3fb5f94edc5857e05153d5e18dbc9789a"
+command = "cc -std=c11 -Oz -Wall -Wextra -Werror -c package/ShengAudioReach.c package/ShengCs35Halo.c"
+result = "Compiled ShengAudioReach.c and ShengCs35Halo.c with -Oz (~19.6 KiB saved); keyboard code unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "77d03e20444939cfe8bb10517a151277a544985d"
+command = "python3 scripts/check-qsh-als-host.py"
+result = "Added ShengAls.c to the build-gop-legacy-display-27.py source list; keyboard behavior unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
 revision = "82aca6834c04b1192042e491f8d7c45e40428396"
 command = "python3 -m py_compile scripts/build-gop-legacy-display-27.py && python3 scripts/check-sheng-dp-host.py"
 result = "Registered ShengDp (-Os) and macOS-only ShengExternalDisplay compilation units and source-hash inputs in scripts/build-gop-legacy-display-27.py; keyboard build units unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "2407e9e0bd9a35406cc36f6d4cc71a01f91fbded"
+command = "python3 -m py_compile scripts/build-gop-legacy-display-27.py && python3 scripts/check-sensors-fastrpc-host.py"
+result = "Added ShengTftp.c, ShengFastRpc.cpp (-Oz), and ALS/QRTR/FastRPC/TFTP/VFS headers to build-gop-legacy-display-27.py object and source-fingerprint lists; keyboard build units unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "2b40a2c0536be2c24b99a9dc94255519741e6e66"
+command = "python3 -m py_compile scripts/build-gop-legacy-display-27.py && python3 scripts/check-sensors-fastrpc-host.py && python3 scripts/check-qsh-als-host.py"
+result = "Compiled ShengAls.c and ShengTftp.c with -Oz for __PRELINK_TEXT headroom; keyboard build units unchanged."
 
 [[area]]
 id = "gpu"
@@ -905,6 +1045,27 @@ reference = "package/GpuPowerProbe.cpp"
 revision = "25d4ab9dd3f0b0fdfec50db29fd217cc79ddfe55"
 command = "CI run 50521553106 archive-18 error log check + grep native_gpu_acd"
 result = "Removed undeclared native_gpu_acd[0] references in gpuRestart() (lines 2212 and 2259), leaving gVoteInputs.enable_acd as the single ACD flag source; fixes macOS 27.3 kernel compile break."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/GpuIfpc.h"
+revision = "c7c1b95a8a8c89eeb1a5c23669fc74f7944ee829"
+command = "cc -std=c11 -Os -Wall -Wextra -Werror (size -m section check)"
+result = "Moved ShengA740IfpcRegs (232 B) and ShengA740PwrupRegs (64 B) to __DATA_CONST,__const under __APPLE__ to free __PRELINK_TEXT; register lists unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/GpuPowerProbe.cpp"
+revision = "2407e9e0bd9a35406cc36f6d4cc71a01f91fbded"
+command = "python3 scripts/check-gpu-dcvs-policy-host.py"
+result = "Changed gpu-dcvs-min default from 3 (348 MHz) to 1 (220 MHz) to match the mainline SM8550 GPU OPP floor while keeping sheng_bright_save default 0; all gpu_dcvs_policy_host scenarios PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/GpuDcvsPolicy.h"
+revision = "b8c1396383bb40137a742ad811440babead85dcd"
+command = "python3 scripts/check-gpu-dcvs-policy-host.py && python3 scripts/check-log-formats.py"
+result = "Restored mainline simple_ondemand thresholds (85% top, 1.1x need_mhz, no 25% +2 jump, 4+hold step-down, 80 ms idle, active-min=1, boost-ms=0, hid-boost=0) while keeping desktop display_wake, 220 MHz floor, and 90-95 C + 1 C thermal hysteresis; all host tests PASS."
 
 [[area]]
 id = "bluetooth"
@@ -1116,10 +1277,80 @@ result = "Bumped drivers/QcomDwc3 to 094920db1ce8348b079add904d037b815867c1b3 (U
 
 [[area.evidence]]
 kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "ca91e778aaa515d71e99b7241ad47c3a5bb5ff87"
+command = "CI run 50535900651 prelink.log check"
+result = "Switched ShengDp, ShengExternalDisplay, and FingerprintProbe to -Oz for __PRELINK_TEXT headroom; USB code unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "ddeab4c3fb5f94edc5857e05153d5e18dbc9789a"
+command = "cc -std=c11 -Oz -Wall -Wextra -Werror -c package/ShengAudioReach.c package/ShengCs35Halo.c"
+result = "Compiled ShengAudioReach.c and ShengCs35Halo.c with -Oz (~19.6 KiB saved); USB code unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "https://github.com/UniXNU/QcomDwc3/commit/7c13943a757cd5e0234b51e13b159c858de6b57b"
+revision = "7c13943a757cd5e0234b51e13b159c858de6b57b"
+command = "git update-index --cacheinfo 160000,7c13943a757cd5e0234b51e13b159c858de6b57b,drivers/QcomDwc3"
+result = "Bumped drivers/QcomDwc3 to 7c13943a757cd5e0234b51e13b159c858de6b57b (UniXNU/QcomDwc3#4): aligned UCSI 1.2/2.0 PPM init, strict ACK_CC/ACK_CI, CCI_BUSY CANCEL, async IND_READ stale CC cleanup, and gUcsi.ready gating with SharkyWoA/QcomAudio qcom_battmgr_mipps.c (8531b88); ASan/UBSan ucsi_host tests and check-sheng-dp-host.py (208 C + 208 C++ checks) PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/AudioProbe.cpp"
+revision = "29b410533e411a6301a89188ef1bb9628e857a73"
+command = "python3 scripts/check-audio-lifecycle-host.py && python3 scripts/check-log-formats.py"
+result = "AudioProbe.cpp macOS low-latency port (1 ms periods, BASEPRI_PREEMPT_HIGH audioThread) preserves TCS 2 / AppsSmmuLock serialization and does not alter USB stacks; lifecycle (26635 checks) and 154 IOLog checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "77d03e20444939cfe8bb10517a151277a544985d"
+command = "python3 scripts/check-qsh-als-host.py"
+result = "Added ShengAls.c to the build-gop-legacy-display-27.py source list; USB behavior unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/AudioProbe.cpp"
+revision = "0c6a9384af21df3dde54ee85ce2c3b032e9703b2"
+command = "python3 scripts/check-audio-lifecycle-host.py && python3 scripts/check-log-formats.py"
+result = "Added #undef MAXPRI before RootDomain.h in AudioProbe.cpp to resolve -Werror,-Wmacro-redefined between osfmk/kern/sched.h and bsd/sys/param.h; lifecycle (26635 checks) and 154 IOLog checks PASS; USB stacks unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengBattery.cpp"
+revision = "d8c0c85a8096ac57810c5afea607bc82c1f8a156"
+command = "python3 scripts/check-battery-host.py && python3 scripts/check-charger-auth-host.py && python3 scripts/check-thermal-policy-host.py && python3 scripts/check-log-formats.py"
+result = "Switched ShengBattery.cpp to sheng_battery_thermal_bypass_step() (battery temp >= 40 C + 30 s SoC sustain gate); USB stacks unchanged; all host tests PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengAdsp.h"
+revision = "2407e9e0bd9a35406cc36f6d4cc71a01f91fbded"
+command = "python3 scripts/check-sensors-fastrpc-host.py && python3 scripts/check-qrtr-host.py"
+result = "Raised SHENG_ADSP_MAX_MESSAGE to 1200u for TFTP-over-QRTR packets and wired ShengTftp/ShengFastRpc startup in ShengQrtr.c when als!=0; USB stacks unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/build-gop-legacy-display-27.py"
+revision = "2b40a2c0536be2c24b99a9dc94255519741e6e66"
+command = "python3 -m py_compile scripts/build-gop-legacy-display-27.py && python3 scripts/check-sensors-fastrpc-host.py && python3 scripts/check-qsh-als-host.py"
+result = "Compiled ShengAls.c and ShengTftp.c with -Oz for __PRELINK_TEXT headroom; USB stacks unchanged."
+
+[[area.evidence]]
+kind = "host"
 reference = "board.toml"
 revision = "79050c5f68a13b9298a4f7f9e1bc7bc17ad03f3d"
 command = "python3 check on board.toml"
 result = "Updated macOS 27.3 board.toml text_fixups with LaunchServices entries (+0x5aacc7c, +0x58b4f90); USB boot arguments and wiring unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "3e752a961685cc6d292f31ac0a3b2376df4a4363"
+command = "python3 check on board.toml"
+result = "Updated macOS 27.3 board.toml text_fixups with LaunchServices _LSBundleCreateNode (+0x5953320) and _LSPluginCopyNode (+0x5a3b2bc) entries; USB boot arguments and wiring unchanged."
 
 [[area]]
 id = "network"
@@ -1261,6 +1492,41 @@ reference = "package/ShengStockFallbackEq.h"
 revision = "532d4a8c1ac122cde7fe7522ac2d65428a5789eb"
 command = "python3 scripts/check-cs35l43-host.py && python3 scripts/check-audio-stock-host.py && python3 scripts/check-audio-lifecycle-host.py && python3 scripts/check-audio-enhancement-host.py && cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -Ipackage package/tests/stock_fallback_eq_host.c"
 result = "Added SharkyWOA-aligned CS35L43 VBST_CTL_2/AMP_GAIN_ZC/AMP_HPF_EN on both routes, legacy-only -6 dB tweeter trim (amps 1/3), and legacy-only 7-stage Q5.27 biquad EQ + -2.16 dB pregain + softclip (ShengStockFallbackEq.h; stock AudioReach/Dolby DAP route is never double-EQ'd). All host suites PASS (cs35l43 1073, stock 321+59559, lifecycle 26635, enhancement, ASan/UBSan stock_fallback_eq)."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengStockFallbackEq.h"
+revision = "c7c1b95a8a8c89eeb1a5c23669fc74f7944ee829"
+command = "cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -Ipackage package/tests/stock_fallback_eq_host.c"
+result = "Moved kShengFbEqStages (140 B) to __DATA_CONST,__const under __APPLE__ to free __PRELINK_TEXT; stock_fallback_eq_host ASan/UBSan PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "hal/ShengAudioPlugIn.c"
+revision = "29b410533e411a6301a89188ef1bb9628e857a73"
+command = "All 10 audio host suites + python3 scripts/build-sheng-audio-hal.py <out> arm64e-apple-macos27.0"
+result = "Rebased macOS CoreAudio low-latency port from #182 onto 16K main preserving effects_mode, volume_gain_q24, ar_stream_reserve()/kCfgOffset, CS35L43/fallback EQ, 16K PAGE_SIZE lambda, and per-client close(client). Latched ZeroTimeStampPeriod once (no dynamic period jump), enforced max-10 ms static_assert, skipped stale WriteMix frames (t < out_consumed), and added audio-* boot-args. All host suites and macOS HAL bundle build PASS (CDHash eba939f7b4cffe93ae3d95fa7cfa9495e7705247)."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/QcomQrtr.c"
+revision = "77d03e20444939cfe8bb10517a151277a544985d"
+command = "python3 scripts/check-qrtr-host.py && python3 scripts/check-qsh-als-host.py"
+result = "Added optional QcomQrtrServiceEvent callback and ShengQrtr port/send/hook wrappers; sensor_pd services are only advertised when als!=0. QRTR (41 checks) and QSH ALS (123 checks) PASS under ASan/UBSan."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/AudioProbe.cpp"
+revision = "0c6a9384af21df3dde54ee85ce2c3b032e9703b2"
+command = "python3 scripts/check-audio-lifecycle-host.py && python3 scripts/check-log-formats.py"
+result = "Added #undef MAXPRI before RootDomain.h in AudioProbe.cpp to resolve -Werror,-Wmacro-redefined between osfmk/kern/sched.h and bsd/sys/param.h; lifecycle (26635 checks) and 154 IOLog checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/QcomQrtr.c"
+revision = "2407e9e0bd9a35406cc36f6d4cc71a01f91fbded"
+command = "python3 scripts/check-qrtr-host.py && python3 scripts/check-sensors-fastrpc-host.py && python3 scripts/check-qsh-als-host.py"
+result = "Raised QcomQrtr MAX_PACKET to 1200u, QCOM_QRTR_MAX_LOCAL to 12u, AdspProbe kClients to 5, IPCRTR intent_size to 1200, and added qcom_qrtr_set_data_hook() for TFTP session ports 0x2040..0x2047; all ASan/UBSan suites PASS."
 
 [[area]]
 id = "power"
@@ -1413,6 +1679,48 @@ reference = "package/GpuPowerProbe.cpp"
 revision = "25d4ab9dd3f0b0fdfec50db29fd217cc79ddfe55"
 command = "CI run 50521553106 archive-18 error log check + grep native_gpu_acd"
 result = "Removed undeclared native_gpu_acd[0] references in gpuRestart() (power area); gVoteInputs.enable_acd remains the single ACD state source."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengPanelPower.h"
+revision = "c7c1b95a8a8c89eeb1a5c23669fc74f7944ee829"
+command = "python3 scripts/check-panel-power-host.py && python3 scripts/check-display-standby-host.py"
+result = "Moved ShengPanelPower.h (704 B) and ShengDisplayStandby.h (48 B) read-only tables to __DATA_CONST,__const under __APPLE__ to clear __PRELINK_TEXT; all host tests PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengChargeAuth.c"
+revision = "e7449e9057d85c108d2eeb2212a264a22945dfc9"
+command = "python3 scripts/check-charger-auth-host.py && python3 scripts/check-battery-host.py && python3 scripts/check-log-formats.py"
+result = "Aligned ShengChargeAuth, ShengBattmgr check_limit(), and ShengBattery observeCable() 1:1 with SharkyWoA/QcomAudio qcom_battmgr_mipps.c (8531b88); all host parity tests PASS (16671 battery checks + 25 contract checks, 154 literal IOLog checks)."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengPowerPolicy.h"
+revision = "ca144a524f8a6ecb82b1db0f4ee3da1db990d5ba"
+command = "python3 scripts/check-power-policy-host.py"
+result = "Aligned SHENG_BL_MACOS_MIN_LEVEL to 100u (SharkyWoA g_PctToDbv[0]) and clamped LPM scaling at >= 100 so 0% slider stays readable under Low Power Mode; 8441 C + 44 C++ checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengChargeAuth.c"
+revision = "d8c0c85a8096ac57810c5afea607bc82c1f8a156"
+command = "python3 scripts/check-battery-host.py && python3 scripts/check-charger-auth-host.py && python3 scripts/check-thermal-policy-host.py && python3 scripts/check-log-formats.py"
+result = "Gated automatic smart_chg 60% thermal bypass on battery temp >= 40 C (exit < 36 C) and 30 s continuous SoC >= 80 C so transient launch spikes never halt fast charging, and added bounded PDO2 background re-probes (15s, 30s, 60s) after PD reconnect in ShengChargeAuth; all host suites PASS (16671 battery + 25 contract checks, charge-auth, thermal policy, 154 literal IOLog checks)."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/GpuPowerProbe.cpp"
+revision = "2407e9e0bd9a35406cc36f6d4cc71a01f91fbded"
+command = "python3 scripts/check-gpu-dcvs-policy-host.py && python3 scripts/check-cpufreq-snapshot-host.py"
+result = "Aligned power/DVFS defaults with mainline SM8550 behavior: gpu-dcvs-min=1 (220 MHz OPP floor) and sheng_bright_save=0; all host tests PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/GpuPowerProbe.cpp"
+revision = "b8c1396383bb40137a742ad811440babead85dcd"
+command = "python3 scripts/check-gpu-dcvs-policy-host.py && python3 scripts/check-log-formats.py"
+result = "Restored mainline GPU DCVS defaults (active-min=1, idle-ms=80, boost-ms=0, hid-boost=0, 85% top, 1.1x need_mhz, 4+hold step-down) while preserving desktop display_wake and 1 C thermal hysteresis; all host tests PASS."
 
 [[area]]
 id = "packaging"
@@ -1697,9 +2005,23 @@ result = "Removed log-display=1 from macos-27.3-26C5035r kernel_args; packaging 
 [[area.evidence]]
 kind = "host"
 reference = "board.toml"
+revision = "2407e9e0bd9a35406cc36f6d4cc71a01f91fbded"
+command = "python3 tomllib check on board.toml"
+result = "Added awdl=1 and als=2 to macos-27.3-26C5035r kernel_args (899 bytes); packaging layout and CI defaults unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
 revision = "79050c5f68a13b9298a4f7f9e1bc7bc17ad03f3d"
 command = "python3 check on board.toml"
 result = "Updated macOS 27.3 board.toml text_fixups with LaunchServices entries (+0x5aacc7c, +0x58b4f90); packaging layout and CI defaults unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "3e752a961685cc6d292f31ac0a3b2376df4a4363"
+command = "python3 check on board.toml"
+result = "Updated macOS 27.3 board.toml text_fixups with LaunchServices _LSBundleCreateNode (+0x5953320) and _LSPluginCopyNode (+0x5a3b2bc) entries; packaging layout and CI defaults unchanged."
 
 [[area]]
 id = "diagnostics"
@@ -1953,6 +2275,69 @@ revision = "da8e0a0622ea40bb23a1025b550e8cdf23471a97"
 command = "python3 scripts/check-sheng-dp-host.py"
 result = "Updated ShengExternalDisplay marker assertion in check-sheng-dp-host.py to extBackgroundOnlyState; all checks PASS."
 
+[[area.evidence]]
+kind = "host"
+reference = "package/BootLog.c"
+revision = "2b312fb569841bb39500164381d7a53bafe2bb83"
+command = "python3 scripts/check-boot-log-host.py && python3 scripts/check-boot-log-prev-host.py && python3 scripts/check-log-formats.py"
+result = "Moved 25 BootLog.c snprintf format strings (boot_log_dc_fmt_62..86, 2668 B) to __DATA_CONST,__const to clear the 1048 B __PRELINK_TEXT shortfall (0x1db418 vs 0x1db000 in CI run 50546752955); boot-log, prev-log, and 154 IOLog checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/tests/battmgr_host.c"
+revision = "e7449e9057d85c108d2eeb2212a264a22945dfc9"
+command = "python3 scripts/check-charger-auth-host.py && python3 scripts/check-battery-host.py"
+result = "Added SharkyWoA 1:1 parity tests to charge_auth_host.c and battmgr_host.c (PD_VERIFIED/FASTCHGMODE skip, HostRole 3000 ms SVID fallback and -16 DP guard, VDM5 500 ms delays, transient VdmState poll, AdapterId 15x100 ms retry, 3x1000 ms whole-MiPPS retry, FG1 15 s late retry, and SDP/CDP ICL priority); all host tests PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/tests/audio_lifecycle_host.cpp"
+revision = "29b410533e411a6301a89188ef1bb9628e857a73"
+command = "python3 scripts/check-audio-lifecycle-host.py"
+result = "Updated audio_lifecycle_host.cpp mock gAudio with periodFrames/periodBytes/capBytes/inFlightMax for runtime-configurable macOS low-latency periods; 26635 lifecycle checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/check-backlight-curve-host.py"
+revision = "ca144a524f8a6ecb82b1db0f4ee3da1db990d5ba"
+command = "python3 scripts/check-backlight-curve-host.py && python3 scripts/check-power-policy-host.py"
+result = "Updated backlight curve and power policy host checks to assert exact bar 0..16 SharkyWoA g_PctToDbv roundtrip (DBV 100..2047) and LPM floor 100; all suites PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/check-qsh-als-host.py"
+revision = "77d03e20444939cfe8bb10517a151277a544985d"
+command = "python3 scripts/check-qsh-als-host.py && python3 scripts/check-boot-log-host.py && python3 scripts/check-log-formats.py"
+result = "Added qsh_als_host.c (123 ASan/UBSan checks including SUID_EVENT while display-off, duplicate NEW_SERVER idempotence, and suppression counter), check-qsh-als-host.py, and optional [als] BootLog row gated on als!=0 (sup=%d); boot-log (151 rounds) and 154 IOLog checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/AudioProbe.cpp"
+revision = "0c6a9384af21df3dde54ee85ce2c3b032e9703b2"
+command = "python3 scripts/check-audio-lifecycle-host.py && python3 scripts/check-log-formats.py"
+result = "Added #undef MAXPRI before RootDomain.h in AudioProbe.cpp to resolve -Werror,-Wmacro-redefined between osfmk/kern/sched.h and bsd/sys/param.h; lifecycle (26635 checks) and 154 IOLog checks PASS; diagnostics unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/tests/charge_auth_host.c"
+revision = "d8c0c85a8096ac57810c5afea607bc82c1f8a156"
+command = "python3 scripts/check-charger-auth-host.py && python3 scripts/check-thermal-policy-host.py"
+result = "Added host regression tests for gated battery thermal bypass and bounded PDO2 background re-probe recovery; both suites PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/tests/sensors_fastrpc_host.c"
+revision = "2407e9e0bd9a35406cc36f6d4cc71a01f91fbded"
+command = "python3 scripts/check-sensors-fastrpc-host.py"
+result = "Added ASan/UBSan host suite covering QcomQrtr 1200B/data_hook, QcomTftpQrtr multi-block transfer of stock sm8550_stk3bcx_0.json (8343 B), QcomFastrpcProto, QcomFastrpcListener multi-chunk fwrite, and ShengSensorsVfs (50 embedded files); 153 checks PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/tests/gpu_dcvs_policy_host.cpp"
+revision = "b8c1396383bb40137a742ad811440babead85dcd"
+command = "python3 scripts/check-gpu-dcvs-policy-host.py"
+result = "Updated GPU DCVS host tests for mainline 85% top, 1.1x need_mhz scaling, and 4+hold step-down while keeping display_wake and thermal hysteresis coverage; PASS."
+
 [[area]]
 id = "arm64e-os"
 status = "planned"
@@ -2090,3 +2475,17 @@ reference = "package/VideoProbe.cpp"
 revision = "80f5551caab4f028bbdd38b1ee5640125166fe2b"
 command = "bash drivers/QcomIris/tools/check.sh"
 result = "Bumped drivers/QcomIris to 0fe88e30dcf171ba12861ab60216fb4f120dcad5 (UniXNU/QcomIris#1: 7 Gen2 HFI/session fixes, AV1 hardware decode, VP9/AV1 VideoToolbox wiring behind vt-vp9/vt-av1 default 1, and regression tests) and added cleanToPoc() after bzero() in package/VideoProbe.cpp. All 10 QcomIris host test suites PASS. Host-verified only; awaiting on-device verification."
+
+[[area.evidence]]
+kind = "host"
+reference = "https://github.com/UniXNU/QcomIris/commit/023b83fea6f9a2bac9fcf3ac013d525168aa9414"
+revision = "023b83fea6f9a2bac9fcf3ac013d525168aa9414"
+command = "bash drivers/QcomIris/tools/check.sh"
+result = "Bumped drivers/QcomIris to 023b83fea6f9a2bac9fcf3ac013d525168aa9414 (UniXNU/QcomIris#2): forward HFI_PROP_AV1_FILM_GRAIN_PRESENT and HFI_PROP_AV1_SUPER_BLOCK_ENABLED on the output port after SOURCE_CHANGE, record SetStage cap value, reject unsupported encoder codecs before HFI_CMD_OPEN, allow AV1 display-delay (decode-order) control, reset parameterSetsSize for VP9, and skip duplicating in-band AV1 OBU_SEQUENCE_HEADER. All 11 ASan/UBSan host suites and 9/9 AV1 OBU parser tests PASS. Pending hardware retest for AV1."
+
+[[area.evidence]]
+kind = "host"
+reference = "https://github.com/UniXNU/QcomIris/commit/d037ff989b174053979275f0cb444811fa397c86"
+revision = "d037ff989b174053979275f0cb444811fa397c86"
+command = "sh drivers/QcomIris/tools/check.sh"
+result = "Bumped drivers/QcomIris to d037ff989b174053979275f0cb444811fa397c86 (UniXNU/QcomIris#3): track HFI_GEN2_PICTURE_NOSHOW separately from f->error and recycle non-display frames without dropping the shared timestamp in VtHost, fixing AV1/VP9 multi-frame temporal unit drops (hl=2 25%, hl=1 48%). All ASan/UBSan host suites PASS."
