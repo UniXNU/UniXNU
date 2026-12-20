@@ -501,6 +501,23 @@ def main():
                         if bundles:
                             script('addon-add-dir.py', candidate, combined, *bundles)
                             candidate = combined
+                    if request.get('camera_tool') and request['target'] == 'macos27':
+                        camera = work / 'camera'
+                        run(sys.executable, Path(request['device']) / request['camera_tool'], camera, request['camera_target'])
+                        cam_bundles = []
+                        cam_app = camera / 'QcomCameraHost.app'
+                        if cam_app.is_dir():
+                            cam_bundles += ['Library/QcomCamera/QcomCameraHost.app', cam_app]
+                        cam_cli = camera / 'bin'
+                        if cam_cli.is_dir():
+                            cam_bundles += ['bin', cam_cli]
+                        cam_jobs = camera / 'daemons'
+                        if cam_jobs.is_dir():
+                            cam_bundles += ['Library/LaunchDaemons', cam_jobs]
+                        if cam_bundles:
+                            cam_combined = work / 'camera-combined.bin'
+                            script('addon-add-dir.py', candidate, cam_combined, *cam_bundles)
+                            candidate = cam_combined
                     addon = out / 'gpuaddon.bin'
                     candidate.replace(addon)
         if addon is None and not want_addon and request.get('boot_shims'):

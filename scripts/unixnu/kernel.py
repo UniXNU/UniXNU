@@ -215,7 +215,7 @@ def preflight(ctx):
                  spec.get('build_stage', 'kernel') != 'kernel']
     runtime = ctx.board.get('payload', {}).get('runtime', {})
     commands += [shlex.split(runtime[name]) for name in
-                 ('tool', 'data_seed_tool', 'audio_tool', 'wifi_tool', 'bluetooth_tool') if runtime.get(name)]
+                 ('tool', 'data_seed_tool', 'audio_tool', 'camera_tool', 'wifi_tool', 'bluetooth_tool') if runtime.get(name)]
     commands += [shlex.split(command) for command in runtime.get('firmware_tools', [])]
     for parts in commands:
         command = Path(parts[0])
