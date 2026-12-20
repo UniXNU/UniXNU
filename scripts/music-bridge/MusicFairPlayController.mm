@@ -75,6 +75,8 @@ constexpr uint32_t kBoxTrak = fourcc('t', 'r', 'a', 'k');
 constexpr uint32_t kBoxTkhd = fourcc('t', 'k', 'h', 'd');
 constexpr uint32_t kBoxMdia = fourcc('m', 'd', 'i', 'a');
 constexpr uint32_t kBoxMdhd = fourcc('m', 'd', 'h', 'd');
+constexpr uint32_t kBoxHdlr = fourcc('h', 'd', 'l', 'r');
+constexpr uint32_t kHandlerSoun = fourcc('s', 'o', 'u', 'n');
 constexpr uint32_t kBoxMinf = fourcc('m', 'i', 'n', 'f');
 constexpr uint32_t kBoxStbl = fourcc('s', 't', 'b', 'l');
 constexpr uint32_t kBoxStsd = fourcc('s', 't', 's', 'd');
@@ -869,7 +871,7 @@ bool parseFmp4InitSegment(const uint8_t *data, size_t len, Fmp4InitInfo *out) {
     };
     std::vector<TrexEntry> trexes;
 
-    std::function<void(size_t, size_t, Fmp4InitInfo *, uint32_t *)> walk;
+    std::function<void(size_t, size_t, Fmp4InitInfo *, uint32_t *, uint32_t *)> walk;
     std::function<void(size_t, size_t, Fmp4InitInfo *, uint32_t *)> walkStsd;
 
     walkStsd = [&](size_t s, size_t e, Fmp4InitInfo *target, uint32_t *curTrakId) {
@@ -894,7 +896,7 @@ bool parseFmp4InitSegment(const uint8_t *data, size_t len, Fmp4InitInfo *out) {
                             // FullBox (4B version+flags) + 24B ALACSpecificConfig
                             target->alacCookie.assign(data + cds + 4, data + cds + 28);
                         } else if (isContainerBox(cbtype)) {
-                            walk(cds, cpe, target, curTrakId);
+                            walk(cds, cpe, target, curTrakId, nullptr);
                         }
                     });
                 }
@@ -902,14 +904,16 @@ bool parseFmp4InitSegment(const uint8_t *data, size_t len, Fmp4InitInfo *out) {
         });
     };
 
-    walk = [&](size_t s, size_t e, Fmp4InitInfo *target, uint32_t *curTrakId) {
+    walk = [&](size_t s, size_t e, Fmp4InitInfo *target, uint32_t *curTrakId, uint32_t *curHandler) {
         forEachBox(data, s, e, [&](uint32_t btype, size_t /*p*/, size_t ds, size_t pe) {
             if (btype == kBoxTrak) {
                 Fmp4InitInfo trakInfo{};
                 trakInfo.mdhdTimescale = 0;
                 uint32_t trakId = 0;
-                walk(ds, pe, &trakInfo, &trakId);
-                if (out->origFormat == 0 && trakInfo.origFormat != 0) {
+                uint32_t handlerType = 0;
+                walk(ds, pe, &trakInfo, &trakId, &handlerType);
+                const bool isAudioOrUnspecified = (handlerType == 0 || handlerType == kHandlerSoun);
+                if (out->origFormat == 0 && trakInfo.origFormat != 0 && isAudioOrUnspecified) {
                     if (trakInfo.mdhdTimescale == 0) {
                         trakInfo.mdhdTimescale = 44100;
                     }
@@ -917,7 +921,11 @@ bool parseFmp4InitSegment(const uint8_t *data, size_t len, Fmp4InitInfo *out) {
                     *out = std::move(trakInfo);
                 }
             } else if (isContainerBox(btype)) {
-                walk(ds, pe, target, curTrakId);
+                walk(ds, pe, target, curTrakId, curHandler);
+            } else if (btype == kBoxHdlr) {
+                if (curHandler && ds + 12 <= pe) {
+                    *curHandler = readBE32(data + ds + 8);
+                }
             } else if (btype == kBoxTkhd) {
                 if (curTrakId && ds + 16 <= pe) {
                     uint8_t ver = data[ds];
@@ -979,7 +987,7 @@ bool parseFmp4InitSegment(const uint8_t *data, size_t len, Fmp4InitInfo *out) {
         });
     };
 
-    walk(0, len, out, nullptr);
+    walk(0, len, out, nullptr, nullptr);
 
     if (out->origFormat != 0 && !trexes.empty()) {
         if (out->audioTrackId != 0) {
@@ -1012,7 +1020,13 @@ bool parseFmp4MediaSegment(const uint8_t *data, size_t len, const Fmp4InitInfo &
         int32_t dataOffset = 0;
         std::vector<uint32_t> sizes;
         std::vector<uint32_t> durations;
-        std::vector<int32_t> ctsOffsets;
+        std::vector<int64_t> ctsOffsets;
+    };
+
+    auto satAddI64 = [](int64_t a, int64_t b) -> int64_t {
+        if (b > 0 && a > INT64_MAX - b) return INT64_MAX;
+        if (b < 0 && a < INT64_MIN - b) return INT64_MIN;
+        return a + b;
     };
 
     struct TrafParsed {
@@ -1103,6 +1117,7 @@ bool parseFmp4MediaSegment(const uint8_t *data, size_t len, const Fmp4InitInfo &
                             traf.hasTfdt = true;
                         }
                     } else if (tb == kBoxTrun && tds + 8 <= tpe) {
+                        uint8_t trunVer = data[tds];
                         uint32_t flags = readBE32(data + tds) & 0xFFFFFFu;
                         uint32_t count = readBE32(data + tds + 4);
                         size_t off = tds + 8;
@@ -1122,7 +1137,9 @@ bool parseFmp4MediaSegment(const uint8_t *data, size_t len, const Fmp4InitInfo &
                             ((flags & 0x000200u) ? 4u : 0u) +
                             ((flags & 0x000400u) ? 4u : 0u) +
                             ((flags & 0x000800u) ? 4u : 0u);
-                        size_t maxEntries = (entryStride > 0) ? ((tpe - off) / entryStride) : std::min<size_t>(count, len);
+                        size_t maxEntries = (entryStride > 0)
+                            ? ((tpe - off) / entryStride)
+                            : ((traf.defaultSize > 0) ? (len / traf.defaultSize) : 0u);
                         uint32_t safeCount = static_cast<uint32_t>(std::min<size_t>(count, maxEntries));
                         trun.sizes.reserve(safeCount);
                         trun.durations.reserve(safeCount);
@@ -1130,7 +1147,7 @@ bool parseFmp4MediaSegment(const uint8_t *data, size_t len, const Fmp4InitInfo &
                         for (uint32_t i = 0; i < safeCount; ++i) {
                             uint32_t dur = traf.defaultDuration;
                             uint32_t sz = traf.defaultSize;
-                            int32_t cts = 0;
+                            int64_t cts = 0;
                             if (flags & 0x000100u) {
                                 dur = readBE32(data + off);
                                 off += 4;
@@ -1143,7 +1160,10 @@ bool parseFmp4MediaSegment(const uint8_t *data, size_t len, const Fmp4InitInfo &
                                 off += 4; // sample_flags
                             }
                             if (flags & 0x000800u) {
-                                cts = static_cast<int32_t>(readBE32(data + off));
+                                uint32_t rawCts = readBE32(data + off);
+                                cts = (trunVer == 0)
+                                    ? static_cast<int64_t>(rawCts)
+                                    : static_cast<int64_t>(static_cast<int32_t>(rawCts));
                                 off += 4;
                             }
                             trun.sizes.push_back(sz);
@@ -1193,6 +1213,9 @@ bool parseFmp4MediaSegment(const uint8_t *data, size_t len, const Fmp4InitInfo &
                         }
                         if (!ok) {
                             haveCurOff = false;
+                            for (uint32_t dur : trun.durations) {
+                                runningPts = satAddI64(runningPts, static_cast<int64_t>(dur));
+                            }
                             continue;
                         }
                         curOff = resolved;
@@ -1200,6 +1223,9 @@ bool parseFmp4MediaSegment(const uint8_t *data, size_t len, const Fmp4InitInfo &
                     } else if (!haveCurOff) {
                         if (ti != 0) {
                             // Preceding trun had an invalid/OOB data_offset; do not guess continuation bytes.
+                            for (uint32_t dur : trun.durations) {
+                                runningPts = satAddI64(runningPts, static_cast<int64_t>(dur));
+                            }
                             continue;
                         }
                         if (traf.hasBaseDataOffset && traf.baseDataOffset >= static_cast<uint64_t>(ds) &&
@@ -1215,16 +1241,17 @@ bool parseFmp4MediaSegment(const uint8_t *data, size_t len, const Fmp4InitInfo &
                         uint32_t sz = trun.sizes[i];
                         uint32_t dur = trun.durations[i];
                         if (sz == 0 || static_cast<size_t>(sz) > pe - curOff) {
+                            haveCurOff = false;
                             break;
                         }
                         Fmp4Sample samp;
                         samp.offset = curOff;
                         samp.size = sz;
                         samp.durationTicks = dur;
-                        samp.ptsTicks = runningPts + static_cast<int64_t>(trun.ctsOffsets[i]);
+                        samp.ptsTicks = satAddI64(runningPts, trun.ctsOffsets[i]);
                         out->samples.push_back(samp);
                         curOff += static_cast<size_t>(sz);
-                        runningPts += static_cast<int64_t>(dur);
+                        runningPts = satAddI64(runningPts, static_cast<int64_t>(dur));
                     }
                 }
             }

@@ -957,13 +957,29 @@ static SrTrackpadHealOutcome sr_run_trackpad_gesture_heal(NSString *statePath,
 
     SrTrackpadProbeSnapshot snap;
     sr_probe_trackpad_snapshot(statePath, &snap);
+    char b3[16], b4[16], m3[16], m4[16], t3[16], t4[16];
+    NSString *prefSig = [NSString stringWithFormat:@"%s,%s,%s,%s,%s,%s",
+                         sr_fmt_pref_int(snap.prefs.byhost_3f, b3, sizeof(b3)),
+                         sr_fmt_pref_int(snap.prefs.byhost_4f, b4, sizeof(b4)),
+                         sr_fmt_pref_int(snap.prefs.mt_3f, m3, sizeof(m3)),
+                         sr_fmt_pref_int(snap.prefs.mt_4f, m4, sizeof(m4)),
+                         sr_fmt_pref_int(snap.prefs.bt_3f, t3, sizeof(t3)),
+                         sr_fmt_pref_int(snap.prefs.bt_4f, t4, sizeof(t4))];
+    NSDictionary *priorState = sr_load_state(statePath);
+    id rawSig = priorState[@"LastTrackpadGestureSnapshot"];
+    bool snapshotUnchanged = [rawSig isKindOfClass:[NSString class]] &&
+                             [(NSString *)rawSig isEqualToString:prefSig];
     const char *sessC = (sessionKey.length > 0) ? [sessionKey UTF8String] : "";
     SrTrackpadGestureInput in = sr_make_trackpad_input(&snap, sessC, cfg, trigger);
+    /* Avoid spurious Dock restarts on unrelated ByHost/.GlobalPreferences writes (e.g. volume/dark mode). */
+    if (trigger == SR_TG_TRIGGER_POST_GATE0 && snapshotUnchanged) {
+        in.byhost_plist_mtime_sec = 0;
+        in.mt_plist_mtime_sec = 0;
+    }
     SrTrackpadGesturePlan plan = sr_trackpad_gesture_plan(&in);
     out.plan = plan;
     out.old_dock_pid = snap.dock_pid;
 
-    char b3[16], b4[16], m3[16], m4[16], t3[16], t4[16];
     sr_logf(lg,
             "TRACKPAD_GESTURE_PLAN trigger=%s dry_run=%d prefs=[bh3=%s bh4=%s mt3=%s mt4=%s bt3=%s bt4=%s] "
             "eff=[3f=%d 4f=%d spaces=%d] dock_pid=%d dock_start=%lld bh_mtime=%lld mt_mtime=%lld newer=%d "
@@ -1065,11 +1081,21 @@ static SrTrackpadHealOutcome sr_run_trackpad_gesture_heal(NSString *statePath,
                                                        sr_trackpad_reset_reason_name(plan.reason),
                                                        (int)snap.dock_pid,
                                                        plan.seed_any ? 1 : 0];
-        sr_update_state_file(statePath, @{
+        if (!sr_update_state_file(statePath, @{
             @"LastTrackpadDockResetSessionKey": sessionKey ?: @"",
             @"LastTrackpadDockResetDockPid": @((int32_t)snap.dock_pid),
             @"LastTrackpadDockResetEpoch": @((long long)time(NULL)),
+            @"LastTrackpadGestureSnapshot": prefSig,
             @"LastTrackpadGestureSummary": summary,
+        })) {
+            out.failed = true;
+            sr_logf(lg, "TRACKPAD_GESTURE_DOCK_RESET_SKIP pid=%d reason=state_write_failed",
+                    (int)snap.dock_pid);
+            return out;
+        }
+    } else if (!snapshotUnchanged) {
+        (void)sr_update_state_file(statePath, @{
+            @"LastTrackpadGestureSnapshot": prefSig,
         });
     }
 

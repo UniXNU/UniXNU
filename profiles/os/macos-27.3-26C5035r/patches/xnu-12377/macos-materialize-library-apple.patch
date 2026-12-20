@@ -36,7 +36,7 @@ diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
 index d4a4f15..e0c2a1e 100644
 --- a/bsd/kern/kern_exec.c
 +++ b/bsd/kern/kern_exec.c
-@@ -9899,6 +9899,577 @@ native_gpu_addon_release(void)
+@@ -9899,6 +9899,600 @@ native_gpu_addon_release(void)
  	printf("owner Data: GPU addon memory release %d\n", native_gpu_addon_released);
  }
  
@@ -291,10 +291,6 @@ index d4a4f15..e0c2a1e 100644
 +	uint32_t cnt = 1, used = 1;
 +	int err = 0;
 +
-+	w->off[0] = 0;
-+	w->tag[0] = rm ? 1 : 0;
-+	w->names[0] = '\0';
-+
 +	if (rm) {
 +		vnode_t vp = NULLVP;
 +		int lerr = mla_lkp(c, mla_tmp, &vp);
@@ -313,6 +309,15 @@ index d4a4f15..e0c2a1e 100644
 +	}
 +
 +	const char *root = rm ? mla_tmp : mla_src;
++
++	for (int round = 0; round < 64; round++) {
++		bool rm_more = false;
++		uint32_t removed = 0;
++		cnt = 1;
++		used = 1;
++		w->off[0] = 0;
++		w->tag[0] = rm ? 1 : 0;
++		w->names[0] = '\0';
 +
 +	/* Pass 1: BFS over directories (never mutates the directory being read). */
 +	for (uint32_t q = 0; q < cnt && (rm || !err); q++) {
@@ -453,7 +458,11 @@ index d4a4f15..e0c2a1e 100644
 +					if (!lerr) {
 +						size_t nl = strlen(w->link) + 1;
 +						if (cnt >= MLA_MAX_ENTS || nl > MLA_NAMES_SZ - used) {
-+							lerr = ENOSPC;
++							if (rm) {
++								rm_more = true;
++							} else {
++								lerr = ENOSPC;
++							}
 +						} else {
 +							w->off[cnt] = used;
 +							w->tag[cnt] = push_tag;
@@ -494,8 +503,22 @@ index d4a4f15..e0c2a1e 100644
 +				lerr = mla_unlink(c, w->dp);
 +			}
 +		}
-+		if (lerr && (!rm || lerr != ENOENT) && !err) {
++		if (!lerr && rm) {
++			removed++;
++		}
++		if (lerr && (!rm || (lerr != ENOENT && !(rm_more && w->tag[i - 1] && lerr == ENOTEMPTY))) && !err) {
 +			err = lerr;
++		}
++	}
++
++		if (!rm || !rm_more) {
++			break;
++		}
++		if (!removed || round == 63) {
++			if (!err) {
++				err = ENOSPC;
++			}
++			break;
 +		}
 +	}
 +
@@ -614,7 +637,7 @@ index d4a4f15..e0c2a1e 100644
  static int
  native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
  {
-@@ -9983,6 +10554,7 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+@@ -9983,6 +10577,7 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
  	if (!error) native_owner_macos_addon_sbin(p, scratch);
  	if (!error) native_owner_macos_boot_shims(p, scratch);
  	if (!error) native_gpu_addon_release();
