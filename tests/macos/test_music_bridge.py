@@ -1084,6 +1084,298 @@ int main(int argc, char **argv) {
                    static_cast<unsigned long long>(finalEnq));
             return 0;
         }
+
+        if (strcmp(mode, "multi_trun_and_traf_tests") == 0) {
+            assert(argc >= 12);
+            auto initBytes = readFileBytes(argv[2]);
+            auto explicitSegBytes = readFileBytes(argv[3]);
+            auto contigSegBytes = readFileBytes(argv[4]);
+            auto multiTrafBytes = readFileBytes(argv[5]);
+            auto badNegBytes = readFileBytes(argv[6]);
+            auto badMinBytes = readFileBytes(argv[7]);
+            auto badPastBytes = readFileBytes(argv[8]);
+            auto badSizeBytes = readFileBytes(argv[9]);
+            auto partialOobBytes = readFileBytes(argv[10]);
+            auto absBaseBytes = readFileBytes(argv[11]);
+
+            auto verifyFrameMarkers = [](const std::vector<uint8_t> &segBytes,
+                                         const unixnu::music::Fmp4SegmentInfo &seg,
+                                         size_t expectedCount,
+                                         int64_t expectedBasePts,
+                                         uint32_t expectedDur) {
+                assert(seg.samples.size() == expectedCount);
+                for (size_t i = 0; i < expectedCount; ++i) {
+                    const auto &s = seg.samples[i];
+                    assert(s.offset + s.size <= segBytes.size());
+                    assert(s.size >= 8);
+                    assert(s.durationTicks == expectedDur);
+                    assert(s.ptsTicks == expectedBasePts + static_cast<int64_t>(i) * static_cast<int64_t>(expectedDur));
+                    const uint8_t *p = segBytes.data() + s.offset;
+                    assert(p[0] == 0xA5u);
+                    assert(p[1] == static_cast<uint8_t>(i & 0xFFu));
+                    uint16_t hdrLen = static_cast<uint16_t>((static_cast<uint16_t>(p[2]) << 8) | p[3]);
+                    assert(hdrLen == s.size);
+                    assert(p[s.size - 1] == static_cast<uint8_t>((i & 0xFFu) ^ 0xFFu));
+                }
+            };
+
+            // 1. Multi-trak init: non-audio track 2 (mdhd=1000, trex=500/32) + audio track 7 (tkhd v1, mdhd=44100, trex=1024/0)
+            unixnu::music::Fmp4InitInfo initInfo;
+            assert(unixnu::music::parseFmp4InitSegment(initBytes.data(), initBytes.size(), &initInfo));
+            assert(initInfo.origFormat == 0x6d703461u); // 'mp4a'
+            assert(initInfo.schemeType == 0x63626373u); // 'cbcs'
+            assert(initInfo.audioTrackId == 7u);
+            assert(initInfo.mdhdTimescale == 44100u);
+            assert(initInfo.trexDefaultDuration == 1024u);
+            assert(initInfo.trexDefaultSize == 0u);
+
+            // 2. Multi-trun explicit data_offset (with styp prefix and padding gaps between runs)
+            unixnu::music::Fmp4SegmentInfo expSeg;
+            assert(unixnu::music::parseFmp4MediaSegment(explicitSegBytes.data(), explicitSegBytes.size(), initInfo, &expSeg));
+            assert(expSeg.hasTfdt && expSeg.firstTfdtTicks == 44100u);
+            verifyFrameMarkers(explicitSegBytes, expSeg, 23u, 44100, 1024u);
+
+            // 3. Multi-trun contiguous continuation (trun#0 explicit, trun#1 omitted data_offset, trun#2 explicit after gap)
+            unixnu::music::Fmp4SegmentInfo contigSeg;
+            assert(unixnu::music::parseFmp4MediaSegment(contigSegBytes.data(), contigSegBytes.size(), initInfo, &contigSeg));
+            assert(contigSeg.hasTfdt && contigSeg.firstTfdtTicks == 10240u);
+            verifyFrameMarkers(contigSegBytes, contigSeg, 18u, 10240, 1024u);
+
+            // 4. Multi-traf filtering in both orders (track 2 metadata + track 7 audio across two moof+mdat pairs)
+            unixnu::music::Fmp4SegmentInfo mtSeg;
+            assert(unixnu::music::parseFmp4MediaSegment(multiTrafBytes.data(), multiTrafBytes.size(), initInfo, &mtSeg));
+            assert(mtSeg.hasTfdt && mtSeg.firstTfdtTicks == 88200u);
+            verifyFrameMarkers(multiTrafBytes, mtSeg, 10u, 88200, 1024u);
+
+            // 5. Negative / INT32_MIN / OOB / overflow trun bounds safety
+            unixnu::music::Fmp4SegmentInfo badSeg;
+            assert(!unixnu::music::parseFmp4MediaSegment(badNegBytes.data(), badNegBytes.size(), initInfo, &badSeg));
+            assert(badSeg.samples.empty());
+            assert(!unixnu::music::parseFmp4MediaSegment(badMinBytes.data(), badMinBytes.size(), initInfo, &badSeg));
+            assert(badSeg.samples.empty());
+            assert(!unixnu::music::parseFmp4MediaSegment(badPastBytes.data(), badPastBytes.size(), initInfo, &badSeg));
+            assert(badSeg.samples.empty());
+            assert(!unixnu::music::parseFmp4MediaSegment(badSizeBytes.data(), badSizeBytes.size(), initInfo, &badSeg));
+            assert(badSeg.samples.empty());
+
+            // 6. Partial OOB trun: trun#0 valid (3 frames), trun#1 OOB, trun#2 omitted data_offset -> ONLY 3 frames
+            unixnu::music::Fmp4SegmentInfo partSeg;
+            assert(unixnu::music::parseFmp4MediaSegment(partialOobBytes.data(), partialOobBytes.size(), initInfo, &partSeg));
+            verifyFrameMarkers(partialOobBytes, partSeg, 3u, 0, 1024u);
+
+            // 7. File-absolute base_data_offset (> segment len) in HLS byte-range subsegment -> moof-relative fallback
+            unixnu::music::Fmp4SegmentInfo absSeg;
+            assert(unixnu::music::parseFmp4MediaSegment(absBaseBytes.data(), absBaseBytes.size(), initInfo, &absSeg));
+            verifyFrameMarkers(absBaseBytes, absSeg, 6u, 20480, 1024u);
+
+            printf("MULTI_TRUN_TRAF_OK exp=%zu contig=%zu mt=%zu part=%zu abs=%zu\n",
+                   expSeg.samples.size(), contigSeg.samples.size(), mtSeg.samples.size(),
+                   partSeg.samples.size(), absSeg.samples.size());
+            return 0;
+        }
+
+        if (strcmp(mode, "key_cache_and_flush_guard_tests") == 0) {
+            assert(argc >= 8);
+            const char *sockPath = argv[2];
+            const char *certUrl = argv[3];
+            const char *ksmUrl = argv[4];
+            const char *m3u8TwoKey = argv[5];
+            const char *m3u8FiveKey = argv[6];
+            const char *flushLogPath = argv[7];
+
+            // 1. Pure recordAutoFlushAndCheckLoop checks
+            {
+                std::deque<unixnu::music::AutoFlushEvent> hist;
+                for (int i = 0; i < 6; ++i) {
+                    assert(!unixnu::music::recordAutoFlushAndCheckLoop(hist, 10.0 + i * 0.5, 5.0 + i * 0.1));
+                }
+                // 7th flush within 10s with only 1.0s net progress (< 2.0s) trips breaker
+                assert(unixnu::music::recordAutoFlushAndCheckLoop(hist, 13.0, 6.0));
+            }
+            {
+                std::deque<unixnu::music::AutoFlushEvent> hist;
+                // 7 flushes within 10s with >= 2.0s net media progress does NOT trip at 7
+                for (int i = 0; i < 7; ++i) {
+                    assert(!unixnu::music::recordAutoFlushAndCheckLoop(hist, 10.0 + i * 0.6, 1.0 + i * 0.5));
+                }
+                // Pushing past 12 flushes within 10s trips hard storm cap even with progress
+                for (int i = 7; i < 12; ++i) {
+                    assert(!unixnu::music::recordAutoFlushAndCheckLoop(hist, 10.0 + i * 0.6, 1.0 + i * 0.5));
+                }
+                assert(unixnu::music::recordAutoFlushAndCheckLoop(hist, 17.5, 8.0));
+            }
+            {
+                std::deque<unixnu::music::AutoFlushEvent> hist;
+                // Sparse route switches (1 every 3s -> <= 4 in any 10s window) never trip
+                for (int i = 0; i < 15; ++i) {
+                    assert(!unixnu::music::recordAutoFlushAndCheckLoop(hist, i * 3.0, 2.0));
+                }
+            }
+            assert(!unixnu::music::isFairPlayFallbackWorthyError("audio_renderer_flush_loop"));
+
+            // 2. Per-track 2-key cache across seek + automatic flushes (zero redundant KSM exchanges)
+            {
+                unixnu::music::FairPlayConfig cfg;
+                cfg.corefpSocketPath = sockPath;
+                cfg.testCertUrl = certUrl;
+                cfg.testKsmHttpUrl = ksmUrl;
+                cfg.qualityPreference = "auto";
+                cfg.disableAudioOutputForTesting = true;
+                unixnu::music::MusicFairPlayController ctrl(cfg);
+                unixnu::music::FairPlayTrackRequest req;
+                req.adamId = "1064019695";
+                req.hlsUrl = m3u8TwoKey;
+                req.durationSec = 2.0;
+                req.startTimeSec = 0.0;
+                req.play = true;
+                req.volume = 0.8;
+                ctrl.loadPlay(req);
+
+                bool pumpedBoth = false;
+                for (int i = 0; i < 100; ++i) {
+                    usleep(40000);
+                    if (ctrl.cachedKeyCountForTesting() == 2 && ctrl.enqueuedSamplesCountForTesting() >= 80) {
+                        pumpedBoth = true;
+                        break;
+                    }
+                }
+                assert(pumpedBoth);
+
+                uint64_t beforeSeek = ctrl.enqueuedSamplesCountForTesting();
+                ctrl.seek(0.0);
+                bool rePumped = false;
+                for (int i = 0; i < 100; ++i) {
+                    usleep(40000);
+                    if (ctrl.enqueuedSamplesCountForTesting() >= beforeSeek + 80) {
+                        rePumped = true;
+                        break;
+                    }
+                }
+                assert(rePumped);
+                assert(ctrl.cachedKeyCountForTesting() == 2);
+
+                uint64_t beforeFlush = ctrl.enqueuedSamplesCountForTesting();
+                ctrl.simulateAutoFlushForTesting(0.25);
+                bool flushedOnce = false;
+                for (int i = 0; i < 100; ++i) {
+                    usleep(40000);
+                    if (ctrl.enqueuedSamplesCountForTesting() >= beforeFlush + 30) {
+                        flushedOnce = true;
+                        break;
+                    }
+                }
+                assert(flushedOnce);
+                assert(ctrl.getState().playbackState == "playing" || ctrl.getState().playbackState == "ended");
+                ctrl.shutdown();
+            }
+
+            // 3. 5-key LRU eviction bound (cachedKeyCount capped at 4)
+            {
+                unixnu::music::FairPlayConfig cfg;
+                cfg.corefpSocketPath = sockPath;
+                cfg.testCertUrl = certUrl;
+                cfg.testKsmHttpUrl = ksmUrl;
+                cfg.qualityPreference = "auto";
+                cfg.disableAudioOutputForTesting = true;
+                unixnu::music::MusicFairPlayController ctrl(cfg);
+                unixnu::music::FairPlayTrackRequest req;
+                req.adamId = "1064019696";
+                req.hlsUrl = m3u8FiveKey;
+                req.durationSec = 5.0;
+                req.startTimeSec = 0.0;
+                req.play = true;
+                req.volume = 0.8;
+                ctrl.loadPlay(req);
+
+                bool pumpedFive = false;
+                for (int i = 0; i < 120; ++i) {
+                    usleep(40000);
+                    if (ctrl.enqueuedSamplesCountForTesting() >= 200) {
+                        pumpedFive = true;
+                        break;
+                    }
+                }
+                assert(pumpedFive);
+                assert(ctrl.cachedKeyCountForTesting() == 4);
+                ctrl.shutdown();
+            }
+
+            // 4. End-to-end flush-loop circuit breaker using simulateAutoFlushForTesting
+            {
+                unixnu::music::FairPlayConfig cfg;
+                cfg.corefpSocketPath = sockPath;
+                cfg.testCertUrl = certUrl;
+                cfg.testKsmHttpUrl = ksmUrl;
+                cfg.logPath = flushLogPath;
+                cfg.qualityPreference = "auto";
+                cfg.disableAudioOutputForTesting = true;
+                unixnu::music::MusicFairPlayController ctrl(cfg);
+                unixnu::music::FairPlayTrackRequest req;
+                req.adamId = "1064019697";
+                req.hlsUrl = m3u8TwoKey;
+                req.durationSec = 20.0;
+                req.startTimeSec = 0.0;
+                req.play = true;
+                req.volume = 0.8;
+                ctrl.loadPlay(req);
+
+                bool playing = false;
+                for (int i = 0; i < 100; ++i) {
+                    usleep(40000);
+                    auto st = ctrl.getState();
+                    if (st.playbackState == "playing" && ctrl.cachedKeyCountForTesting() == 2 &&
+                        ctrl.enqueuedSamplesCountForTesting() >= 80) {
+                        playing = true;
+                        break;
+                    }
+                }
+                assert(playing);
+
+                // First flush at 0.25s recovers cleanly and logs (flushTime)
+                uint64_t enqBefore = ctrl.enqueuedSamplesCountForTesting();
+                ctrl.simulateAutoFlushForTesting(0.25);
+                bool recovered = false;
+                for (int i = 0; i < 80; ++i) {
+                    usleep(30000);
+                    if (ctrl.enqueuedSamplesCountForTesting() > enqBefore) {
+                        recovered = true;
+                        break;
+                    }
+                }
+                assert(recovered);
+                assert(ctrl.getState().playbackState == "playing");
+
+                // 6 more rapid flushes stuck at 0.30s -> 7th flush within 10s with 0.05s progress trips breaker!
+                bool tripped = false;
+                for (int f = 0; f < 10 && !tripped; ++f) {
+                    uint64_t prevEnq = ctrl.enqueuedSamplesCountForTesting();
+                    ctrl.simulateAutoFlushForTesting(0.30);
+                    for (int w = 0; w < 60; ++w) {
+                        usleep(25000);
+                        auto st = ctrl.getState();
+                        if (st.playbackState == "error" && st.error == "audio_renderer_flush_loop") {
+                            tripped = true;
+                            break;
+                        }
+                        if (ctrl.enqueuedSamplesCountForTesting() > prevEnq) {
+                            break;
+                        }
+                    }
+                }
+                assert(tripped);
+                uint64_t enqAtTrip = ctrl.enqueuedSamplesCountForTesting();
+                ctrl.simulateAutoFlushForTesting(0.30);
+                usleep(200000);
+                auto finalSt = ctrl.getState();
+                assert(finalSt.playbackState == "error");
+                assert(finalSt.error == "audio_renderer_flush_loop");
+                assert(ctrl.enqueuedSamplesCountForTesting() == enqAtTrip);
+                ctrl.shutdown();
+            }
+
+            printf("KEY_CACHE_AND_FLUSH_GUARD_OK\n");
+            return 0;
+        }
     }
     return 2;
 }
@@ -1941,7 +2233,7 @@ def _pack_box(btype: bytes, payload: bytes) -> bytes:
     return struct.pack(">I4s", 8 + len(payload), btype) + payload
 
 
-def _build_synthetic_encrypted_fmp4(codec: str, xor_key: int) -> tuple[bytes, bytes]:
+def _build_synthetic_encrypted_fmp4(codec: str, xor_key: int, multi_trun: bool = False) -> tuple[bytes, bytes]:
     """Generate real AAC or ALAC frames via afconvert and wrap them as encrypted cbc2/cbcs fMP4 init+media."""
     with tempfile.TemporaryDirectory() as td:
         wav_p = Path(td) / "tone.wav"
@@ -2012,12 +2304,31 @@ def _build_synthetic_encrypted_fmp4(codec: str, xor_key: int) -> tuple[bytes, by
     enc_frames = [bytes(b ^ xor_key for b in fr) if len(fr) >= 16 else fr for fr in frames]
     tfhd = _pack_box(b"tfhd", struct.pack(">III", 0x020008, 1, def_dur))
     tfdt = _pack_box(b"tfdt", struct.pack(">II", 0, 0))
-    trun_body = struct.pack(">IIi", 0x000201, len(enc_frames), 0) + b"".join(struct.pack(">I", len(f)) for f in enc_frames)
-    draft_moof = _pack_box(b"moof", _pack_box(b"traf", tfhd + tfdt + _pack_box(b"trun", trun_body)))
-    real_trun = struct.pack(">IIi", 0x000201, len(enc_frames), len(draft_moof) + 8) + b"".join(
-        struct.pack(">I", len(f)) for f in enc_frames
-    )
-    moof = _pack_box(b"moof", _pack_box(b"traf", tfhd + tfdt + _pack_box(b"trun", real_trun)))
+    if multi_trun and len(enc_frames) >= 30:
+        chunks = [enc_frames[:15], enc_frames[15:30], enc_frames[30:]]
+        draft_truns = b"".join(
+            _pack_box(b"trun", struct.pack(">IIi", 0x000201, len(c), 0) + b"".join(struct.pack(">I", len(f)) for f in c))
+            for c in chunks
+        )
+        draft_moof = _pack_box(b"moof", _pack_box(b"traf", tfhd + tfdt + draft_truns))
+        run_off = len(draft_moof) + 8
+        real_truns = []
+        for c in chunks:
+            real_truns.append(
+                _pack_box(
+                    b"trun",
+                    struct.pack(">IIi", 0x000201, len(c), run_off) + b"".join(struct.pack(">I", len(f)) for f in c),
+                )
+            )
+            run_off += sum(len(f) for f in c)
+        moof = _pack_box(b"moof", _pack_box(b"traf", tfhd + tfdt + b"".join(real_truns)))
+    else:
+        trun_body = struct.pack(">IIi", 0x000201, len(enc_frames), 0) + b"".join(struct.pack(">I", len(f)) for f in enc_frames)
+        draft_moof = _pack_box(b"moof", _pack_box(b"traf", tfhd + tfdt + _pack_box(b"trun", trun_body)))
+        real_trun = struct.pack(">IIi", 0x000201, len(enc_frames), len(draft_moof) + 8) + b"".join(
+            struct.pack(">I", len(f)) for f in enc_frames
+        )
+        moof = _pack_box(b"moof", _pack_box(b"traf", tfhd + tfdt + _pack_box(b"trun", real_trun)))
     media_bytes = moof + _pack_box(b"mdat", b"".join(enc_frames))
     return init_bytes, media_bytes
 
@@ -2033,6 +2344,7 @@ class MockCoreFpKdServer:
         self.active_movie: set[int] = set()
         self.active_exchange: set[int] = set()
         self.active_decrypt: set[int] = set()
+        self.peak_decrypt = 0
         self.batch_calls = 0
         self.decrypted_samples = 0
         self._stop = threading.Event()
@@ -2100,6 +2412,8 @@ class MockCoreFpKdServer:
                 dsid = self.next_sid
                 self.next_sid += 1
                 self.active_decrypt.add(dsid)
+                if len(self.active_decrypt) > self.peak_decrypt:
+                    self.peak_decrypt = len(self.active_decrypt)
                 return 0, dsid, b""
             if op == 34:  # KD_DECRYPT_BATCH
                 if sid not in self.active_decrypt:
@@ -2937,6 +3251,330 @@ class MusicBridgeTests(unittest.TestCase):
                     self.assertAlmostEqual(vol_1002, 0.55, places=2)
                 finally:
                     cdp_1002.close()
+            finally:
+                kd_srv.close()
+                http_srv.close()
+
+    def test_fairplay_fmp4_multi_trun_multi_traf_and_bounds_asan(self):
+        def make_marker_frame(idx: int, length: int) -> bytes:
+            assert length >= 8
+            body = bytes(((idx * 31 + j) & 0xFF) for j in range(length - 5))
+            return bytes([0xA5, idx & 0xFF, (length >> 8) & 0xFF, length & 0xFF]) + body + bytes([(idx & 0xFF) ^ 0xFF])
+
+        def build_trun(flags: int, sizes: list[int], data_offset: int | None = None) -> bytes:
+            parts = [struct.pack(">II", flags, len(sizes))]
+            if flags & 0x000001:
+                assert data_offset is not None
+                parts.append(struct.pack(">i", data_offset))
+            if flags & 0x000200:
+                parts.extend(struct.pack(">I", sz) for sz in sizes)
+            return _pack_box(b"trun", b"".join(parts))
+
+        # Build multi-trak init: non-audio track 2 (tkhd v0, mdhd=1000, tx3g) + audio track 7 (tkhd v1, mdhd=44100, enca/mp4a/cbcs)
+        aac_init_ref, _ = _build_synthetic_encrypted_fmp4("aac", xor_key=0x5A)
+        esds_idx = aac_init_ref.find(b"esds")
+        assert esds_idx >= 4
+        esds_sz = struct.unpack_from(">I", aac_init_ref, esds_idx - 4)[0]
+        esds_box = aac_init_ref[esds_idx - 4 : esds_idx - 4 + esds_sz]
+        sinf = _pack_box(
+            b"sinf",
+            _pack_box(b"frma", b"mp4a")
+            + _pack_box(b"schm", b"\x00\x00\x00\x00cbcs\x00\x01\x00\x00")
+            + _pack_box(b"schi", b""),
+        )
+        audio_hdr = b"\x00" * 6 + struct.pack(">H", 1) + b"\x00" * 8 + struct.pack(">HHII", 2, 16, 0, 44100 << 16)
+        enca = _pack_box(b"enca", audio_hdr + esds_box + sinf)
+        stsd_audio = _pack_box(b"stsd", struct.pack(">II", 0, 1) + enca)
+        tkhd_v0_meta = _pack_box(b"tkhd", struct.pack(">IIII", 0, 0, 0, 2) + b"\x00" * 68)
+        mdhd_meta = _pack_box(b"mdhd", struct.pack(">IIIIII", 0, 0, 0, 1000, 0, 0))
+        stsd_meta = _pack_box(b"stsd", struct.pack(">II", 0, 1) + _pack_box(b"tx3g", b"\x00" * 24))
+        trak_meta = _pack_box(b"trak", tkhd_v0_meta + _pack_box(b"mdia", mdhd_meta + _pack_box(b"minf", _pack_box(b"stbl", stsd_meta))))
+
+        # tkhd v1: 4B ver/flags + 8B creation + 8B modification + 4B track_ID(7) + trailing bytes
+        tkhd_v1_audio = _pack_box(b"tkhd", struct.pack(">IQQI", 0x01000003, 0, 0, 7) + b"\x00" * 68)
+        mdhd_audio = _pack_box(b"mdhd", struct.pack(">IIIIII", 0, 0, 0, 44100, 0, 0))
+        trak_audio = _pack_box(b"trak", tkhd_v1_audio + _pack_box(b"mdia", mdhd_audio + _pack_box(b"minf", _pack_box(b"stbl", stsd_audio))))
+        trex_meta = _pack_box(b"trex", struct.pack(">IIIIII", 0, 2, 1, 500, 32, 0))
+        trex_audio = _pack_box(b"trex", struct.pack(">IIIIII", 0, 7, 1, 1024, 0, 0))
+        multi_init = _pack_box(b"ftyp", b"M4A \x00\x00\x00\x00M4A ") + _pack_box(
+            b"moov",
+            trak_meta + trak_audio + _pack_box(b"mvex", trex_meta + trex_audio),
+        )
+
+        # 1. Multi-trun explicit data_offset (3 runs: 11 small + 7 medium + 5 large frames with gaps & styp prefix)
+        run0 = [make_marker_frame(i, 24 + i * 2) for i in range(11)]
+        run1 = [make_marker_frame(11 + i, 96 + i * 5) for i in range(7)]
+        run2 = [make_marker_frame(18 + i, 240 + i * 11) for i in range(5)]
+        gap01 = b"\xEE" * 19
+        gap12 = b"\xDD" * 7
+        mdat_payload_exp = b"".join(run0) + gap01 + b"".join(run1) + gap12 + b"".join(run2)
+        tfhd_7 = _pack_box(b"tfhd", struct.pack(">III", 0x020008, 7, 1024))
+        tfdt_exp = _pack_box(b"tfdt", struct.pack(">II", 0, 44100))
+        draft_truns = (
+            build_trun(0x000201, [len(f) for f in run0], 0)
+            + build_trun(0x000201, [len(f) for f in run1], 0)
+            + build_trun(0x000201, [len(f) for f in run2], 0)
+        )
+        draft_moof = _pack_box(b"moof", _pack_box(b"traf", tfhd_7 + tfdt_exp + draft_truns))
+        off0 = len(draft_moof) + 8
+        off1 = off0 + sum(len(f) for f in run0) + len(gap01)
+        off2 = off1 + sum(len(f) for f in run1) + len(gap12)
+        real_moof_exp = _pack_box(
+            b"moof",
+            _pack_box(
+                b"traf",
+                tfhd_7
+                + tfdt_exp
+                + build_trun(0x000201, [len(f) for f in run0], off0)
+                + build_trun(0x000201, [len(f) for f in run1], off1)
+                + build_trun(0x000201, [len(f) for f in run2], off2),
+            ),
+        )
+        explicit_seg = _pack_box(b"styp", b"msdh\x00\x00\x00\x00msdh") + real_moof_exp + _pack_box(b"mdat", mdat_payload_exp)
+
+        # 2. Multi-trun contiguous continuation (trun#0 explicit, trun#1 omitted data_offset, trun#2 explicit after 13B gap)
+        c0 = [make_marker_frame(i, 40 + i) for i in range(6)]
+        c1 = [make_marker_frame(6 + i, 52 + i * 3) for i in range(8)]
+        c2 = [make_marker_frame(14 + i, 70 + i * 2) for i in range(4)]
+        c_gap = b"\xCC" * 13
+        mdat_payload_contig = b"".join(c0) + b"".join(c1) + c_gap + b"".join(c2)
+        tfdt_contig = _pack_box(b"tfdt", struct.pack(">II", 0, 10240))
+        draft_contig_truns = (
+            build_trun(0x000201, [len(f) for f in c0], 0)
+            + build_trun(0x000200, [len(f) for f in c1])
+            + build_trun(0x000201, [len(f) for f in c2], 0)
+        )
+        draft_contig_moof = _pack_box(b"moof", _pack_box(b"traf", tfhd_7 + tfdt_contig + draft_contig_truns))
+        c_off0 = len(draft_contig_moof) + 8
+        c_off2 = c_off0 + sum(len(f) for f in c0) + sum(len(f) for f in c1) + len(c_gap)
+        contig_seg = (
+            _pack_box(
+                b"moof",
+                _pack_box(
+                    b"traf",
+                    tfhd_7
+                    + tfdt_contig
+                    + build_trun(0x000201, [len(f) for f in c0], c_off0)
+                    + build_trun(0x000200, [len(f) for f in c1])
+                    + build_trun(0x000201, [len(f) for f in c2], c_off2),
+                ),
+            )
+            + _pack_box(b"mdat", mdat_payload_contig)
+        )
+
+        # 3. Multi-traf filtering (moof #1: track 2 meta BEFORE track 7 audio; moof #2: track 7 audio BEFORE track 2 meta)
+        tfhd_2 = _pack_box(b"tfhd", struct.pack(">III", 0x020008, 2, 500))
+        meta_blob1 = b"\x11" * 32 + b"\x22" * 32
+        aud_a = [make_marker_frame(i, 48 + i * 4) for i in range(3)]
+        aud_b = [make_marker_frame(3 + i, 64 + i * 2) for i in range(2)]
+        draft_mt1 = _pack_box(
+            b"moof",
+            _pack_box(b"traf", tfhd_2 + _pack_box(b"tfdt", struct.pack(">II", 0, 999999)) + build_trun(0x000201, [32, 32], 0))
+            + _pack_box(
+                b"traf",
+                tfhd_7
+                + _pack_box(b"tfdt", struct.pack(">II", 0, 88200))
+                + build_trun(0x000201, [len(f) for f in aud_a], 0)
+                + build_trun(0x000201, [len(f) for f in aud_b], 0),
+            ),
+        )
+        m1_base = len(draft_mt1) + 8
+        m1_aud_a = m1_base + len(meta_blob1)
+        m1_aud_b = m1_aud_a + sum(len(f) for f in aud_a)
+        mt1 = (
+            _pack_box(
+                b"moof",
+                _pack_box(b"traf", tfhd_2 + _pack_box(b"tfdt", struct.pack(">II", 0, 999999)) + build_trun(0x000201, [32, 32], m1_base))
+                + _pack_box(
+                    b"traf",
+                    tfhd_7
+                    + _pack_box(b"tfdt", struct.pack(">II", 0, 88200))
+                    + build_trun(0x000201, [len(f) for f in aud_a], m1_aud_a)
+                    + build_trun(0x000201, [len(f) for f in aud_b], m1_aud_b),
+                ),
+            )
+            + _pack_box(b"mdat", meta_blob1 + b"".join(aud_a) + b"".join(aud_b))
+        )
+
+        aud_c = [make_marker_frame(5 + i, 80 + i * 3) for i in range(5)]
+        meta_blob2 = b"\x33" * 40
+        draft_mt2 = _pack_box(
+            b"moof",
+            _pack_box(b"traf", tfhd_7 + build_trun(0x000201, [len(f) for f in aud_c], 0))
+            + _pack_box(b"traf", tfhd_2 + _pack_box(b"tfdt", struct.pack(">II", 0, 123456)) + build_trun(0x000201, [40], 0)),
+        )
+        m2_base = len(draft_mt2) + 8
+        m2_meta = m2_base + sum(len(f) for f in aud_c)
+        mt2 = (
+            _pack_box(
+                b"moof",
+                _pack_box(b"traf", tfhd_7 + build_trun(0x000201, [len(f) for f in aud_c], m2_base))
+                + _pack_box(b"traf", tfhd_2 + _pack_box(b"tfdt", struct.pack(">II", 0, 123456)) + build_trun(0x000201, [40], m2_meta)),
+            )
+            + _pack_box(b"mdat", b"".join(aud_c) + meta_blob2)
+        )
+        multi_traf_seg = mt1 + mt2
+
+        # 4. Negative, INT32_MIN, past-end, and overflow sample_size segments
+        sample_payload = b"".join(make_marker_frame(i, 32) for i in range(3))
+        bad_neg = _pack_box(b"moof", _pack_box(b"traf", tfhd_7 + build_trun(0x000201, [32], -64))) + _pack_box(b"mdat", sample_payload)
+        bad_min = _pack_box(b"moof", _pack_box(b"traf", tfhd_7 + build_trun(0x000201, [32], -2147483648))) + _pack_box(b"mdat", sample_payload)
+        bad_past = _pack_box(b"moof", _pack_box(b"traf", tfhd_7 + build_trun(0x000201, [32], 65536))) + _pack_box(b"mdat", sample_payload)
+        draft_sz = _pack_box(b"moof", _pack_box(b"traf", tfhd_7 + build_trun(0x000201, [0xFFFFFFFF], 0)))
+        bad_size = _pack_box(b"moof", _pack_box(b"traf", tfhd_7 + build_trun(0x000201, [0xFFFFFFFF], len(draft_sz) + 8))) + _pack_box(
+            b"mdat", sample_payload
+        )
+
+        # 5. Partial OOB trun: trun#0 valid (3 frames), trun#1 OOB, trun#2 omitted data_offset
+        p0 = [make_marker_frame(i, 36) for i in range(3)]
+        draft_part = _pack_box(
+            b"moof",
+            _pack_box(
+                b"traf",
+                tfhd_7
+                + build_trun(0x000201, [36, 36, 36], 0)
+                + build_trun(0x000201, [36], 99999)
+                + build_trun(0x000200, [36]),
+            ),
+        )
+        partial_oob = (
+            _pack_box(
+                b"moof",
+                _pack_box(
+                    b"traf",
+                    tfhd_7
+                    + build_trun(0x000201, [36, 36, 36], len(draft_part) + 8)
+                    + build_trun(0x000201, [36], 99999)
+                    + build_trun(0x000200, [36]),
+                ),
+            )
+            + _pack_box(b"mdat", b"".join(p0) + b"\x99" * 64)
+        )
+
+        # 6. File-absolute base_data_offset (> segment len) in HLS byte-range subsegment -> moof-relative fallback
+        ab = [make_marker_frame(i, 44 + i * 2) for i in range(6)]
+        tfhd_abs = _pack_box(b"tfhd", struct.pack(">IIQI", 0x000009, 7, 5000000, 1024))
+        tfdt_abs = _pack_box(b"tfdt", struct.pack(">II", 0, 20480))
+        draft_abs = _pack_box(b"moof", _pack_box(b"traf", tfhd_abs + tfdt_abs + build_trun(0x000201, [len(f) for f in ab], 0)))
+        abs_base_seg = (
+            _pack_box(
+                b"moof",
+                _pack_box(b"traf", tfhd_abs + tfdt_abs + build_trun(0x000201, [len(f) for f in ab], len(draft_abs) + 8)),
+            )
+            + _pack_box(b"mdat", b"".join(ab))
+        )
+
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            src = base / "fp_harness.mm"
+            binp = base / "fp_harness"
+            src.write_text(FAIRPLAY_HARNESS_MM, encoding="utf-8")
+            _compile_harness(src, binp)
+            blobs = [
+                ("init.mp4", multi_init),
+                ("explicit.m4s", explicit_seg),
+                ("contig.m4s", contig_seg),
+                ("multitraf.m4s", multi_traf_seg),
+                ("bad_neg.m4s", bad_neg),
+                ("bad_min.m4s", bad_min),
+                ("bad_past.m4s", bad_past),
+                ("bad_size.m4s", bad_size),
+                ("partial_oob.m4s", partial_oob),
+                ("abs_base.m4s", abs_base_seg),
+            ]
+            paths: list[str] = []
+            for name, payload in blobs:
+                p = base / name
+                p.write_bytes(payload)
+                paths.append(str(p))
+            out = subprocess.run(
+                [str(binp), "multi_trun_and_traf_tests", *paths],
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=20.0,
+            )
+            self.assertIn("MULTI_TRUN_TRAF_OK exp=23 contig=18 mt=10 part=3 abs=6", out.stdout)
+
+    def test_fairplay_key_cache_and_auto_flush_loop_breaker_asan(self):
+        aac_init, aac_seg = _build_synthetic_encrypted_fmp4("aac", xor_key=0x5A, multi_trun=True)
+        m3u8_2key = (
+            "#EXTM3U\n#EXT-X-VERSION:7\n"
+            '#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://itunes.apple.com/P000000000/s1/e1",KEYFORMAT="com.apple.streamingkeydelivery"\n'
+            '#EXT-X-MAP:URI="/aac_init.mp4"\n'
+            "#EXTINF:1.0,\n/aac_seg.m4s\n"
+            '#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://itunes.apple.com/p1064019695/c6",KEYFORMAT="com.apple.streamingkeydelivery"\n'
+            "#EXTINF:1.0,\n/aac_seg.m4s\n"
+        ).encode("utf-8")
+        m3u8_5key = (
+            "#EXTM3U\n#EXT-X-VERSION:7\n"
+            '#EXT-X-MAP:URI="/aac_init.mp4"\n'
+            '#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://itunes.apple.com/P000000000/s1/e1",KEYFORMAT="com.apple.streamingkeydelivery"\n'
+            "#EXTINF:1.0,\n/aac_seg.m4s\n"
+            '#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://itunes.apple.com/p1064019696/c6",KEYFORMAT="com.apple.streamingkeydelivery"\n'
+            "#EXTINF:1.0,\n/aac_seg.m4s\n"
+            '#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://itunes.apple.com/p1064019696/c7",KEYFORMAT="com.apple.streamingkeydelivery"\n'
+            "#EXTINF:1.0,\n/aac_seg.m4s\n"
+            '#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://itunes.apple.com/p1064019696/c8",KEYFORMAT="com.apple.streamingkeydelivery"\n'
+            "#EXTINF:1.0,\n/aac_seg.m4s\n"
+            '#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://itunes.apple.com/p1064019696/c9",KEYFORMAT="com.apple.streamingkeydelivery"\n'
+            "#EXTINF:1.0,\n/aac_seg.m4s\n"
+        ).encode("utf-8")
+        http_srv = MockFairPlayHttpServer(
+            {
+                "/two_key.m3u8": m3u8_2key,
+                "/five_key.m3u8": m3u8_5key,
+                "/aac_init.mp4": aac_init,
+                "/aac_seg.m4s": aac_seg,
+                "/cert.der": b"MOCK_APPLE_FPS_CERT_DER_BYTES_0123456789",
+            }
+        )
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            sock_path = base / "corefp.sock"
+            flush_log = base / "flush_guard.log"
+            kd_srv = MockCoreFpKdServer(sock_path, xor_key=0x5A)
+            try:
+                src = base / "fp_harness.mm"
+                binp = base / "fp_harness"
+                src.write_text(FAIRPLAY_HARNESS_MM, encoding="utf-8")
+                _compile_harness(src, binp)
+                out = subprocess.run(
+                    [
+                        str(binp),
+                        "key_cache_and_flush_guard_tests",
+                        str(sock_path),
+                        f"{http_srv.base_url}/cert.der",
+                        f"{http_srv.base_url}/ksm",
+                        f"{http_srv.base_url}/two_key.m3u8",
+                        f"{http_srv.base_url}/five_key.m3u8",
+                        str(flush_log),
+                    ],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    timeout=30.0,
+                )
+                self.assertIn("KEY_CACHE_AND_FLUSH_GUARD_OK", out.stdout)
+                # Total KSM calls across all 3 controller runs:
+                # run 1 (2-key + seek + flush): exactly 2 KSM calls (zero ping-pong!)
+                # run 2 (5-key LRU): exactly 5 KSM calls
+                # run 3 (2-key + 7 flushes): exactly 2 KSM calls (zero ping-pong during flush recovery!)
+                # Total MUST be exactly 9!
+                with http_srv.lock:
+                    self.assertEqual(
+                        len(http_srv.ksm_requests),
+                        9,
+                        f"expected exactly 9 KSM requests (2 + 5 + 2, zero ping-pong), got {len(http_srv.ksm_requests)}",
+                    )
+                with kd_srv.lock:
+                    self.assertLessEqual(kd_srv.peak_decrypt, 4, f"decrypt cache exceeded LRU cap 4: peak={kd_srv.peak_decrypt}")
+                    self.assertEqual(len(kd_srv.active_decrypt), 0, "decrypt session leaked")
+                    self.assertEqual(len(kd_srv.active_exchange), 0, "exchange session leaked")
+                    self.assertEqual(len(kd_srv.active_movie), 0, "movie_id session leaked")
+                log_text = flush_log.read_text(encoding="utf-8")
+                self.assertIn("requeueing from 0.250000 (flushTime)", log_text)
+                self.assertIn("audio renderer automatic flush loop detected", log_text)
             finally:
                 kd_srv.close()
                 http_srv.close()

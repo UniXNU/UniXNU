@@ -30,6 +30,7 @@
 #include <sys/sysctl.h>
 #include <time.h>
 #include <unistd.h>
+#include <uuid/uuid.h>
 
 #include "SessionRestoreCore.h"
 
@@ -334,6 +335,8 @@ static void sr_load_config(NSString *path, SrConfig *cfg, SrConfigLists *lists) 
     }
 
     cfg->enabled = sr_dict_bool(dict, @"Enabled", cfg->enabled);
+    cfg->trackpad_gesture_self_heal =
+        sr_dict_bool(dict, @"TrackpadGestureSelfHeal", cfg->trackpad_gesture_self_heal);
     cfg->max_apps = sr_dict_u32(dict, @"MaxApps", cfg->max_apps);
     cfg->activate_each = sr_dict_bool(dict, @"ActivateEach", cfg->activate_each);
     cfg->stop_on_mem_warn = sr_dict_bool(dict, @"StopOnMemWarn", cfg->stop_on_mem_warn);
@@ -541,23 +544,17 @@ static NSDictionary *sr_load_state(NSString *path) {
     return [dict isKindOfClass:[NSDictionary class]] ? dict : @{};
 }
 
-static bool sr_save_state(NSString *path,
-                          NSString *bootUUID,
-                          NSString *sessionKey,
-                          NSString *summary,
-                          bool managedTalBlock) {
-    if (!path) {
+static bool sr_update_state_file(NSString *path, NSDictionary *updates) {
+    if (!path || !updates) {
         return false;
     }
     sr_ensure_parent_dir(path);
-    NSDictionary *root = @{
-        @"LastRestoredBootSessionUUID": bootUUID ?: @"",
-        @"LastRestoredSessionKey": sessionKey ?: @"",
-        @"LastRunEpoch": @((long long)time(NULL)),
-        @"LastRunSummary": summary ?: @"",
-        @"ManagedTALBlock": @(managedTalBlock),
-    };
-    NSData *data = [NSPropertyListSerialization dataWithPropertyList:root
+    NSMutableDictionary *merged = [sr_load_state(path) mutableCopy];
+    if (!merged) {
+        merged = [NSMutableDictionary dictionary];
+    }
+    [merged addEntriesFromDictionary:updates];
+    NSData *data = [NSPropertyListSerialization dataWithPropertyList:merged
                                                               format:NSPropertyListXMLFormat_v1_0
                                                              options:0
                                                                error:nil];
@@ -565,6 +562,21 @@ static bool sr_save_state(NSString *path,
         return false;
     }
     return [data writeToFile:path options:NSDataWritingAtomic error:nil] ? true : false;
+}
+
+static bool sr_save_state(NSString *path,
+                          NSString *bootUUID,
+                          NSString *sessionKey,
+                          NSString *summary,
+                          bool managedTalBlock) {
+    NSDictionary *updates = @{
+        @"LastRestoredBootSessionUUID": bootUUID ?: @"",
+        @"LastRestoredSessionKey": sessionKey ?: @"",
+        @"LastRunEpoch": @((long long)time(NULL)),
+        @"LastRunSummary": summary ?: @"",
+        @"ManagedTALBlock": @(managedTalBlock),
+    };
+    return sr_update_state_file(path, updates);
 }
 
 static bool sr_sync_user_tal_handoff(bool wantEnabled,
@@ -637,6 +649,490 @@ static int sr_acquire_instance_lock(NSString *statePath, SrLogger *lg) {
         (void)write(fd, pidBuf, (size_t)n);
     }
     return fd;
+}
+
+/* ---- Trackpad 3F/4F Horizontal Swipe Gesture Fault-Tolerance & Auto-Reset ---- */
+
+typedef struct SrTrackpadProbeSnapshot {
+    SrTrackpadGesturePrefs prefs;
+    pid_t dock_pid;
+    int64_t dock_start_sec;
+    int64_t byhost_mtime_sec;
+    int64_t mt_mtime_sec;
+    int64_t bt_mtime_sec;
+    char last_reset_session_key[256];
+    int32_t last_reset_dock_pid;
+    int64_t last_reset_epoch;
+    char last_reset_summary[256];
+} SrTrackpadProbeSnapshot;
+
+typedef struct SrTrackpadHealOutcome {
+    SrTrackpadGesturePlan plan;
+    pid_t old_dock_pid;
+    pid_t new_dock_pid;
+    bool dock_signaled;
+    bool failed;
+} SrTrackpadHealOutcome;
+
+static SrPrefInt sr_read_pref_int(CFStringRef key, CFStringRef domain, CFStringRef host) {
+    SrPrefInt out = {false, 0};
+    CFPropertyListRef val = CFPreferencesCopyValue(key, domain, kCFPreferencesCurrentUser, host);
+    if (!val) {
+        return out;
+    }
+    out.is_set = true;
+    if (CFGetTypeID(val) == CFNumberGetTypeID()) {
+        int32_t n = 0;
+        if (CFNumberGetValue((CFNumberRef)val, kCFNumberSInt32Type, &n)) {
+            out.value = n;
+        }
+    } else if (CFGetTypeID(val) == CFBooleanGetTypeID()) {
+        out.value = CFBooleanGetValue((CFBooleanRef)val) ? 1 : 0;
+    } else if (CFGetTypeID(val) == CFStringGetTypeID()) {
+        NSString *s = (__bridge NSString *)val;
+        out.value = (int32_t)[s intValue];
+    }
+    CFRelease(val);
+    return out;
+}
+
+static bool sr_seed_pref_int_if_unset(CFStringRef key,
+                                      CFStringRef domain,
+                                      CFStringRef host,
+                                      int32_t value) {
+    /* Re-verify right before writing so an explicit user preference is never overwritten. */
+    CFPropertyListRef cur = CFPreferencesCopyValue(key, domain, kCFPreferencesCurrentUser, host);
+    if (cur != NULL) {
+        CFRelease(cur);
+        return false;
+    }
+    CFNumberRef num = CFNumberCreate(kCFAllocatorDefault, kCFNumberSInt32Type, &value);
+    if (!num) {
+        return false;
+    }
+    CFPreferencesSetValue(key, num, domain, kCFPreferencesCurrentUser, host);
+    CFRelease(num);
+    return true;
+}
+
+static SrTrackpadGesturePrefs sr_probe_trackpad_gesture_prefs(void) {
+    SrTrackpadGesturePrefs p;
+    memset(&p, 0, sizeof(p));
+
+    CFStringRef mtDomain = CFSTR("com.apple.AppleMultitouchTrackpad");
+    CFStringRef btDomain = CFSTR("com.apple.driver.AppleBluetoothMultitouch.trackpad");
+
+    p.byhost_3f = sr_read_pref_int(CFSTR("com.apple.trackpad.threeFingerHorizSwipeGesture"),
+                                   kCFPreferencesAnyApplication,
+                                   kCFPreferencesCurrentHost);
+    p.byhost_4f = sr_read_pref_int(CFSTR("com.apple.trackpad.fourFingerHorizSwipeGesture"),
+                                   kCFPreferencesAnyApplication,
+                                   kCFPreferencesCurrentHost);
+    p.mt_3f = sr_read_pref_int(CFSTR("TrackpadThreeFingerHorizSwipeGesture"),
+                               mtDomain,
+                               kCFPreferencesAnyHost);
+    p.mt_4f = sr_read_pref_int(CFSTR("TrackpadFourFingerHorizSwipeGesture"),
+                               mtDomain,
+                               kCFPreferencesAnyHost);
+    p.bt_3f = sr_read_pref_int(CFSTR("TrackpadThreeFingerHorizSwipeGesture"),
+                               btDomain,
+                               kCFPreferencesAnyHost);
+    p.bt_4f = sr_read_pref_int(CFSTR("TrackpadFourFingerHorizSwipeGesture"),
+                               btDomain,
+                               kCFPreferencesAnyHost);
+    return p;
+}
+
+static int64_t sr_stat_mtime_sec(NSString *path) {
+    if (path.length == 0) {
+        return 0;
+    }
+    struct stat st;
+    if (stat([path UTF8String], &st) != 0) {
+        return 0;
+    }
+    return (int64_t)st.st_mtimespec.tv_sec;
+}
+
+static NSString *sr_find_byhost_global_prefs_path(void) {
+    NSString *byHostDir =
+        [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Preferences/ByHost"];
+    uuid_t hostUuid;
+    struct timespec waitTs = {1, 0};
+    if (gethostuuid(hostUuid, &waitTs) == 0 && !uuid_is_null(hostUuid)) {
+        char uuidStr[40];
+        memset(uuidStr, 0, sizeof(uuidStr));
+        uuid_unparse_upper(hostUuid, uuidStr);
+        NSString *name = [NSString stringWithFormat:@".GlobalPreferences.%s.plist", uuidStr];
+        return [byHostDir stringByAppendingPathComponent:name];
+    }
+
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSArray<NSString *> *files = [fm contentsOfDirectoryAtPath:byHostDir error:nil];
+    NSString *newestPath = nil;
+    int64_t newestMtime = 0;
+    for (NSString *name in files) {
+        if (![name hasPrefix:@".GlobalPreferences."] || ![name hasSuffix:@".plist"]) {
+            continue;
+        }
+        NSString *full = [byHostDir stringByAppendingPathComponent:name];
+        int64_t mt = sr_stat_mtime_sec(full);
+        if (!newestPath || mt > newestMtime) {
+            newestPath = full;
+            newestMtime = mt;
+        }
+    }
+    return newestPath;
+}
+
+static bool sr_probe_dock_process(pid_t *out_pid, int64_t *out_start_sec) {
+    if (out_pid) {
+        *out_pid = 0;
+    }
+    if (out_start_sec) {
+        *out_start_sec = 0;
+    }
+    NSArray<NSRunningApplication *> *docks =
+        [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.dock"];
+    for (NSRunningApplication *app in docks) {
+        if (!app.isTerminated && app.processIdentifier > 0) {
+            pid_t pid = app.processIdentifier;
+            int64_t startSec = 0;
+            struct proc_bsdinfo bi;
+            memset(&bi, 0, sizeof(bi));
+            if (proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &bi, (int)sizeof(bi)) == (int)sizeof(bi)) {
+                startSec = (int64_t)bi.pbi_start_tvsec;
+            }
+            if (out_pid) {
+                *out_pid = pid;
+            }
+            if (out_start_sec) {
+                *out_start_sec = startSec;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool sr_verify_pid_is_dock(pid_t pid) {
+    if (pid <= 0) {
+        return false;
+    }
+    char pathBuf[PROC_PIDPATHINFO_MAXSIZE];
+    memset(pathBuf, 0, sizeof(pathBuf));
+    if (proc_pidpath(pid, pathBuf, sizeof(pathBuf)) <= 0) {
+        return false;
+    }
+    return strstr(pathBuf, "/Dock.app/") != NULL;
+}
+
+static void sr_post_trackpad_swipe_notifications(bool post3f, bool post4f) {
+    CFNotificationCenterRef dist = CFNotificationCenterGetDistributedCenter();
+    if (!dist) {
+        return;
+    }
+    if (post3f) {
+        CFNotificationCenterPostNotification(dist,
+                                             CFSTR("3FHorizSwipeDidChangeNotification"),
+                                             NULL,
+                                             NULL,
+                                             true);
+    }
+    if (post4f) {
+        CFNotificationCenterPostNotification(dist,
+                                             CFSTR("4FHorizSwipeDidChangeNotification"),
+                                             NULL,
+                                             NULL,
+                                             true);
+    }
+}
+
+static const char *sr_fmt_pref_int(SrPrefInt p, char *buf, size_t cap) {
+    if (!p.is_set) {
+        snprintf(buf, cap, "unset");
+    } else {
+        snprintf(buf, cap, "%d", (int)p.value);
+    }
+    return buf;
+}
+
+static void sr_probe_trackpad_snapshot(NSString *statePath, SrTrackpadProbeSnapshot *out) {
+    if (!out) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    out->prefs = sr_probe_trackpad_gesture_prefs();
+    (void)sr_probe_dock_process(&out->dock_pid, &out->dock_start_sec);
+
+    NSString *prefsDir = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Preferences"];
+    NSString *byHostPath = sr_find_byhost_global_prefs_path();
+    NSString *mtPath = [prefsDir stringByAppendingPathComponent:@"com.apple.AppleMultitouchTrackpad.plist"];
+    NSString *btPath = [prefsDir stringByAppendingPathComponent:@"com.apple.driver.AppleBluetoothMultitouch.trackpad.plist"];
+    out->byhost_mtime_sec = sr_stat_mtime_sec(byHostPath);
+    out->mt_mtime_sec = sr_stat_mtime_sec(mtPath);
+    out->bt_mtime_sec = sr_stat_mtime_sec(btPath);
+
+    NSDictionary *state = sr_load_state(statePath);
+    NSString *lastSess = [state[@"LastTrackpadDockResetSessionKey"] isKindOfClass:[NSString class]]
+                             ? state[@"LastTrackpadDockResetSessionKey"]
+                             : @"";
+    if (lastSess.length > 0) {
+        sr_copy_str(out->last_reset_session_key, sizeof(out->last_reset_session_key), [lastSess UTF8String]);
+    }
+    id rawPid = state[@"LastTrackpadDockResetDockPid"];
+    if ([rawPid isKindOfClass:[NSNumber class]]) {
+        long long n = [(NSNumber *)rawPid longLongValue];
+        if (n > 0 && n <= INT32_MAX) {
+            out->last_reset_dock_pid = (int32_t)n;
+        }
+    }
+    id rawEpoch = state[@"LastTrackpadDockResetEpoch"];
+    if ([rawEpoch isKindOfClass:[NSNumber class]]) {
+        out->last_reset_epoch = [(NSNumber *)rawEpoch longLongValue];
+    }
+    NSString *lastSum = [state[@"LastTrackpadGestureSummary"] isKindOfClass:[NSString class]]
+                            ? state[@"LastTrackpadGestureSummary"]
+                            : @"";
+    if (lastSum.length > 0) {
+        sr_copy_str(out->last_reset_summary, sizeof(out->last_reset_summary), [lastSum UTF8String]);
+    }
+}
+
+static SrTrackpadGestureInput sr_make_trackpad_input(const SrTrackpadProbeSnapshot *snap,
+                                                     const char *sessionKeyC,
+                                                     const SrConfig *cfg,
+                                                     SrTrackpadTrigger trigger) {
+    SrTrackpadGestureInput in;
+    memset(&in, 0, sizeof(in));
+    if (snap) {
+        in.prefs = snap->prefs;
+        in.dock_pid = (int32_t)snap->dock_pid;
+        in.dock_start_sec = snap->dock_start_sec;
+        in.byhost_plist_mtime_sec = snap->byhost_mtime_sec;
+        in.mt_plist_mtime_sec = snap->mt_mtime_sec;
+        in.last_reset_session_key = snap->last_reset_session_key;
+        in.last_reset_dock_pid = snap->last_reset_dock_pid;
+    }
+    in.trigger = trigger;
+    in.self_heal_enabled = cfg ? cfg->trackpad_gesture_self_heal : true;
+    in.current_session_key = sessionKeyC ? sessionKeyC : "";
+    return in;
+}
+
+static pid_t sr_wait_for_dock_respawn(pid_t oldDockPid,
+                                      uint32_t maxWaitMs,
+                                      volatile sig_atomic_t *stop_flag) {
+    uint64_t startMs = sr_monotonic_ms();
+    for (;;) {
+        if (stop_flag && *stop_flag) {
+            return 0;
+        }
+        @autoreleasepool {
+            NSArray<NSRunningApplication *> *docks =
+                [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.dock"];
+            for (NSRunningApplication *app in docks) {
+                if (!app.isTerminated && app.processIdentifier > 0 &&
+                    app.processIdentifier != oldDockPid && app.isFinishedLaunching) {
+                    return app.processIdentifier;
+                }
+            }
+        }
+        if ((sr_monotonic_ms() - startMs) >= (uint64_t)maxWaitMs) {
+            return 0;
+        }
+        usleep(100000); /* 100 ms bounded respawn wait */
+    }
+}
+
+static SrTrackpadHealOutcome sr_run_trackpad_gesture_heal(NSString *statePath,
+                                                          NSString *sessionKey,
+                                                          const SrConfig *cfg,
+                                                          SrTrackpadTrigger trigger,
+                                                          bool dry_run,
+                                                          SrLogger *lg,
+                                                          volatile sig_atomic_t *stop_flag) {
+    SrTrackpadHealOutcome out;
+    memset(&out, 0, sizeof(out));
+
+    SrTrackpadProbeSnapshot snap;
+    sr_probe_trackpad_snapshot(statePath, &snap);
+    char b3[16], b4[16], m3[16], m4[16], t3[16], t4[16];
+    NSString *prefSig = [NSString stringWithFormat:@"%s,%s,%s,%s,%s,%s",
+                         sr_fmt_pref_int(snap.prefs.byhost_3f, b3, sizeof(b3)),
+                         sr_fmt_pref_int(snap.prefs.byhost_4f, b4, sizeof(b4)),
+                         sr_fmt_pref_int(snap.prefs.mt_3f, m3, sizeof(m3)),
+                         sr_fmt_pref_int(snap.prefs.mt_4f, m4, sizeof(m4)),
+                         sr_fmt_pref_int(snap.prefs.bt_3f, t3, sizeof(t3)),
+                         sr_fmt_pref_int(snap.prefs.bt_4f, t4, sizeof(t4))];
+    NSDictionary *priorState = sr_load_state(statePath);
+    id rawSig = priorState[@"LastTrackpadGestureSnapshot"];
+    bool snapshotUnchanged = [rawSig isKindOfClass:[NSString class]] &&
+                             [(NSString *)rawSig isEqualToString:prefSig];
+    const char *sessC = (sessionKey.length > 0) ? [sessionKey UTF8String] : "";
+    SrTrackpadGestureInput in = sr_make_trackpad_input(&snap, sessC, cfg, trigger);
+    /* Avoid spurious Dock restarts on unrelated ByHost/.GlobalPreferences writes (e.g. volume/dark mode). */
+    if (trigger == SR_TG_TRIGGER_POST_GATE0 && snapshotUnchanged) {
+        in.byhost_plist_mtime_sec = 0;
+        in.mt_plist_mtime_sec = 0;
+    }
+    SrTrackpadGesturePlan plan = sr_trackpad_gesture_plan(&in);
+    out.plan = plan;
+    out.old_dock_pid = snap.dock_pid;
+
+    sr_logf(lg,
+            "TRACKPAD_GESTURE_PLAN trigger=%s dry_run=%d prefs=[bh3=%s bh4=%s mt3=%s mt4=%s bt3=%s bt4=%s] "
+            "eff=[3f=%d 4f=%d spaces=%d] dock_pid=%d dock_start=%lld bh_mtime=%lld mt_mtime=%lld newer=%d "
+            "seed=%d notify=[3f=%d 4f=%d] reset_dock=%d reason=%s",
+            sr_trackpad_trigger_name(trigger),
+            dry_run ? 1 : 0,
+            sr_fmt_pref_int(snap.prefs.byhost_3f, b3, sizeof(b3)),
+            sr_fmt_pref_int(snap.prefs.byhost_4f, b4, sizeof(b4)),
+            sr_fmt_pref_int(snap.prefs.mt_3f, m3, sizeof(m3)),
+            sr_fmt_pref_int(snap.prefs.mt_4f, m4, sizeof(m4)),
+            sr_fmt_pref_int(snap.prefs.bt_3f, t3, sizeof(t3)),
+            sr_fmt_pref_int(snap.prefs.bt_4f, t4, sizeof(t4)),
+            (int)plan.effective_3f,
+            (int)plan.effective_4f,
+            plan.spaces_swipe_enabled ? 1 : 0,
+            (int)snap.dock_pid,
+            (long long)snap.dock_start_sec,
+            (long long)snap.byhost_mtime_sec,
+            (long long)snap.mt_mtime_sec,
+            plan.prefs_newer_than_dock ? 1 : 0,
+            plan.seed_any ? 1 : 0,
+            plan.post_3f_notification ? 1 : 0,
+            plan.post_4f_notification ? 1 : 0,
+            plan.reset_dock ? 1 : 0,
+            sr_trackpad_reset_reason_name(plan.reason));
+
+    if (dry_run) {
+        return out;
+    }
+
+    if (plan.seed_any) {
+        CFStringRef mtDomain = CFSTR("com.apple.AppleMultitouchTrackpad");
+        CFStringRef btDomain = CFSTR("com.apple.driver.AppleBluetoothMultitouch.trackpad");
+        bool w_bh3 = false, w_bh4 = false, w_mt3 = false, w_mt4 = false, w_bt3 = false, w_bt4 = false;
+        bool s_bh = true, s_mt = true, s_bt = true;
+
+        if (plan.seed_byhost_3f) {
+            w_bh3 = sr_seed_pref_int_if_unset(CFSTR("com.apple.trackpad.threeFingerHorizSwipeGesture"),
+                                              kCFPreferencesAnyApplication,
+                                              kCFPreferencesCurrentHost,
+                                              SR_TRACKPAD_SWIPE_SPACES);
+        }
+        if (plan.seed_byhost_4f) {
+            w_bh4 = sr_seed_pref_int_if_unset(CFSTR("com.apple.trackpad.fourFingerHorizSwipeGesture"),
+                                              kCFPreferencesAnyApplication,
+                                              kCFPreferencesCurrentHost,
+                                              SR_TRACKPAD_SWIPE_SPACES);
+        }
+        if (plan.sync_byhost) {
+            s_bh = CFPreferencesSynchronize(kCFPreferencesAnyApplication,
+                                            kCFPreferencesCurrentUser,
+                                            kCFPreferencesCurrentHost) ? true : false;
+        }
+
+        if (plan.seed_mt_3f) {
+            w_mt3 = sr_seed_pref_int_if_unset(CFSTR("TrackpadThreeFingerHorizSwipeGesture"),
+                                              mtDomain,
+                                              kCFPreferencesAnyHost,
+                                              SR_TRACKPAD_SWIPE_SPACES);
+        }
+        if (plan.seed_mt_4f) {
+            w_mt4 = sr_seed_pref_int_if_unset(CFSTR("TrackpadFourFingerHorizSwipeGesture"),
+                                              mtDomain,
+                                              kCFPreferencesAnyHost,
+                                              SR_TRACKPAD_SWIPE_SPACES);
+        }
+        if (plan.sync_mt) {
+            s_mt = CFPreferencesSynchronize(mtDomain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+                       ? true : false;
+        }
+
+        if (plan.seed_bt_3f) {
+            w_bt3 = sr_seed_pref_int_if_unset(CFSTR("TrackpadThreeFingerHorizSwipeGesture"),
+                                              btDomain,
+                                              kCFPreferencesAnyHost,
+                                              SR_TRACKPAD_SWIPE_SPACES);
+        }
+        if (plan.seed_bt_4f) {
+            w_bt4 = sr_seed_pref_int_if_unset(CFSTR("TrackpadFourFingerHorizSwipeGesture"),
+                                              btDomain,
+                                              kCFPreferencesAnyHost,
+                                              SR_TRACKPAD_SWIPE_SPACES);
+        }
+        if (plan.sync_bt) {
+            s_bt = CFPreferencesSynchronize(btDomain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+                       ? true : false;
+        }
+
+        sr_logf(lg,
+                "TRACKPAD_GESTURE_SEEDED bh3=%d bh4=%d mt3=%d mt4=%d bt3=%d bt4=%d sync=[bh=%d mt=%d bt=%d]",
+                w_bh3 ? 1 : 0, w_bh4 ? 1 : 0, w_mt3 ? 1 : 0, w_mt4 ? 1 : 0, w_bt3 ? 1 : 0, w_bt4 ? 1 : 0,
+                s_bh ? 1 : 0, s_mt ? 1 : 0, s_bt ? 1 : 0);
+    }
+
+    if (plan.reset_dock) {
+        /* Persist the anti-loop guard BEFORE posting notifications or signaling Dock. */
+        NSString *summary = [NSString stringWithFormat:@"trigger=%s reason=%s old_dock_pid=%d seeded=%d",
+                                                       sr_trackpad_trigger_name(trigger),
+                                                       sr_trackpad_reset_reason_name(plan.reason),
+                                                       (int)snap.dock_pid,
+                                                       plan.seed_any ? 1 : 0];
+        if (!sr_update_state_file(statePath, @{
+            @"LastTrackpadDockResetSessionKey": sessionKey ?: @"",
+            @"LastTrackpadDockResetDockPid": @((int32_t)snap.dock_pid),
+            @"LastTrackpadDockResetEpoch": @((long long)time(NULL)),
+            @"LastTrackpadGestureSnapshot": prefSig,
+            @"LastTrackpadGestureSummary": summary,
+        })) {
+            out.failed = true;
+            sr_logf(lg, "TRACKPAD_GESTURE_DOCK_RESET_SKIP pid=%d reason=state_write_failed",
+                    (int)snap.dock_pid);
+            return out;
+        }
+    } else if (!snapshotUnchanged) {
+        (void)sr_update_state_file(statePath, @{
+            @"LastTrackpadGestureSnapshot": prefSig,
+        });
+    }
+
+    if (plan.post_3f_notification || plan.post_4f_notification) {
+        sr_post_trackpad_swipe_notifications(plan.post_3f_notification, plan.post_4f_notification);
+        sr_logf(lg, "TRACKPAD_GESTURE_NOTIFIED 3f=%d 4f=%d",
+                plan.post_3f_notification ? 1 : 0, plan.post_4f_notification ? 1 : 0);
+    }
+
+    if (plan.reset_dock) {
+        if (!sr_verify_pid_is_dock(snap.dock_pid)) {
+            sr_logf(lg, "TRACKPAD_GESTURE_DOCK_RESET_SKIP pid=%d reason=pid_not_dock", (int)snap.dock_pid);
+            return out;
+        }
+        int rc = kill(snap.dock_pid, SIGTERM);
+        int savedErrno = (rc == 0) ? 0 : errno;
+        if (rc == 0) {
+            out.dock_signaled = true;
+            sr_logf(lg, "TRACKPAD_GESTURE_DOCK_RESET old_pid=%d reason=%s status=signaled",
+                    (int)snap.dock_pid, sr_trackpad_reset_reason_name(plan.reason));
+            if (trigger == SR_TG_TRIGGER_POST_GATE0 || trigger == SR_TG_TRIGGER_MANUAL_REPAIR) {
+                uint32_t waitMs = (trigger == SR_TG_TRIGGER_MANUAL_REPAIR) ? 3000u : 2000u;
+                out.new_dock_pid = sr_wait_for_dock_respawn(snap.dock_pid, waitMs, stop_flag);
+                sr_logf(lg, "TRACKPAD_GESTURE_DOCK_RESPAWN old_pid=%d new_pid=%d",
+                        (int)snap.dock_pid, (int)out.new_dock_pid);
+            }
+        } else if (savedErrno == ESRCH) {
+            sr_logf(lg, "TRACKPAD_GESTURE_DOCK_RESET old_pid=%d reason=%s status=already_exited",
+                    (int)snap.dock_pid, sr_trackpad_reset_reason_name(plan.reason));
+        } else {
+            out.failed = true;
+            sr_logf(lg, "TRACKPAD_GESTURE_DOCK_RESET_ERR old_pid=%d reason=%s errno=%d",
+                    (int)snap.dock_pid, sr_trackpad_reset_reason_name(plan.reason), savedErrno);
+        }
+    }
+
+    return out;
 }
 
 /* ---- Gate 0 & WindowServer Probes (No Screen Recording TCC Needed) ---- */
@@ -1311,10 +1807,24 @@ static NSString *sr_run_serial_restore(SrMruList *mru,
                                        const SrConfig *cfg,
                                        const SrConfigLists *lists,
                                        NSString *mruPath,
+                                       NSString *statePath,
+                                       NSString *sessionKey,
                                        SrLogger *lg,
                                        bool dry_run,
                                        volatile sig_atomic_t *stop_flag) {
     SrGate0Result g0 = sr_run_gate0(cfg, lg, !dry_run);
+
+    SrTrackpadHealOutcome tgOutcome;
+    memset(&tgOutcome, 0, sizeof(tgOutcome));
+    if (!(stop_flag && *stop_flag)) {
+        tgOutcome = sr_run_trackpad_gesture_heal(statePath,
+                                                 sessionKey,
+                                                 cfg,
+                                                 SR_TG_TRIGGER_POST_GATE0,
+                                                 dry_run,
+                                                 lg,
+                                                 stop_flag);
+    }
 
     SrRoutedItem queue[SR_MAX_ENTRIES];
     size_t qn = sr_build_routed_queue_from_live_workspace(mru, cfg, lists, queue, SR_MAX_ENTRIES);
@@ -1326,9 +1836,10 @@ static NSString *sr_run_serial_restore(SrMruList *mru,
             cfg->activate_each ? 1 : 0, sr_mem_pressure_name(mem), rawMem, dry_run ? 1 : 0);
 
     if (qn == 0) {
-        return [NSString stringWithFormat:@"gate0=%s mode=%s restored=0 reason=empty_queue",
+        return [NSString stringWithFormat:@"gate0=%s mode=%s restored=0 reason=empty_queue tg=%s",
                                           sr_gate0_result_name(g0),
-                                          sr_routing_mode_name(cfg->routing_mode)];
+                                          sr_routing_mode_name(cfg->routing_mode),
+                                          sr_trackpad_reset_reason_name(tgOutcome.plan.reason)];
     }
 
     size_t restored = 0;
@@ -1526,10 +2037,11 @@ static NSString *sr_run_serial_restore(SrMruList *mru,
         }
     }
 
-    return [NSString stringWithFormat:@"gate0=%s mode=%s queued=%zu restored=%zu timed_out=%zu skipped=%zu mem_stop=%d",
+    return [NSString stringWithFormat:@"gate0=%s mode=%s queued=%zu restored=%zu timed_out=%zu skipped=%zu mem_stop=%d tg=%s",
                                       sr_gate0_result_name(g0),
                                       sr_routing_mode_name(cfg->routing_mode),
-                                      qn, restored, timedOut, skipped, stoppedMem ? 1 : 0];
+                                      qn, restored, timedOut, skipped, stoppedMem ? 1 : 0,
+                                      sr_trackpad_reset_reason_name(tgOutcome.plan.reason)];
 }
 
 /* ---- Zero-Polling Steady-State MRU Observer ---- */
@@ -1698,6 +2210,18 @@ static NSString *sr_run_serial_restore(SrMruList *mru,
            selector:@selector(onWillPowerOff:)
                name:NSWorkspaceWillPowerOffNotification
              object:nil];
+
+    NSDistributedNotificationCenter *dnc = [NSDistributedNotificationCenter defaultCenter];
+    [dnc addObserver:self
+            selector:@selector(onTrackpadHorizSwipeDidChange:)
+                name:@"3FHorizSwipeDidChangeNotification"
+              object:nil
+  suspensionBehavior:NSNotificationSuspensionBehaviorDeliverImmediately];
+    [dnc addObserver:self
+            selector:@selector(onTrackpadHorizSwipeDidChange:)
+                name:@"4FHorizSwipeDidChangeNotification"
+              object:nil
+  suspensionBehavior:NSNotificationSuspensionBehaviorDeliverImmediately];
 }
 
 - (void)recordApp:(NSRunningApplication *)app touchFront:(BOOL)touchFront {
@@ -1777,7 +2301,27 @@ static NSString *sr_run_serial_restore(SrMruList *mru,
     [self handleShutdownSignal:"NSWorkspaceWillPowerOff"];
 }
 
+- (void)onTrackpadHorizSwipeDidChange:(NSNotification *)note {
+    NSString *noteName = [note.name isKindOfClass:[NSString class]] ? note.name : @"unknown";
+    dispatch_async(_stateQueue, ^{
+        if (self->_shuttingDown) {
+            return;
+        }
+        sr_logf(self->_lg, "TRACKPAD_GESTURE_NOTIFY name=%s", [noteName UTF8String]);
+        NSString *sessionKey = sr_read_login_session_key();
+        (void)sr_run_trackpad_gesture_heal(self->_paths.statePath,
+                                           sessionKey,
+                                           &self->_cfg,
+                                           SR_TG_TRIGGER_NOTIFICATION,
+                                           false,
+                                           self->_lg,
+                                           NULL);
+    });
+}
+
 - (void)handleShutdownSignal:(const char *)reason {
+    [[[NSWorkspace sharedWorkspace] notificationCenter] removeObserver:self];
+    [[NSDistributedNotificationCenter defaultCenter] removeObserver:self];
     dispatch_sync(_stateQueue, ^{
         if (self->_shuttingDown) {
             return;
@@ -1852,8 +2396,9 @@ static void sr_print_status(const SrPaths *paths,
            g0.dock_ready ? 1 : 0,
            g0.finder_ready ? 1 : 0,
            g0.login_transition_overlay_present ? 1 : 0);
-    printf("  config            : enabled=%d mode=%s max_apps=%u activate_each=%d wall_cap=%ums win_cap=%ums settle_cap=%ums cpu<=%u%% hold=%ums cooldown=%ums\n",
+    printf("  config            : enabled=%d trackpad_heal=%d mode=%s max_apps=%u activate_each=%d wall_cap=%ums win_cap=%ums settle_cap=%ums cpu<=%u%% hold=%ums cooldown=%ums\n",
            cfg->enabled ? 1 : 0,
+           cfg->trackpad_gesture_self_heal ? 1 : 0,
            sr_routing_mode_name(cfg->routing_mode),
            cfg->max_apps,
            cfg->activate_each ? 1 : 0,
@@ -1863,6 +2408,34 @@ static void sr_print_status(const SrPaths *paths,
            cfg->settle_cpu_pct,
            cfg->settle_hold_ms,
            cfg->inter_app_cooldown_ms);
+
+    SrTrackpadProbeSnapshot tgSnap;
+    sr_probe_trackpad_snapshot(paths->statePath, &tgSnap);
+    SrTrackpadGestureInput tgIn =
+        sr_make_trackpad_input(&tgSnap, [sessionKey UTF8String], cfg, SR_TG_TRIGGER_POST_GATE0);
+    SrTrackpadGesturePlan tgPlan = sr_trackpad_gesture_plan(&tgIn);
+    char b3[16], b4[16], m3[16], m4[16], t3[16], t4[16];
+    printf("  trackpad_gestures : bh3=%s bh4=%s mt3=%s mt4=%s bt3=%s bt4=%s eff3=%d eff4=%d spaces=%d\n",
+           sr_fmt_pref_int(tgSnap.prefs.byhost_3f, b3, sizeof(b3)),
+           sr_fmt_pref_int(tgSnap.prefs.byhost_4f, b4, sizeof(b4)),
+           sr_fmt_pref_int(tgSnap.prefs.mt_3f, m3, sizeof(m3)),
+           sr_fmt_pref_int(tgSnap.prefs.mt_4f, m4, sizeof(m4)),
+           sr_fmt_pref_int(tgSnap.prefs.bt_3f, t3, sizeof(t3)),
+           sr_fmt_pref_int(tgSnap.prefs.bt_4f, t4, sizeof(t4)),
+           (int)tgPlan.effective_3f,
+           (int)tgPlan.effective_4f,
+           tgPlan.spaces_swipe_enabled ? 1 : 0);
+    printf("  trackpad_dock     : dock_pid=%d dock_start=%lld bh_mtime=%lld mt_mtime=%lld prefs_newer=%d "
+           "guard_session=%s guard_dock_pid=%d auto_reset=%d reason=%s\n",
+           (int)tgSnap.dock_pid,
+           (long long)tgSnap.dock_start_sec,
+           (long long)tgSnap.byhost_mtime_sec,
+           (long long)tgSnap.mt_mtime_sec,
+           tgPlan.prefs_newer_than_dock ? 1 : 0,
+           tgSnap.last_reset_session_key[0] ? tgSnap.last_reset_session_key : "(none)",
+           (int)tgSnap.last_reset_dock_pid,
+           tgPlan.reset_dock ? 1 : 0,
+           sr_trackpad_reset_reason_name(tgPlan.reason));
     printf("  paths             : mru=%s state=%s log=%s\n",
            [paths->mruPath UTF8String],
            [paths->statePath UTF8String],
@@ -1897,16 +2470,17 @@ static void sr_print_status(const SrPaths *paths,
 
 static void sr_print_usage(const char *argv0) {
     printf("Usage: %s [options]\n"
-           "  --status         Print live Gate 0, memory pressure, config, and MRU queue\n"
-           "  --dry-run        Run Gate 0 barrier and print serial restore plan without launching apps\n"
-           "  --capture-now    Snapshot currently running regular GUI apps to MRU plist and exit\n"
-           "  --dump-windows   Print on-screen CGWindowList owners, layers, bounds, and proc paths\n"
-           "  --manage-tal     Automatically manage user com.apple.loginwindow TALBlockSavingAndLaunch\n"
-           "  --force-restore  Ignore same-session guard and execute serial restore in daemon mode\n"
-           "  --config PATH    Override session-restore-config.plist path\n"
-           "  --mru PATH       Override session-restore.plist path\n"
-           "  --state PATH     Override session-restore-state.plist path\n"
-           "  --log PATH       Override timeline log path\n",
+           "  --status                   Print live Gate 0, memory pressure, trackpad gesture state, config, and MRU queue\n"
+           "  --dry-run                  Run Gate 0 barrier and print serial restore + trackpad plan without side effects\n"
+           "  --capture-now              Snapshot currently running regular GUI apps to MRU plist and exit\n"
+           "  --dump-windows             Print on-screen CGWindowList owners, layers, bounds, and proc paths\n"
+           "  --repair-trackpad-gestures Seed unset 3F/4F swipe defaults (never overwriting explicit prefs), notify, and reset Dock once (combine with --dry-run to preview)\n"
+           "  --manage-tal               Automatically manage user com.apple.loginwindow TALBlockSavingAndLaunch\n"
+           "  --force-restore            Ignore same-session guard and execute serial restore in daemon mode\n"
+           "  --config PATH              Override session-restore-config.plist path\n"
+           "  --mru PATH                 Override session-restore.plist path\n"
+           "  --state PATH               Override session-restore-state.plist path\n"
+           "  --log PATH                 Override timeline log path\n",
            argv0);
 }
 
@@ -1918,6 +2492,7 @@ int main(int argc, const char *argv[]) {
         bool modeDryRun = false;
         bool modeCapture = false;
         bool modeDumpWindows = false;
+        bool modeRepairTrackpad = false;
         bool manageTal = false;
         bool forceRestore = false;
 
@@ -1932,6 +2507,8 @@ int main(int argc, const char *argv[]) {
                 modeCapture = true;
             } else if (strcmp(argv[i], "--dump-windows") == 0) {
                 modeDumpWindows = true;
+            } else if (strcmp(argv[i], "--repair-trackpad-gestures") == 0) {
+                modeRepairTrackpad = true;
             } else if (strcmp(argv[i], "--manage-tal") == 0) {
                 manageTal = true;
             } else if (strcmp(argv[i], "--force-restore") == 0) {
@@ -1995,13 +2572,45 @@ int main(int argc, const char *argv[]) {
             return 0;
         }
 
+        if (modeRepairTrackpad) {
+            SrLogger lg;
+            sr_log_open(&lg, [paths.logPath UTF8String], true, true);
+            NSString *sessionKey = sr_read_login_session_key();
+            SrTrackpadHealOutcome outcome = sr_run_trackpad_gesture_heal(
+                paths.statePath,
+                sessionKey,
+                &cfg,
+                SR_TG_TRIGGER_MANUAL_REPAIR,
+                modeDryRun,
+                &lg,
+                &g_stop_requested);
+            sr_logf(&lg,
+                    "TRACKPAD_GESTURE_REPAIR_DONE dry_run=%d seed=%d notify=[3f=%d 4f=%d] "
+                    "reset_dock=%d signaled=%d old_pid=%d new_pid=%d reason=%s failed=%d",
+                    modeDryRun ? 1 : 0,
+                    outcome.plan.seed_any ? 1 : 0,
+                    outcome.plan.post_3f_notification ? 1 : 0,
+                    outcome.plan.post_4f_notification ? 1 : 0,
+                    outcome.plan.reset_dock ? 1 : 0,
+                    outcome.dock_signaled ? 1 : 0,
+                    (int)outcome.old_dock_pid,
+                    (int)outcome.new_dock_pid,
+                    sr_trackpad_reset_reason_name(outcome.plan.reason),
+                    outcome.failed ? 1 : 0);
+            sr_log_close(&lg);
+            return outcome.failed ? 1 : 0;
+        }
+
         if (modeDryRun) {
             SrLogger lg;
             sr_log_open(&lg, [paths.logPath UTF8String], true, false);
             if (!hadMruFile) {
                 sr_seed_mru_from_byhost_tal(&mru, &lists, &lg);
             }
-            NSString *summary = sr_run_serial_restore(&mru, &cfg, &lists, nil, &lg, true, &g_stop_requested);
+            NSString *sessionKey = sr_read_login_session_key();
+            NSString *summary = sr_run_serial_restore(&mru, &cfg, &lists, nil,
+                                                      paths.statePath, sessionKey,
+                                                      &lg, true, &g_stop_requested);
             sr_logf(&lg, "DRY_RUN_COMPLETE %s", [summary UTF8String]);
             sr_log_close(&lg);
             return 0;
@@ -2135,7 +2744,8 @@ int main(int argc, const char *argv[]) {
             @autoreleasepool {
                 if (shouldRestore) {
                     NSString *summary = sr_run_serial_restore(&workingMru, &cfg, &lists,
-                                                              paths.mruPath, lgPtr, false, &g_stop_requested);
+                                                              paths.mruPath, paths.statePath, sessionKey,
+                                                              lgPtr, false, &g_stop_requested);
                     if (!g_stop_requested) {
                         sr_save_state(paths.statePath, bootUUID, sessionKey, summary, managedTalFlag);
                         sr_logf(lgPtr, "RESTORE_COMPLETE %s", [summary UTF8String]);
@@ -2148,7 +2758,7 @@ int main(int argc, const char *argv[]) {
                 if (!g_stop_requested) {
                     dispatch_async(dispatch_get_main_queue(), ^{
                         [observer startObserving];
-                        sr_logf(lgPtr, "OBSERVER_ACTIVE mode=event_driven_zero_poll");
+                        sr_logf(lgPtr, "OBSERVER_ACTIVE mode=event_driven_zero_poll trackpad_notif=1");
                     });
                 }
             }

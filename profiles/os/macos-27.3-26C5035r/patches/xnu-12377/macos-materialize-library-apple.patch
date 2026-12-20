@@ -1,0 +1,716 @@
+Materialize /System/Volumes/Data/Library/Apple before launchd starts.
+
+make-macos-data-seed.py leaves /System/Volumes/Data/Library/Apple as a symlink to
+the sealed read-only template /System/Library/Templates/Data/Library/Apple so
+data.dbr stays under the 200 MiB payload limit. Under SIP, PackageKit
+(system_installd) rejects Command Line Tools and Apple package installs targeting
+a symlinked /Library/Apple with PKInstallErrorDomain Code=100.
+
+Hook native_owner_macos_materialize_library_apple() inside
+native_owner_macos_data_prepare() (right after native_gpu_addon_release(), once
+Data is mounted RW and before launchd starts):
+- Fast no-op when /System/Volumes/Data/Library/Apple is already a real VDIR
+  (cleaning up a leftover swapped-out Apple.copy symlink if a prior boot crashed
+  right after RENAME_SWAP).
+- When it is a VLNK, iteratively copies /System/Library/Templates/Data/Library/Apple
+  into /System/Volumes/Data/Library/Apple.copy (VDIR/VREG/VLNK without following
+  internal symlinks, preserving uid/gid/mode, root com.apple.rootless xattr, and
+  bottom-up SF_RESTRICTED while omitting UF_COMPRESSED), fsyncs, promotes via
+  renameat_internal(..., RENAME_SWAP), sets SF_RESTRICTED on the new root, and
+  unlinks the swapped-out symlink.
+- SIP/MACF verification (xnu-12377.121.6): bsd/kern/bsd_init.c associates user
+  MACF labels on initproc before load_init_program(), so vfs_context_current() is
+  mediated by Sandbox.kext; vfs_context_kernel() uses kernproc ucred where
+  mac_cred_check_enforce() (security/mac_internal.h) returns false, bypassing VFS
+  MACF checks without touching SECURITY_READ_ONLY_LATE csr_config (bsd/kern/kern_csr.c).
+  Exposes mkdir1at, symlinkat_internal, renameat_internal, and rmdirat_internal in
+  bsd/vfs/vfs_syscalls.c as __private_extern__ (matching unlink1; all four already
+  support vfs_context_t + UIO_SYSSPACE).
+- Budget: 0 B __DATA (no mutable globals), 0 B __TEXT,__cstring (all strings in
+  __DATA_CONST,__const), heap-allocated pointer-free work buffer via kalloc_data
+  (no recursion on the 16 KiB kernel stack). Never fatal: any error rolls back
+  Apple.copy and preserves the original symlink. Boot-arg opt-out:
+  materialize-library-apple=0.
+
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+index d4a4f15..e0c2a1e 100644
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -9899,6 +9899,600 @@ native_gpu_addon_release(void)
+ 	printf("owner Data: GPU addon memory release %d\n", native_gpu_addon_released);
+ }
+ 
++#include <sys/stdio.h>   /* RENAME_SWAP */
++extern int mkdir1at(vfs_context_t, user_addr_t, struct vnode_attr *, int, enum uio_seg);
++extern int symlinkat_internal(vfs_context_t, user_addr_t, int, user_addr_t, enum uio_seg);
++extern int renameat_internal(vfs_context_t, int, user_addr_t, int, user_addr_t, int, u_int);
++extern int rmdirat_internal(vfs_context_t, int, user_addr_t, enum uio_seg, int);
++
++/*
++ * Materialize /System/Volumes/Data/Library/Apple from the read-only system template
++ * /System/Library/Templates/Data/Library/Apple before launchd starts.
++ *
++ * The Data seed leaves Data/Library/Apple as a symlink to the sealed template so data.dbr
++ * stays inside the 200 MiB payload budget, but PackageKit (system_installd) rejects installs
++ * targeting a symlinked /Library/Apple with PKInstallErrorDomain Code=100.
++ *
++ * Uses vfs_context_kernel() (kernproc ucred, where mac_cred_check_enforce() is false in
++ * security/mac_internal.h, so Sandbox.kext/SIP does not block early boot materialization while
++ * SECURITY_READ_ONLY_LATE csr_config remains untouched), zero mutable globals (0 B __DATA),
++ * __DATA_CONST strings (0 B __TEXT,__cstring), iterative heap work buffer (no recursion on
++ * the 16 KiB kernel stack), bottom-up SF_RESTRICTED, and RENAME_SWAP atomic promotion.
++ * Never fatal: any failure rolls back Apple.copy and leaves the original symlink intact.
++ */
++#define MLA_RO __attribute__((section("__DATA_CONST,__const")))
++
++static const char mla_arg[]      MLA_RO = "materialize-library-apple";
++static const char mla_src[]      MLA_RO = "/System/Library/Templates/Data/Library/Apple";
++static const char mla_dst[]      MLA_RO = "/System/Volumes/Data/Library/Apple";
++static const char mla_tmp[]      MLA_RO = "/System/Volumes/Data/Library/Apple.copy";
++static const char mla_lib[]      MLA_RO = "/System/Volumes/Data/Library";
++static const char mla_rootless[] MLA_RO = "com.apple.rootless";
++static const char mla_fmt[]      MLA_RO = "materialize-library-apple: err=%d dirs=%u\n";
++
++enum {
++	MLA_MAX_ENTS = 4096,
++	MLA_NAMES_SZ = 393216,
++	MLA_DBUF_SZ  = 8192,
++	MLA_FBUF_SZ  = 65536,
++};
++
++struct mla_work {
++	char     sp[MAXPATHLEN];
++	char     dp[MAXPATHLEN];
++	char     link[MAXPATHLEN];
++	char     name[MAXPATHLEN];
++	uint8_t  dbuf[MLA_DBUF_SZ];
++	uint8_t  fbuf[MLA_FBUF_SZ];
++	uint32_t off[MLA_MAX_ENTS];
++	uint8_t  tag[MLA_MAX_ENTS];
++	char     names[MLA_NAMES_SZ];
++};
++
++struct mla_ctx {
++	struct mla_work *w;
++	vfs_context_t    ctx;
++	uio_t            uio;
++};
++
++static __attribute__((minsize)) int
++mla_lkp(struct mla_ctx *c, const char *p, vnode_t *vp)
++{
++	return vnode_lookup(p, VNODE_LOOKUP_NOFOLLOW, vp, c->ctx);
++}
++
++static __attribute__((minsize)) int
++mla_unlink(struct mla_ctx *c, const char *p)
++{
++	return unlink1(c->ctx, NULLVP, CAST_USER_ADDR_T(p), UIO_SYSSPACE, 0);
++}
++
++static __attribute__((minsize)) void
++mla_uio(struct mla_ctx *c, off_t off, enum uio_rw rw, void *buf, size_t len)
++{
++	uio_reset(c->uio, off, UIO_SYSSPACE, (int)rw);
++	uio_addiov(c->uio, CAST_USER_ADDR_T(buf), (user_size_t)len);
++}
++
++static __attribute__((minsize)) int
++mla_join(char *out, const char *a, const char *b, const char *c)
++{
++	size_t n = 0;
++
++	for (int i = 0; i < 3; i++) {
++		const char *s = (i == 0) ? a : (i == 1 ? b : c);
++		if (!s || !*s) {
++			continue;
++		}
++		if (n) {
++			if (n >= MAXPATHLEN - 1) {
++				return ENAMETOOLONG;
++			}
++			out[n++] = '/';
++		}
++		while (*s) {
++			if (n >= MAXPATHLEN - 1) {
++				return ENAMETOOLONG;
++			}
++			out[n++] = *s++;
++		}
++	}
++	out[n] = '\0';
++	return 0;
++}
++
++static __attribute__((minsize)) int
++mla_getattr(struct mla_ctx *c, vnode_t vp, struct vnode_attr *va, mode_t def)
++{
++	VATTR_INIT(va);
++	VATTR_WANTED(va, va_uid);
++	VATTR_WANTED(va, va_gid);
++	VATTR_WANTED(va, va_mode);
++	VATTR_WANTED(va, va_flags);
++	int err = vnode_getattr(vp, va, c->ctx);
++	if (!err) {
++		if (!VATTR_IS_SUPPORTED(va, va_uid)) {
++			va->va_uid = 0;
++		}
++		if (!VATTR_IS_SUPPORTED(va, va_gid)) {
++			va->va_gid = 0;
++		}
++		va->va_mode = VATTR_IS_SUPPORTED(va, va_mode) ? (mode_t)(va->va_mode & 07777) : def;
++		if (!VATTR_IS_SUPPORTED(va, va_flags)) {
++			va->va_flags = 0;
++		}
++	}
++	return err;
++}
++
++static __attribute__((minsize)) int
++mla_setattr(struct mla_ctx *c, vnode_t vp, const char *p, const struct vnode_attr *src, uint32_t flags)
++{
++	/*
++	 * src != NULL: set uid/gid/mode (+ SF_RESTRICTED if flags != 0).
++	 * src == NULL: preserve existing va_flags and set (flags != 0) or clear (flags == 0) SF_RESTRICTED.
++	 */
++	bool own = (vp == NULLVP);
++	int err = own ? mla_lkp(c, p, &vp) : 0;
++	if (err) {
++		return err;
++	}
++	struct vnode_attr va;
++	VATTR_INIT(&va);
++	if (src) {
++		VATTR_SET(&va, va_uid, src->va_uid);
++		VATTR_SET(&va, va_gid, src->va_gid);
++		VATTR_SET(&va, va_mode, src->va_mode);
++		if (flags) {
++			VATTR_SET(&va, va_flags, flags);
++		}
++		err = vnode_setattr(vp, &va, c->ctx);
++	} else {
++		VATTR_WANTED(&va, va_flags);
++		err = vnode_getattr(vp, &va, c->ctx);
++		if (!err && VATTR_IS_SUPPORTED(&va, va_flags)) {
++			uint32_t nf = flags ? (va.va_flags | flags) : (va.va_flags & ~(uint32_t)SF_RESTRICTED);
++			if (nf != va.va_flags) {
++				VATTR_INIT(&va);
++				VATTR_SET(&va, va_flags, nf);
++				err = vnode_setattr(vp, &va, c->ctx);
++			}
++		}
++	}
++	if (own) {
++		vnode_put(vp);
++	}
++	return err;
++}
++
++static __attribute__((minsize)) int
++mla_mkdir(struct mla_ctx *c, const char *p, const struct vnode_attr *src)
++{
++	struct vnode_attr va;
++
++	VATTR_INIT(&va);
++	VATTR_SET(&va, va_mode, src->va_mode);
++	int err = mkdir1at(c->ctx, CAST_USER_ADDR_T(p), &va, AT_FDCWD, UIO_SYSSPACE);
++	return err ? err : mla_setattr(c, NULLVP, p, src, 0);
++}
++
++static __attribute__((minsize)) void
++mla_fsync(struct mla_ctx *c, const char *p)
++{
++	vnode_t vp = NULLVP;
++
++	if (!mla_lkp(c, p, &vp)) {
++		(void)VNOP_FSYNC(vp, MNT_WAIT, c->ctx);
++		vnode_put(vp);
++	}
++}
++
++static __attribute__((minsize, noinline)) int
++mla_copy_reg(struct mla_ctx *c, vnode_t sv, const char *dst, const struct vnode_attr *src)
++{
++	vnode_t dv = NULLVP;
++	int err = VNOP_OPEN(sv, FREAD, c->ctx);
++	if (err) {
++		return err;
++	}
++	err = vnode_open(dst, O_CREAT | O_EXCL | O_TRUNC | FWRITE | O_NOFOLLOW,
++	    0600, VNODE_LOOKUP_NOFOLLOW, &dv, c->ctx);
++	if (err) {
++		VNOP_CLOSE(sv, FREAD, c->ctx);
++		return err;
++	}
++	for (off_t off = 0;;) {
++		mla_uio(c, off, UIO_READ, c->w->fbuf, MLA_FBUF_SZ);
++		err = VNOP_READ(sv, c->uio, IO_NOAUTH, c->ctx);
++		user_ssize_t r = uio_resid(c->uio);
++		if (err || r < 0 || r > (user_ssize_t)MLA_FBUF_SZ) {
++			if (!err) {
++				err = EIO;
++			}
++			break;
++		}
++		size_t got = MLA_FBUF_SZ - (size_t)r;
++		if (!got) {
++			break;
++		}
++		for (size_t wp = 0; wp < got;) {
++			mla_uio(c, off + (off_t)wp, UIO_WRITE, c->w->fbuf + wp, got - wp);
++			err = VNOP_WRITE(dv, c->uio, IO_NOAUTH | IO_UNIT, c->ctx);
++			user_ssize_t wr = uio_resid(c->uio);
++			if (err || wr < 0 || wr >= (user_ssize_t)(got - wp)) {
++				if (!err) {
++					err = EIO;
++				}
++				break;
++			}
++			wp += (got - wp) - (size_t)wr;
++		}
++		if (err) {
++			break;
++		}
++		off += (off_t)got;
++	}
++	if (!err) {
++		err = VNOP_FSYNC(dv, MNT_WAIT, c->ctx);
++	}
++	if (!err) {
++		err = mla_setattr(c, dv, NULL, src, src->va_flags & SF_RESTRICTED);
++	}
++	int cerr = vnode_close(dv, FWRITE, c->ctx);
++	VNOP_CLOSE(sv, FREAD, c->ctx);
++	return err ? err : cerr;
++}
++
++static __attribute__((minsize, noinline)) int
++mla_walk(struct mla_ctx *c, bool rm, uint32_t *out_dirs)
++{
++	struct mla_work *w = c->w;
++	uint32_t cnt = 1, used = 1;
++	int err = 0;
++
++	if (rm) {
++		vnode_t vp = NULLVP;
++		int lerr = mla_lkp(c, mla_tmp, &vp);
++		if (lerr == ENOENT) {
++			return 0;
++		}
++		if (lerr) {
++			return lerr;
++		}
++		enum vtype vt = vnode_vtype(vp);
++		(void)mla_setattr(c, vp, NULL, NULL, 0);
++		vnode_put(vp);
++		if (vt != VDIR) {
++			return mla_unlink(c, mla_tmp);
++		}
++	}
++
++	const char *root = rm ? mla_tmp : mla_src;
++
++	for (int round = 0; round < 64; round++) {
++		bool rm_more = false;
++		uint32_t removed = 0;
++		cnt = 1;
++		used = 1;
++		w->off[0] = 0;
++		w->tag[0] = rm ? 1 : 0;
++		w->names[0] = '\0';
++
++	/* Pass 1: BFS over directories (never mutates the directory being read). */
++	for (uint32_t q = 0; q < cnt && (rm || !err); q++) {
++		if (rm && !w->tag[q]) {
++			continue;
++		}
++		const char *rel = w->names + w->off[q];
++		vnode_t dir = NULLVP;
++		int lerr = mla_join(w->sp, root, rel, NULL);
++		if (!lerr) {
++			lerr = mla_lkp(c, w->sp, &dir);
++		}
++		if (!lerr && vnode_vtype(dir) != VDIR) {
++			lerr = ENOTDIR;
++		}
++		if (!lerr && rm) {
++			(void)mla_setattr(c, dir, NULL, NULL, 0);
++		}
++		if (!lerr) {
++			lerr = VNOP_OPEN(dir, FREAD, c->ctx);
++		}
++		if (lerr) {
++			if (dir != NULLVP) {
++				vnode_put(dir);
++			}
++			if (!err) {
++				err = lerr;
++			}
++			continue;
++		}
++		for (off_t off = 0;;) {
++			int eof = 0, ndir = 0;
++			mla_uio(c, off, UIO_READ, w->dbuf, MLA_DBUF_SZ);
++			lerr = vnode_readdir64(dir, c->uio, VNODE_READDIR_EXTENDED, &eof, &ndir, c->ctx);
++			user_ssize_t r = uio_resid(c->uio);
++			if (lerr || r < 0 || r > (user_ssize_t)MLA_DBUF_SZ) {
++				if (!err) {
++					err = lerr ? lerr : EIO;
++				}
++				break;
++			}
++			off = uio_offset(c->uio);
++			size_t bytes = MLA_DBUF_SZ - (size_t)r;
++			if (!bytes) {
++				break;
++			}
++
++			const size_t hdr = offsetof(struct direntry, d_name);
++			size_t pos = 0;
++			while ((rm || !err) && pos + hdr <= bytes) {
++				uint16_t reclen, namlen;
++				memcpy(&reclen, w->dbuf + pos + offsetof(struct direntry, d_reclen), sizeof(reclen));
++				memcpy(&namlen, w->dbuf + pos + offsetof(struct direntry, d_namlen), sizeof(namlen));
++				const char *s = (const char *)(w->dbuf + pos + hdr);
++				if (reclen < hdr || reclen > bytes - pos || !namlen ||
++				    namlen > (size_t)reclen - hdr || namlen >= MAXPATHLEN) {
++					if (!err) {
++						err = EIO;
++					}
++					eof = 1;
++					break;
++				}
++				pos += reclen;
++				if ((namlen == 1 && s[0] == '.') || (namlen == 2 && s[0] == '.' && s[1] == '.')) {
++					continue;
++				}
++				lerr = 0;
++				for (size_t k = 0; k < namlen; k++) {
++					char ch = s[k];
++					if (ch == '/' || ch == '\0') {
++						lerr = EIO;
++						break;
++					}
++					w->name[k] = ch;
++				}
++				if (lerr) {
++					if (!err) {
++						err = lerr;
++					}
++					eof = 1;
++					break;
++				}
++				w->name[namlen] = '\0';
++
++				vnode_t cvp = NULLVP;
++				lerr = mla_join(w->sp, root, rel, w->name);
++				if (!lerr) {
++					lerr = mla_lkp(c, w->sp, &cvp);
++				}
++				if (lerr) {
++					if (!err) {
++						err = lerr;
++					}
++					continue;
++				}
++				enum vtype cvt = vnode_vtype(cvp);
++				uint8_t push_tag = 0;
++				bool do_push = rm;
++				if (rm) {
++					(void)mla_setattr(c, cvp, NULL, NULL, 0);
++					push_tag = (cvt == VDIR) ? 1 : 0;
++				} else {
++					struct vnode_attr cva;
++					lerr = mla_join(w->dp, mla_tmp, rel, w->name);
++					if (!lerr) {
++						lerr = mla_getattr(c, cvp, &cva, cvt == VDIR ? 0755 : 0644);
++					}
++					if (!lerr) {
++						if (cvt == VDIR) {
++							lerr = mla_mkdir(c, w->dp, &cva);
++							do_push = !lerr;
++							push_tag = (cva.va_flags & SF_RESTRICTED) ? 1 : 0;
++						} else if (cvt == VREG) {
++							lerr = mla_copy_reg(c, cvp, w->dp, &cva);
++						} else if (cvt == VLNK) {
++							mla_uio(c, 0, UIO_READ, w->link, MAXPATHLEN);
++							lerr = VNOP_READLINK(cvp, c->uio, c->ctx);
++							user_ssize_t lr = uio_resid(c->uio);
++							if (!lerr && (lr <= 0 || lr >= (user_ssize_t)MAXPATHLEN)) {
++								lerr = (lr == 0) ? ENAMETOOLONG : EIO;
++							} else if (!lerr) {
++								w->link[MAXPATHLEN - (size_t)lr] = '\0';
++								lerr = symlinkat_internal(c->ctx, CAST_USER_ADDR_T(w->link),
++								    AT_FDCWD, CAST_USER_ADDR_T(w->dp), UIO_SYSSPACE);
++								if (!lerr) {
++									lerr = mla_setattr(c, NULLVP, w->dp, &cva,
++									    cva.va_flags & SF_RESTRICTED);
++								}
++							}
++						} else {
++							lerr = ENOTSUP;
++						}
++					}
++				}
++				vnode_put(cvp);
++				if (!lerr && do_push) {
++					lerr = mla_join(w->link, rel, w->name, NULL);
++					if (!lerr) {
++						size_t nl = strlen(w->link) + 1;
++						if (cnt >= MLA_MAX_ENTS || nl > MLA_NAMES_SZ - used) {
++							if (rm) {
++								rm_more = true;
++							} else {
++								lerr = ENOSPC;
++							}
++						} else {
++							w->off[cnt] = used;
++							w->tag[cnt] = push_tag;
++							memcpy(w->names + used, w->link, nl);
++							used += (uint32_t)nl;
++							cnt++;
++						}
++					}
++				}
++				if (lerr && !err) {
++					err = lerr;
++				}
++			}
++			if (!err && pos != bytes) {
++				err = EIO;
++				break;
++			}
++			if ((!rm && err) || eof) {
++				break;
++			}
++		}
++		VNOP_CLOSE(dir, FREAD, c->ctx);
++		vnode_put(dir);
++	}
++
++	/* Pass 2: reverse BFS order (bottom-up SF_RESTRICTED in copy; unlink/rmdir in rm). */
++	for (uint32_t i = cnt; i > (rm ? 0U : 1U) && (rm || !err); i--) {
++		if (!rm && !w->tag[i - 1]) {
++			continue;
++		}
++		int lerr = mla_join(w->dp, mla_tmp, w->names + w->off[i - 1], NULL);
++		if (!lerr) {
++			if (!rm) {
++				lerr = mla_setattr(c, NULLVP, w->dp, NULL, SF_RESTRICTED);
++			} else if (w->tag[i - 1]) {
++				lerr = rmdirat_internal(c->ctx, AT_FDCWD, CAST_USER_ADDR_T(w->dp), UIO_SYSSPACE, 0);
++			} else {
++				lerr = mla_unlink(c, w->dp);
++			}
++		}
++		if (!lerr && rm) {
++			removed++;
++		}
++		if (lerr && (!rm || (lerr != ENOENT && !(rm_more && w->tag[i - 1] && lerr == ENOTEMPTY))) && !err) {
++			err = lerr;
++		}
++	}
++
++		if (!rm || !rm_more) {
++			break;
++		}
++		if (!removed || round == 63) {
++			if (!err) {
++				err = ENOSPC;
++			}
++			break;
++		}
++	}
++
++	if (out_dirs != NULL) {
++		*out_dirs = cnt;
++	}
++	return err;
++}
++
++static __attribute__((minsize, noinline)) void
++native_owner_macos_materialize_library_apple(void)
++{
++	int enabled = 1;
++
++	if (PE_parse_boot_argn(mla_arg, &enabled, sizeof(enabled)) && !enabled) {
++		return;
++	}
++
++	struct mla_ctx c = { .w = NULL, .ctx = vfs_context_kernel(), .uio = NULL };
++	vnode_t dst = NULLVP, src = NULLVP, vp = NULLVP;
++	if (mla_lkp(&c, mla_dst, &dst)) {
++		return;
++	}
++	enum vtype dvt = vnode_vtype(dst);
++	mount_t dmnt = vnode_mount(dst);
++	if (dvt == VDIR) {
++		/* Recover cleanly if a previous boot crashed right after RENAME_SWAP before unlinking Apple.copy. */
++		if (!mla_lkp(&c, mla_tmp, &vp)) {
++			enum vtype tvt = vnode_vtype(vp);
++			vnode_put(vp);
++			if (tvt == VLNK) {
++				struct vnode_attr sva;
++				if (!mla_lkp(&c, mla_src, &src)) {
++					if (!mla_getattr(&c, src, &sva, 0755) && (sva.va_flags & SF_RESTRICTED)) {
++						(void)mla_setattr(&c, dst, NULL, NULL, SF_RESTRICTED);
++					}
++					vnode_put(src);
++				}
++				(void)mla_setattr(&c, NULLVP, mla_tmp, NULL, 0);
++				(void)mla_unlink(&c, mla_tmp);
++				mla_fsync(&c, mla_lib);
++			}
++		}
++		vnode_put(dst);
++		return;
++	}
++	vnode_put(dst);
++	if (dvt != VLNK || mla_lkp(&c, mla_src, &src)) {
++		return;
++	}
++	if (vnode_vtype(src) != VDIR || vnode_mount(src) == dmnt) {
++		vnode_put(src);
++		return;
++	}
++
++	c.w = kalloc_data(sizeof(*c.w), Z_WAITOK);
++	if (!c.w) {
++		vnode_put(src);
++		printf(mla_fmt, ENOMEM, 0U);
++		return;
++	}
++
++	UIO_STACKBUF(ubuf, 1);
++	c.uio = uio_createwithbuffer(1, 0, UIO_SYSSPACE, UIO_READ, ubuf, sizeof(ubuf));
++	struct vnode_attr rva;
++	uint32_t dirs = 0;
++
++	int err = mla_getattr(&c, src, &rva, 0755);
++	if (!err) {
++		err = mla_walk(&c, true, NULL);
++	}
++	if (!err) {
++		err = mla_mkdir(&c, mla_tmp, &rva);
++	}
++	if (!err) {
++		size_t xlen = 0;
++		if (!vn_getxattr(src, mla_rootless, NULL, &xlen, XATTR_NOSECURITY, c.ctx)) {
++			if (xlen > sizeof(c.w->link)) {
++				err = E2BIG;
++			} else {
++				if (xlen) {
++					mla_uio(&c, 0, UIO_READ, c.w->link, xlen);
++					err = vn_getxattr(src, mla_rootless, c.uio, &xlen, XATTR_NOSECURITY, c.ctx);
++				}
++				if (!err && !(err = mla_lkp(&c, mla_tmp, &vp))) {
++					mla_uio(&c, 0, UIO_WRITE, c.w->link, xlen);
++					err = vn_setxattr(vp, mla_rootless, c.uio, XATTR_NOSECURITY, c.ctx);
++					vnode_put(vp);
++				}
++			}
++		}
++	}
++	if (!err) {
++		err = mla_walk(&c, false, &dirs);
++	}
++	if (!err) {
++		mla_fsync(&c, mla_tmp);
++		err = renameat_internal(c.ctx, AT_FDCWD, CAST_USER_ADDR_T(mla_tmp),
++		    AT_FDCWD, CAST_USER_ADDR_T(mla_dst), UIO_SYSSPACE, RENAME_SWAP);
++	}
++	if (err) {
++		(void)mla_walk(&c, true, NULL);
++	} else {
++		if (rva.va_flags & SF_RESTRICTED) {
++			(void)mla_setattr(&c, NULLVP, mla_dst, NULL, SF_RESTRICTED);
++		}
++		(void)mla_setattr(&c, NULLVP, mla_tmp, NULL, 0);
++		(void)mla_unlink(&c, mla_tmp);
++		mla_fsync(&c, mla_lib);
++	}
++	printf(mla_fmt, err, dirs);
++	kfree_data(c.w, sizeof(*c.w));
++	vnode_put(src);
++}
++
+ static int
+ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+ {
+@@ -9983,6 +10577,7 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+ 	if (!error) native_owner_macos_addon_sbin(p, scratch);
+ 	if (!error) native_owner_macos_boot_shims(p, scratch);
+ 	if (!error) native_gpu_addon_release();
++	if (!error) native_owner_macos_materialize_library_apple();
+ done:
+ 	if (data_root) vnode_put(data_root);
+ 	native_owner_data_status = error;
+diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
+index 739c08d..07c6f35 100644
+--- a/bsd/vfs/vfs_syscalls.c
++++ b/bsd/vfs/vfs_syscalls.c
+@@ -227,9 +227,6 @@ struct fd_vn_data * fg_vn_data_alloc(void);
+ /* Max retries for concurrent mounts on the same covered vnode. */
+ #define MAX_MOUNT_RETRIES       10
+ 
+-static int rmdirat_internal(vfs_context_t, int, user_addr_t, enum uio_seg,
+-    int unlink_flags);
+-
+ #ifdef CONFIG_IMGSRC_ACCESS
+ static int authorize_devpath_and_update_mntfromname(mount_t mp, user_addr_t devpath, vnode_t *devvpp, vfs_context_t ctx);
+ static int place_mount_and_checkdirs(mount_t mp, vnode_t vp, vfs_context_t ctx);
+@@ -252,6 +249,18 @@ int sync_internal(void);
+ __private_extern__
+ int unlink1(vfs_context_t, vnode_t, user_addr_t, enum uio_seg, int);
+ 
++__private_extern__
++int mkdir1at(vfs_context_t, user_addr_t, struct vnode_attr *, int, enum uio_seg);
++
++__private_extern__
++int symlinkat_internal(vfs_context_t, user_addr_t, int, user_addr_t, enum uio_seg);
++
++__private_extern__
++int renameat_internal(vfs_context_t, int, user_addr_t, int, user_addr_t, int, u_int);
++
++__private_extern__
++int rmdirat_internal(vfs_context_t, int, user_addr_t, enum uio_seg, int);
++
+ static LCK_GRP_DECLARE(fd_vn_lck_grp, "fd_vnode_data");
+ static LCK_ATTR_DECLARE(fd_vn_lck_attr, 0, 0);
+ 
+@@ -6304,7 +6313,7 @@ linkat(__unused proc_t p, struct linkat_args *uap, __unused int32_t *retval)
+  * We could add support for ACLs here too...
+  */
+ /* ARGSUSED */
+-static int
++int
+ symlinkat_internal(vfs_context_t ctx, user_addr_t path_data, int fd,
+     user_addr_t link, enum uio_seg segflg)
+ {
+@@ -9686,7 +9695,7 @@ rename_submounts_callback(mount_t mp, void *arg)
+  * or both not be directories.  If target is a directory, it must be empty.
+  */
+ /* ARGSUSED */
+-static int
++int
+ renameat_internal(vfs_context_t ctx, int fromfd, user_addr_t from,
+     int tofd, user_addr_t to, int segflg, u_int uflags)
+ {
+@@ -10556,7 +10565,7 @@ renameat(__unused proc_t p, struct renameat_args *uap, __unused int32_t *retval)
+  *	vn_create:???
+  */
+ /* ARGSUSED */
+-static int
++int
+ mkdir1at(vfs_context_t ctx, user_addr_t path, struct vnode_attr *vap, int fd,
+     enum uio_seg segflg)
+ {
+@@ -10741,7 +10750,7 @@ mkdirat(proc_t p, struct mkdirat_args *uap, __unused int32_t *retval)
+ 	           UIO_USERSPACE);
+ }
+ 
+-static int
++int
+ rmdirat_internal(vfs_context_t ctx, int fd, user_addr_t dirpath,
+     enum uio_seg segflg, int unlink_flags)
+ {
