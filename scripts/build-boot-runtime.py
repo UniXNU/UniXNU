@@ -334,6 +334,24 @@ def icon_cache_job():
     return dict(Label='org.unixnu.icon-cache.generation', RunAtLoad=True, ProgramArguments=['/bin/sh', '-c', command])
 
 
+def spotlight_off_job():
+    """Disable Spotlight indexing by default on macOS boots unless explicitly opted in.
+
+    Opt back in on a device by creating /private/var/db/.unixnu-spotlight-enable
+    and running `sudo mdutil -a -i on`. Boards can omit the job at build time
+    by setting runtime.spotlight_off = false.
+    """
+    command = (
+        '[ -f /private/var/db/.unixnu-spotlight-enable ] && exit 0\n'
+        'for attempt in 1 2 3 4 5; do\n'
+        '    /usr/bin/mdutil -a -i off >/dev/null 2>&1 && exit 0\n'
+        '    /bin/sleep 2\n'
+        'done\n'
+        'exit 0'
+    )
+    return dict(Label='org.unixnu.spotlight-off', RunAtLoad=True, ProgramArguments=['/bin/sh', '-c', command])
+
+
 def airplay_sw_encoder_prefs():
     """System preferences for AirPlay mirroring sender & receiver on macOS boards without Apple AVE / 4:4:4 HEVC HW decode.
 
@@ -736,6 +754,9 @@ def main():
             if not test_scripts:
                 (jobs / 'org.unixnu.icon-cache.generation.plist').write_bytes(
                     plistlib.dumps(icon_cache_job(), fmt=plistlib.FMT_XML))
+            if request.get('spotlight_off', True):
+                (jobs / 'org.unixnu.spotlight-off.plist').write_bytes(
+                    plistlib.dumps(spotlight_off_job(), fmt=plistlib.FMT_XML))
             directories = ['Library/LaunchDaemons', jobs]
             manual = work / 'desktop-share'
             manual.mkdir()
