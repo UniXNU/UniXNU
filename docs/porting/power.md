@@ -106,6 +106,66 @@ sudo python3 scripts/charge-sheng-linux.py --authenticate --out charge-auth.json
 
 The captures include adapter identity, authentication state, PD/PPS properties, both charge pumps and battery measurements. Compare them with macOS `log-power=1` charger rows using the same charger, cable, battery level and temperature. Host protocol checks cover authentication and attachment changes; negotiated charging power requires the physical adapter measurement.
 
+#### Checking net charge on sheng with iPadOS 27 {#sheng-ipados-charge}
+
+A connected USB cable can power part of the system while the battery still
+discharges. Check `ExternalConnected`, `IsCharging`, signed
+`ShengBatteryCurrentMA` (positive into the pack) and the change in
+`ShengChargeRawMAH` together. Compare samples from one attachment and one
+gauge source. A weak SDP with more than 50 mA of net drain clears
+`IsCharging` immediately. Three consecutive nonpositive readings while the
+DSP reports charging also clear it. Missing status or current cannot assert it.
+
+The board driver probes both cell pairs twice against the independent battery
+percentage. `ShengChargeABI` shows which property layout matched. The driver does
+not read the firmware version from the DSP.
+
+| Value | Remaining/full property pairs | Keyboard cover | Board writes |
+| --- | --- | --- | --- |
+| 0, unknown | Incomplete, implausible or ambiguous | Deferred | Wait for a unique match |
+| 1, OS1 | `86/87`, `9e/9f` | `dc` | OS1 IDs, no `smart_chg` |
+| 2, 7.3.4 | `8a/8b`, `a6/a7` | `e4` | Existing IDs including `smart_chg` |
+
+IDs are hexadecimal. Full capacity determines whether both cells report mAh
+or µAh. When the pair is invalid, check the independent percentage and charge
+counter. A change in `ShengGaugeValid` starts a new comparison.
+
+- The initial UCSI reset waits for a completed battery refresh and at least
+  250 ms, with a 1500 ms deadline. An explicit `ucsi-delay` in seconds overrides
+  this default, including zero.
+- Only consistent computer-port readings permit an input limit request.
+  The reported maximum caps the request, with ceilings of 900 mA for SDP
+  and 1500 mA for CDP. `usb-sdp-ma=0` leaves SDP to the firmware. PD/PPS,
+  OTG and suspended inputs cannot receive this request.
+- `ShengChargeGuard` values 1 and 2 hold host negotiation at 44 °C on entry
+  or 45.5 °C when verified. It resumes at 41 °C or cooler with a valid
+  temperature above zero. The DSP retains control of the power contract,
+  pumps and thermal regulation.
+- Value 3 flags no progress below 95% after 180 s of sustained low current
+  or noncharging status, or 360 s overall. A gain of 15 mAh or 0.20 percentage
+  points resets the window. This flag clears the charging indication without
+  forcing a new power contract.
+
+To compare a wall adapter with a computer, read `ShengChargeHistoryV1` after
+reconnecting during the same boot. It retains up to 64 samples in memory.
+Order the 72-byte rows by sequence, skip zero sequences and split on
+attachment, port, layout or gauge changes. `ShengChargeRow` in
+`package/ShengChargePolicy.h` defines the signed 32-bit fields. Missing
+measurements use `INT32_MIN` and unknown online state uses −1.
+
+`ShengPDVerified` is a firmware reading. `ShengMiPPSVerified` records a
+successful host exchange and acknowledged PD mark. Neither the advertised
+wattage nor a single USB current reading establishes total charging power.
+Measure input power independently when qualifying fast charging.
+
+Run the offline checks in the sheng device checkout.
+
+```sh
+python3 scripts/check-charge-policy-host.py
+python3 scripts/check-battery-host.py
+python3 scripts/check-charger-auth-host.py  # macOS CommonCrypto
+```
+
 ### Sheng Linux charge reader
 
 The charge reader combines Linux 7.3.4, the static `sheng-charge` executable,
