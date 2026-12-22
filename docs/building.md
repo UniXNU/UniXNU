@@ -227,7 +227,7 @@ The Linux path uses the same selected profiles, archive recipes and prelink chec
 | Option | Meaning |
 | --- | --- |
 | `-D DIR` | Device repository. Remembered after the first use. |
-| `--os VERSION` | OS profile for this run: `17`, `26`, `27`, `macos-27` or a `profiles/os` directory name. Default `board.os_profile`. |
+| `--os VERSION` | OS profile for this run: `17`, `26`, `27`, `macos-27`, `visionos-27` or a `profiles/os` directory name. Default `board.os_profile`. |
 | `--out DIR` | Output root. Default `out/` in this repository. |
 | `-j N` | Parallel jobs. Default is `JOBS` or the CPU count. |
 | `--target DEBUG\|RELEASE` | EDK II build target. Default `DEBUG`. |

@@ -30,6 +30,7 @@ arm64e 配置以指针认证（PAC）编译 XNU，并链接目标 kernelcache �
 | --- | --- | --- | --- |
 | sheng | SM8550 | `ipados-27.0.1-24A446` | 开发中 |
 | sheng | SM8550 | `macos-27.3-26C5035r` | 开发中 |
+| axrpuck | SXR2330P | `visionos-27.2.1-24N124` | 开发中 |
 
 ## 配置结构
 
@@ -38,6 +39,7 @@ arm64e 配置以指针认证（PAC）编译 XNU，并链接目标 kernelcache �
 | `profiles/arch/arm64e` | arm64e 编译配置、PAC 密钥管理和 XNU 补丁系列 |
 | `profiles/os/ipados-27.0.1-24A446` | XNU `12377.121.6` 加 Darwin 26 调用、iPadOS 27.0.1 IPSW 固定版本、预链接根组件和 OS 补丁 |
 | `profiles/os/macos-27.3-26C5035r` | 为 macOS 用户空间构建的同一 XNU、macOS 27.3 IPSW 固定版本、预链接根组件和 OS 补丁。见 [macOS 配置](/zh/porting/macos) |
+| `profiles/os/visionos-27.2.1-24N124` | 在 iPadOS 27.0.1 kernel collection 上运行 visionOS 27.2.1 用户空间：XNU、IPSW 固定版本和预链接根组件相同，使用 RealityDevice14,1 标识和 visionOS 根卷。visionOS 系统镜像由设备提供 |
 
 OS 配置用 `[os] arch = "arm64e"` 选择架构。没有该项的配置使用 `profiles/arch/arm64`。
 两种架构使用相同的组件，arm64e 构建把它们编译为 arm64e。
@@ -68,7 +70,7 @@ SM8550 没有 SME。
 ## 操作步骤
 
 1. 在每个启用的 CPU 上完成[要求](#requirements)中的检查并记录结果。
-2. 在设备配置中设置 `board.os_profile = "ipados-27.0.1-24A446"`，或对单次运行给 `./unixnu` 传 `--os 27`。macOS 传 `--os macos-27`，并按 [macOS 配置](/zh/porting/macos)操作。
+2. 在设备配置中设置 `board.os_profile = "ipados-27.0.1-24A446"`，或对单次运行给 `./unixnu` 传 `--os 27`。macOS 传 `--os macos-27`，并按 [macOS 配置](/zh/porting/macos)操作。visionOS 传 `--os visionos-27`。
 3. 运行 `./unixnu fetch` 和 `./unixnu status --json`，确认 arm64e 配置、XNU 版本和补丁顺序。
 4. 按[构建](/zh/building)依次构建内核、package、固件、payload、userdata 和启动镜像。
 5. 按[启动验证顺序](/zh/porting/bring-up)记录每个检查点。

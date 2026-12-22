@@ -46,6 +46,7 @@ Select your OS profile and page-table mode before building:
 - **`arm64` iPadOS 17 (`ipados-17.7.11-21H461`)**: Legacy non-PAC ARM64 devices.
 - **`arm64e` iPadOS 26 / 27 (`ipados-26.5.2-23F84`, `ipados-27.0.1-24A446`)**: Active PAC-capable ARM64e profile; see [arm64e OS profiles](/porting/arm64e).
 - **`arm64e` macOS 27.3 (`macos-27.3-26C5035r`)**: macOS desktop user space on PAC-capable hardware; read [macOS profile](/porting/macos) beside each step below.
+- **`arm64e` visionOS 27.2.1 (`visionos-27.2.1-24N124`)**: visionOS user space on the iPadOS 27.0.1 kernel collection; see [arm64e OS profiles](/porting/arm64e).
 - **Page tables**: Choose the default 16 KiB CPU + 4 KiB GPU hybrid mode (`CONFIG_XNU_ARM64_16K_PAGES=y`) or the optional 4 KiB CPU compile option (`CONFIG_XNU_ARM64_16K_PAGES=n`); see [Page tables](/porting/page-tables).
 
 A new OS profile needs the [XNU and patch inputs](/xnu/source-and-patches) and

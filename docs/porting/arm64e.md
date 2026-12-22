@@ -40,6 +40,7 @@ Record the result of each check in the device `porting.toml`.
 | --- | --- | --- | --- |
 | sheng | SM8550 | `ipados-27.0.1-24A446` | In development |
 | sheng | SM8550 | `macos-27.3-26C5035r` | In development |
+| axrpuck | SXR2330P | `visionos-27.2.1-24N124` | In development |
 
 ## Profile layout
 
@@ -49,6 +50,7 @@ Record the result of each check in the device `porting.toml`.
 | `profiles/os/ipados-26.5.2-23F84` | iPadOS 26.5.2 arm64e transition profile and IPSW pins |
 | `profiles/os/ipados-27.0.1-24A446` | XNU `12377.121.6` with Darwin 26 calls, iPadOS 27.0.1 IPSW pins, prelink roots, and OS patches |
 | `profiles/os/macos-27.3-26C5035r` | The same XNU built for macOS 27.3 user space, IPSW pins, prelink roots, and OS patches. See [macOS profile](/porting/macos) |
+| `profiles/os/visionos-27.2.1-24N124` | visionOS 27.2.1 user space on the iPadOS 27.0.1 kernel collection: the same XNU, IPSW pins and prelink roots, with the RealityDevice14,1 identity and the visionOS root volume. The device supplies the visionOS system image |
 
 The OS profile selects its architecture with `[os] arch = "arm64e"`. Profiles
 without the key use `profiles/arch/arm64`. Both architectures use the same
@@ -88,7 +90,7 @@ sysctls and the commpage capability words. SM8550 has no SME.
 1. Run the [requirement](#requirements) checks on every enabled CPU and record them.
 2. Set `board.os_profile = "ipados-27.0.1-24A446"` in the device configuration, or pass
    `--os 27` to `./unixnu` for one run. For macOS, pass `--os macos-27` and
-   follow [macOS profile](/porting/macos).
+   follow [macOS profile](/porting/macos). For visionOS, pass `--os visionos-27`.
 3. Run `./unixnu fetch` and `./unixnu status --json`. Confirm the arm64e profile, XNU revision and patch order.
 4. Build with [Building](/building): kernel, package, firmware, payload, userdata, boot image.
 5. Follow the [bring-up order](/porting/bring-up) and record each checkpoint.

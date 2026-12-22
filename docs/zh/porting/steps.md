@@ -36,6 +36,7 @@ UniXNU 通过 UEFI 在 ARM64 设备上运行 iOS 或 macOS。架构见[欢迎页
 [预链接 ABI 工作](/zh/concepts/prelink)，再验证硬件驱动。
 iOS 或 iPadOS 27 等 arm64e 系统仅适用于受支持的设备，见 [arm64e OS 配置](/zh/porting/arm64e)。
 macOS 使用 arm64e profile `macos-27.3-26C5035r`，以下各步同时阅读 [macOS 配置](/zh/porting/macos)。
+visionOS 使用 arm64e profile `visionos-27.2.1-24N124`，见 [arm64e OS 配置](/zh/porting/arm64e)。
 
 **结果：** 已选仓库及精确版本，以及待完成的硬件或 ABI 工作记录。
 
