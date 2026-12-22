@@ -217,7 +217,7 @@ Linux 路径使用相同的选定 profile、归档配方和预链接检查。随
 | 选项 | 含义 |
 | --- | --- |
 | `-D DIR` | 设备仓库，首次使用后会记住。 |
-| `--os VERSION` | 本次运行的 OS profile：`17`、`26`、`27`、`macos-27` 或 `profiles/os` 目录名，默认取 `board.os_profile`。 |
+| `--os VERSION` | 本次运行的 OS profile：`17`、`26`、`27`、`macos-27`、`visionos-27` 或 `profiles/os` 目录名，默认取 `board.os_profile`。 |
 | `--out DIR` | 输出根目录，默认是本仓库的 `out/`。 |
 | `-j N` | 并行任务数，默认取 `JOBS` 或 CPU 数量。 |
 | `--target DEBUG\|RELEASE` | EDK II 构建目标，默认 `DEBUG`。 |
