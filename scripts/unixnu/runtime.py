@@ -164,7 +164,9 @@ def prepare(ctx, kernel_build=False):
         request_path.write_text(json.dumps(request, indent=2) + '\n')
         report = out / 'generated.json'
         report.unlink(missing_ok=True)
-        run([sys.executable, ctx.tree / spec['tool'], '--request', request_path], cwd=ctx.tree,
+        raw_tool = spec['tool']
+        tool_path = ctx.device / raw_tool[len('device:'):] if raw_tool.startswith('device:') else ctx.tree / raw_tool
+        run([sys.executable, tool_path, '--request', request_path], cwd=ctx.tree,
             env=dict(os.environ, UNIXNU_DEVICE=str(ctx.device), UNIXNU_PAGE_SIZE=str(page_size)),
             log_file=ctx.logs / 'runtime.log')
         if not report.is_file():

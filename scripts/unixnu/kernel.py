@@ -429,7 +429,14 @@ def prelink(ctx, adreno_abi=None):
             if not candidate.is_file():
                 raise Error('prelink completed without writing a kernel candidate')
             if spec.get('regression_policy'):
-                policy = json.loads((ctx.tree / spec['regression_policy']).read_text())
+                policy_raw = spec['regression_policy']
+                if policy_raw.startswith('device:'):
+                    policy_path = ctx.device / policy_raw[len('device:'):]
+                else:
+                    policy_path = ctx.tree / policy_raw
+                    if not policy_path.is_file() and (ctx.device / policy_raw).is_file():
+                        policy_path = ctx.device / policy_raw
+                policy = json.loads(policy_path.read_text())
                 if policy['kernelcache_sha256'] != sha256_file(cache):
                     raise Error('prelink regression policy names another kernelcache')
                 check_prelink_regressions(json.loads(candidate.with_suffix('.json').read_text()), policy)

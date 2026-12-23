@@ -67,7 +67,11 @@ def build(ctx, modules, uefi, edk2, target='DEBUG'):
         run(['git', '-C', uefi, 'submodule', 'update', '--init', '--depth', '1', '--', *fw['submodules']])
     for entry in [] if ctx.args.skip_preflight else fw.get('preflight', []):
         parts = shlex.split(entry)
-        script = Path(parts[0]) if Path(parts[0]).is_absolute() else ctx.tree / parts[0]
+        raw = parts[0]
+        if raw.startswith('device:'):
+            script = ctx.device / raw[len('device:'):]
+        else:
+            script = Path(raw) if Path(raw).is_absolute() else ctx.tree / raw
         run(['python3', script, *parts[1:]], cwd=ctx.tree,
             env=dict(os.environ, UNIXNU_UEFI=str(uefi), UNIXNU_DEVICE=str(ctx.device)), log_file=ctx.logs / 'firmware-preflight.log')
     defines = {'FD_BASE': hex(base), 'FD_SIZE': hex(size), 'FD_BLOCKS': str(size // 0x1000)}

@@ -238,6 +238,39 @@ class OptInDeviceHooksTests(unittest.TestCase):
             {}, None, require_explicit_os_root=True,
         ))
 
+    def test_devicetree_emits_optional_extra_platform_nodes_without_affecting_sheng(self):
+        from unixnu import devicetree
+        with tempfile.TemporaryDirectory() as td:
+            dts = Path(td) / 'board.dts'
+            dtb = Path(td) / 'board.dtb'
+            dts.write_text(
+                '/dts-v1/;\n/ {\n'
+                '  model = "Test";\n'
+                '  compatible = "test,board";\n'
+                '  #address-cells = <2>;\n'
+                '  #size-cells = <2>;\n'
+                '  memory@80000000 { device_type = "memory"; reg = <0x0 0x80000000 0x0 0x40000000>; };\n'
+                '  cpus { #address-cells = <1>; #size-cells = <0>; timebase-frequency = <19200000>;\n'
+                '    cpu@0 { device_type = "cpu"; compatible = "arm,armv8"; reg = <0x0>; }; };\n'
+                '};\n'
+            )
+            subprocess.run(['dtc', '-I', 'dts', '-O', 'dtb', '-o', str(dtb), str(dts)], check=True)
+            base_cfg = {'adt': {'product': {'string': {'model': 'J120AP'}}, 'buttons': {'u32': {'home-button-type': 2}}}}
+            with mock.patch('os.urandom', return_value=b'\x42' * 256):
+                adt_sheng = devicetree.generate(dtb, base_cfg)
+                adt_bb = devicetree.generate(dtb, {
+                    'adt': {
+                        **base_cfg['adt'],
+                        'baseband': {
+                            'string': {'compatible': 'baseband,mav23', 'model': 'mav23'},
+                            'u32': {'chip-id': 2089185},
+                        },
+                    }
+                })
+            self.assertNotIn(b'baseband,mav23\0', adt_sheng)
+            self.assertIn(b'baseband,mav23\0', adt_bb)
+            self.assertIn(struct.pack('<I', 2089185), adt_bb)
+
 
 if __name__ == '__main__':
     unittest.main()

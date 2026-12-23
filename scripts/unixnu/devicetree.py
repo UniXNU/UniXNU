@@ -446,6 +446,8 @@ def generate(dtb, config, *, unique_chip_id=None, data=False, trust=False, addon
     for name in ('defaults', 'options', 'product', 'buttons'):
         if name in platform or name in ('defaults', 'options', 'product'):
             children.append(platform_node(name, platform.get(name, {})))
+    for name in sorted(k for k in platform if k not in ('root', 'chosen', 'defaults', 'options', 'product', 'buttons')):
+        children.append(platform_node(name, platform[name]))
     # A configured root 'compatible' goes before the hardware DTS's own entries: an OS identity's board name comes first (the OS
     # reads the first entry as the hardware model) and the board's compatible strings stay matchable after it.
     configured = dict(typed_properties(platform.get('root', {})))

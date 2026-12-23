@@ -68,6 +68,10 @@ def prepare(ctx):
     build_id = ctx.board['ipsw']['build']
     destination = build / ('verified-root-' + build_id)
     shipped = ctx.tree / 'scripts/policies' / ctx.board['board']['os_profile']
+    if not shipped.is_dir():
+        device_shipped = ctx.device / 'scripts/policies' / ctx.board['board']['os_profile']
+        if device_shipped.is_dir():
+            shipped = device_shipped
     sources = local if use_local else [destination / name if destination.is_dir() else shipped / name for name in windows]
     files, anchors = {}, set()
     try:
