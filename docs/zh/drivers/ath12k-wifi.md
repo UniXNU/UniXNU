@@ -48,11 +48,30 @@ WCN7850 导出为 `/arm-io/wlan`，满足 24A446 系统 wifid 服务的
 板级 `package/WifiFirmware.h` 统一定义加载与打包路径，
 `firmware/wcn7850/manifest.json` 固定文件长度和 SHA-256。
 
-WifiNet 接受 592 字节和 656 字节关联请求。24A446 的异步结果为
-完整初始化的 540 字节，结果和有效标志位于 0x214/0x218。
-明确的连接请求在端口授权后完成；取消只结束一次待完成请求，
-无结果的连接在 30 秒后超时。断开和关闭无线电会发送 BSD 与
-Apple80211 断链事件。
+在 24A446 上，即使扫描类型 3 只请求缓存结果，`Apple80211ScanAsync`
+仍会等待扫描完成事件（事件 10）。命中缓存时，WifiNet 将结果列表的游标
+移回起点，并安排在 20 ms 后发送完成事件。缓存为空时，驱动沿用正常扫描策略。
+重复请求共用待发送的事件。命中缓存不会提前结束正在进行的无线扫描，也不会
+缩短扫描限流时的两秒等待。
+
+对于 656 字节的关联请求，事件 9 的 `result` 和 `has_result` 分别位于
+`0x214` 和 `0x218`。接收端决定了结果结构的长度。
+
+| 接收端 | 结果结构 | 加上 16 字节接口名后的长度 |
+| --- | ---: | ---: |
+| iPadOS 27.0.1（24A446） | 540 字节 | 556 字节 |
+| macOS 27.3（26C5035r） | 548 字节，含已连接的 BSSID 和填充字节 | 564 字节 |
+
+旧版 592 字节请求在收到事件后另行查询结果。UniXNU 的 arm64e 配置已包含
+`native-wifi-association-event.patch`，可传输较大的事件。板级代码在
+`package/WifiNet.cpp` 中选择相应格式。
+
+在 24A446 上，cipher 10 接受 8 至 63 字节的口令，也接受不含 NUL 且至少
+含一个非十六进制字符的 64 字节 SAE 口令。若 64 字节全是十六进制字符，
+supplicant 会将其识别为 PMK，因此 WifiNet 会拒绝这类 cipher 10 请求。
+cipher 6 仍接受 32 字节 PMK。端口授权后才报告连接成功。取消操作只结束
+一次待处理请求，无结果的连接在 30 秒后超时。断开连接和关闭无线电时，
+驱动会发送 BSD 与 Apple80211 断链事件。
 
 RSSI 来自关联 BSS，并每秒从 peer 缓存更新一次；变化至少 3 dB
 时通知系统，SNR 最小为零。
@@ -61,6 +80,7 @@ RSSI 来自关联 BSS，并每秒从 peer 缓存更新一次；变化至少 3 dB
 | --- | --- |
 | `wifi=5` | 启动主线 Wi-Fi 栈 |
 | `wifi-aj=0` | 由设置页面和 wifid 选择网络 |
+| `wifi-hw-csum=0` | iPadOS 27 的原生 ifnet 接口默认由软件计算和验证校验和。设为 `1` 可对照测试硬件卸载。macOS 默认启用卸载。 |
 | `log-wifi=1` | 开启 Wi-Fi 诊断 |
 | `log-gpu=0 log-display=0` | 跳过 GPU 和显示诊断采集 |
 | 自动重启 | 当前临时启动镜像已关闭 |
@@ -75,6 +95,18 @@ RSSI 来自关联 BSS，并每秒从 peer 缓存更新一次；变化至少 3 dB
 
 ## 验证状态
 
+在 `UniXNU-sheng` 目录中运行以下板级检查。关联测试模拟无线电和定时器，
+覆盖 iPadOS 27、macOS 27 和旧版 ifnet 接口。事件测试需要在并列的 UniXNU
+目录中准备好 24A446 内核构建树。固件测试需要将指定版本的文件放在
+`.cache/firmware/wcn7850/` 下。
+
+```sh
+python3 scripts/check-wifi-association.py
+python3 scripts/check-wifi-event.py
+python3 scripts/check-wifi-firmware.py
+python3 scripts/check-wifi-rx.py
+```
+
 在 Ath12kWifi 中按改动运行相关检查：
 
 ```sh
@@ -85,12 +117,8 @@ python3 tools/test-cfg80211-control.py
 python3 tools/check-mainline-link.py --build-report FILE --kernel FILE
 ```
 
-使用模拟无线电操作的主机测试已通过 ASan/UBSan，核心生命周期
-释放全部 287 次跟踪分配。生产审计覆盖 125 个对象和 13 个 XNU
-导入，缺失导入和重复定义均为零。板级检查覆盖 Apple80211、事件
-分配、接收批处理和 VFS 读取；内核、payload、签名、固件与启动镜像
-检查均通过。
-
-设备已验证 Wi-Fi 开关、SSID 扫描、WPA2 关联、DHCP、网络流量和
-连接结果通知。当前待实测：取消和超时收尾、信号显示、Data 固件
-启动，以及吞吐、抖动和发热。详见[sheng 网络记录](/zh/devices/sheng#network)。
+此前的实机测试覆盖了 Wi-Fi 开关、SSID 扫描、WPA2 关联、DHCP、网络流量和
+连接结果通知。验收这次 24A446 改动时，需要分别在列表为空和已有扫描结果时
+重新进入 Wi-Fi 设置，再连接、断开并重新加入测试网络。使用默认校验和设置
+验证 DHCP 和双向通信。请在 [sheng 网络记录](/zh/devices/sheng#network)
+中分别记录 SAE、取消、超时、信号显示、固件启动和持续传输的测试结果。
