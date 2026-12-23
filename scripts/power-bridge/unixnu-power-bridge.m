@@ -2,9 +2,11 @@
 // Event-driven power mode bridge for macOS 27 on UniXNU boards.
 //
 // Subscribes to powerd's Low Power Mode and High Power Mode Darwin notifications,
-// IOKit power-source transitions, and PowerManagement preference updates (zero
-// polling, 0% idle CPU), then pushes the resolved mode (0=auto, 1=low, 2=high)
-// into the kernel via sysctlbyname("kern.unixnu_power_mode", ...).
+// IOKit power-source transitions, PowerManagement preference updates, and
+// PowerUIAgent's Manual Charge Limit plist (zero polling, 0% idle CPU), then
+// pushes the resolved power mode (0=auto, 1=low, 2=high) to
+// kern.unixnu_power_mode and Manual Charge Limit (0=off, 60..95) to
+// kern.unixnu_charge_limit.
 //
 // If powerd leaves com.apple.system.lowpowermode at 0 (or unavailable) while the
 // user's PowerManagement plist explicitly sets LowPowerMode=1 or HighPowerMode=1
@@ -22,6 +24,7 @@
 #include <dispatch/dispatch.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <libgen.h>
 #include <notify.h>
 #include <signal.h>
 #include <stdbool.h>
@@ -37,6 +40,23 @@ enum {
     UNIXNU_PM_LOW_POWER = 1,
     UNIXNU_PM_HIGH_POWER = 2,
 };
+
+enum {
+    UNIXNU_CHARGE_LIMIT_OFF = 0,
+    UNIXNU_CHARGE_LIMIT_MIN = 60,
+    UNIXNU_CHARGE_LIMIT_MAX = 95,
+    UNIXNU_MCL_STATE_OFF = 0,
+    UNIXNU_MCL_STATE_ENABLED = 1,
+    UNIXNU_MCL_STATE_TEMP_DISABLED = 2,
+};
+
+typedef struct {
+    int limit_override;
+    int plist_valid;
+    int mcl_feature_state;
+    int mcl_limit_valid;
+    int mcl_limit_value;
+} unixnu_charge_limit_inputs_t;
 
 typedef enum {
     UNIXNU_POWER_SOURCE_UNKNOWN = 0,
@@ -69,12 +89,16 @@ typedef struct {
     const char *high_notify_name;
     const char *sysctl_name;
     const char *custom_plist_path;
+    const char *charge_limit_plist_path;
+    const char *charge_limit_sysctl_name;
     unixnu_power_source_t power_source_override;
     int mode_override;
+    int charge_limit_override;
     bool once;
     bool dry_run;
     bool verbose;
     bool custom_notify_names;
+    bool custom_charge_limit;
 
     int low_token;
     int high_token;
@@ -87,18 +111,27 @@ typedef struct {
 
     size_t watch_count;
     plist_watcher_t watchers[MAX_WATCH_PLISTS];
+    plist_watcher_t charge_limit_watcher;
+    dispatch_source_t charge_limit_dir_source;
 
     int32_t last_applied_mode;
+    int32_t last_applied_charge_limit;
     bool watchers_started;
     bool has_applied;
+    bool has_applied_charge_limit;
     bool enoent_logged;
     bool perm_logged;
+    bool charge_limit_enoent_logged;
+    bool charge_limit_perm_logged;
 } bridge_ctx_t;
 
 static const char kDefaultLowPowerNotify[] = "com.apple.system.lowpowermode";
 static const char kDefaultHighPowerNotify[] = "com.apple.system.highpowermode";
 static const char kPowerModeNotify[] = "com.apple.system.powermanagement.powermode";
 static const char kDefaultSysctlName[] = "kern.unixnu_power_mode";
+static const char kDefaultChargeLimitSysctlName[] = "kern.unixnu_charge_limit";
+static const char kDefaultChargeLimitPlistPath[] =
+    "/var/root/Library/Preferences/com.apple.smartcharging.topoffprotection.plist";
 static const char kLegacySCPlistPath[] =
     "/Library/Preferences/SystemConfiguration/com.apple.PowerManagement.plist";
 static const char kGlobalPrefsPlistPath[] =
@@ -140,6 +173,38 @@ static int32_t unixnu_resolve_power_mode(const unixnu_power_inputs_t *in, const 
         *reason_out = reason;
     }
     return mode;
+}
+
+static int32_t unixnu_resolve_charge_limit(const unixnu_charge_limit_inputs_t *in,
+                                           const char **reason_out) {
+    const char *reason = "mcl:off";
+    int32_t limit = UNIXNU_CHARGE_LIMIT_OFF;
+
+    if (in->limit_override >= 0) {
+        limit = (int32_t)in->limit_override;
+        reason = "override";
+    } else if (!in->plist_valid) {
+        limit = UNIXNU_CHARGE_LIMIT_OFF;
+        reason = "absent";
+    } else if (in->mcl_feature_state == UNIXNU_MCL_STATE_TEMP_DISABLED) {
+        limit = UNIXNU_CHARGE_LIMIT_OFF;
+        reason = "mcl:temp-disabled";
+    } else if (in->mcl_feature_state == UNIXNU_MCL_STATE_ENABLED) {
+        if (in->mcl_limit_valid &&
+            in->mcl_limit_value >= UNIXNU_CHARGE_LIMIT_MIN &&
+            in->mcl_limit_value <= UNIXNU_CHARGE_LIMIT_MAX) {
+            limit = (int32_t)in->mcl_limit_value;
+            reason = "mcl:enabled";
+        } else {
+            limit = UNIXNU_CHARGE_LIMIT_OFF;
+            reason = "mcl:unbounded";
+        }
+    }
+
+    if (reason_out) {
+        *reason_out = reason;
+    }
+    return limit;
 }
 
 static unixnu_power_source_t detect_power_source_from_iokit_battery(void) {
@@ -312,6 +377,127 @@ static void merge_plist_file(const char *path,
     }
 }
 
+static void read_charge_limit_plist(const char *path, unixnu_charge_limit_inputs_t *in) {
+    if (!path || path[0] == '\0') {
+        return;
+    }
+    @autoreleasepool {
+        NSString *ns_path = [NSString stringWithUTF8String:path];
+        if (!ns_path) {
+            return;
+        }
+        NSData *data = [NSData dataWithContentsOfFile:ns_path];
+        if (!data || data.length == 0) {
+            return;
+        }
+        id plist = [NSPropertyListSerialization propertyListWithData:data
+                                                             options:NSPropertyListImmutable
+                                                              format:NULL
+                                                               error:NULL];
+        if (![plist isKindOfClass:[NSDictionary class]]) {
+            return;
+        }
+        NSDictionary *dict = (NSDictionary *)plist;
+        in->plist_valid = 1;
+        NSInteger state = 0;
+        if (extract_raw_int(dict, @"MCLFeatureState", &state)) {
+            in->mcl_feature_state = (int)state;
+        }
+        NSInteger pct = 0;
+        if (extract_raw_int(dict, @"mclLimitValue", &pct)) {
+            in->mcl_limit_valid = 1;
+            in->mcl_limit_value = (int)pct;
+        }
+    }
+}
+
+static void evaluate_and_apply_charge_limit(bridge_ctx_t *ctx, const char *trigger) {
+    @autoreleasepool {
+        unixnu_charge_limit_inputs_t inputs;
+        memset(&inputs, 0, sizeof(inputs));
+        inputs.limit_override = ctx->charge_limit_override;
+        if (inputs.limit_override < 0) {
+            read_charge_limit_plist(ctx->charge_limit_plist_path, &inputs);
+        }
+
+        const char *reason = "mcl:off";
+        int32_t limit = unixnu_resolve_charge_limit(&inputs, &reason);
+
+        if (ctx->has_applied_charge_limit && limit == ctx->last_applied_charge_limit) {
+            if (ctx->verbose) {
+                fprintf(stdout,
+                        "unixnu-power-bridge: unchanged charge_limit=%d reason=%s trigger=%s\n",
+                        limit, reason, trigger);
+            }
+            return;
+        }
+
+        bool changed = ctx->has_applied_charge_limit && (limit != ctx->last_applied_charge_limit);
+        bool should_log = ctx->custom_charge_limit || ctx->verbose || changed ||
+                          limit != UNIXNU_CHARGE_LIMIT_OFF;
+
+        if (ctx->dry_run) {
+            ctx->last_applied_charge_limit = limit;
+            ctx->has_applied_charge_limit = true;
+            if (should_log) {
+                fprintf(stdout,
+                        "unixnu-power-bridge: charge_limit=%d reason=%s trigger=%s sysctl=%s dry_run=1\n",
+                        limit, reason, trigger, ctx->charge_limit_sysctl_name);
+            }
+            return;
+        }
+
+        // Avoid touching an absent kernel sysctl on startup when default limit=0 and no
+        // charge-limit option or active limit was configured.
+        if (!should_log && !inputs.plist_valid) {
+            ctx->last_applied_charge_limit = limit;
+            ctx->has_applied_charge_limit = true;
+            return;
+        }
+
+        int rc = sysctlbyname(ctx->charge_limit_sysctl_name, NULL, NULL, &limit, sizeof(limit));
+        if (rc == 0) {
+            ctx->last_applied_charge_limit = limit;
+            ctx->has_applied_charge_limit = true;
+            ctx->charge_limit_enoent_logged = false;
+            ctx->charge_limit_perm_logged = false;
+            if (should_log) {
+                fprintf(stdout,
+                        "unixnu-power-bridge: charge_limit=%d reason=%s trigger=%s sysctl=%s status=ok\n",
+                        limit, reason, trigger, ctx->charge_limit_sysctl_name);
+            }
+            return;
+        }
+
+        int saved_errno = errno;
+        ctx->last_applied_charge_limit = limit;
+        ctx->has_applied_charge_limit = true;
+        if (!should_log) {
+            return;
+        }
+        if (saved_errno == ENOENT || saved_errno == ENOTSUP) {
+            if (!ctx->charge_limit_enoent_logged || ctx->verbose || ctx->once) {
+                ctx->charge_limit_enoent_logged = true;
+                fprintf(stderr,
+                        "unixnu-power-bridge: charge_limit=%d reason=%s trigger=%s sysctl=%s status=enoent\n",
+                        limit, reason, trigger, ctx->charge_limit_sysctl_name);
+            }
+        } else if (saved_errno == EPERM || saved_errno == EACCES) {
+            if (!ctx->charge_limit_perm_logged || ctx->verbose || ctx->once) {
+                ctx->charge_limit_perm_logged = true;
+                fprintf(stderr,
+                        "unixnu-power-bridge: charge_limit=%d reason=%s trigger=%s sysctl=%s status=eperm\n",
+                        limit, reason, trigger, ctx->charge_limit_sysctl_name);
+            }
+        } else {
+            fprintf(stderr,
+                    "unixnu-power-bridge: charge_limit=%d reason=%s trigger=%s sysctl=%s status=error errno=%d (%s)\n",
+                    limit, reason, trigger, ctx->charge_limit_sysctl_name,
+                    saved_errno, strerror(saved_errno));
+        }
+    }
+}
+
 static bool query_notify_state(int token, const char *name, uint64_t *state_out) {
     uint64_t state = 0;
     if (token != NOTIFY_TOKEN_INVALID) {
@@ -477,6 +663,90 @@ static void arm_vnode_watcher(bridge_ctx_t *ctx, plist_watcher_t *watcher) {
     dispatch_resume(src);
 }
 
+static void arm_charge_limit_vnode_watcher(bridge_ctx_t *ctx);
+
+static void arm_charge_limit_vnode_watcher(bridge_ctx_t *ctx) {
+    plist_watcher_t *watcher = &ctx->charge_limit_watcher;
+    if (watcher->vnode_source) {
+        dispatch_source_cancel(watcher->vnode_source);
+        watcher->vnode_source = nil;
+    }
+    if (watcher->path[0] == '\0') {
+        return;
+    }
+    int fd = open(watcher->path, O_EVTONLY);
+    if (fd < 0) {
+        return;
+    }
+    dispatch_source_t src = dispatch_source_create(
+        DISPATCH_SOURCE_TYPE_VNODE,
+        (uintptr_t)fd,
+        DISPATCH_VNODE_WRITE | DISPATCH_VNODE_DELETE | DISPATCH_VNODE_RENAME |
+            DISPATCH_VNODE_EXTEND | DISPATCH_VNODE_ATTRIB,
+        dispatch_get_main_queue());
+    if (!src) {
+        close(fd);
+        return;
+    }
+    dispatch_source_set_cancel_handler(src, ^{
+        close(fd);
+    });
+    __weak dispatch_source_t weak_src = src;
+    dispatch_source_set_event_handler(src, ^{
+        dispatch_source_t strong_src = weak_src;
+        if (!strong_src) {
+            return;
+        }
+        unsigned long flags = dispatch_source_get_data(strong_src);
+        if (flags & (DISPATCH_VNODE_DELETE | DISPATCH_VNODE_RENAME)) {
+            arm_charge_limit_vnode_watcher(ctx);
+        }
+        evaluate_and_apply_charge_limit(ctx, "charge-limit-vnode");
+    });
+    watcher->vnode_source = src;
+    dispatch_resume(src);
+}
+
+static void arm_charge_limit_dir_watcher(bridge_ctx_t *ctx) {
+    if (ctx->charge_limit_dir_source) {
+        dispatch_source_cancel(ctx->charge_limit_dir_source);
+        ctx->charge_limit_dir_source = nil;
+    }
+    if (ctx->charge_limit_watcher.path[0] == '\0') {
+        return;
+    }
+    char path_copy[512];
+    strlcpy(path_copy, ctx->charge_limit_watcher.path, sizeof(path_copy));
+    const char *dir_path = dirname(path_copy);
+    if (!dir_path || dir_path[0] == '\0') {
+        return;
+    }
+    int fd = open(dir_path, O_EVTONLY);
+    if (fd < 0) {
+        return;
+    }
+    dispatch_source_t src = dispatch_source_create(
+        DISPATCH_SOURCE_TYPE_VNODE,
+        (uintptr_t)fd,
+        DISPATCH_VNODE_WRITE | DISPATCH_VNODE_RENAME,
+        dispatch_get_main_queue());
+    if (!src) {
+        close(fd);
+        return;
+    }
+    dispatch_source_set_cancel_handler(src, ^{
+        close(fd);
+    });
+    dispatch_source_set_event_handler(src, ^{
+        if (!ctx->charge_limit_watcher.vnode_source) {
+            arm_charge_limit_vnode_watcher(ctx);
+        }
+        evaluate_and_apply_charge_limit(ctx, "charge-limit-dir");
+    });
+    ctx->charge_limit_dir_source = src;
+    dispatch_resume(src);
+}
+
 static void add_watch_path(bridge_ctx_t *ctx, const char *path) {
     if (!path || path[0] == '\0' || ctx->watch_count >= MAX_WATCH_PLISTS) {
         return;
@@ -493,6 +763,11 @@ static void add_watch_path(bridge_ctx_t *ctx, const char *path) {
 }
 
 static void configure_watch_paths(bridge_ctx_t *ctx) {
+    if (ctx->charge_limit_plist_path && ctx->charge_limit_plist_path[0] != '\0') {
+        strlcpy(ctx->charge_limit_watcher.path,
+                ctx->charge_limit_plist_path,
+                sizeof(ctx->charge_limit_watcher.path));
+    }
     if (ctx->custom_plist_path) {
         add_watch_path(ctx, ctx->custom_plist_path);
         return;
@@ -569,6 +844,11 @@ static void start_watchers(bridge_ctx_t *ctx) {
         arm_vnode_watcher(ctx, w);
     }
 
+    if (ctx->charge_limit_override < 0 && ctx->charge_limit_watcher.path[0] != '\0') {
+        arm_charge_limit_vnode_watcher(ctx);
+        arm_charge_limit_dir_watcher(ctx);
+    }
+
     signal(SIGTERM, SIG_IGN);
     signal(SIGINT, SIG_IGN);
     ctx->sigterm_source = dispatch_source_create(DISPATCH_SOURCE_TYPE_SIGNAL, SIGTERM, 0, q);
@@ -629,6 +909,14 @@ static void stop_watchers(bridge_ctx_t *ctx) {
             w->vnode_source = NULL;
         }
     }
+    if (ctx->charge_limit_watcher.vnode_source) {
+        dispatch_source_cancel(ctx->charge_limit_watcher.vnode_source);
+        ctx->charge_limit_watcher.vnode_source = NULL;
+    }
+    if (ctx->charge_limit_dir_source) {
+        dispatch_source_cancel(ctx->charge_limit_dir_source);
+        ctx->charge_limit_dir_source = NULL;
+    }
     if (ctx->sigterm_source) {
         dispatch_source_cancel(ctx->sigterm_source);
         ctx->sigterm_source = NULL;
@@ -650,8 +938,28 @@ static void print_usage(FILE *stream) {
             "  --notify-low-name <name>  Override lowpowermode notify key\n"
             "  --notify-high-name <name> Override highpowermode notify key\n"
             "  --sysctl-name <name>      Override target sysctl name\n"
+            "  --charge-limit-plist <p>  Override smartcharging topoffprotection plist path\n"
+            "  --charge-limit-sysctl <n> Override charge-limit sysctl name\n"
+            "  --charge-limit-override <0|60..95> Force charge limit percent\n"
             "  --verbose, -v             Log unchanged evaluations as well\n"
             "  --help, -h                Show this help\n");
+}
+
+static bool parse_charge_limit_arg(const char *arg, int *out_limit) {
+    if (!arg || arg[0] == '\0') {
+        return false;
+    }
+    char *end = NULL;
+    long val = strtol(arg, &end, 10);
+    if (!end || *end != '\0') {
+        return false;
+    }
+    if (val != UNIXNU_CHARGE_LIMIT_OFF &&
+        (val < UNIXNU_CHARGE_LIMIT_MIN || val > UNIXNU_CHARGE_LIMIT_MAX)) {
+        return false;
+    }
+    *out_limit = (int)val;
+    return true;
 }
 
 static bool parse_mode_arg(const char *arg, int *out_mode) {
@@ -675,7 +983,10 @@ int main(int argc, char **argv) {
     ctx.low_notify_name = kDefaultLowPowerNotify;
     ctx.high_notify_name = kDefaultHighPowerNotify;
     ctx.sysctl_name = kDefaultSysctlName;
+    ctx.charge_limit_plist_path = kDefaultChargeLimitPlistPath;
+    ctx.charge_limit_sysctl_name = kDefaultChargeLimitSysctlName;
     ctx.mode_override = -1;
+    ctx.charge_limit_override = -1;
     ctx.low_token = NOTIFY_TOKEN_INVALID;
     ctx.high_token = NOTIFY_TOKEN_INVALID;
     ctx.pm_mode_token = NOTIFY_TOKEN_INVALID;
@@ -738,6 +1049,26 @@ int main(int argc, char **argv) {
                 return 2;
             }
             ctx.sysctl_name = argv[++i];
+        } else if (strcmp(arg, "--charge-limit-plist") == 0) {
+            if (i + 1 >= argc || argv[i + 1][0] == '\0') {
+                fprintf(stderr, "unixnu-power-bridge: --charge-limit-plist requires a path\n");
+                return 2;
+            }
+            ctx.charge_limit_plist_path = argv[++i];
+            ctx.custom_charge_limit = true;
+        } else if (strcmp(arg, "--charge-limit-sysctl") == 0) {
+            if (i + 1 >= argc || argv[i + 1][0] == '\0') {
+                fprintf(stderr, "unixnu-power-bridge: --charge-limit-sysctl requires a name\n");
+                return 2;
+            }
+            ctx.charge_limit_sysctl_name = argv[++i];
+            ctx.custom_charge_limit = true;
+        } else if (strcmp(arg, "--charge-limit-override") == 0) {
+            if (i + 1 >= argc || !parse_charge_limit_arg(argv[++i], &ctx.charge_limit_override)) {
+                fprintf(stderr, "unixnu-power-bridge: invalid --charge-limit-override (expected 0 or 60..95)\n");
+                return 2;
+            }
+            ctx.custom_charge_limit = true;
         } else {
             fprintf(stderr, "unixnu-power-bridge: unknown option '%s'\n", arg);
             print_usage(stderr);
@@ -749,11 +1080,13 @@ int main(int argc, char **argv) {
 
     if (ctx.once) {
         evaluate_and_apply(&ctx, "startup");
+        evaluate_and_apply_charge_limit(&ctx, "startup");
         return 0;
     }
 
     start_watchers(&ctx);
     evaluate_and_apply(&ctx, "startup");
+    evaluate_and_apply_charge_limit(&ctx, "startup");
     CFRunLoopRun();
     stop_watchers(&ctx);
     return 0;

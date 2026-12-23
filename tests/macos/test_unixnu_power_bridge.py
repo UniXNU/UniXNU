@@ -122,6 +122,8 @@ class UnixnuPowerBridgeTest(unittest.TestCase):
             '"com.apple.system.lowpowermode"',
             '"com.apple.system.highpowermode"',
             '"kern.unixnu_power_mode"',
+            '"kern.unixnu_charge_limit"',
+            '"/var/root/Library/Preferences/com.apple.smartcharging.topoffprotection.plist"',
             "notify_register_dispatch",
             "IOPSNotificationCreateRunLoopSource",
             "SCPreferencesCreate",
@@ -483,6 +485,122 @@ class UnixnuPowerBridgeTest(unittest.TestCase):
                 proc.wait(timeout=5.0)
             low_drv.close()
             high_drv.close()
+
+    def test_charge_limit_resolution_and_vnode_daemon_asan(self) -> None:
+        # 1. Invalid --charge-limit-override bounds return exit 2
+        for bad in ("59", "96", "100", "-1", "abc"):
+            res = subprocess.run(
+                [str(self.asan_bin), "--once", "--dry-run", "--charge-limit-override", bad],
+                capture_output=True,
+                text=True,
+                timeout=10.0,
+            )
+            self.assertEqual(res.returncode, 2, f"expected rc=2 for {bad}")
+
+        # 2. Static resolution across MCLFeatureState=0, 1 (80/90/100), 2 (Charge to Full Now), absent/corrupt
+        cl_dir = self.work / "cl-static"
+        cl_dir.mkdir(exist_ok=True)
+        cl_plist = cl_dir / "com.apple.smartcharging.topoffprotection.plist"
+
+        def run_cl(path: Path) -> str:
+            res = subprocess.run(
+                [
+                    str(self.asan_bin),
+                    "--once",
+                    "--dry-run",
+                    "--mode-override",
+                    "0",
+                    "--power-source",
+                    "ac",
+                    "--charge-limit-plist",
+                    str(path),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10.0,
+            )
+            self.assertEqual(res.returncode, 0, f"stderr:\n{res.stderr}")
+            return res.stdout
+
+        self.assertIn("charge_limit=0 reason=absent", run_cl(cl_dir / "missing.plist"))
+
+        cl_plist.write_bytes(plistlib.dumps({"MCLFeatureState": 1, "mclLimitValue": 80}, fmt=plistlib.FMT_BINARY))
+        self.assertIn("charge_limit=80 reason=mcl:enabled", run_cl(cl_plist))
+
+        cl_plist.write_bytes(plistlib.dumps({"MCLFeatureState": 1, "mclLimitValue": 90}, fmt=plistlib.FMT_BINARY))
+        self.assertIn("charge_limit=90 reason=mcl:enabled", run_cl(cl_plist))
+
+        cl_plist.write_bytes(
+            plistlib.dumps(
+                {"MCLFeatureState": 2, "mclLimitValue": 90, "MCLTempDisabledUntilDate": 819583200.0},
+                fmt=plistlib.FMT_BINARY,
+            )
+        )
+        self.assertIn("charge_limit=0 reason=mcl:temp-disabled", run_cl(cl_plist))
+
+        cl_plist.write_bytes(plistlib.dumps({"MCLFeatureState": 1, "mclLimitValue": 100}, fmt=plistlib.FMT_BINARY))
+        self.assertIn("charge_limit=0 reason=mcl:unbounded", run_cl(cl_plist))
+
+        cl_plist.write_bytes(plistlib.dumps({"MCLFeatureState": 0, "mclLimitValue": 80}, fmt=plistlib.FMT_BINARY))
+        self.assertIn("charge_limit=0 reason=mcl:off", run_cl(cl_plist))
+
+        # 3. Live event-driven daemon: starts with absent plist, catches file creation via dir watcher,
+        # atomic rename-replace (80 -> 90 -> temp-disabled 0 -> 85), and clean SIGTERM exit under ASan/UBSan.
+        live_dir = self.work / "cl-live"
+        live_dir.mkdir(exist_ok=True)
+        live_plist = live_dir / "com.apple.smartcharging.topoffprotection.plist"
+        proc: subprocess.Popen[str] | None = None
+        try:
+            proc = subprocess.Popen(
+                [
+                    str(self.asan_bin),
+                    "--dry-run",
+                    "--mode-override",
+                    "0",
+                    "--power-source",
+                    "ac",
+                    "--charge-limit-plist",
+                    str(live_plist),
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            reader = _LineReader(proc)
+            # Startup: mode=0 then charge_limit=0 (absent)
+            self.assertIn("mode=0 source=ac reason=override trigger=startup", reader.readline())
+            self.assertIn("charge_limit=0 reason=absent trigger=startup", reader.readline())
+
+            # Create plist via atomic rename -> dir watcher catches creation -> 80%
+            tmp = live_dir / "tmp.plist"
+            tmp.write_bytes(plistlib.dumps({"MCLFeatureState": 1, "mclLimitValue": 80}, fmt=plistlib.FMT_BINARY))
+            os.replace(tmp, live_plist)
+            self.assertIn("charge_limit=80 reason=mcl:enabled", reader.readline())
+
+            # Slider moved to 90% via atomic rename -> 90%
+            tmp.write_bytes(plistlib.dumps({"MCLFeatureState": 1, "mclLimitValue": 90}, fmt=plistlib.FMT_BINARY))
+            os.replace(tmp, live_plist)
+            self.assertIn("charge_limit=90 reason=mcl:enabled", reader.readline())
+
+            # User clicks "Charge to Full Now" -> MCLFeatureState=2 -> 0
+            tmp.write_bytes(plistlib.dumps({"MCLFeatureState": 2, "mclLimitValue": 90}, fmt=plistlib.FMT_BINARY))
+            os.replace(tmp, live_plist)
+            self.assertIn("charge_limit=0 reason=mcl:temp-disabled", reader.readline())
+
+            # Re-enabled at 85% -> 85%
+            tmp.write_bytes(plistlib.dumps({"MCLFeatureState": 1, "mclLimitValue": 85}, fmt=plistlib.FMT_BINARY))
+            os.replace(tmp, live_plist)
+            self.assertIn("charge_limit=85 reason=mcl:enabled", reader.readline())
+
+            proc.send_signal(signal.SIGTERM)
+            out_tail, err_tail = proc.communicate(timeout=10.0)
+            self.assertEqual(proc.returncode, 0, f"rc={proc.returncode}\nout={out_tail}\nerr={err_tail}")
+            self.assertEqual(err_tail, "", f"unexpected stderr:\n{err_tail}")
+            proc = None
+        finally:
+            if proc is not None and proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=5.0)
 
 
 if __name__ == "__main__":
