@@ -23,15 +23,23 @@ def resolve_os(ctx, wanted):
     names = sorted(path.name for path in (ctx.root / 'profiles/os').iterdir() if path.is_dir())
     if wanted in names:
         return wanted
+    device_os_dir = ctx.device / 'os-profiles'
+    device_names = sorted(path.name for path in device_os_dir.iterdir() if path.is_dir()) if device_os_dir.is_dir() else []
+    if wanted in device_names:
+        return wanted
     family, version = 'ipados-', wanted
-    for prefix in ('ipados-', 'macos-'):
+    for prefix in ('ipados-', 'macos-', 'ios-'):
         if wanted.startswith(prefix):
             family, version = prefix, wanted[len(prefix):]
             break
     matches = [name for name in names
                if name.startswith(f'{family}{version}.') or name.startswith(f'{family}{version}-')]
+    if not matches and device_names:
+        matches = [name for name in device_names
+                   if name.startswith(f'{family}{version}.') or name.startswith(f'{family}{version}-')]
     if len(matches) != 1:
-        raise Error(f'--os {wanted}: expected one of {", ".join(names)} or 17, 26, 27, macos-27')
+        all_names = sorted(set(names) | set(device_names))
+        raise Error(f'--os {wanted}: expected one of {", ".join(all_names)} or 17, 26, 27, macos-27')
     return matches[0]
 
 
@@ -47,6 +55,10 @@ def load(ctx, allow_fetch=False):
         raise Error('[board] os_profile must be a profile directory name')
     ctx.soc = feeds.resolve_soc(ctx, soc_name, allow_fetch)
     os_root = ctx.root / 'profiles/os' / os_name
+    if not os_root.is_dir():
+        device_os_root = ctx.device / 'os-profiles' / os_name
+        if device_os_root.is_dir():
+            os_root = device_os_root
     arch_name = load_toml(os_root / 'profile.toml').get('os', {}).get('arch', 'arm64')
     if arch_name not in ('arm64', 'arm64e'):
         raise Error(f'{os_name}: [os] arch must be arm64 or arm64e')

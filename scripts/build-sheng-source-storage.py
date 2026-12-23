@@ -16,6 +16,7 @@ from unixnu.util import tool
 import shutil
 import struct
 import subprocess
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -72,6 +73,7 @@ def main():
     parser.add_argument('--check-inputs', action='store_true', help='Validate policy and source inputs without compiling')
     args = parser.parse_args()
     tree = args.tree.resolve()
+    env_device = Path(os.environ['UNIXNU_DEVICE']).resolve() if os.environ.get('UNIXNU_DEVICE') else None
     device = (args.device or tree).resolve()
     storage = (args.storage_source or tree / 'refer/IOStorageFamily').resolve()
     # The OS profile names the root images ([root]); kernel.py passes them in the environment.
@@ -82,24 +84,66 @@ def main():
     if not args.policy_dir and not policies.is_dir():
         # A clean checkout ships the signed headers in the assembled tree (scripts/policies, copied
         # from the device repository); the full block tables stay a local input of the userdata image.
-        shipped = sorted(tree.glob(f'scripts/policies/*{build_id}'))
-        if len(shipped) != 1:
-            parser.error(f'no policy directory for {build_id}: pass --policy-dir or ship scripts/policies/*{build_id}')
-        policies = shipped[0]
+        os_profile_env = os.environ.get('UNIXNU_OS_PROFILE')
+        os_profile = Path(os_profile_env).parent.name if os_profile_env else None
+        candidates = []
+        if os_profile:
+            for base in (tree, device, env_device):
+                if base is not None:
+                    cand = base / 'scripts/policies' / os_profile
+                    if cand not in candidates and (cand / 'OS/trusted-key.bin').is_file():
+                        candidates.append(cand)
+        if candidates:
+            policies = candidates[0]
+        else:
+            shipped = sorted(tree.glob(f'scripts/policies/*{build_id}'))
+            if not shipped:
+                shipped = sorted(p for p in tree.glob(f'scripts/policies/*{build_id}*')
+                                 if (p / 'OS/trusted-key.bin').is_file())
+            if len(shipped) != 1:
+                parser.error(f'no policy directory for {build_id}: pass --policy-dir or ship scripts/policies/*{build_id}')
+            policies = shipped[0]
     policies = policies.resolve()
-    # The resolved build tree links the device package as kits/sheng, while an
-    # explicit device repository keeps package/ and drivers/ side by side.
+    # The resolved build tree links the device package as kits/<kit> (defaulting to kits/sheng),
+    # while an explicit device repository keeps package/ and drivers/ side by side.
+    kit = None
+    for board_base in (args.device, env_device, tree):
+        if board_base is None:
+            continue
+        board_file = Path(board_base) / 'board.toml'
+        if board_file.is_file():
+            try:
+                kit = tomllib.loads(board_file.read_text()).get('board', {}).get('kit')
+            except (OSError, tomllib.TOMLDecodeError):
+                kit = None
+            if kit:
+                break
+    kits = ['sheng'] if kit is None else ([kit] if kit == 'sheng' else [kit, 'sheng'])
     package_dirs = [device / 'package']
     if device != tree:
-        package_dirs += [device / 'kits/sheng', tree / 'kits/sheng']
+        for name in kits:
+            package_dirs += [device / 'kits' / name, tree / 'kits' / name]
     else:
-        package_dirs += [tree / 'kits/sheng']
+        for name in kits:
+            package_dirs.append(tree / 'kits' / name)
+        if env_device is not None and env_device != tree and not any((tree / 'kits' / name).is_dir() for name in kits):
+            package_dirs.append(env_device / 'package')
+            for name in kits:
+                package_dirs.append(env_device / 'kits' / name)
 
     def device_source(relative, *extra):
-        for directory in list(extra) + package_dirs + [device, tree]:
+        search_roots = list(extra) + package_dirs + [device, tree]
+        if env_device is not None and env_device not in search_roots:
+            search_roots.append(env_device)
+        if ROOT not in search_roots:
+            search_roots.append(ROOT)
+        for directory in search_roots:
             candidate = directory / relative
-            if candidate.is_file():
-                return candidate
+            try:
+                if candidate.is_file():
+                    return candidate
+            except OSError:
+                continue
         parser.error(f'{relative} not found under the device or build tree')
     if os.environ.get('UNIXNU_XNU_ARCH', 'arm64e') != 'arm64e':
         parser.error('This adapter requires an arm64e iPadOS profile')
@@ -187,8 +231,10 @@ OSDefineOperatorMethods(IOBlockStorageDevice)
     # BSD sources (sys/proc.h, the system calls) take kern_exec's flags.
     bsd = json.loads((obj / 'bsd/DEVELOPMENT/kern_exec.o.json').read_text().strip().rstrip(','))
     bsd_sources = {'BootWatchdogPolicy.c', 'BootDiagExport.c', 'WifiFirmware.c', 'BluetoothFirmware.c'}
-    includes = ['-I', str(out / 'headers/include'), '-I', str(ROOT / 'kits/VerifiedRoot/include'),
-                '-I', str(ROOT / 'drivers/VirtioMmioBlock'), '-I', str(tree / '.cache/xnu-work/osfmk')]
+    verified_root_dir = ROOT / 'kits/VerifiedRoot' if (ROOT / 'kits/VerifiedRoot/include').is_dir() else tree / 'kits/VerifiedRoot'
+    virtio_block_dir = ROOT / 'drivers/VirtioMmioBlock' if (ROOT / 'drivers/VirtioMmioBlock').is_dir() else tree / 'drivers/VirtioMmioBlock'
+    includes = ['-I', str(out / 'headers/include'), '-I', str(verified_root_dir / 'include'),
+                '-I', str(virtio_block_dir), '-I', str(tree / '.cache/xnu-work/osfmk')]
     flags = ['-DNATIVE_UFS_SOURCE_API=1', '-DNATIVE_VERIFIED_BLOCK=1',
              '-DNATIVE_VERIFIED_BLOCK_MULTI_POLICY=1', '-DNATIVE_VERIFIED_POLICY_HANDOFF=1']
     if os.environ.get('UNIXNU_XNU_TARGET') == 'macosx':
@@ -201,11 +247,17 @@ OSDefineOperatorMethods(IOBlockStorageDevice)
                        '#include <TargetConditionals.h>\n#undef TARGET_OS_OSX\n#define TARGET_OS_OSX 1\n')
         flags += ['-include', str(osx)]
     # The RAM disk carries the Data seed; like NativeUfs its class registers with the source storage classes.
-    sources = [base, device / 'drivers/ShengUfs/NativeUfs.cpp', ROOT / 'drivers/RamBlock/NativeRamBlock.cpp',
+    ufs_source = device / 'drivers/ShengUfs/NativeUfs.cpp'
+    if not ufs_source.is_file():
+        ufs_source = device_source('drivers/ShengUfs/NativeUfs.cpp', device, tree)
+    ram_source = ROOT / 'drivers/RamBlock/NativeRamBlock.cpp'
+    if not ram_source.is_file():
+        ram_source = device_source('drivers/RamBlock/NativeRamBlock.cpp', tree, ROOT)
+    sources = [base, ufs_source, ram_source,
                device_source('SourceStorage.cpp'), device_source('SourceRootPolicies.cpp'),
                device_source('SourceRootBinding.cpp'), device_source('BootLog.c'), boot_log_defaults, device_source('BootReset.c'),
-               ROOT / 'kits/VerifiedRoot/src/verified_root.c',
-               ROOT / 'kits/VerifiedRoot/adapters/xnu_crypto.c', anchor]
+               verified_root_dir / 'src/verified_root.c',
+               verified_root_dir / 'adapters/xnu_crypto.c', anchor]
     if int(os.environ['UNIXNU_IOS_VERSION'].split('.')[0]) >= 27:
         # The source path does not run BootProgress's process worker. Reuse its
         # native capture code in a separate worker owned by the UFS log.

@@ -53,6 +53,7 @@ DEFAULT_MESA_HOST = ROOT / 'build/mesa-compiler-host'
 DEFAULT_MESA_SRC = ROOT / '.cache/mesa-work'
 DEFAULT_WORK = ROOT / 'build/native-metal-v2-work'
 DEFAULT_SEED_CACHE_DIR = ROOT / 'build/native-metal-air-seed-macos27'
+DEFAULT_IOS_SEED_CACHE_DIR = ROOT / 'build/native-metal-air-seed-ios27'
 MACOS27_PROFILE = ROOT / 'profiles/os/macos-27.3-26C5035r/profile.toml'
 EXPECTED_MESA_COMMIT = '85fda3b36405bcaea8bffc64aa4f2651dc90770d'
 TRIPLE = 'arm64e-apple-macos27.0'
@@ -111,6 +112,32 @@ CORE_DESKTOP_FRAMEWORK_RELPATHS = (
     'System/Library/PrivateFrameworks/NeutrinoCore.framework',
     'System/Library/PrivateFrameworks/PhotoImaging.framework',
     'System/Library/PrivateFrameworks/PhotosUICore.framework',
+    'System/Library/Frameworks/VideoToolbox.framework',
+    'System/Library/Frameworks/CoreMedia.framework',
+)
+
+# Opt-in iOS 27 UI/compositor frameworks for --ios-air-cache (strictly opt-in; never used for macOS 27 or default ios27).
+CORE_IOS_FRAMEWORK_RELPATHS = (
+    'System/Library/Frameworks/QuartzCore.framework',
+    'System/Library/PrivateFrameworks/RenderBox.framework',
+    'System/Library/PrivateFrameworks/UIKitCore.framework',
+    'System/Library/PrivateFrameworks/SpringBoard.framework',
+    'System/Library/PrivateFrameworks/SpringBoardHome.framework',
+    'System/Library/PrivateFrameworks/SpringBoardFoundation.framework',
+    'System/Library/PrivateFrameworks/BackBoardServices.framework',
+    'System/Library/Frameworks/CoreImage.framework',
+    'System/Library/PrivateFrameworks/CoreUI.framework',
+    'System/Library/PrivateFrameworks/IconRendering.framework',
+    'System/Library/Frameworks/SwiftUI.framework',
+    'System/Library/PrivateFrameworks/SwiftUI.framework',
+    'System/Library/Frameworks/WebKit.framework',
+    'System/Library/PrivateFrameworks/WebKit.framework',
+    'System/Library/PrivateFrameworks/WebCore.framework',
+    'System/Library/PrivateFrameworks/NeutrinoCore.framework',
+    'System/Library/PrivateFrameworks/PhotoImaging.framework',
+    'System/Library/PrivateFrameworks/PhotosUICore.framework',
+    'System/Library/Frameworks/PhotosUI.framework',
+    'System/Library/PrivateFrameworks/CameraUI.framework',
     'System/Library/Frameworks/VideoToolbox.framework',
     'System/Library/Frameworks/CoreMedia.framework',
 )
@@ -511,12 +538,18 @@ def resolve_macos27_os_root(explicit_os_root: Path | None):
 
 def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: Path,
                                       tools: dict, explicit_os_root: Path | None,
-                                      seed_cache_dir: Path = DEFAULT_SEED_CACHE_DIR) -> Path | None:
-    """Build or reuse a deterministic .nmir3 seed tar.gz for the configured macOS 27 desktop frameworks."""
+                                      seed_cache_dir: Path = DEFAULT_SEED_CACHE_DIR,
+                                      framework_relpaths: tuple[str, ...] = CORE_DESKTOP_FRAMEWORK_RELPATHS,
+                                      require_explicit_os_root: bool = False) -> Path | None:
+    """Build or reuse a deterministic .nmir3 seed tar.gz for the configured OS frameworks."""
     air_dir = source / 'cpp/air-to-nir'
     precomp_cpp = air_dir / 'tools/nm_air_precompile.cpp'
     air_srcs = sorted((air_dir / 'src').glob('*.cpp')) if (air_dir / 'src').is_dir() else []
     if not precomp_cpp.is_file() or not air_srcs:
+        return None
+    if require_explicit_os_root and explicit_os_root is None:
+        print('[INFO] --ios-air-cache requested without --os-root; skipping automatic iOS .nmir3 seed cache',
+              flush=True)
         return None
 
     compiler_hash = hashlib.sha256()
@@ -534,7 +567,7 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
             return None
 
         slices_by_sha: dict[str, tuple[str, bytes]] = {}
-        for rel_fw in CORE_DESKTOP_FRAMEWORK_RELPATHS:
+        for rel_fw in framework_relpaths:
             fw_dir = os_root / rel_fw
             if not fw_dir.is_dir():
                 continue
@@ -835,7 +868,7 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
                  rust_crate: str, work: Path, dry_run: bool, air_cache_tar: Path | None = None,
                  debug: bool = False, os_root: Path | None = None, no_seed_cache: bool = False,
                  mesa_host: Path = DEFAULT_MESA_HOST, pagesize: int = DEFAULT_PAGESIZE,
-                 target: str = DEFAULT_TARGET):
+                 target: str = DEFAULT_TARGET, ios_air_cache: bool = False):
     require(pagesize in (4096, 16384), f'pagesize must be 4096 or 16384, got {pagesize}')
     require(target in TARGET_CONFIG, f'target must be one of {sorted(TARGET_CONFIG)}, got {target}')
     tcfg = TARGET_CONFIG[target]
@@ -1057,9 +1090,21 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
     (contents_dir / 'Info.plist').write_bytes(plistlib.dumps(plist_doc, fmt=plistlib.FMT_XML))
 
     effective_air_tar = air_cache_tar
-    if effective_air_tar is None and not no_seed_cache and tcfg['macos']:
-        effective_air_tar = ensure_desktop_seed_air_cache_tar(
-            source, mesa_src, mesa_host, tools, os_root)
+    if effective_air_tar is None and not no_seed_cache:
+        if tcfg['macos']:
+            effective_air_tar = ensure_desktop_seed_air_cache_tar(
+                source, mesa_src, mesa_host, tools, os_root)
+        elif ios_air_cache:
+            host_tools = {
+                'sdk': capture(['xcrun', '--sdk', 'macosx', '--show-sdk-path']),
+                'clang': capture(['xcrun', '--sdk', 'macosx', '--find', 'clang']),
+                'clang++': capture(['xcrun', '--sdk', 'macosx', '--find', 'clang++']),
+            }
+            effective_air_tar = ensure_desktop_seed_air_cache_tar(
+                source, mesa_src, mesa_host, host_tools, os_root,
+                seed_cache_dir=DEFAULT_IOS_SEED_CACHE_DIR,
+                framework_relpaths=CORE_IOS_FRAMEWORK_RELPATHS,
+                require_explicit_os_root=True)
 
     air_cache_entries = 0
     air_cache_tar_sha256 = None
@@ -1141,6 +1186,8 @@ def main():
                         help='Optional mounted macOS 27 OS root for automatic desktop .nmir3 seed precompilation')
     parser.add_argument('--no-seed-cache', action='store_true',
                         help='Skip automatic macOS 27 desktop .nmir3 seed cache generation')
+    parser.add_argument('--ios-air-cache', action='store_true',
+                        help='Opt-in: precompile iOS 27 .nmir3 air-cache from --os-root when --target ios27 (default: off)')
     parser.add_argument('--debug', action='store_true',
                         help='Build with -O2 -g debug flags instead of Switch release hardening (-O3 -fno-exceptions)')
     parser.add_argument('--mesa-arm64e', type=Path, default=None,
@@ -1188,6 +1235,7 @@ def main():
         mesa_host=args.mesa_host.expanduser().resolve(),
         pagesize=args.pagesize,
         target=args.target,
+        ios_air_cache=args.ios_air_cache,
     )
 
 

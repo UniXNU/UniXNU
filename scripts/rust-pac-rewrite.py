@@ -141,9 +141,13 @@ def is_definitely_non_writing(w: int, reg: int) -> bool:
         return True
     if (w & 0x3BE00C00) == 0x38200800:
         return True
-    # STP / STNP (signed offset, no writeback)
-    if (w & 0x3FC00000) == 0x29000000 or (w & 0x3FC00000) == 0x28000000:
-        return True
+    # STP / STNP (signed offset, or pre/post-index with Rn != reg)
+    if (w & 0x3E400000) == 0x28000000:
+        writeback = ((w >> 23) & 3) in (1, 3)
+        return not writeback or ((w >> 5) & 31) != reg
+    # Pre/post-index single stores (write only Rn)
+    if (w & 0x3BE00400) == 0x38000400:
+        return ((w >> 5) & 31) != reg
     # SIMD/FP loads & stores without writeback do not write GPRs
     if (w & 0x3F000000) == 0x3D000000 or (w & 0x3FC00000) == 0x2D000000 or (w & 0x3FC00000) == 0x2D400000:
         return True
@@ -164,13 +168,18 @@ def is_definitely_non_writing(w: int, reg: int) -> bool:
             rn = (w >> 5) & 31
             writeback = ((w >> 23) & 3) in (1, 3)
             return rt2 != reg and (not writeback or rn != reg)
-        # Single loads (unsigned offset, unscaled, reg offset; opc != 0 includes signed ldrsb/ldrsh/ldrsw) — no writeback
+        # Single loads (unsigned offset, unscaled, reg offset, literal; opc != 0 includes signed ldrsb/ldrsh/ldrsw) — no writeback
         if (w & 0x00C00000) != 0 and (
             (w & 0x3B000000) == 0x39000000 or
             (w & 0x3B200C00) == 0x38000000 or
             (w & 0x3B200C00) == 0x38200800
         ):
             return True
+        if (w & 0x3F000000) == 0x18000000:  # LDR/LDRSW/PRFM literal
+            return True
+        # Pre/post-index single loads (writes Rt and Rn)
+        if (w & 0x00C00000) != 0 and (w & 0x3B200400) == 0x38000400:
+            return ((w >> 5) & 31) != reg
         # Common pure 1-dest GPR instructions
         if ((w & 0x1F000000) == 0x11000000 or  # ADD/SUB imm
             (w & 0x1F200000) == 0x0B000000 or  # ADD/SUB shifted
@@ -178,7 +187,10 @@ def is_definitely_non_writing(w: int, reg: int) -> bool:
             (w & 0x1F000000) == 0x12000000 or  # Logical imm
             (w & 0x1F000000) == 0x0A000000 or  # Logical shifted / MOV
             (w & 0x1F800000) == 0x13000000 or  # Bitfield
+            (w & 0x7F800000) == 0x13800000 or  # EXTR
             (w & 0x1FE00000) == 0x1A800000 or  # CSEL/CSINC/CSINV/CSNEG
+            (w & 0x7FE00000) == 0x1AC00000 or  # Data-processing 2-source (UDIV/SDIV/LSLV/...)
+            (w & 0x7FE00000) == 0x5AC00000 or  # Data-processing 1-source (RBIT/REV/CLZ/CLS)
             (w & 0x1F800000) == 0x12800000 or  # MOVZ/MOVN/MOVK
             (w & 0x1F000000) == 0x10000000 or  # ADR/ADRP
             (w & 0x1FE00000) == 0x1B000000):   # MADD/MSUB/MUL
@@ -441,7 +453,7 @@ def verify_tail_call_br(
     if cur < sym_start:
         if 0 <= tracked <= 7:
             return 'leaf_arg'
-        if 'OUTLINED_FUNCTION_' in sym_name and 0 <= tracked <= 17:
+        if 'OUTLINED_FUNCTION_' in sym_name and (0 <= tracked <= 17 or 19 <= tracked <= 28):
             return 'outlined_tail_call'
     return None
 
@@ -496,8 +508,10 @@ def rewrite_image_bytes(
                     )
                 tc_reason = verify_tail_call_br(data, pc, reg, address, name, vmaddr, fileoff)
                 if tc_reason is None:
+                    win_lo = max(address, pc - 16)
+                    words = ' '.join(f'{read_word(data, a, vmaddr, fileoff):08x}' for a in range(win_lo, pc + 4, 4))
                     raise RuntimeError(
-                        f'FAIL-CLOSED: unclassified br x{reg} at {pc:#x} in {name} [{address:#x}..{sym_end:#x})'
+                        f'FAIL-CLOSED: unclassified br x{reg} at {pc:#x} in {name} [{address:#x}..{sym_end:#x}) words=[{words}]'
                     )
 
             target = tramp[reg]

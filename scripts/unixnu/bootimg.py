@@ -75,13 +75,14 @@ def build(ctx, uefi, fd, dtb, ramdisk=None, output=None):
     log('bootimg')
     image, base, size, requires_header, config = settings(ctx, uefi)
     template = ctx.board.get('bootimg', {}).get('template')
+    append_dtb = bool(image.get('append_dtb', True))
     mkbootimg = uefi / 'Resources/Scripts/mkbootimg.py'
     if not mkbootimg.is_file():
         raise Error(f'{mkbootimg} missing: --uefi must be a Mu-Silicium checkout')
     if not fd or not Path(fd).is_file():
         raise Error(f'firmware volume not found: {fd}; run ./unixnu build firmware --uefi {uefi}')
-    # A qualified template supplies its own validated appended device tree.
-    if not template and (not dtb or not Path(dtb).is_file()):
+    # A qualified template or append_dtb=false image does not require an appended device tree.
+    if not template and append_dtb and (not dtb or not Path(dtb).is_file()):
         raise Error(f'device tree (--dtb) not found: {dtb}')
     firmware = Path(fd).read_bytes()
     if base is None or size is None:
@@ -99,9 +100,12 @@ def build(ctx, uefi, fd, dtb, ramdisk=None, output=None):
             log('bootimg: using qualified firmware transport with the current DarwinBoot loader')
         else:
             shim = compile_shim(uefi, base, size, requires_header, scratch)
-            tree = patch_dtb(Path(dtb).read_bytes(), ctx.board.get('bootimg', {}).get('dtb_node', []), scratch)
-            if tree[:4] != b'\xd0\x0d\xfe\xed' or struct.unpack_from('>I', tree, 4)[0] != len(tree):
-                raise Error('invalid compiled device tree')
+            if append_dtb:
+                tree = patch_dtb(Path(dtb).read_bytes(), ctx.board.get('bootimg', {}).get('dtb_node', []), scratch)
+                if tree[:4] != b'\xd0\x0d\xfe\xed' or struct.unpack_from('>I', tree, 4)[0] != len(tree):
+                    raise Error('invalid compiled device tree')
+            else:
+                tree = b''
         combined = shim + firmware
         decoded_size = Path(ramdisk).stat().st_size if ramdisk else 0
         if ramdisk:
@@ -152,7 +156,8 @@ def build(ctx, uefi, fd, dtb, ramdisk=None, output=None):
         kernel_path.write_bytes(kernel)
         candidate = scratch / 'boot.img'
         command = ['python3', mkbootimg, '--kernel', kernel_path, '--ramdisk', ramdisk_path, '-o', candidate]
-        for key in MKBOOTIMG_FLAGS:
+        flags = ('header_version', 'os_version', 'os_patch_level', 'cmdline') if image.get('header_version', 0) >= 3 else MKBOOTIMG_FLAGS
+        for key in flags:
             if key in image:
                 command += [f'--{key}', str(image[key])]
         run(command, capture=True)
@@ -170,7 +175,7 @@ def build(ctx, uefi, fd, dtb, ramdisk=None, output=None):
         finally:
             pending.unlink(missing_ok=True)
     report.update(image_sha256=sha256_file(out), image_bytes=out.stat().st_size, fd_sha256=sha256_file(fd),
-                  dtb_sha256=hashlib.sha256(tree).hexdigest(), shim_bytes=len(shim), hardware_tested=False,
+                  dtb_sha256=hashlib.sha256(tree).hexdigest() if tree else None, shim_bytes=len(shim), hardware_tested=False,
                   compatibility=compatibility, selected_fd_sha256=hashlib.sha256(firmware).hexdigest())
     (out.parent / 'boot.json').write_text(json.dumps(report, indent=2) + '\n')
     log(f'bootimg: {out} ({out.stat().st_size} bytes)')

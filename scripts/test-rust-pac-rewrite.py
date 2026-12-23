@@ -127,6 +127,7 @@ for label, tc_insns, sname in [
     ('bl_ret', [enc_bl(base, base + 0x100), enc_mov_x(1, 0), enc_br(1)], '_tc_bl'),
     ('leaf_arg', [enc_br(0)], '_tc_leaf'),
     ('outlined', [enc_mov_x(0, 21), enc_br(8)], '_OUTLINED_FUNCTION_1'),
+    ('outlined_callee_saved', [enc_mov_x(0, 19), enc_mov_x(1, 20), enc_br(23)], '_OUTLINED_FUNCTION_38'),
 ]:
     buf, syms, secs = make_env(tc_insns, sym_name=sname)
     c = mod.rewrite_image_bytes(buf, syms, {1}, 0x1000, 0x3000, 0, 0, secs)
@@ -166,6 +167,16 @@ assert not mod.is_definitely_non_writing(0xD503233F, 30)  # PACIASP
 assert not mod.is_definitely_non_writing(0xD50323BF, 30)  # AUTIASP
 assert mod.is_definitely_non_writing(0xD503201F, 17)      # NOP
 assert mod.is_definitely_non_writing(0xD503245F, 17)      # BTI c
+assert mod.is_definitely_non_writing(0xA9BF7BFD, 8)       # STP x29, x30, [sp, #-16]! (Rn=sp != 8)
+assert not mod.is_definitely_non_writing(0xA9BF0509, 8)   # STP x9, x1, [x8, #-16]! (Rn=x8 == 8)
+assert mod.is_definitely_non_writing(0xF8008520, 8)       # STR x0, [x9], #8 (Rn=x9 != 8)
+assert not mod.is_definitely_non_writing(0xF8008500, 8)   # STR x0, [x8], #8 (Rn=x8 == 8)
+assert mod.is_definitely_non_writing(0xF8408520, 8)       # LDR x0, [x9], #8 (Rt=0, Rn=9 != 8)
+assert not mod.is_definitely_non_writing(0xF8408500, 8)   # LDR x0, [x8], #8 (Rn=8 == 8)
+assert mod.is_definitely_non_writing(0x58000040, 8)       # LDR x0, literal (Rt=0 != 8)
+assert mod.is_definitely_non_writing(0x93C10C20, 8)       # EXTR x0, x1, x1, #3 (Rd=0 != 8)
+assert mod.is_definitely_non_writing(0x9AC20820, 8)       # UDIV x0, x1, x2 (Rd=0 != 8)
+assert mod.is_definitely_non_writing(0xDAC01020, 8)       # CLZ x0, x1 (Rd=0 != 8)
 
 # 8. adrp+add scheduled BETWEEN adr and ldrh (requires tcur = ld_pc - 4) + bad table entry rejected
 def enc_adrp(rd, pc, target_page):
