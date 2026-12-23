@@ -155,6 +155,42 @@ sudo python3 scripts/charge-sheng-linux.py --authenticate --out charge-auth.json
 
 采集内容包括充电器标识、认证状态、PD/PPS 属性、两个充电泵和电池测量值。使用相同充电器、线缆、电量和温度，与 macOS `log-power=1` 的充电日志比较。主机协议检查覆盖认证和连接变化，实际协商功率需要连接充电器测量。
 
+#### 在 sheng 的 iPadOS 27 上判断电池是否充入电量 {#sheng-ipados-charge}
+
+接入 USB 后，外部供电可能只够承担部分系统负载，电池仍会放电。在同一次连接、同一电量来源下，对照
+`ExternalConnected`、`IsCharging`、电池净电流 `ShengBatteryCurrentMA`（正值表示充入）
+和 `ShengChargeRawMAH` 的变化。普通下行端口（SDP）供电时，净放电超过 50 mA 会立即清除
+`IsCharging`。若 DSP 报告正在充电，但连续三次净电流不大于零，也会清除此标志。缺少状态或电流读数时，驱动不会判为正在充电。
+
+驱动连续两轮读取两套双电芯属性，并与独立的电量百分比核对。`ShengChargeABI` 表示匹配的属性布局，不能据此确认 DSP 固件版本。
+
+| 值 | 两个电芯的剩余容量和满容量属性 | 键盘盖属性 | 板级写入 |
+| --- | --- | --- | --- |
+| 0，未知 | 读数不全、超出合理范围或无法唯一匹配 | 暂缓 | 等待唯一匹配 |
+| 1，OS1 | `86/87`、`9e/9f` | `dc` | 使用 OS1 编号，禁用 `smart_chg` 操作 |
+| 2，7.3.4 | `8a/8b`、`a6/a7` | `e4` | 沿用原编号，支持 `smart_chg` |
+
+属性编号均为十六进制。驱动按满容量判断两个电芯使用 mAh 还是 µAh。双电芯数据无效时，查看独立的电量百分比和电量计数器。`ShengGaugeValid` 变化后需要重新分段比较。
+
+- 首次 UCSI 复位默认等待一轮电池刷新完成，最早在 250 毫秒后执行，最长等待 1500 毫秒。显式指定的 `ucsi-delay` 以秒为单位，设为零也生效。
+- 只有电脑端口的各项读数一致时才允许请求输入电流上限。请求不超过端口报告的最大值，SDP 最高 900 mA，充电下行端口（CDP）最高 1500 mA。`usb-sdp-ma=0` 将 SDP 限流交给固件。PD/PPS、OTG 反向供电和输入挂起时均不发送此请求。
+- `ShengChargeGuard` 为 1 或 2 时暂停主机侧协商。进入协商时的温度阈值为 44 °C，验证后为 45.5 °C。温度降至 41 °C 或以下且读数有效并大于零后解除。供电合约、充电泵和硬件温控仍由 DSP 管理。
+- 值为 3 表示电量低于 95% 且长时间没有增长。持续低电流或非充电状态时观察 180 秒，其他情况观察 360 秒。容量增加 15 mAh 或电量增加 0.20 个百分点即重新计时。触发后仅清除充电指示，不强制重新协商供电。
+
+对比墙充与电脑供电时，在同一次开机内接回电脑，读取 `ShengChargeHistoryV1`。内存最多保存 64 行，每行 72 字节。
+跳过序号为零的行，按序号排序，再按连接编号、端口、属性布局和电量来源分段。`package/ShengChargePolicy.h`
+中的 `ShengChargeRow` 定义了各个有符号 32 位字段。缺失的测量值记为 `INT32_MIN`，未知的在线状态记为 −1。
+
+`ShengPDVerified` 是固件报告的状态。`ShengMiPPSVerified` 表示主机完成了认证交互，且写入 PD 标志已收到成功应答。适配器标称功率和单个 USB 电流读数都无法证明总充电功率，验收快充时需独立测量输入功率。
+
+在 sheng 设备仓库中运行离线检查。
+
+```sh
+python3 scripts/check-charge-policy-host.py
+python3 scripts/check-battery-host.py
+python3 scripts/check-charger-auth-host.py  # 需要 macOS CommonCrypto
+```
+
 ### sheng Linux 充电读取镜像
 
 充电读取镜像包含 Linux 7.3.4、静态程序 `sheng-charge`、ADSP 固件和驱动模块依赖。
