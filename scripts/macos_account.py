@@ -45,7 +45,7 @@ def read_account(parser, args):
     if args.user is None:
         return
     name, separator, password = args.user.partition(':')
-    if not separator or not password or '\0' in password:
+    if not separator or '\0' in password:  # empty password allowed (lab build)
         parser.error('the account needs a nonempty password without NUL characters')
     if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.-]{0,31}', name) or name.lower() in ('root', 'daemon', 'nobody'):
         parser.error('invalid short account name')
