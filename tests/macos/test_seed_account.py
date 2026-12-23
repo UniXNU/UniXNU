@@ -63,6 +63,7 @@ class AccountTest(unittest.TestCase):
             self.assertEqual(user['name'], ['unixnu'])
             self.assertEqual(user['realname'], ['UniXNU'])
             self.assertEqual(user['home'], ['/Users/unixnu'])
+            self.assertIn(';DisabledTags;SecureToken', user['authentication_authority'])
             login = plistlib.loads((root / SEED.LOGINWINDOW_PREFS).read_bytes())
             self.assertEqual(login['autoLoginUser'], 'unixnu')
             self.assertNotIn(b'test-only-password', (node / 'users/unixnu.plist').read_bytes())
