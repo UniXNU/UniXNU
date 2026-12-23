@@ -210,6 +210,58 @@ build with a seed whose UUID differs from the compiled configuration stops and
 asks for a kernel build. The kernel mounts the seed at `/System/Volumes/Data`
 and sets the firmlinks of `/usr/share/firmlinks`.
 
+### Add accounts and change passwords on the device {#local-accounts}
+
+Copy `scripts/macos-local-user.sh` to the device and run it there. It asks for
+the password on the terminal:
+
+```sh
+sudo sh macos-local-user.sh create NAME --real-name "Display Name"
+sudo sh macos-local-user.sh password NAME
+```
+
+`create` adds a standard user and its home; `--admin` makes it an
+administrator. `password` changes the password of an existing account, after
+asking for the current one, or gives one to an account that has none. It also
+changes the password stored for automatic login, and the one of the login
+keychain when it runs in a session of that account. securityd checks the
+keychain password against the keybag as the owner of the session, which `sudo`
+does not change. From another account's session the script therefore leaves the
+login keychain alone and prints the command to run after logging in.
+
+Both mark the account with the `;DisabledTags;SecureToken` authentication
+authority. opendirectoryd otherwise adds a SecureToken with the first password.
+That needs an APFS unlock record, APFS keeps the key of such records in
+effaceable storage, and without it the record fails and the password is not
+stored. A marked account has a ShadowHash password only. System Settings and
+`sysadminctl -addUser` create unmarked accounts, so their password is not
+stored. Accounts of a seed are marked.
+
+With `aks-keybag=1` a keybag protects the keychains. How it treats several
+accounts depends on the kernel:
+
+- With `kern.unixnu_aks_users`, each account has its own keybag passcode. The
+  first login of an account copies the common passcode to it. The script keeps
+  the passcode equal to the account's password. Changes made in another way do
+  not reach the keybag.
+- Without it, one passcode serves all accounts. An account with another password
+  can log in, but its login does not unlock the keybag and counts as a wrong
+  passcode.
+
+Only a passcode that the keybag knows can add another. `create` therefore asks
+for the password of the account that called `sudo`, or of `--with USER`. Use
+`password NAME --with USER` for a forgotten password. After the first login with
+a kernel that has separate passcodes, restart and log in once more: until then
+the keybag keeps its former format for a rollback, and `password` stops without
+changing anything.
+
+The former common passcode stays valid for accounts without their own. When
+every account has logged in once, remove it:
+
+```sh
+sudo sh macos-local-user.sh drop-shared NAME
+```
+
 ## 5. Build the images {#build}
 
 ```sh

@@ -197,6 +197,43 @@ sheng 刷入全新 userdata 后，选择 **Initialize macOS Data and boot**，
 payload 构建会停止并要求重新构建内核。内核把 seed 挂载到 `/System/Volumes/Data`，并设置
 `/usr/share/firmlinks` 中的 firmlink。
 
+### 在设备上添加账户和修改密码 {#local-accounts}
+
+把 `scripts/macos-local-user.sh` 复制到设备并在设备上运行，脚本在终端中询问密码：
+
+```sh
+sudo sh macos-local-user.sh create NAME --real-name "Display Name"
+sudo sh macos-local-user.sh password NAME
+```
+
+`create` 添加普通用户及其主目录，`--admin` 使其成为管理员。`password` 先询问当前密码，再修改已有
+账户的密码，也可以为没有密码的账户设置密码。它还会修改自动登录保存的密码；在该账户自己的会话中运行时，也会修改登录钥匙串的密码。securityd 以会话所有者的
+身份用 keybag 校验钥匙串密码，而 `sudo` 不会改变会话。因此在其他账户的会话中，脚本不会改动登录钥匙串，
+只会显示登录后需要运行的命令。
+
+两个命令都会给账户加上 `;DisabledTags;SecureToken` 认证属性。没有该属性时，opendirectoryd 会在
+第一次设置密码时添加 SecureToken。SecureToken 需要 APFS 解锁记录，APFS 把这类记录的密钥保存在
+effaceable storage 中；缺少该存储时记录写入失败，密码也不会保存。带有该属性的账户只使用
+ShadowHash 密码。“系统设置”和 `sysadminctl -addUser` 创建的账户没有该属性，因此密码不会保存。
+seed 中的账户已带有该属性。
+
+启用 `aks-keybag=1` 时，钥匙串由 keybag 保护。多个账户的处理方式取决于内核：
+
+- 内核提供 `kern.unixnu_aks_users` 时，每个账户有自己的 keybag 密码。账户第一次登录时，公共密码会
+  复制给该账户。脚本使 keybag 密码与账户密码保持一致；用其他方式修改的密码不会写入 keybag。
+- 内核不提供该接口时，所有账户共用一个密码。密码不同的账户可以登录，但其登录不会解锁 keybag，
+  并计为一次错误密码。
+
+只有 keybag 已知的密码才能添加新密码，因此 `create` 会询问调用 `sudo` 的账户或 `--with USER` 指定账户的
+密码。忘记密码时使用 `password NAME --with USER`。第一次用支持独立密码的内核登录后，需要重启并再登录
+一次；在此之前 keybag 保留旧格式以便回退，`password` 会停止且不做任何修改。
+
+没有独立密码的账户仍可使用原来的公共密码。所有账户都登录过一次后，可以删除它：
+
+```sh
+sudo sh macos-local-user.sh drop-shared NAME
+```
+
 ## 5. 构建镜像 {#build}
 
 ```sh
