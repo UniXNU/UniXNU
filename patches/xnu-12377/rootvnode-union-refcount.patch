@@ -1,0 +1,38 @@
+Balance the missing rootvnode vnode_ref before union-mounting SystemOS
+over "/" in native_owner_cache_prepare().
+
+vfs_mountroot() takes a single vnode_ref(original_os_root) and assigns that
+vnode to both rootvnode and kernproc->p_fd.fd_cdir. When mount("/") runs
+checkdirs(), it releases both kernproc->p_fd.fd_cdir and rootvnode (-2
+v_usecount), leaving original_os_root short by 1 usecount. During shutdown
+(reboot_kernel -> vfs_unmountall -> apfs_vfsop_unmount), vnode_rele(s_root_dir)
+drops usecount 1 -> 0 before vflush reclaims s_private_dir -> vnode_rele_ext
+panics with usecount -ve (4294967295).
+
+Acquire one balanced vnode_ref(original_os_root) under vnode_getwithref/vnode_put
+immediately before union mount("/"), rolling it back if mount() fails.
+
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -8137,9 +8137,21 @@
+ 	if ((error = copyout("apfs", request.type, 5)) != 0 ||
+ 	    (error = copyout(mountpoint, request.path, strlen(mountpoint) + 1)) != 0 ||
+ 	    (error = copyout(device_path, spec, strlen(device_path) + 1)) != 0 ||
+ 	    (error = copyout(mount_data, request.data, sizeof(mount_data))) != 0) goto done;
+ 	native_owner_cache_stage = 3;
++#if defined(XNU_OWNER_UNION_SYSTEMOS) && XNU_OWNER_UNION_SYSTEMOS
++	/* vfs_mountroot() took one vnode_ref(rootvnode) shared by rootvnode and
++	 * kernproc->p_fd.fd_cdir; checkdirs() during mount("/") releases both. */
++	int root_ref_balanced = 0;
++	if (original_os_root && vnode_getwithref(original_os_root) == 0) {
++		root_ref_balanced = (vnode_ref(original_os_root) == 0);
++		vnode_put(original_os_root);
++	}
++#endif
+ 	error = mount(p, &request, &result);
+ 	native_owner_cache_mount_status = error;
++#if defined(XNU_OWNER_UNION_SYSTEMOS) && XNU_OWNER_UNION_SYSTEMOS
++	if (error && root_ref_balanced) vnode_rele(original_os_root);
++#endif
+ 	if (error) goto done;
+ 	native_owner_cache_stage = 4;

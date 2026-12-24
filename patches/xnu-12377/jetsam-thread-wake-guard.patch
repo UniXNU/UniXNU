@@ -1,0 +1,28 @@
+Guard memorystatus_thread_wake() against NULL jetsam_threads and NULL thread slots
+during early memorystatus_init() before jetsam threads are allocated.
+
+--- a/bsd/kern/kern_memorystatus.c
++++ b/bsd/kern/kern_memorystatus.c
+@@ -4075,12 +4075,22 @@
+ void
+ memorystatus_thread_wake()
+ {
++	/*
++	 * Guard against early memorystatus_thread_wake() calls triggered
++	 * during memorystatus_init() before jetsam_threads is allocated.
++	 */
++	if (jetsam_threads == NULL) {
++		return;
++	}
+ 	int thr_id = 0;
+ 	int active_thr = atomic_load(&active_jetsam_threads);
+ 
+ 	/* Wakeup all the jetsam threads */
+ 	for (thr_id = 0; thr_id < active_thr; thr_id++) {
+ 		jetsam_state_t jetsam_thread = &jetsam_threads[thr_id];
++		if (jetsam_thread->thread == NULL) {
++			continue;
++		}
+ 		sched_cond_signal(&(jetsam_thread->jt_wakeup_cond), jetsam_thread->thread);
+ 	}
+ }
