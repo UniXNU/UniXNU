@@ -196,7 +196,10 @@ def add_user(dslocal, name, password, uid=501, real_name=None):
     guid = str(uuid.uuid4()).upper()
     write_root(dslocal / 'users' / (name + '.plist'), plistlib.dumps({
         'name': [name], 'realname': [real_name or name], 'uid': [str(uid)], 'gid': ['20'], 'home': ['/Users/' + name], 'shell': ['/bin/zsh'],
-        'generateduid': [guid], 'passwd': ['********'], 'authentication_authority': [';ShadowHash;HASHLIST:<SALTED-SHA512-PBKDF2>'],
+        'generateduid': [guid], 'passwd': ['********'],
+        # UniXNU's software AKS has no SEP-backed APFS volume keybag (APFSVolumeSetUnlockRecord fails with EILSEQ);
+        # disabling SecureToken lets opendirectoryd commit ShadowHash password changes without trying to mint one.
+        'authentication_authority': [';ShadowHash;HASHLIST:<SALTED-SHA512-PBKDF2>', ';DisabledTags;SecureToken'],
         'ShadowHashData': [shadow], '_writers_passwd': [name], '_writers_realname': [name], '_writers_hint': [name]},
         fmt=plistlib.FMT_BINARY), 0o600)
     for group in ('admin', 'staff'):
