@@ -79,7 +79,10 @@ jobs:
   build:
     # Pinned: macos-latest moves between images (macos-15 had an Xcode whose clang rejects the warning options the
     # build passes with -Werror). macos-26 is arm64 and carries the Xcode 26 line the build is developed with.
-    runs-on: macos-26
+    # A bare GitHub-hosted image name is always scheduled on GitHub's pool, even when a self-hosted
+    # runner has that label. Repositories in the UniXNU organization select the shared self-hosted
+    # macOS 26 runner (label unixnu) here; forks still use GitHub-hosted macos-26.
+    runs-on: ${{ github.repository_owner == 'UniXNU' && 'unixnu' || 'macos-26' }}
     timeout-minutes: 360
     env:
       DEVELOPER_DIR: /Applications/Xcode_${{ inputs.xcode }}.app/Contents/Developer
