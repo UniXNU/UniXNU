@@ -79,7 +79,10 @@ jobs:
   build:
     # Pinned: macos-latest moves between images (macos-15 had an Xcode whose clang rejects the warning options the
     # build passes with -Werror). macos-26 is arm64 and carries the Xcode 26 line the build is developed with.
-    runs-on: macos-26
+    # A bare GitHub-hosted image name is always scheduled on GitHub's pool, even when a self-hosted
+    # runner has that label. Repositories in the UniXNU organization select the shared self-hosted
+    # macOS 26 runner (label unixnu) here; forks still use GitHub-hosted macos-26.
+    runs-on: ${{ github.repository_owner == 'UniXNU' && 'unixnu' || 'macos-26' }}
     timeout-minutes: 360
     env:
       DEVELOPER_DIR: /Applications/Xcode_${{ inputs.xcode }}.app/Contents/Developer
@@ -103,7 +106,11 @@ jobs:
           submodules: recursive
           token: ${{ secrets.UNIXNU_DEVICE_TOKEN || github.token }}
 
+      # actions/setup-python's macOS installer uses `sudo installer` and writes to
+      # /Users/runner/hostedtoolcache. The self-hosted UniXNU runner already provides
+      # Python 3.13 on PATH (runner-local toolchain), so it skips the hosted action.
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        if: runner.environment != 'self-hosted'
         with:
           python-version: "3.13"
 
@@ -317,7 +324,7 @@ jobs:
             echo "| payload | ${PAYLOAD:-skipped} |"
             echo
             echo "This workflow only checks that the build works. It publishes text logs (7 days) and no images."
-            xcodebuild -version | head -n 1
+            xcodebuild -version
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove proprietary inputs
