@@ -147,7 +147,7 @@ def build_boot_shims(work, base=None, pagesize=None):
     exe = tree / 'bootshim/apfs_boot_util'
     sdk = subprocess.check_output(['xcrun', '--sdk', 'macosx', '--show-sdk-path'], text=True).strip()
     run('xcrun', '--sdk', 'macosx', 'clang', '-target', 'arm64e-apple-macos27.0', '-isysroot', sdk, '-O2', '-Wall', '-Werror',
-        ROOT / 'scripts/macos-boot-shims/apfs_boot_util.c', '-framework', 'CoreFoundation', '-o', exe)
+        ROOT / 'scripts/macos-boot-shims/apfs_boot_util.c', '-o', exe)
     run('codesign', '--force', '--sign', '-', '--pagesize', str(pagesize), '--identifier', 'org.unixnu.apfs_boot_util', exe)
     if base is None:
         base = work / 'boot-shims-empty.bin'
@@ -350,6 +350,42 @@ def spotlight_off_job():
         'exit 0'
     )
     return dict(Label='org.unixnu.spotlight-off', RunAtLoad=True, ProgramArguments=['/bin/sh', '-c', command])
+
+
+def securetoken_disable_job():
+    """Disable SecureToken on existing local macOS users (uid >= 500) via opendirectoryd/dscl.
+
+    UniXNU's software AKS has no SEP-backed APFS volume keybag, so opendirectoryd fails
+    APFSVolumeSetUnlockRecord with EILSEQ during password changes unless the user carries
+    ;DisabledTags;SecureToken. Direct writes to /private/var/db/dslocal are denied by SIP,
+    so this one-shot LaunchDaemon updates local user records through Apple-signed dscl once
+    opendirectoryd is ready.
+    """
+    command = (
+        'DSCL="${UNIXNU_DSCL:-/usr/bin/dscl}"\n'
+        'SLEEP="${UNIXNU_SLEEP:-/bin/sleep}"\n'
+        'users=""\n'
+        'for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do\n'
+        '    users=$("$DSCL" . -list /Users UniqueID 2>/dev/null) && [ -n "$users" ] && break\n'
+        '    "$SLEEP" 2\n'
+        'done\n'
+        '[ -n "$users" ] || exit 0\n'
+        "printf '%s\\n' \"$users\" | while read -r user uid; do\n"
+        '    case "$user" in ""|_*|root|daemon|nobody) continue ;; esac\n'
+        '    case "$uid" in ""|*[!0-9]*) continue ;; esac\n'
+        '    [ "$uid" -ge 500 ] 2>/dev/null || continue\n'
+        '    auth=$("$DSCL" . -read "/Users/$user" AuthenticationAuthority 2>/dev/null) || continue\n'
+        '    case "$auth" in\n'
+        '        *";SecureToken;"*|*";OTI;"*) continue ;;\n'
+        '    esac\n'
+        "    if printf '%s\\n' \"$auth\" | /usr/bin/grep -qE ';DisabledTags;([^[:space:]]*;)?SecureToken(;|$|[[:space:]])'; then\n"
+        '        continue\n'
+        '    fi\n'
+        '    "$DSCL" . -append "/Users/$user" AuthenticationAuthority ";DisabledTags;SecureToken" >/dev/null 2>&1 || true\n'
+        'done\n'
+        'exit 0'
+    )
+    return dict(Label='org.unixnu.securetoken-disable', RunAtLoad=True, ProgramArguments=['/bin/sh', '-c', command])
 
 
 def airplay_sw_encoder_prefs():
@@ -732,6 +768,8 @@ def main():
             if not test_scripts:
                 (jobs / 'org.unixnu.icon-cache.generation.plist').write_bytes(
                     plistlib.dumps(icon_cache_job(), fmt=plistlib.FMT_XML))
+            (jobs / 'org.unixnu.securetoken-disable.plist').write_bytes(
+                plistlib.dumps(securetoken_disable_job(), fmt=plistlib.FMT_XML))
             if request.get('spotlight_off', True):
                 (jobs / 'org.unixnu.spotlight-off.plist').write_bytes(
                     plistlib.dumps(spotlight_off_job(), fmt=plistlib.FMT_XML))
