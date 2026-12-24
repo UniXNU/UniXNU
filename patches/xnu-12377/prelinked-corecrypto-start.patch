@@ -1,0 +1,13 @@
+--- a/libkern/conf/Makefile.template
++++ b/libkern/conf/Makefile.template
+@@ -56,6 +56,10 @@
+ #
+ # Machine-independent per-file flags
+ #
++
++# In prelinked mode prng_random.o omits the source-provider bootstrap.
++# OSKext must then use the retained module's normal start function.
++OSKext.cpo_CFLAGS_ADD += $(filter -UXNU_SOURCE_CORECRYPTO14,$(prng_random.o_CFLAGS_ADD))
+ 
+ #
+ # Diagnostic opt-outs.  We need to make this list empty.

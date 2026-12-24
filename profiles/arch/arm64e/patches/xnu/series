@@ -88,3 +88,11 @@
 ../../../../../patches/xnu-12377/arm-save-panic-info-null-guard.patch
 ../../../../../patches/xnu-12377/pe-nested-panic-null-info.patch
 ../../../../../patches/xnu-12377/arm64-aff2-mpidr-and-16cpus.patch
+../../../../../patches/xnu-12377/kqueue-wl-discover-only.patch
+../../../../../patches/xnu-12377/jetsam-thread-wake-guard.patch
+../../../../../patches/xnu-12377/prelinked-corecrypto-start.patch
+../../../../../patches/xnu-12377/rootvnode-union-refcount.patch
+../../../../../patches/xnu-12377/host-vm-stats-count-ratelimit.patch
+../../../../../patches/xnu-12377/memwired-booter-size-accounting.patch
+../../../../../patches/xnu-12377/swapin-io-priority.patch
+../../../../../patches/xnu-12377/shared-region-size.patch

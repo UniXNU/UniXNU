@@ -1,4 +1,8 @@
-Give native APFS demand swap-ins temporary I/O priority through the next user boundary.
+Give native UFS/APFS demand swap-ins (including iOS Memory Freezer thaws)
+temporary Tier-0 I/O priority through the next user boundary.
+
+The vm.swapin_iotier_boost and vm.swapin_iotier_grants sysctls are placed outside
+COMPRESSOR_PAGEOUT_CHEADS_MAX_COUNT > 1 so they are always exported on both iOS and macOS.
 
 --- a/osfmk/vm/vm_compressor.c
 +++ b/osfmk/vm/vm_compressor.c
@@ -11,13 +15,15 @@ Give native APFS demand swap-ins temporary I/O priority through the next user bo
  boolean_t             vm_compressor_available = 0;
  
  extern uint64_t vm_swap_get_max_configured_space(void);
-@@ -1002,6 +1004,14 @@
+@@ -1000,6 +1002,16 @@ void
  vm_compressor_init(void)
  {
  	thread_t        thread;
 +	int native_root = 0;
 +	vm_swapin_iotier_boost_enabled = PE_parse_boot_argn("native-apfs-root", &native_root, sizeof(native_root)) && native_root != 0;
-+	if (!vm_swapin_iotier_boost_enabled) { vm_swapin_iotier_boost_enabled = PE_parse_boot_argn("native-ufs-root", &native_root, sizeof(native_root)) && native_root != 0; }
++	if (!vm_swapin_iotier_boost_enabled) {
++		vm_swapin_iotier_boost_enabled = PE_parse_boot_argn("native-ufs-root", &native_root, sizeof(native_root)) && native_root != 0;
++	}
 +	PE_parse_boot_argn("vm-swapin-io", &vm_swapin_iotier_boost_enabled,
 +	    sizeof(vm_swapin_iotier_boost_enabled));
 +	vm_swapin_iotier_boost_enabled = vm_swapin_iotier_boost_enabled != 0;
@@ -26,25 +32,25 @@ Give native APFS demand swap-ins temporary I/O priority through the next user bo
  #if RECORD_THE_COMPRESSED_DATA
  	vm_size_t       c_compressed_record_sbuf_size = 0;
  #endif /* RECORD_THE_COMPRESSED_DATA */
-@@ -4862,6 +4872,12 @@
- 
+@@ -4858,6 +4870,12 @@ c_seg_swapin(c_segment_t c_seg, boolean_t force_minor_compaction, boolean_t age_
  	kernel_memory_populate(addr, io_size, KMA_NOFAIL | KMA_COMPRESSOR,
  	    VM_KERN_MEMORY_COMPRESSOR);
-+
+ 
 +	/* The next user abort or syscall clears this operation-scoped grant. */
 +	if (vm_swapin_iotier_boost_enabled && current_task() != kernel_task) {
 +		set_thread_iotier_override(current_thread(), THROTTLE_LEVEL_TIER0);
 +		counter_inc(&vm_swapin_iotier_grants);
 +	}
- 
++
  	kr = vm_swap_get(c_seg, f_offset, io_size);
  	if (kr == KERN_SUCCESS) {
+ #if ENCRYPTED_SWAP
 --- a/bsd/vm/vm_unix.c
 +++ b/bsd/vm/vm_unix.c
-@@ -695,6 +695,13 @@
- extern uint32_t vm_cheads;
- extern vm_chead_select_t vm_chead_select;
- extern boolean_t vm_chead_rehint;
+@@ -705,6 +705,13 @@ EXPERIMENT_FACTOR_UINT(compressor_head_select, &vm_chead_select, CSEL_MIN, CSEL_
+ EXPERIMENT_FACTOR_INT(compressor_head_rehint, &vm_chead_rehint, 0, 1, "");
+ #endif /* COMPRESSOR_PAGEOUT_CHEADS_MAX_COUNT > 1 */
+ 
 +extern int vm_swapin_iotier_boost_enabled;
 +SCALABLE_COUNTER_DECLARE(vm_swapin_iotier_grants);
 +SYSCTL_INT(_vm, OID_AUTO, swapin_iotier_boost, CTLFLAG_RD | CTLFLAG_LOCKED,
@@ -52,6 +58,6 @@ Give native APFS demand swap-ins temporary I/O priority through the next user bo
 +SYSCTL_SCALABLE_COUNTER(_vm, swapin_iotier_grants, vm_swapin_iotier_grants,
 +    "Demand swap-in transient I/O grants");
 +
- #if DEVELOPMENT || DEBUG
- SYSCTL_UINT(_vm, OID_AUTO, compressor_heads, CTLFLAG_RD | CTLFLAG_LOCKED, &vm_cheads, 0, "");
- SYSCTL_UINT(_vm, OID_AUTO, compressor_head_select, CTLFLAG_RD | CTLFLAG_LOCKED, &vm_chead_select, 0, "");
+ /*
+  * Sysctl's related to data/stack execution.  See osfmk/vm/vm_map.c
+  */
