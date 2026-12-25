@@ -1,0 +1,145 @@
+--- a/osfmk/kern/sched_clutch.c
++++ b/osfmk/kern/sched_clutch.c
+@@ -5591,9 +5591,115 @@
+  * expired tracking used by stir-the-pot, as the thread
+  * is unblocking.
+  */
++#if CONFIG_SCHED_EDGE && CONFIG_THREAD_GROUPS
++/*
++ * Opt-in daemon E-core placement (boot-arg sched-daemon-ecore=0|1|2, default 0).
++ *   0  disabled (stock behavior)
++ *   1  move TH_BUCKET_SHARE_DF of interactive/standard/background launchd daemons to E
++ *   2  also include adaptive daemons
++ * Higher QoS buckets, inherited priorities, applications, drivers, and kernel groups stay untouched.
++ */
++extern struct thread_group *task_coalition_get_thread_group(task_t task);
++static uint32_t sched_daemon_ecore_cached;
++
++static uint32_t
++sched_daemon_ecore_level(void)
++{
++	uint32_t state = os_atomic_load(&sched_daemon_ecore_cached, relaxed);
++	if (state == 0) {
++		uint32_t level = 0;
++		(void)PE_parse_boot_argn("sched-daemon-ecore", &level, sizeof(level));
++		if (level > 2) {
++			level = 2;
++		}
++		state = level + 1u;
++		os_atomic_store(&sched_daemon_ecore_cached, state, relaxed);
++	}
++	return state - 1u;
++}
++
++static pset_id_t
++sched_daemon_ecore_pset_for_type(pset_type_t want)
++{
++	for (pset_id_t id = 0; id < sched_num_psets; id++) {
++		processor_set_t pset = pset_for_id(id);
++		if (pset != PROCESSOR_SET_NULL && pset->pset_type == want) {
++			return id;
++		}
++	}
++	return PSET_ID_INVALID;
++}
++
++static int
++sched_daemon_ecore_wanted(uint32_t apptype, uint32_t level)
++{
++	if (level == 0) {
++		return 0;
++	}
++	switch (apptype) {
++	case TASK_APPTYPE_DAEMON_INTERACTIVE:
++	case TASK_APPTYPE_DAEMON_STANDARD:
++	case TASK_APPTYPE_DAEMON_BACKGROUND:
++		return 1;
++	case TASK_APPTYPE_DAEMON_ADAPTIVE:
++		return level >= 2 ? 1 : 0;
++	case TASK_APPTYPE_NONE:
++		return -1;
++	default:
++		return 0;
++	}
++}
++
++static void
++sched_daemon_ecore_update(thread_t thread)
++{
++	const uint32_t level = sched_daemon_ecore_level();
++	if (level == 0 || thread->th_sched_bucket != TH_BUCKET_SHARE_DF) {
++		return;
++	}
++	const pset_id_t e_id = sched_daemon_ecore_pset_for_type(PSET_AMP_E);
++	const pset_id_t p_id = sched_daemon_ecore_pset_for_type(PSET_AMP_P);
++	if (e_id == PSET_ID_INVALID || p_id == PSET_ID_INVALID) {
++		return;
++	}
++	struct thread_group *group = thread->thread_group;
++	task_t task = get_threadtask(thread);
++	if (group == NULL || task == TASK_NULL ||
++	    thread_group_get_id(group) <= THREAD_GROUP_CELLULAR ||
++	    task_coalition_get_thread_group(task) != group) {
++		return;
++	}
++	sched_clutch_bucket_group_t bucket = &sched_clutch_for_thread(thread)->sc_clutch_groups[TH_BUCKET_SHARE_DF];
++	const pset_id_t now = os_atomic_load(&bucket->scbg_preferred_pset, relaxed);
++	int wanted = sched_daemon_ecore_wanted(task->requested_policy.trp_apptype, level);
++	if (wanted > 0 && (thread_group_get_flags(group) & THREAD_GROUP_FLAGS_APPLICATION)) {
++		wanted = 0;
++	}
++	if (wanted < 0 || (wanted > 0) == (now == e_id)) {
++		return;
++	}
++	os_atomic_store(&bucket->scbg_preferred_pset, wanted ? e_id : p_id, relaxed);
++}
++
++static bool
++sched_daemon_ecore_stays(processor_set_t preferred, processor_set_t target, sched_bucket_t bucket)
++{
++	if (sched_daemon_ecore_level() == 0 ||
++	    preferred->pset_type != PSET_AMP_E || target->pset_type != PSET_AMP_P) {
++		return false;
++	}
++	return pset_is_recommended(preferred) &&
++	       os_atomic_load(&preferred->pset_runnable_depth[bucket], relaxed) <
++	       (uint32_t)pset_available_cpu_count(preferred);
++}
++#endif /* CONFIG_SCHED_EDGE && CONFIG_THREAD_GROUPS */
++
+ static uint32_t
+ sched_edge_run_count_incr(thread_t thread)
+ {
++#if CONFIG_SCHED_EDGE && CONFIG_THREAD_GROUPS
++	sched_daemon_ecore_update(thread);
++#endif
+ 	uint32_t new_count = sched_clutch_run_incr(thread);
+ 	/* Thread is unblocking and so resets its quantum tracking */
+ 	thread->th_expired_quantum_on_lower_core = false;
+@@ -5909,6 +6015,11 @@
+ 	if (edge.sce_migration_allowed == false) {
+ 		return false;
+ 	}
++#if CONFIG_SCHED_EDGE && CONFIG_THREAD_GROUPS
++	if (sched_daemon_ecore_stays(preferred_pset, dst_pset, thread->th_sched_bucket)) {
++		return false;
++	}
++#endif
+ 	uint32_t dst_load = shared_rsrc_thread ? (uint32_t)sched_edge_pset_cluster_shared_rsrc_load(dst_pset, shared_rsrc_type) : sched_edge_pset_load_metric(dst_pset, thread->th_sched_bucket);
+ 	if (dst_load == 0
+ #if CONFIG_SCHED_PERF_ISLANDS
+@@ -6561,6 +6672,14 @@
+ 			for (sched_bucket_t bucket = 0; bucket < TH_BUCKET_SCHED_MAX; bucket++) {
+ 				/* Set tunables for an edge based on the pset types at either ends of it */
+ 				sched_clutch_edge edge_config = edge_config_defaults[src_pset->pset_type][dst_pset->pset_type];
++#if CONFIG_SCHED_EDGE && CONFIG_THREAD_GROUPS
++				if (sched_daemon_ecore_level() > 0 &&
++				    src_pset->pset_type == PSET_AMP_E &&
++				    dst_pset->pset_type == PSET_AMP_P &&
++				    bucket <= TH_BUCKET_SHARE_DF) {
++					edge_config = weighted_spill;
++				}
++#endif
+ #if HAS_MCORE && CONFIG_SCHED_PERF_ISLANDS
+ 				if ((src_pset->pset_type == PSET_AMP_M) && (dst_pset->pset_type == PSET_AMP_M)) {
+ 					if (bucket == TH_BUCKET_SHARE_BG) {
