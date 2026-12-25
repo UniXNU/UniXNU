@@ -1,8 +1,8 @@
 Rate-limit the host_statistics64() oversized-count vm_log_error in osfmk/kern/host.c.
 
-macOS 27.3 sysmond polls host_statistics64(HOST_VM_INFO64) with count=104 (> HOST_VM_INFO64_COUNT=62),
-flooding the kernel msgbuf ring with hundreds of identical warnings and pushing unixnu-exit lines out
-of msgbuf.txt before diagnostics export. Keep the first 5 occurrences and preserve the DTrace probe.
+iOS 27 / macOS 27 daemons poll host_statistics64(HOST_VM_INFO64) with count > HOST_VM_INFO64_COUNT,
+flooding the kernel msgbuf ring with hundreds of identical warnings and pushing diagnostic lines out
+of msgbuf before capture. Keep the first 5 occurrences and preserve the DTrace probe.
 
 diff --git a/osfmk/kern/host.c b/osfmk/kern/host.c
 --- a/osfmk/kern/host.c

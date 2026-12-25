@@ -188,8 +188,7 @@ def write_root(path, data, mode):
 
 
 def add_user(dslocal, name, password, uid=501, real_name=None):
-    """A local administrator as System Settings writes one: the user record and its admin and staff memberships.
-    DisabledTags;SecureToken: opendirectoryd cannot store a SecureToken here and would refuse later password changes."""
+    """A local administrator as System Settings writes one: the user record and its admin and staff memberships."""
     salt, iterations = os.urandom(32), 50000
     entropy = hashlib.pbkdf2_hmac('sha512', password.encode(), salt, iterations, 128)
     shadow = plistlib.dumps({'SALTED-SHA512-PBKDF2': {'entropy': entropy, 'iterations': iterations, 'salt': salt}},
@@ -197,8 +196,10 @@ def add_user(dslocal, name, password, uid=501, real_name=None):
     guid = str(uuid.uuid4()).upper()
     write_root(dslocal / 'users' / (name + '.plist'), plistlib.dumps({
         'name': [name], 'realname': [real_name or name], 'uid': [str(uid)], 'gid': ['20'], 'home': ['/Users/' + name], 'shell': ['/bin/zsh'],
-        'generateduid': [guid], 'passwd': ['********'], 'authentication_authority': [
-            ';ShadowHash;HASHLIST:<SALTED-SHA512-PBKDF2>', ';DisabledTags;SecureToken'],
+        'generateduid': [guid], 'passwd': ['********'],
+        # UniXNU's software AKS has no SEP-backed APFS volume keybag (APFSVolumeSetUnlockRecord fails with EILSEQ);
+        # disabling SecureToken lets opendirectoryd commit ShadowHash password changes without trying to mint one.
+        'authentication_authority': [';ShadowHash;HASHLIST:<SALTED-SHA512-PBKDF2>', ';DisabledTags;SecureToken'],
         'ShadowHashData': [shadow], '_writers_passwd': [name], '_writers_realname': [name], '_writers_hint': [name]},
         fmt=plistlib.FMT_BINARY), 0o600)
     for group in ('admin', 'staff'):

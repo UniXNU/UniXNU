@@ -28,12 +28,16 @@ on:
         description: Xcode version of the macos-26 image (/Applications/Xcode_<version>.app)
         required: true
         default: "26.6"
+      os:
+        description: OS profile for every unixnu command (macos-27 for *macos_defconfig; empty uses board.os_profile)
+        required: false
+        default: macos-27
       ipsw_url:
         description: IPSW URL (empty uses board.toml)
         required: false
         default: ""
       pre_build:
-        description: Optional shell commands run in the UniXNU checkout before the kernel build
+        description: Optional shell commands run in the UniXNU checkout before the kernel build (pass --os "$UNIXNU_CI_OS" to unixnu)
         required: false
         default: ""
       trust_cache_url:
@@ -79,7 +83,10 @@ jobs:
   build:
     # Pinned: macos-latest moves between images (macos-15 had an Xcode whose clang rejects the warning options the
     # build passes with -Werror). macos-26 is arm64 and carries the Xcode 26 line the build is developed with.
-    runs-on: macos-26
+    # A bare GitHub-hosted image name is always scheduled on GitHub's pool, even when a self-hosted
+    # runner has that label. Repositories in the UniXNU organization select the shared self-hosted
+    # macOS 26 runner (label unixnu) here; forks still use GitHub-hosted macos-26.
+    runs-on: ${{ github.repository_owner == 'UniXNU' && 'unixnu' || 'macos-26' }}
     timeout-minutes: 360
     env:
       DEVELOPER_DIR: /Applications/Xcode_${{ inputs.xcode }}.app/Contents/Developer
@@ -87,6 +94,7 @@ jobs:
       UNIXNU_IPSW: ${{ inputs.ipsw_url }}
       DEFCONFIG: ${{ inputs.defconfig }}
       STEPS: ${{ inputs.steps }}
+      UNIXNU_CI_OS: ${{ inputs.os }}
     steps:
       - name: Check out UniXNU
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -103,7 +111,11 @@ jobs:
           submodules: recursive
           token: ${{ secrets.UNIXNU_DEVICE_TOKEN || github.token }}
 
+      # actions/setup-python's macOS installer uses `sudo installer` and writes to
+      # /Users/runner/hostedtoolcache. The self-hosted UniXNU runner already provides
+      # Python 3.13 on PATH (runner-local toolchain), so it skips the hosted action.
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        if: runner.environment != 'self-hosted'
         with:
           python-version: "3.13"
 
@@ -143,7 +155,10 @@ jobs:
           sys.path.insert(0, 'scripts')
           from unixnu.cli import parser, cmd_defconfig
           from unixnu.config import Context
-          ctx = Context(parser().parse_args(['defconfig', os.environ['DEFCONFIG']]))
+          ctx_args = ['defconfig', os.environ['DEFCONFIG']]
+          if os.environ.get('UNIXNU_CI_OS', '').strip():
+              ctx_args += ['--os', os.environ['UNIXNU_CI_OS'].strip()]
+          ctx = Context(parser().parse_args(ctx_args))
           cmd_defconfig(ctx)
           board = ctx.board
           name = board.get('board', {}).get('name')
@@ -225,13 +240,18 @@ jobs:
           # prepare-xnu-source.py lists Apple sources through the GitHub API; anonymous calls from hosted runners hit
           # the shared rate limit (HTTP 403).
           GITHUB_TOKEN: ${{ github.token }}
-        run: ./unixnu build kernel
+        run: |
+          args=()
+          if [ -n "$UNIXNU_CI_OS" ]; then args+=(--os "$UNIXNU_CI_OS"); fi
+          ./unixnu build kernel "${args[@]}"
 
       - name: Build userdata
         id: userdata
         if: contains(inputs.steps, 'userdata')
         run: |
-          ./unixnu build userdata
+          args=()
+          if [ -n "$UNIXNU_CI_OS" ]; then args+=(--os "$UNIXNU_CI_OS"); fi
+          ./unixnu build userdata "${args[@]}"
           df -h "$GITHUB_WORKSPACE"
 
       - name: Build payload
@@ -252,6 +272,7 @@ jobs:
           fi
           if [ -f "$RUNNER_TEMP/data.dbr" ]; then args+=(--data-ramdisk "$RUNNER_TEMP/data.dbr"); fi
           if [ "$SKIP_SETUP" = true ]; then args+=(--skip-setup); fi
+          if [ -n "$UNIXNU_CI_OS" ]; then args+=(--os "$UNIXNU_CI_OS"); fi
           ./unixnu build payload "${args[@]}"
 
       - name: Collect the text logs
@@ -317,7 +338,7 @@ jobs:
             echo "| payload | ${PAYLOAD:-skipped} |"
             echo
             echo "This workflow only checks that the build works. It publishes text logs (7 days) and no images."
-            xcodebuild -version | head -n 1
+            xcodebuild -version
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove proprietary inputs

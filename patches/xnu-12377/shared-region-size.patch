@@ -1,0 +1,23 @@
+Expand the arm64 kernel shared region from 6 GiB to 8 GiB (0x200000000ULL, 6 to 14 GiB).
+
+Both iOS 27.0.1 (24A446) and macOS 27.3 (26C5035r) dyld_shared_cache_arm64e images exceed
+xnu-12377's 6 GiB SHARED_REGION_SIZE_ARM64 limit (0x180000000..0x300000000). An 8 GiB kernel
+shared region fits both caches plus ASLR slide inside the 63 GiB 4K user address space while
+ARM64_MIN_MAX_ADDRESS follows the end of the region.
+--- a/osfmk/mach/shared_region.h
++++ b/osfmk/mach/shared_region.h
+@@ -88,7 +88,14 @@
+ /* ARM64_TODO: move to higher memory */
+ #endif
+ #define SHARED_REGION_BASE_ARM64                0x180000000ULL
++#if defined(KERNEL)
++/* iOS 27 and macOS 27 dyld_shared_cache_arm64e exceed xnu-12377's 6 GiB shared region.
++ * An 8 GiB kernel shared region (6 to 14 GiB) fits both caches plus ASLR slide inside the
++ * 63 GiB 4K user address space while ARM64_MIN_MAX_ADDRESS follows the region end. */
++#define SHARED_REGION_SIZE_ARM64                0x200000000ULL
++#else
+ #define SHARED_REGION_SIZE_ARM64                0x180000000ULL
++#endif
+ #define SHARED_REGION_NESTING_BASE_ARM64        SHARED_REGION_BASE_ARM64
+ #define SHARED_REGION_NESTING_SIZE_ARM64        SHARED_REGION_SIZE_ARM64
+ #define SHARED_REGION_NESTING_MIN_ARM64         ?
