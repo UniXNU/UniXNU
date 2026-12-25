@@ -1,0 +1,90 @@
+--- a/iokit/Kernel/IOServicePM.cpp
++++ b/iokit/Kernel/IOServicePM.cpp
+@@ -346,6 +346,23 @@
+ //
+ // Initialize power management.
+ //*********************************************************************************
++
++#if __has_feature(ptrauth_member_function_pointer_type_discrimination)
++extern "C" boolean_t PE_parse_boot_argn(const char *arg_string, void *arg_ptr, int max_arg);
++static bool
++unixnuLegacyPmInterest(void)
++{
++	static uint32_t cached;
++	uint32_t state = __atomic_load_n(&cached, __ATOMIC_RELAXED);
++	if (!state) {
++		unsigned legacy = 0;
++		PE_parse_boot_argn("pm-legacy-interest", &legacy, sizeof(legacy));
++		state = legacy ? 2u : 1u;
++		__atomic_store_n(&cached, state, __ATOMIC_RELAXED);
++	}
++	return state == 2u;
++}
++#endif
+ 
+ void
+ IOService::PMinit( void )
+@@ -507,8 +524,14 @@
+ 		assert(fDriverCallEntry);
+ 
+ 		// Check for powerChangeDone override.
++#if __has_feature(ptrauth_member_function_pointer_type_discrimination)
++		if ((!unixnuLegacyPmInterest() && !IS_ROOT_DOMAIN) ||
++		    OSMemberFunctionCast(void (*)(void),
++		    getResourceService(), &IOService::powerChangeDone) !=
++#else
+ 		if (OSMemberFunctionCast(void (*)(void),
+ 		    getResourceService(), &IOService::powerChangeDone) !=
++#endif
+ 		    OSMemberFunctionCast(void (*)(void),
+ 		    this, &IOService::powerChangeDone)) {
+ 			fPCDFunctionOverride = true;
+@@ -666,6 +689,12 @@
+ {
+ 	IOPlatformExpert *  platform;
+ 
++#if __has_feature(ptrauth_member_function_pointer_type_discrimination)
++	if (!unixnuLegacyPmInterest() && metaCast("AppleUSBHostPort") &&
++	    addPowerChild(driver) == kIOReturnSuccess) {
++		return;
++	}
++#endif
+ 	platform = getPlatform();
+ 	assert(platform != NULL);
+ 	platform->PMRegisterDevice(this, driver);
+@@ -1338,7 +1367,11 @@
+ 
+ 		root = getPlatform()->getProvider();
+ 		assert(root);
++#if __has_feature(ptrauth_member_function_pointer_type_discrimination)
++		if (!root || !unixnuLegacyPmInterest() ||
++#else
+ 		if (!root ||
++#endif
+ 		    ((OSMemberFunctionCast(void (*)(void),
+ 		    root, &IOService::powerStateDidChangeTo)) !=
+ 		    ((OSMemberFunctionCast(void (*)(void),
+@@ -9035,6 +9068,7 @@
+ 		return false;
+ 	}
+ 
++	flags |= kActive;
+ 	queue_init(&fQueue);
+ 	fLock = IOLockAlloc();
+ 	return fLock != NULL;
+@@ -9148,6 +9182,7 @@
+ 		return false;
+ 	}
+ 
++	flags |= kActive;
+ 	queue_init(&fWorkQueue);
+ 
+ 	fInvokeAction  = invoke;
+@@ -9397,6 +9432,7 @@
+ 		return false;
+ 	}
+ 
++	flags |= kActive;
+ 	queue_init(&fQueue);
+ 	return true;
+ }
