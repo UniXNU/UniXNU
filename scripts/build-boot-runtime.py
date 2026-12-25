@@ -286,6 +286,40 @@ ICON_CACHE_FUNCTION = r"""restart_icon_services() {
     done
 }
 
+icon_cache_identity() (
+    build_file=$1
+    snap=$(/usr/bin/mktemp "${TMPDIR:-/tmp}/.gpu-build.XXXXXXXX") || exit 1
+    trap '/bin/rm -f "$snap"' EXIT
+    /bin/cat -- "$build_file" > "$snap" || exit 1
+    # Validate strict RFC 8259 UTF-8 single JSON object via JavaScriptCore
+    # (rejects NaN, +1, 1., .2, 01, trailing commas, raw NUL, bad UTF-8, UTF-16),
+    # while allowing valid \u0000 and 1e400; then canonicalize with jq -ceS -s.
+    /usr/bin/osascript -l JavaScript -e '
+        ObjC.import("Foundation");
+        function run(argv) {
+            var d = $.NSData.dataWithContentsOfFile(argv[0]);
+            if (d.isNil()) throw new Error("read failed");
+            var s = $.NSString.alloc.initWithDataEncoding(d, $.NSUTF8StringEncoding);
+            if (s.isNil()) throw new Error("invalid utf8");
+            var raw = ObjC.unwrap(s);
+            if (raw.indexOf("\0") !== -1) throw new Error("raw nul");
+            var o = JSON.parse(raw);
+            if (o === null || typeof o !== "object" || Array.isArray(o)) throw new Error("not object");
+        }
+    ' -- "$snap" >/dev/null 2>&1 || exit 1
+    canonical=$(/usr/bin/jq -ceS '
+        if length != 1 or (.[0] | type) != "object" then error("expected single JSON object") else .[0] end
+        | . as $o
+        | ["driver","driver_rev","mesa_compiler_commit","build_mode","target","air_cache_tar_sha256"] as $keys
+        | if ($keys | any(. as $k | $o | has($k)))
+          then reduce $keys[] as $k ({}; if ($o | has($k)) then . + {($k): $o[$k]} else . end)
+          else $o
+          end
+    ' -s -- "$snap" 2>/dev/null) || exit 1
+    [ -n "$canonical" ] || exit 1
+    printf '%s\n' "$canonical" | /usr/bin/shasum -a 256
+)
+
 clear_stale_icon_caches() (
     root=$1
     build="$root/System/Library/Extensions/NativeAdrenoMetal.bundle/Contents/Resources/gpu-build.json"
@@ -293,7 +327,7 @@ clear_stale_icon_caches() (
     state="$root/private/var/db/unixnu"
     marker="$state/icon-cache-build"
     [ -f "$build" ] || exit 0
-    identity=$(/usr/bin/shasum -a 256 < "$build") || exit 1
+    identity=$(icon_cache_identity "$build") || exit 1
     [ "$identity" != "$(/bin/cat "$marker" 2>/dev/null)" ] || exit 0
     [ ! -d "$marker" ] || exit 1
     /bin/mkdir -p "$state" || exit 1

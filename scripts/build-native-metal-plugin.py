@@ -902,6 +902,8 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
     driver_rev = 'unknown'
     if (source / '.git').exists():
         driver_rev = capture(['git', '-C', source, 'rev-parse', 'HEAD'])
+        if capture(['git', '-C', source, 'status', '--porcelain', '--untracked-files=no']):
+            driver_rev += '-dirty'
     elif (source / '.driver-rev').is_file():
         driver_rev = (source / '.driver-rev').read_text().strip()
 
