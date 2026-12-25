@@ -480,11 +480,6 @@
     "title_zh": "m2381"
   },
   {
-    "name": "models/m2582",
-    "title": "m2582",
-    "title_zh": "m2582"
-  },
-  {
     "name": "models/madrid",
     "title": "madrid",
     "title_zh": "madrid"
@@ -508,6 +503,11 @@
     "name": "models/meizu21",
     "title": "meizu21",
     "title_zh": "meizu21"
+  },
+  {
+    "name": "models/meizu22",
+    "title": "meizu22",
+    "title_zh": "meizu22"
   },
   {
     "name": "models/merlinx",
