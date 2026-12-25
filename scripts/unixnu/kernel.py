@@ -99,8 +99,8 @@ def toolchain_path(path=None):
 def linux_env(ctx):
     """Environment of the kernel step on a Linux host, with the toolchain of scripts/linux/setup-toolchain.py.
 
-    The xcrun shim answers every --sdk query with the fakeroot this build makes. The target is plain arm64 for
-    iOS 17, so the clang wrapper adds only the flag that keeps C++ static destructors in __mod_term_func.
+    The xcrun shim resolves SDK queries against the local fakeroot. The macOS arm64e
+    profile also requires type discrimination and the kernel deployment target from the profile.
     CCC_OVERRIDE_OPTIONS (read by the clang driver itself, so also by the archive builders that replay xnu's
     compile records) turns off two warnings that upstream clang has and Apple clang does not; the builders compile
     with -Werror.
@@ -112,13 +112,21 @@ def linux_env(ctx):
         if not path.exists():
             raise Error(f'{path} missing; run "sudo scripts/linux/setup-toolchain.py {toolchain}"')
     fakeroot = ctx.tree / '.cache/fakeroot'
+    triple, version = 'arm64-apple-ios17.0', '17.0'
+    flags = '-mllvm -disable-atexit-based-global-dtor-lowering'
+    if ctx.schema_version == 2 and ctx.board['os'].get('target') == 'macosx':
+        arch = load_toml(ctx.profile_roots['arch'] / 'profile.toml')['arch']['name']
+        if arch == 'arm64e':
+            version = ctx.board['os']['ios_version']
+            triple = f'{arch}-apple-ios{version}'
+            flags = '-fptrauth-function-pointer-type-discrimination ' + flags
     return {'PATH': os.pathsep.join([str(clt / 'bin'), str(toolchain / 'bin'), os.environ.get('PATH', '')]),
             'LC_ALL': 'C', 'CLT_PREFIX': str(clt), 'XCTOOLCHAIN_PREFIX': str(xctoolchain),
             'XNU_TOOLCHAIN_BIN': f'{clt / "bin"} {xctoolchain / "bin"}',
-            'UNIXNU_SDKROOT': str(fakeroot), 'UNIXNU_SDK_VERSION': '17.0',
+            'UNIXNU_SDKROOT': str(fakeroot), 'UNIXNU_SDK_VERSION': version, 'UNIXNU_SDK_BUILD': ctx.board.get('ipsw', {}).get('build', '21H461'),
             'UNIXNU_PLATFORM_PATH': str(fakeroot / 'Platforms/iPhoneOS.platform'),
-            'CROSS_CLANG': str(toolchain / 'llvm/bin/clang'), 'DARWIN_TRIPLE': 'arm64-apple-ios17.0',
-            'CROSS_EXTRA_FLAGS': '-mllvm -disable-atexit-based-global-dtor-lowering',
+            'CROSS_CLANG': str(toolchain / 'llvm/bin/clang'), 'DARWIN_TRIPLE': triple,
+            'CROSS_EXTRA_FLAGS': flags,
             'CCC_OVERRIDE_OPTIONS': '# +-Wno-missing-designated-field-initializers +-Wno-unused-but-set-global'}
 
 
@@ -186,7 +194,7 @@ def build_archives(ctx, env):
         if kind == 'component':
             spec = entry
             module = ctx.modules[(spec['kind'], spec['id'])]
-            replacements = {'tree': str(ctx.tree), 'component': str(module.path), 'out': str(ctx.work)}
+            replacements = {'core': str(ctx.root), 'tree': str(ctx.tree), 'component': str(module.path), 'out': str(ctx.work)}
             parts = [part.format(**replacements) for part in spec['build']]
             label = f'component-{spec["id"]}'
         else:
