@@ -234,8 +234,9 @@ authority. opendirectoryd otherwise adds a SecureToken with the first password.
 That needs an APFS unlock record, APFS keeps the key of such records in
 effaceable storage, and without it the record fails and the password is not
 stored. A marked account has a ShadowHash password only. System Settings and
-`sysadminctl -addUser` create unmarked accounts, so their password is not
-stored. Accounts of a seed are marked.
+`sysadminctl -addUser` create unmarked accounts, so the password of a new
+account is not stored; the boot runtime marks the account at the next start.
+Accounts of a seed are marked.
 
 With `aks-keybag=1` a keybag protects the keychains. How it treats several
 accounts depends on the kernel:
@@ -250,10 +251,36 @@ accounts depends on the kernel:
 
 Only a passcode that the keybag knows can add another. `create` therefore asks
 for the password of the account that called `sudo`, or of `--with USER`. Use
-`password NAME --with USER` for a forgotten password. After the first login with
-a kernel that has separate passcodes, restart and log in once more: until then
-the keybag keeps its former format for a rollback, and `password` stops without
-changing anything.
+`password NAME --with USER` for a forgotten password.
+
+A keybag with one common passcode is converted in two steps. This shows how far
+it is, without names or passcodes, so the output can go into a report:
+
+```sh
+sudo sh macos-local-user.sh status
+```
+
+| Status | Meaning | Next step |
+| --- | --- | --- |
+| `not started` | Every account uses the common passcode. | Log in with it. |
+| `waiting for confirmation` | Accounts have their own passcode. The former format is kept for a rollback. | Restart and log in. |
+| `complete` | Passcodes can change. | None. |
+
+Before `complete`, `password NAME` changes no password.
+
+If the password of an account was changed in another way before the first login
+with such a kernel, its login does not open the keybag. The keychain items are
+still there. No window asks for the passcode of the keybag, so do one of these:
+
+- Set the password that the keybag knows again, the same way as it was changed.
+  Log in, restart and log in once more. `password NAME` then changes both.
+- With a second account, run `password NAME --with USER` and give the common
+  passcode as the password of USER. The login keychain of NAME keeps its own
+  former password.
+
+A login with another password counts as a wrong passcode. After the fifth in a
+row the keybag refuses every passcode for a minute, and after further ones for up
+to an hour.
 
 The former common passcode stays valid for accounts without their own. When
 every account has logged in once, remove it:

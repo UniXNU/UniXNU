@@ -88,29 +88,44 @@ elif tool == 'keystore':
     assert magic == 0x55534158 and not current[n:].strip(b'\0') and not new[m:].strip(b'\0')
     current, new, bag = current[:n].decode(), new[:m].decode(), db['keybag']
     db['requests'].append([op, auth, uid])
+    # The rules of KeybagEngine in AppleKeyStoreState (NativeKeyStoreKeybag.h). A bag is converted once any account has an own entry.
+    # The first one leaves the former bag in place (v1), until an own entry opens a bag that was read in the new format (reread).
     entry, me, target = bag['users'], str(auth), 'shared' if uid == 0xffffffff else str(uid)
+    converted = any(user != 'shared' for user in entry)
     own = me if me in entry else 'shared'
     pending = bag['pending'].get(me)
     if db.get('fail_op') == op:
         status = 5
-    elif op == 1 and auth == uid and bag['v1']:
-        status = 16
     elif own not in entry:
         status = 2
+    elif op == 1 and auth == uid and (bag['v1'] or not converted):
+        status = 16
+    elif op == 1 and auth != uid and target in entry:
+        status = 5
+    elif op == 3 and target in (me, own):
+        status = 22
+    elif op == 3 and target not in entry:
+        status = 2
+    elif op == 3 and target == 'shared' and bag['v1']:
+        status = 16
     elif current not in (entry[own], pending):
         status = 80
-    elif op == 1 and auth == uid:
-        entry[me] = entry[own]
-        bag['pending'][me] = new
-    elif op == 1:
-        status = 5 if target in entry else 0
-        entry.setdefault(target, new)
-    elif op == 2 and current == pending:
-        entry[me] = bag['pending'].pop(me)
-    elif op == 3:
-        status = 16 if target == 'shared' and bag['v1'] else 0 if target in entry else 2
-        if not status:
+    else:
+        if current == pending:
+            entry[me] = bag['pending'].pop(me)
+        if op == 1 and auth == uid:
+            entry[me] = entry[own]
+            bag['pending'][me] = new
+        elif op == 1:
+            entry[target] = new
+        elif op == 3:
             del entry[target]
+        elif own == 'shared':
+            entry[me] = entry['shared']
+        elif bag['v1'] and bag['reread']:
+            bag['v1'] = 0
+        if not converted and any(user != 'shared' for user in entry):
+            bag['v1'], bag['reread'] = 1, 0
 json.dump(db, open(state, 'w'))
 sys.exit(status)
 '''
@@ -153,6 +168,11 @@ class LocalUserTest(unittest.TestCase):
         self.state.write_text(json.dumps({'users': users, 'admins': [], 'calls': [], 'requests': [], 'euid': euid,
                                           'keybag': keybag, **more}))
 
+    def log_in(self, uid, password):
+        """What the keybag does when an account logs in; the same as a check of its passcode."""
+        request = struct.pack('<6I256s256s', 0x55534158, 2, int(uid), 0, len(password), 0, password.encode(), b'')
+        subprocess.run([str(self.bin / 'keystore')], input=request, check=True, env=dict(os.environ, FAKE_STATE=str(self.state)))
+
     def save_two(self, entries, v1=0, **more):
         """unixnu and second with the passwords of their entries, or 'common'."""
         self.keychain = Path(self.directory.name) / 'Home/Library/Keychains/login.keychain-db'
@@ -162,7 +182,12 @@ class LocalUserTest(unittest.TestCase):
                         'NFSHomeDirectory': [str(self.keychain.parents[2])],
                         'AuthenticationAuthority': [MARK, ';ShadowHash;HASHLIST:<X>']}
                  for name, uid in (('unixnu', '501'), ('second', '502'))}
-        self.save(users, keybag={'users': dict(entries), 'pending': {}, 'v1': v1}, **more)
+        self.save(users, keybag={'users': dict(entries), 'pending': {}, 'v1': v1, 'reread': 1}, **more)
+
+    def restart(self):
+        db = self.load()
+        db['keybag']['reread'] = 1
+        self.state.write_text(json.dumps(db))
 
     def load(self):
         return json.loads(self.state.read_text())
@@ -239,7 +264,7 @@ class LocalUserTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         db = self.load()
         self.assertEqual(db['users']['second']['hash'], "n'e\\w $x")
-        self.assertEqual(db['keybag'], {'users': {'501': 'one', '502': "n'e\\w $x", 'shared': 'common'}, 'pending': {}, 'v1': 0})
+        self.assertEqual(db['keybag'], {'users': {'501': 'one', '502': "n'e\\w $x", 'shared': 'common'}, 'pending': {}, 'v1': 0, 'reread': 1})
         self.assertEqual(db['requests'], [[1, 502, 502], [2, 502, 0]])
         self.assertEqual(db['login_keychain'], "n'e\\w $x")
         self.assertFalse(self.kcpassword.exists())
@@ -317,6 +342,58 @@ class LocalUserTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('restart', result.stderr)
         self.assertEqual(self.load()['users']['second']['hash'], 'two')
+
+    def test_a_change_before_the_conversion_only_starts_it(self):
+        self.save_two({'shared': 'common'})
+        users = self.load()['users']
+        self.assertIn('not started', self.run_script('status').stdout)
+        result = self.run_script('password', 'second', typed=('common', 'new', 'new'))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('restart', result.stderr)
+        self.assertEqual(self.load()['users'], users)
+        self.assertEqual(self.load()['keybag'], {'users': {'shared': 'common', '502': 'common'}, 'pending': {}, 'v1': 1, 'reread': 0})
+        # Before the restart nothing confirms the conversion, however often the password is used.
+        self.assertIn('restart', self.run_script('password', 'second', typed=('common', 'new', 'new')).stderr)
+        self.assertIn('waiting', self.run_script('status').stdout)
+        self.restart()
+        self.log_in('502', 'common')
+        self.assertIn('complete', self.run_script('status').stdout)
+        result = self.run_script('password', 'second', typed=('common', 'new', 'new'))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.load()['keybag']['users'], {'shared': 'common', '502': 'new'})
+
+    def test_a_password_changed_elsewhere_before_the_conversion_is_told_apart(self):
+        self.save_two({'shared': 'common'})
+        db = self.load()
+        db['users']['second']['hash'] = 'elsewhere'
+        self.state.write_text(json.dumps(db))
+        result = self.run_script('password', 'second', typed=('elsewhere', 'new', 'new'))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('--with', result.stderr)
+        self.assertNotIn('restart', result.stderr)
+        self.assertEqual((self.load()['users'], self.load()['keybag']), (db['users'], db['keybag']))
+        # The common passcode, given for another account, lets the account in with a new password.
+        result = self.run_script('password', 'second', '--with', 'unixnu', typed=('common', 'new', 'new'))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.load()['users']['second']['hash'], 'new')
+        self.assertEqual(self.load()['keybag']['users'], {'shared': 'common', '501': 'common', '502': 'new'})
+
+    def test_status_names_nobody(self):
+        for entries, v1, state, own, common in (({'shared': 'common'}, 0, 'not started', '0 of 2', 'still accepted'),
+                                                ({'shared': 'common', '501': 'one'}, 1, 'waiting', '1 of 2', 'still accepted'),
+                                                ({'shared': 'common', '501': 'one'}, 0, 'complete', '1 of 2', 'still accepted'),
+                                                ({'501': 'one', '502': 'two'}, 0, 'complete', '2 of 2', 'removed')):
+            with self.subTest(state=state, own=own):
+                self.save_two(entries, v1=v1)
+                result = self.run_script('status')
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for word in (state, own, common):
+                    self.assertIn(word, result.stdout)
+                for word in ('unixnu', 'second', '501', '502'):
+                    self.assertNotIn(word, result.stdout)
+                self.assertEqual(self.load()['requests'], [])
+        self.save_two({})
+        self.assertIn('no separate', self.run_script('status').stdout)
 
     def test_create_adds_a_keybag_entry(self):
         # 503 was used by a deleted account, whose entry is still there.

@@ -214,8 +214,8 @@ sudo sh macos-local-user.sh password NAME
 两个命令都会给账户加上 `;DisabledTags;SecureToken` 认证属性。没有该属性时，opendirectoryd 会在
 第一次设置密码时添加 SecureToken。SecureToken 需要 APFS 解锁记录，APFS 把这类记录的密钥保存在
 effaceable storage 中；缺少该存储时记录写入失败，密码也不会保存。带有该属性的账户只使用
-ShadowHash 密码。“系统设置”和 `sysadminctl -addUser` 创建的账户没有该属性，因此密码不会保存。
-seed 中的账户已带有该属性。
+ShadowHash 密码。“系统设置”和 `sysadminctl -addUser` 创建的账户没有该属性，因此新账户的密码不会保存；
+启动运行时会在下次启动时为其加上该属性。seed 中的账户已带有该属性。
 
 启用 `aks-keybag=1` 时，钥匙串由 keybag 保护。多个账户的处理方式取决于内核：
 
@@ -225,8 +225,30 @@ seed 中的账户已带有该属性。
   并计为一次错误密码。
 
 只有 keybag 已知的密码才能添加新密码，因此 `create` 会询问调用 `sudo` 的账户或 `--with USER` 指定账户的
-密码。忘记密码时使用 `password NAME --with USER`。第一次用支持独立密码的内核登录后，需要重启并再登录
-一次；在此之前 keybag 保留旧格式以便回退，`password` 会停止且不做任何修改。
+密码。忘记密码时使用 `password NAME --with USER`。
+
+只有一个公共密码的 keybag 分两步转换。以下命令显示当前进度，输出不含账户名和密码，可以直接附在问题报告中：
+
+```sh
+sudo sh macos-local-user.sh status
+```
+
+| 状态 | 含义 | 下一步 |
+| --- | --- | --- |
+| `not started` | 所有账户都使用公共密码。 | 用公共密码登录。 |
+| `waiting for confirmation` | 账户已有自己的密码，旧格式仍保留以便回退。 | 重启并登录。 |
+| `complete` | 可以修改密码。 | 无。 |
+
+在 `complete` 之前，`password NAME` 不会修改任何密码。
+
+如果在第一次用这种内核登录之前，账户密码已经用其他方式修改过，登录就无法打开 keybag。钥匙串项目仍然保留。
+系统没有单独询问 keybag 密码的界面，请使用以下方法之一：
+
+- 用当初修改密码的方式，改回 keybag 已知的密码。登录，重启，再登录一次。之后用 `password NAME` 同时修改两者。
+- 如果有第二个账户，运行 `password NAME --with USER`，并把公共密码作为 USER 的密码输入。NAME 的登录钥匙串仍保留
+  原来的密码。
+
+用其他密码登录会计为一次错误密码。连续第五次错误后，keybag 会在一分钟内拒绝所有密码，再错则等待更久，最长一小时。
 
 没有独立密码的账户仍可使用原来的公共密码。所有账户都登录过一次后，可以删除它：
 

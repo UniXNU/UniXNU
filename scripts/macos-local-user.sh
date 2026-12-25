@@ -4,6 +4,7 @@
 #   sudo sh macos-local-user.sh create NAME [--real-name TEXT] [--admin] [--with USER]
 #   sudo sh macos-local-user.sh password NAME [--with USER]
 #   sudo sh macos-local-user.sh drop-shared NAME
+#   sudo sh macos-local-user.sh status
 #
 # opendirectoryd adds a SecureToken to the first account that sets a password and drops the whole change when that
 # fails. A SecureToken needs an APFS unlock record, whose key APFS keeps in effaceable storage; without it the record
@@ -20,7 +21,7 @@ KCPASSWORD=/private/etc/kcpassword
 SHARED=4294967295
 
 die() { echo "macos-local-user: $*" >&2; exit 1; }
-usage() { die 'usage: create NAME [--real-name TEXT] [--admin] [--with USER] | password NAME [--with USER] | drop-shared NAME'; }
+usage() { die 'usage: create NAME [--real-name TEXT] [--admin] [--with USER] | password NAME [--with USER] | drop-shared NAME | status'; }
 authority() { dscl . -read "/Users/$1" AuthenticationAuthority 2>/dev/null; }
 uid_of() { echo "$uids" | awk -v name="$1" '$1 == name { print $2 }'; }
 
@@ -68,13 +69,27 @@ keybag() {
 }
 keybag_users() { sysctl -n kern.unixnu_aks_users 2>/dev/null; }
 keybag_has() { case ",${bag#*users=}," in *",$1,"* | *",$1+,"*) return 0 ;; esac; return 1; }
+# A keybag starts with one common passcode. The first use of a passcode by an account gives that account its own and starts the conversion;
+# the former format is kept until an own passcode has been used after a restart, and no passcode can change before that.
+conversion() {
+    case $bag in
+    '') echo none ;;
+    'v1=0 users=shared') echo not-started ;;
+    v1=1*) echo waiting ;;
+    *) echo complete ;;
+    esac
+}
 keybag_error() {
     case $1 in
     80) echo 'the keybag does not accept that password' ;;
     35) echo 'too many wrong passwords; wait a few minutes' ;;
-    16) echo 'the keybag still keeps its former format: restart, log in, and run this command again; if that was the first login, do it twice' ;;
+    16) echo 'the keybag still keeps its former format: restart, log in, and run this command again' ;;
     *) echo "the keybag returned error $1" ;;
     esac
+}
+
+former_password() {
+    echo "the keybag does not know the current password of $name, so the password was changed in another way; nothing was changed here. Set the password that the keybag knows again the same way and log in with it, or use --with USER"
 }
 
 # Reads the password of $with into $helper and checks it against the keybag.
@@ -115,6 +130,7 @@ update_login_keychain() {
 }
 
 [ "$(id -u)" = 0 ] || die 'run as root (sudo)'
+[ "$*" != status ] || set -- status root
 [ $# -ge 2 ] || usage
 action=$1 name=$2 with=${SUDO_USER-} with_given=
 shift 2
@@ -186,12 +202,21 @@ password)
         *) [ -z "$bag" ] || ask_helper ;;
         esac
     fi
+    # Before the conversion the kernel refuses a change without looking at the password. Checking it tells a wrong one from a bag that only
+    # needs time, and starts the conversion as a login would.
+    if [ -n "$old" ] && [ "$(conversion)" = not-started ]; then
+        keybag 2 "$uid" "$old" 0
+        status=$?
+        [ $status != 80 ] || die "$(former_password)"
+        [ $status = 0 ] || die "$(keybag_error $status); nothing was changed"
+        die "the password is right, and the keybag has started to give each account its own; $(keybag_error 16)"
+    fi
     ask_new "$name"
     # The keybag first takes the new password beside the current one, so that whichever the account ends up with opens it.
     if [ -n "$bag" ] && [ -n "$old" ]; then
         keybag 1 "$uid" "$old" "$uid" "$new"
         status=$?
-        [ $status != 80 ] || die "the keybag has another password for $name; use --with USER. Nothing was changed"
+        [ $status != 80 ] || die "$(former_password)"
         [ $status = 0 ] || die "$(keybag_error $status); nothing was changed"
     fi
     case $current in
@@ -231,6 +256,22 @@ drop-shared)
     [ -n "$answer" ] || die 'no password given; nothing was changed'
     keybag 3 "$uid" "$answer" "$SHARED" || die "$(keybag_error $?); nothing was changed"
     echo 'The former common password is no longer accepted'
+    ;;
+status)
+    # No names, uids or passcodes: this can go into a report.
+    accounts=0 own=0
+    for id in $(echo "$uids" | awk '$2 >= 501 { print $2 }'); do
+        accounts=$((accounts + 1))
+        ! keybag_has "$id" || own=$((own + 1))
+    done
+    case $(conversion) in
+    none) echo 'no separate keybag passcodes on this system'; exit 0 ;;
+    not-started) echo 'not started: every account uses the common passcode; the first login with it starts the conversion' ;;
+    waiting) echo 'waiting for confirmation: restart and log in; until then no passcode can change' ;;
+    complete) echo 'complete: accounts have their own passcodes' ;;
+    esac
+    echo "accounts with an own passcode: $own of $accounts"
+    if keybag_has shared; then echo 'common passcode: still accepted for the others'; else echo 'common passcode: removed'; fi
     ;;
 *) usage ;;
 esac
