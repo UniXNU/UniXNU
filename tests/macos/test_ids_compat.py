@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import subprocess
 import sys
@@ -377,6 +378,7 @@ class IdsCompatTests(unittest.TestCase):
             self.assertNotIn("__mod_init_func", otool)
             self.assertIn("/usr/lib/libunixnu_ids_compat.dylib", otool)
 
+    @unittest.skipUnless(platform.machine() == "arm64", "requires an arm64 macOS host")
     def test_sec_key_p256_and_ngm_full_device_identity_asan(self) -> None:
         sdk = subprocess.check_output(["xcrun", "--sdk", "macosx", "--show-sdk-path"], text=True).strip()
         with tempfile.TemporaryDirectory() as td:

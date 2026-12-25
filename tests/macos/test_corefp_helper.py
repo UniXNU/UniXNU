@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import platform
 import socket
 import struct
 import subprocess
@@ -1506,6 +1507,7 @@ class CoreFPHelperTests(unittest.TestCase):
             self.assertIn("daemons/org.unixnu.corefp-helper.plist", report["files"])
             self.assertIn("org.unixnu.corefp-helper", plist.read_text(encoding="utf-8"))
 
+    @unittest.skipUnless(platform.machine() == "arm64", "requires an arm64 macOS host")
     def test_elf_loader_x18_bionic_shims_and_malformed_asan(self) -> None:
         sdk = subprocess.check_output(["xcrun", "--sdk", "macosx", "--show-sdk-path"], text=True).strip()
         with tempfile.TemporaryDirectory() as td:
@@ -1602,6 +1604,7 @@ class CoreFPHelperTests(unittest.TestCase):
                 res.stdout,
             )
 
+    @unittest.skipUnless(platform.machine() == "arm64", "requires an arm64 macOS host")
     def test_unix_socket_ipc_roundtrip_asan(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             base = Path(td)
@@ -1749,6 +1752,7 @@ class CoreFPHelperTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, f"daemon rc={proc.returncode}\nstdout:\n{stdout}\nstderr:\n{stderr}")
             self.assertFalse(sock_path.exists(), "socket should be unlinked on clean SIGTERM shutdown")
 
+    @unittest.skipUnless(platform.machine() == "arm64", "requires an arm64 macOS host")
     def test_socket_mode_and_device_id_overrides_and_auto_adi_root_asan(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             base = Path(td)
@@ -1802,6 +1806,7 @@ class CoreFPHelperTests(unittest.TestCase):
                 stdout, stderr = proc.communicate(timeout=10.0)
             self.assertEqual(proc.returncode, 0, f"daemon rc={proc.returncode}\nstdout:\n{stdout}\nstderr:\n{stderr}")
 
+    @unittest.skipUnless(platform.machine() == "arm64", "requires an arm64 macOS host")
     def test_live_staged_apple_corefp_when_present_asan(self) -> None:
         lib_path = ROOT / ".cache/corefp/libCoreFP.so"
         if not lib_path.is_file():
