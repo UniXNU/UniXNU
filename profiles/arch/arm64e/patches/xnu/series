@@ -96,3 +96,4 @@
 ../../../../../patches/xnu-12377/memwired-booter-size-accounting.patch
 ../../../../../patches/xnu-12377/swapin-io-priority.patch
 ../../../../../patches/xnu-12377/shared-region-size.patch
+../../../../../patches/xnu-12377/arm64-platform-sleep-hook.patch
