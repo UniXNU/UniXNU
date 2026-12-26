@@ -18,7 +18,7 @@
 | git、make | 拉取、固件 | Xcode command line tools 或 Homebrew |
 | cmake、ninja | 内核参考源码 | `brew install cmake ninja` |
 | unifdef | libdispatch 头文件 | `brew install unifdef` |
-| LLVM 与 lld | 内核、固件、启动镜像 | `brew install llvm` |
+| LLVM 与 lld | 内核、固件、启动镜像 | `brew install llvm lld` |
 | Rust 1.98.0 与 rust-src | Metal 桥接库 | `rustup toolchain install 1.98.0 --profile minimal --component rust-src` |
 | mtools | 负载卷 | `brew install mtools` |
 | dtc | 设备树属性 | `brew install dtc` |
@@ -30,6 +30,21 @@
 `unixnu fetch` 需要网络，用于更新模块子模块并拉取 Apple 源码参考和 Mu_Basecore 树。
 
 没有 Mac 时，`macOS build` workflow 在 GitHub 的 macOS runner 上运行 Mac 专属步骤。见[构建](/zh/building#macos-runner)。
+
+### sheng macOS 27 主机构建工具 {#sheng-macos-tools}
+
+在本地为小米平板 6S Pro（`sheng`）构建 macOS 27 时，可以使用与[打包](https://github.com/UniXNU/UniXNU-sheng/blob/main/.github/workflows/package.yml)和 [macOS 实验室](https://github.com/UniXNU/UniXNU-sheng/blob/main/.github/workflows/macos-lab.yml)工作流相同的 Homebrew 软件包。安装 Xcode 和 Python 后，在用于构建的终端中运行以下命令。
+
+```sh
+brew install dtc llvm lld cmake mtools ninja bison pkgconf rustup unifdef openssl@3 zstd blacktop/tap/ipsw glslang
+export PATH="$(brew --prefix bison)/bin:$HOME/.cargo/bin:$PATH"
+command -v bison
+bison --version
+```
+
+`command -v bison` 应指向 Homebrew 安装的 Bison。IR3 解析器需要 Bison 3.7 或更新版本。请勿将 Homebrew LLVM 的目录放在 `PATH` 首位，以便 XNU 使用 Xcode 的 Clang 编译。接下来按 [macOS 配置](/zh/porting/macos#inputs)准备 SDK 和镜像。
+
+运行 `scripts/gen-turnip-smoke-shaders.py` 时，还需执行 `brew install shaderc spirv-tools`。该脚本用 `glslc` 编译着色器，再用 `spirv-val` 校验输出。
 
 ### Linux
 
