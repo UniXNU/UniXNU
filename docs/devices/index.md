@@ -169,7 +169,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Redmi Turbo 4 Pro](/devices/models/onyx) | onyx | SM8735 | 1 |
 | [OnePlus Pad Pro OPD2404 / OP5D77L1, native 16 KiB macOS port](/devices/models/opd2404) | opd2404 | SM8650 | 1 |
 | [OPPO Pad 5 Pro \(OPD2511, OP6546L1, canoe\): UniXNU bring-up](/devices/models/opd2511) | opd2511 | SM8850P | 1 |
-| [OPPO Pad mini 5G \(OPD2515, SM8845P / Alor\)](/devices/models/opd2515) | opd2515 | SM8845 | 2 |
+| [OPPO Pad mini 5G \(OPD2515, SM8845P / Alor\)](/devices/models/opd2515) | opd2515 | SM8845 | 3 |
 | [Orange Pi 5 Plus \(RK3588, 8 GB, SD only, HDMI only\)](/devices/models/opi5plus) | opi5plus | RK3588 | 1 |
 | [Orange Pi 5 \(Rockchip RK3588S\)](/devices/models/orangepi5) | orangepi5 | RK3588 | 1 |
 | [Xiaomi 17 Pro](/devices/models/pandora) | pandora | SM8850 | 1 |

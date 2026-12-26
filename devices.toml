@@ -3756,6 +3756,18 @@ components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoo
 record_state = "available"
 
 [[device]]
+name = "opd2515-guangyiding"
+repository = "GuangYiDing/OPPO-Pad-Mini-macOS-Release"
+title = "OPPO Pad Mini (OPD2515 / OP6548L1, SM8845P): native macOS 27.3 port (GuangYiDing)"
+title_zh = "OPPO Pad Mini（OPD2515 / OP6548L1，SM8845P）：原生 macOS 27.3 移植（GuangYiDing）"
+format = 1
+legacy_page = "link"
+repository_id = 1499332805
+revision = "7266a97873ec2e88084ce3550077fc6c1f33920c"
+board = "opd2515"
+soc = "SM8845"
+
+[[device]]
 name = "opd2515-nansi00"
 repository = "nansi00/UniXNU-opd2515"
 title = "OPPO Pad mini (OPD2515 / OP6548L1, SM8845P Alor, 12 GiB / 256 GiB) (nansi00)"
