@@ -10,6 +10,7 @@
 ../../../../../patches/xnu-12377/armvirt-platform-personality.patch
 ../../../../../patches/xnu-12377/native-aes-personality.patch
 ../../../../../patches/xnu-12377/null-root-media.patch
+../../../../../patches/xnu-12377/deferred-hidden-media.patch
 ../../../../../patches/xnu-12377/zzx-pmap-sync-64bit-pa.patch
 ../../../../../patches/xnu-12377/native-quiet-managed-page-report.patch
 ../../../../../patches/xnu-12377/native-priv-work-interval.patch
