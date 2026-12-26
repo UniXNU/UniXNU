@@ -285,6 +285,11 @@
     "title_zh": "g0345d"
   },
   {
+    "name": "models/gaokun3",
+    "title": "gaokun3",
+    "title_zh": "gaokun3"
+  },
+  {
     "name": "models/garnet",
     "title": "garnet",
     "title_zh": "garnet"
