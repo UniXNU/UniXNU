@@ -41,7 +41,8 @@ procedure = [
   "./unixnu status --json to confirm the resolved overrides and patch order.",
 ]
 findings = [
-  "The D94 iOS 27 bring-up and V60 iPadOS 17 fallback share the device repository; the D94 kernel, GPU and seed workflows run by manual dispatch.",
+  "The D94 profile gives /product volume-up-button-location, volume-down-button-location and side-button-location (6 u32: reference width, height, offset along the edge, length, 0, edge 0 top/1 right/2 bottom/3 left), which libMobileGestalt turns into the button rects SpringBoard places the volume HUD by. The D94 ADT has none, so the HUD sat on the left; amethyst's buttons are on the right edge, the rocker estimated at 40-63 mm and power at 70-81 mm from the top. scripts/bringup-24A446/adt-product-props.py writes these into an existing kernel.macho.adt.",
+  "The D94 iOS 27 bring-up and V60 iPadOS 17 fallback share the device repository; the D94 kernel, GPU and seed workflows run by manual dispatch. The switch-wait relink uses the qualified GPU archive from run 46059111589 (slow-job trace: 45880386281; pacing/IPCRTR: 45740068404).",
   "Sm7635Platform is not selected: board services are provided by board-package code and test kernels instead.",
   "The board ADT keeps arm_io_base 0x01000000; a zero parent base made pe_identify_machine return early and skip clock-frequency initialisation.",
   "drivers/Adreno740 is fetched from IOS4Amethyst/NativeAdreno (main = 38227e7, the A810 branch of rootstockos/NativeAdreno); the add-on and seed workflows run by hand from main.",
@@ -265,7 +266,9 @@ procedure = [
   "pack-log.py --display-probe --display-pm --display-unit-scale 2 --display-validate --display-cpu-present, then boot.",
 ]
 findings = [
-  "The D94 display reaches the UI with the board backlight and GPU copy presenter; physical cadence remains unverified.",
+  "build-gop-legacy-display-27.py, which builds the board objects of the iOS 27 kernel, also builds the audio objects: NativeIOA2Audio with D94 bindings from gen-ioa2-bindings-d94.py, and package/audio (the audio area).",
+  "It also builds the vibration motor's objects (package/audio/AmethystHaptics.c and AmethystHapticsProbe.cpp, the audio area) into the same archive; the audio driver finds them through the weak amethyst_haptics_ops.",
+  "The D94 display reaches the UI with the board backlight and GPU copy presenter; physical cadence remains unverified. The swap timeline reports an unobserved offer as missing rather than substituting retirement time.",
   "NativeLegacyDisplay rejects pipeline-disabled swaps and keeps accepted requests in its tracking table.",
   "validateSwap accepts plain BGRA or one-plane &BGA only; Apple-compressed two-plane framebuffers are refused, so the Data seed disables CA framebuffer compression.",
   "Presenting by CPU copy costs about 170 ms per frame; the GPU hand-off presenter (sheng-fb-gpu=1, sheng-vsync=120) brings swaps to about 10 ms.",
@@ -322,11 +325,13 @@ inputs = [
 ]
 configuration = [
   "sheng-touch-hid=1 publishes touches as a HID digitizer; amethyst-touch-ids=N cycles contact identifiers 1..N (default 8); amethyst-touch-record-button=1 records frames until a button press.",
+  "Typing tuning (GoodixBerlinDiff.h GoodixDiffTuning): amethyst-touch-hold=N frames to start a press (default 3), amethyst-touch-release=N weak frames to end a moving press (3), amethyst-touch-tap-release=N to end a tap (2), amethyst-touch-rollover=0 turns the two-finger rollover off.",
 ]
 procedure = [
   "pack-log.py --touch-snapshot --touch-goodix --touch-frames --touch-hid --buttons, boot, read the AmethystTouch and AmethystHid rows in the pulled log.",
 ]
 findings = [
+  "The touch snapshot loop also starts the audio probe once (amethyst_audio_probe, weak): it returns at once without amethyst-audio.",
   "The D94 Goodix path publishes HID touch and buttons and restores digitizer usages after DriverKit resets them.",
   "The grid starts 20 bytes after head+attr+log; the 18 axis is screen x (0 left), the 40 axis screen y (0 top).",
   "Boot UI animation shifts whole drive lines by +-500 counts; the detector removes each line's shift and needs an adjacent-line neighbour, which removed all false presses.",
@@ -335,18 +340,20 @@ findings = [
   "Without the In Range usage iOS took a lift for a hover and continued an old touch on the next press with that identifier (a tap reopened Search); patches/ShengHidInput/0001 adds it.",
   "A lifting finger's position jumped to a weak dip on the bottom line, so swipes up stuttered; a press now follows only its finger's neighbourhood (41 jumps to 0 on V56's recording).",
   "Taps wandered 10-47 pt as the finger rolled off; a 17 pt tap slop that ignores roll-off frames and a depth-past-floor centroid cut them from 16 of 29 to 7 of 37 without slowing swipes (V58 recording).",
+  "On-screen keyboard: iOS types a key on lift, and with one contact a second thumb landing before the first lifted either pulled the press onto it (one letter for two keys) or was ignored until the lift (a short tap lost). Taps now end after 2 weak frames, and a second finger at least 4 nodes from a tap, as a separate blob, ends the tap and starts its own press (host check; not yet on hardware).",
 ]
 completion = [
   "Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.",
 ]
 limits = [
-  "Single contact only.",
+  "Single contact only; a second finger on a tap replaces it (rollover) rather than being tracked alongside it.",
   "Some taps still move up to ~20 pt along the 18-row axis.",
 ]
 next_action = [
   "Track a second contact for multi-touch.",
 ]
 evidence = [
+  { kind = "host", reference = "scripts/touch-typing-check.c", result = "Tap release after 2 weak frames, swipe after 3; two-finger rollover ends the tap and starts a new contact without repeating the first; no rollover for a close finger, a wide thumb, a swipe or when off. check-goodix-diff.c passes against package/touch.", command = "python3 scripts/test-touch-typing.py", revision = "c1b22635b06e7143bd44415bf1b39534064e7348" },
   { kind = "device", reference = "scripts/log/WORKING-BOOT.md", result = "V29: exactly one press for one tap, none during boot. V30: IOHIDEventDriver attached, 3595 touch reports rc=0. V37: replay matches the user's taps; all 64 presses reported.", command = "fastboot -s <serial> boot <image>.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out <result-dir> --serial <serial>", revision = "3fae65e8701c70db957c701f0873fa48d9196846" },
   { kind = "device", reference = "scripts/log/WORKING-BOOT.md", result = "V52 (staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every ~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.", command = "fastboot -s <serial> boot <image>.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out <result-dir> --serial <serial>", revision = "8bd7b0d9f312ac5ade7fcacd1404a6e5b4acb7fa" },
   { kind = "device", reference = "scripts/log/WORKING-BOOT.md", result = "V60 (staging amethyst-tap-v60, SHA-256 fbfd6f43...): taps, scrolling, swipes up from the bottom, brightness and lock/unlock confirmed by the user.", command = "fastboot -s <serial> boot <image>.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out <result-dir> --serial <serial>", revision = "5b9c6ed8b9e7329e12c4da2a338a2ed0295adbe8" },
@@ -389,6 +396,15 @@ procedure = [
 ]
 findings = [
   "D94 b43 reached the home screen using the b33 addon. Fence 879 stalled on b46; its recovery failed and the UI lost its GPU device.",
+  "The host-tested A810 recovery patch skips work from failed process address spaces while retaining their quarantined mappings. ARM Mac object qualification passed (run 45534196052); kernel and hardware qualification are pending.",
+  "b49 resumed GPU work after four resets, but the user observed a SpringBoard restart and artifacts. A host-tested follow-up skips replay of the stalled command buffer when recovery has captured an SMMU context fault; progress-only stalls still allow one retry.",
+  "The host-tested gpu-replay=0 control skips the stalled job on first recovery while replaying later jobs. The default remains one retry on a progress-only stall.",
+  "The A810 soft reset now stops if a required register operation fails; the existing successful operation order is unchanged. The checked source passed ARM Mac object qualification in run 45692009139; hardware behavior remains unverified.",
+  "Per-client pacing counters distinguish accepted jobs, observed fences and recovery skips; ARM Mac object qualification passed in run 45740068404. They do not change GPU scheduling or measure panel FPS.",
+  "The D94 Metal addon workflow builds from core 9d1f788 (e6795bfe plus UniXNU 3f3f711): Turnip takes GMEM blit events for imported linear attachments whose rows hold the 16-texel block reach (the 1220x2712 swap surfaces). Previously every pass used shaded loads and 2D stores. Host-tested predicate only.",
+  "Render-pass reason telemetry: Turnip counts passes and pixels by GMEM or why a pass left GMEM (autotune, feedback loop, barrier, fit, forced, other, none) and sends its totals through NativeAdreno note kind 3 every 64 passes; the kernel keeps them per client for [gpu rp]. Host-tested; it does not change a render mode.",
+  "A mode-1 table switch in a submission waits at most 50 ms under the lock and then answers kIOReturnBusy, which Turnip retries. b59/b60 lost SpringBoard's device when a 2 s wait ran out during a GPU hang: Turnip treats every other submit error as DeviceLost, and the wait also held off hangcheck. Host-tested.",
+  "Host-tested slow-job telemetry records ring fences that stay 16 ms or more at the head (client, IB count and dwords, head and submit-to-wait lower bounds, stall stage) for [gpu slow] and [gpu slow job]; ARM Mac object qualification passed in run 45880386281. It does not change waits, stall stages, retirement or scheduling.",
   "CX GDSC, SMMU vote and the GMU pool round trip pass once firmware reserves GMU_Pool.",
   "Zap loads through SCM PAS 13 with amethyst's own gen80300_zap.mbn; CP init, CP_MEM_WRITE and the first IB pass.",
   "The sandbox grant matches exact process names: it must name backboardd for the render server to open the GPU.",
@@ -420,8 +436,19 @@ status = "planned"
 components = []
 paths = [
   "package/BluetoothFirmware.*",
+  "package/touch/AmethystWifiProbe.cpp",
   "package/touch/WpssGlinkVersion.h",
+  "package/touch/WpssIpcrtrOpen.h",
+  "package/touch/WpssQrtrDiscovery.h",
+  "package/touch/WpssIpcrtrPump.h",
+  "package/touch/WpssWlfw.h",
+  "package/touch/QcomQrtr.*",
+  "package/touch/LICENSE.QcomQrtr",
   "scripts/bringup-24A446/test-wpss-version.cpp",
+  "scripts/bringup-24A446/test-wpss-ipcrtr.cpp",
+  "scripts/bringup-24A446/test-wpss-qrtr.cpp",
+  "scripts/bringup-24A446/test-wpss-pump.cpp",
+  "scripts/bringup-24A446/test-wpss-wlfw.cpp",
   "drivers/Ath12kWifi",
   "package/*Wifi*",
   "package/MhiBoot*",
@@ -429,26 +456,37 @@ paths = [
   "scripts/*mhi*",
 ]
 inputs = [
-  "Wi-Fi and Bluetooth hardware, bus and firmware are not inventoried yet.",
+  "WCN6750 WPSS on the APPS-WPSS GLINK-SMEM edge (SMEM 478/479/480, IPCC 0x18:0); Xiaomi qca6750 WPSS firmware. Bluetooth is out of scope.",
 ]
 configuration = [
   "No network component is selected.",
+  "amethyst-wifi=3 keeps VERSION/ACK only; amethyst-wifi=4 opts into one IPCRTR OPEN/ACK probe.",
+  "amethyst-wifi=7 adds one RX_INTENT_REQ grant (a 1,024-byte intent then RX_INTENT_REQ_ACK) to the mode 6 receive checkpoint; mode 6 is unchanged.",
+  "amethyst-wifi=9 runs QRTR name-service discovery on the open IPCRTR channel for up to 10 s: Sheng QcomQrtr (vendored unchanged, node 1) over a GLINK pump with a remote intent table, TX_DATA, RX_DONE, intent requests and READ_NOTIF.",
+  "amethyst-wifi=10 adds the WLFW QMI client of Linux ath11k for WCN6750 (fixed firmware memory, hybrid bus): IND_REGISTER, HOST_CAP, CAP, DEVICE_INFO, then BDF_DOWNLOAD of addon regdb.bin (type 4, a refusal is ignored like ath11k) and the board file (cnss names: bdwlan.elf for board 0xff, bdwlan.e%02x below, bdwlan.e%03x above, then BIN fallbacks), then waits for FW_READY/FW_INIT_DONE. It stops before WLAN_CFG/WLAN_MODE.",
 ]
 procedure = [
-  "Inventory the Wi-Fi/Bluetooth chip, bus and firmware from the Android device tree and vendor partitions.",
+  "Boot WPSS from the firmware addon, negotiate GLINK v1, then in mode 4 acknowledge the peer's IPCRTR OPEN and wait for acknowledgment of the host's OPEN.",
 ]
 findings = [
-  "WCN6750 WPSS startup was observed on b43. GLINK negotiation and connectivity remain unverified on D94 hardware.",
-  "No network work has been started.",
+  "b43 observed WPSS startup; b49, b50, b51 and b53 recorded GLINK version agreement.",
+  "The IPCRTR candidate handles one early peer OPEN and does not advertise intents or exchange QRTR packets.",
+  "D94 b54 received a peer OPEN after version agreement but rejected it before ACK. The follow-up logs the header and up to seven published name bytes without changing validation.",
+  "D94 b55 identified the first OPEN as an unrelated channel with prefix LOOPBAC. The host-tested filter skips complete, bounded unregistered OPENs without acknowledging them and still opens only IPCRTR.",
+  "D94 b56 skipped one unrelated OPEN and completed bilateral IPCRTR OPEN/ACK. Opt-in mode 5 adds a read-only observation of the first queued peer intent batch without advertising any local buffers.",
+  "D94 b57 observed one peer intent (ID 0, 128 bytes). Host-tested mode 6 advertises a single local intent, accepts one unfragmented payload, and publishes RX_DONE without starting QRTR.",
+  "D94 b58 advertised the local intent; the peer's next frame was RX_INTENT_REQ (command 7), which mode 6 leaves queued (rc -2). Host-tested mode 7 grants one request as Sheng does, logs the requested size and the first two words of a received packet, and still stops before QRTR.",
+  "D94 b61 received a 52-byte GLINK payload with a QRTR v1 HELLO prefix. Opt-in mode 8 validates the full discovery envelope and reports node and service fields without sending a QRTR reply.",
+  "D94 gpu10 (mode 8) validated that packet as a HELLO from WPSS node 13 to the broadcast node. Host-tested mode 9 answers it, keeps receiving and records the services WPSS announces (WLFW is service 0x45).",
 ]
 completion = [
   "Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware.",
 ]
 limits = [
-  "Not implemented.",
+  "IPCRTR OPEN/ACK and a peer intent were verified on hardware. Mode 6 has not been hardware tested; QRTR, WLFW, data path and connectivity are not implemented.",
 ]
 next_action = [
-  "Identify the Wi-Fi chip and its bus from the Android DTB.",
+  "Qualify mode 6 and compare the receive checkpoint with the channel result after an authorized RAM boot.",
 ]
 evidence = []
 
@@ -487,12 +525,14 @@ evidence = []
 
 [[area]]
 id = "audio"
-status = "planned"
+status = "implemented"
 components = []
 paths = [
+  "drivers/NativeIOA2Audio/*",
   "package/*Adsp*",
   "package/*Audio*",
   "package/*Gpr*",
+  "package/audio/*",
   "package/QcomGlink*",
   "package/QcomMdt*",
   "package/QcomSmem*",
@@ -500,31 +540,77 @@ paths = [
   "scripts/*adsp*",
   "scripts/*audio*",
   "scripts/*gpr*",
+  "scripts/*haptics*",
+  "scripts/*ioa2*",
   "scripts/log/ShengAudioAbi.h",
 ]
 inputs = [
-  "ADSP firmware, codec and routes are not inventoried.",
+  "The audio DSP started by the WPSS thread (adsp=2, package/wifi/AmethystWpssRemote.cpp) and its adsp_apps packet router channel.",
+  "Speakers: two smart amplifiers on QUPv3 SE12 (0x894000, gpio55/56), top 0x34 (reset gpio54, earpiece switch gpio35) and bottom 0x35 (reset gpio146, an eGPIO), fed by the senary port on the LPASS LPI pins gpio10-13 (stock dtbo amethyst-audio-amp.dtsi, amethyst-audio-codec.dtsi). Xiaomi fits Awinic AW882xx or FourSemi FS1945 parts (aw882xx_dlkm probes both).",
+  "FS1945 parts need the phone's /vendor/firmware/fs19xx.fsm in the GPU add-on (scripts/bringup-24A446/addon-trustcache.py addfiles).",
+  "breezeczz/NativeIOA2Audio b96ef3d (BSD-2-Clause-Patent), vendored in drivers/NativeIOA2Audio.",
+  "Vibration motor: one part on QUPv3 SE7 (wrapper 1 SE0, 0x880000, gpio32/33), reset gpio125, interrupt gpio124 (stock dtbo amethyst-haptics.dtsi): Awinic AW8697 or AW86927 at 0x5A, or SI SIH6887 at 0x6B. Its waveform library is the phone's /vendor/firmware/aw8697_haptic.bin, which must be in the GPU add-on (addon-trustcache.py addfiles).",
 ]
 configuration = [
-  "No audio component is selected.",
+  "amethyst-audio bits: 1 publishes the NativeIOA2Audio endpoints (silent alone), 2 plays the Speaker through the DSP and amplifiers (needs adsp=2), 4 plays a 750 Hz tone at boot. 0 or absent: nothing runs.",
+  "amethyst-haptics: 1 offers the Actuator endpoint to NativeIOA2Audio (so amethyst-audio must publish: any of 1, 3, 7), 3 also plays two 600 ms vibrations at the stock full level and three clicks once the motor is up, and again 60 s after boot (package/audio/AmethystHapticsProbe.cpp).",
+  "amethyst-audio-rate sets the port rate: 96000 by default with FS19xx parts, 48000 otherwise.",
+  "amethyst-audio-bus picks the port (0: I2S 2 x 32 bits on data line 0 for AW882xx parts, TDM 4 x 16-bit slots for FS19xx parts); amethyst-audio-atten (default 6 dB), amethyst-audio-fs-vol, amethyst-audio-lag, amethyst-audio-prm, amethyst-audio-pa, amethyst-audio-tone-ms and -tone-atten tune it (package/audio/AmethystAudioProbe.cpp).",
 ]
 procedure = [
-  "Inventory the ADSP firmware and codec from the Android device tree.",
+  "Boot with adsp=2 amethyst-audio=7 and read the [adsp], [audio], [amps] and [audio-ioa2] rows: stage 60 is serving, amps= the parts found, [amps] family << 16 | id per part, [audio-ioa2] pub=1 when the endpoints are published.",
+  "For the motor, boot with amethyst-audio=1 amethyst-haptics=3 (aw8697_haptic.bin in the add-on) and read [haptics] and [haptics-diag] (f0= near 1700/1700 and loop=07...... show the motor moving, ahs=1 the service iOS waits for, ios= Actuator starts, buckets and peak): st=70 is ready, part= 1 AW8697, 2 AW86927, 3 SIH6887, ram= the library bytes in the part, plays= and samples= grow when iOS vibrates.",
+  "Run python3 scripts/check-amethyst-haptics-host.py (and --kernel <android_kernel_xiaomi_sm7635> for the register addresses) after changing AmethystHaptics.c.",
+  "Run python3 scripts/check-amethyst-audio-host.py (and --modules <android_kernel_xiaomi_sm7635-modules> for the AW register table) and python3 scripts/test-ioa2-bindings-d94.py after changing the amplifier code, the AudioReach packets or the bindings generator.",
 ]
 findings = [
-  "The D94 port performs no hardware audio qualification.",
-  "Only the sheng audio ABI header is carried for log tooling.",
+  "NativeIOA2Audio's thunks (drivers/NativeIOA2Audio/abi/ios27-24A446/IOAudio2Bindings.S) are iPad fileset addresses. scripts/gen-ioa2-bindings-d94.py finds the same 46 targets in the iPhone17,2 kernelcache by content during the kernel build: the IOAudio2Device vtable by the compiled vtable's 197 diversities, each method at its slot, D2 at slot 0, C2 as the function that calls IOService's constructor and stores the vtable. The D94 kernelcache has two runs with those diversities (a subclass that adds no virtual method); only IOAudio2Device's has a constructor that calls IOService's, and the iPad offsets break any remaining tie. Each kext calls IOService's constructor through its own authenticated stub, so the generator follows stubs to their target, and IOAudio2Device's two identical constructor bodies (C1, C2) count as one, the first taken as on the iPad. Checked by hand against the D94 kernelcache: vtable 0xfffffff008272528, C2 0xfffffff009f85bf0, 45 of 46 targets at the iPad offsets.",
+  "The stock machine driver links the amplifiers to the senary back ends, MI2S-LPAIF_WSA-RX-PRIMARY and TDM-LPAIF_WSA-RX-PRIMARY (4 slots, 32-bit or 16-bit for FS19xx; asoc/pineapple.c, msm_common.c): in AudioReach that is LPAIF type 2 (WSA), interface 0. The PRM bit clocks are CLOCK_ID_SEN_MI2S_IBIT 0x10b and CLOCK_ID_SEN_TDM_IBIT 0x20b (TDM attribute 4, invert couple no).",
+  "AW882xx parts (ids 0x1852, 0x2013, 0x2032, 0x2055, 0x2071, 0x2113) reset to 48 kHz, 64 fs, 32-bit I2S; the probe sets only the channel and runs the stock start order without the vendor's register container (aw882xx_acf.bin), so there is no speaker protection tuning; amethyst-audio-atten keeps 6 dB of headroom by default.",
+  "On the phone (gpu42-16kaud, adsp=2 amethyst-audio=7) both amplifiers failed their first transfer and the probe stopped at stage 40 ([audio] i2cfail=2). Stock retries each amplifier transfer 5 times 5 ms apart, sleeps 3 s and tries again (aw882xx_i2c_read/write, fsm_i2c.c), holds reset low 10 ms (fsm_ext_reset) and reads the FS1945 id even when the Awinic id read fails (aw882xx_i2c_probe); the probe now does the same.",
+  "Second phone run (gpu42-16kaud2): both FS1945 parts answered after the retries and the DSP took the graphs, but no buffer came back (sent=12 done=0) and the tone graph's start failed. The stock FourSemi back end (odm etc/backend_conf_fs.xml) runs TDM-LPAIF_WSA-RX-PRIMARY at 96 kHz with 4 x 16-bit slots (6.144 MHz bit clock), so the port now runs at 96 kHz with FS19xx parts (amethyst-audio-rate; iOS's 48 kHz frames are sent twice) and amethyst-audio-prm bit 4 (on by default) votes the WSA core clock (PRM 777 at 19.2 MHz, the stock DT's clock_audio_wsa_1).",
+  "Third phone run (gpu42-16kaud3): the PRM accepted the LPASS core and the 6.144 MHz TDM bit clock and refused clock 777, so that vote is gone. Every first GRAPH_START failed (status 1) and the retry answered success without running (sent=8 done=0); the driver now stops both subgraphs after a failed start and names the failing one ([audio-diag] sg=). The stock calibration (odm Mise_acdb_cal_fs.acdb, TDM sink instance 0x4b37) has our interface values (LPAIF_WSA 0, 4 x 16-bit slots, mask 3, delay 1) plus two parameters we did not send, 0x0800106A = 2 (1 on the TDM source: read as the data line mask) and 0x0800113C = {0, 0, 4, 0}, and puts the sink's container at position 4; the graph now does the same (amethyst-audio-lanes). Not yet run on the phone.",
+  "Haptics on gpu42-16kaud3: linked and offered ([audio-ioa2] ep=30001) but no Actuator endpoint, so its start failed; the [haptics] row was hidden because its tag was in no log group. It is in the log-audio group now.",
+  "Phone run gpu42-16kaud7: the DSP plays in real time (100 periods a second, no errors, all periods returned) and iOS fills the ring, but there is no sound and both FS1945 parts read status 0 (register 0x00, no PLL bit) while playing: the bit clock does not reach them. The port's LPI pins were written before the DSP was up, without the LPASS core vote and without the output enable; the stock pinctrl-lpi.c writes them only under that vote and sets output enable (bit 9) and output high for the DT's output-high. AmethystAudioProbe.cpp now sets them after the vote and at every start, reads them back, samples them while playing and logs the FS1945 state in [amps]. The fix has not run on the phone yet.",
+  "FS1945 parts answer 0x2900 at register 0x03. Their register tables come only from the vendor preset (fs19xx.fsm); the probe validates its CRC-16/ARC and writes the common and music tables for the part's address, as fs19xx_reg_init does.",
+  "Haptics on gpu42-16kaud7: the motor played (plays=1, no bus failure) and nobody felt it: 200 ms of wave 11, whose peak is 44 of 127, at half gain with the boost bypassed. aw86927_haptic_init's register setup (gain register in use, motor protection, brake and detection settings), the battery compensation and the f0 trim were missing too; AmethystHaptics.c now has them. iOS sent no samples because audiomxd starts its haptic engine (AudioToolbox AudioToolboxServerInit, HapticServerManager) only with DeviceSupportsClosedLoopHaptics (closed-loop in /product/haptics, which our device tree lacked), the actuator's virtual device, and a registered service of class AHSFirmwareReadyNotifier (IOServiceMatching, so a property of that name, as NativeIOA2Audio 7b8692f sets, does not match). The D94 profile now has Apple's /product/haptics and acoustic-id and AmethystHapticsReady.cpp publishes the class. Not yet run on the phone.",
+  "The haptics bus follows the stock drivers' I2C policy: each transfer tried twice 2 ms apart (aw_haptic.h AW_I2C_RETRIES), the part's id read up to 5 times after the reset pulse (awinic_parse_chipid, sih688x_probe), since the amplifiers on this board NACK their first transfers after reset.",
+  "The three motor drivers share one library (aw8697_haptic.bin: checksum, RAM base, image) and one effect numbering: vib_effect_id_boundary is 10 on every node, and a timed or constant vibration loops wave 11 in RAM loop mode with the boost bypassed (aw8697_haptic_play_effect_seq, aw86927_haptic_play_effect_seq, si_haptic haptic.c). AmethystHaptics.c plays iOS's Actuator envelope that way, its gain (0..0x80 on all three parts) following the envelope.",
+  "drivers/NativeIOA2Audio/.gitignore keeps build/, the output of the vendored driver's scripts/run_host_tests.sh, out of the tree.",
+  "Not run on hardware: the senary port settings, the amplifier start sequences and the D94 bindings are checked on the host only.",
 ]
 completion = [
   "Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.",
 ]
 limits = [
-  "Not implemented.",
+  "Untested on the phone. Speaker only: no earpiece (Receiver), microphone or headphone route.",
+  "AW882xx parts run without the vendor's tuning container.",
+  "Haptics: one long wave with a gain envelope, and on the AW86927 the stock click (wave 1) at a sharp start; no other short effects, no RTP streaming. The AW8697 and SIH6887 have no f0 calibration and no battery-voltage gain compensation.",
 ]
 next_action = [
-  "Identify the codec and ADSP firmware.",
+  "Boot adsp=2 amethyst-audio=7 and read the [audio], [amps] and [audio-ioa2] rows; if the tone is silent, try amethyst-audio-bus=0x21 (I2S on data line 1) or =2 (TDM).",
+  "Boot amethyst-audio=1 amethyst-haptics=3 with aw8697_haptic.bin in the add-on: the 200 ms buzz and [haptics] st=70 show the motor path; then check that iOS vibrations reach it (plays= grows).",
 ]
-evidence = []
+[[area.evidence]]
+kind = "host"
+reference = "scripts/check-amethyst-audio-host.py"
+result = "PASS: AW882xx (6 variants), FS19xx preset and power, AudioReach TDM and WSA I2S packets; the AW variant table matches Xiaomi's aw882xx_pid_*_reg.h (with --modules)."
+command = "python3 scripts/check-amethyst-audio-host.py --modules ../android_kernel_xiaomi_sm7635-modules"
+revision = "66b88f07ee8153da3c54388a090170260482e750"
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/check-amethyst-haptics-host.py"
+result = "PASS: AW8697, AW86927 and SIH6887 register model (identification, DT settings, library upload and read-back, loop play, gain, stop); 55 register addresses match the stock drivers' headers (with --kernel)."
+command = "python3 scripts/check-amethyst-haptics-host.py --kernel ../android_kernel_xiaomi_sm7635"
+revision = "4b13b80654a51e7cdfeabf04b0629f0ef9f0c3c5"
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/test-ioa2-bindings-d94.py"
+result = "PASS: on a synthetic kernel image with a second, subclass vtable of the same layout, the generator finds IOAudio2Device's vtable, C2, D2 and all 46 thunk targets and writes the bindings."
+command = "python3 scripts/test-ioa2-bindings-d94.py"
+revision = "f1562e0d4f7f62d303e94b74e023e9f6f1b6776a"
 
 [[area]]
 id = "power"
@@ -606,7 +692,15 @@ procedure = [
   "For test images: compile -> link -> prelink -> scripts/log/pack-log.py.",
 ]
 findings = [
+  "The iOS 27 board archive (build-gop-legacy-display-27.py) carries the audio objects too; the audio endpoints and speaker path stay off unless amethyst-audio is set.",
+  "The same archive carries the vibration motor objects (AmethystHaptics.c, AmethystHapticsProbe.cpp); they stay off unless amethyst-haptics is set and amethyst-audio publishes.",
   "D94 images are packed for RAM-only boot with volatile Data and extracted to verify their actual contents.",
+  "D94 GPU qualification checks pristine source revisions before applying the board recovery patch.",
+  "The qualification recipe applies the no-replay-on-context-fault patch after the original recovery-isolation patch.",
+  "The GPU qualification archive also captures the stalled job's queue, ASID and mapping handles before the reset rewrites the ring.",
+  "The qualification recipe includes an opt-in A810 recovery control that skips the stalled job on the first reset.",
+  "GPU archive staging applies the client pacing patch after the pinned A810 recovery patches; target qualification is pending.",
+  "Object qualification patches only its pinned A810 board-source copy so required reset MMIO failures stop recovery at the failing step; the checked sequence passed host fixtures but has not been built for the target.",
   "Test kernels use the unchanged original pe_init.o object; hand-assembled pe_init flags caused an earlier regression.",
   "pack-log.py --aks adds sheng-aks=1; --fb-gpu adds sheng-fb-gpu=1 sheng-vsync=120 and requires --gpu-addon.",
 ]
@@ -669,10 +763,31 @@ procedure = [
   "Boot the image, reboot to recovery, run python3 scripts/log/pull-log.py --out <dir> --serial <serial>, read latest.txt, slots.txt and msgbuf.txt.",
 ]
 findings = [
-  "D94 adds current-boot GPU and display logs, prelink checks and host fixtures for the D94 ABI and timing.",
+  "sheng-lite also disables com.apple.cameracaptured (BootWatchdogPolicy.c): there is no camera driver, the D94 kernel has no PE_builtin_boot_args hook so the builtin sheng-disable-jobs never applied, and gpu42-16kaud's cpu-top rows showed it at 80-100 % of a core (peak 194 %) from 20 s to 226 s, including while the keyboard froze.",
+  "BootLog.c prints [audio-ioa2] beside [audio] and [amps]: whether the NativeIOA2Audio endpoints were published, which, the Speaker starts and periods taken from its ring, the port and the FS19xx preset size (audio/AmethystAudioProbe.cpp).",
+  "BootLog.c prints [haptics] when amethyst-haptics is set: the motor bring-up stage, which part answered, the library bytes in its RAM, loops started, envelope samples from iOS, the last gain and bus failures.",
+  "BootLog.c prints [audio-diag] once the speaker path picks a port: the first DSP command that failed and its status (-60 no answer), the DSP's error results (count, last opcode and status), the subgraph whose prepare or start failed first, the port rate and which amplifiers loaded the FS preset; [audio-ioa2] ep bit 16 says the haptics code is linked and bit 17 that it offered its operations.",
+  "[audio] i2cfail counts every failed amplifier transfer, the stock-style retries included, so a value above zero with st past 40 means the parts answered after retrying.",
+  "addon-trustcache.py addfiles stores fs19xx.fsm and aw8697_haptic.bin uncompressed, like the Wi-Fi firmware: the kernel's add-on reader (AmethystWifiAddonFiles.cpp) returns only stored blocks, so a compressed preset reads as missing ([audio-ioa2] fsm=-1, [haptics] ram=-10).",
+  "addon-trustcache.py add, addfiles and adddir keep the packed bytes of every entry whose mode and data are unchanged: the ADSP firmware (adsp.*) was stored by another tool and is read in place, so recompressing it would break adsp=2 (battery and the speaker path). On the gpu42-16kc add-on, addfiles fs19xx.fsm aw8697_haptic.bin left all 126 existing entries byte-identical.",
+  "scripts/bringup-24A446/adt-product-props.py writes the D94 profile's /product tables (the button locations) into an existing kernel.macho.adt, since the RAM images reuse a packed payload's ADT.",
+  "D94 adds current-boot GPU and display logs, prelink checks and host fixtures for the D94 ABI and timing. Swap logs distinguish missing offer timestamps from observed retirements.",
+  "The D94 GPU log places per-client pacing counters alongside global display-copy totals without treating the copies as app-specific.",
+  "scripts/log/analyze-swap-stages.py joins swap timelines across slots by swap number and compares head-of-ring fence durations in slow and fast slot intervals.",
+  "WPSS stage 4 row 40 retains the last OPEN header, bounded name prefix and ignored-OPEN count alongside the row 42 result.",
+  "WPSS stage 5 row 41 reports whether the first queued peer frame advertises receive buffers, without advancing the FIFO.",
+  "WPSS stage 6 row 41 reports one-shot receive status, whether a local intent was sent, payload bytes and the last command observed.",
+  "WPSS mode 8 adds a bounded QRTR version 1 control-packet check to the one-shot receive logs; it does not perform service discovery.",
+  "WPSS mode 10 row 34 reports chip, board, SoC and firmware identity from CAP; row 35 the DEVICE_INFO register window, the board file used and the WLFW address; row 42 the step reached, any QMI error and the indications received.",
+  "WPSS mode 9 row 40 reports QRTR HELLO state, remote node, packet counters, the service count, the WLFW entry and the received control types; row 41 the GLINK counters; rows 36-39 list announced services as service/instance@node:port.",
+  "WPSS stage 7 row 41 reports receive status, requested intent size and count, grant, receiving intent ID, payload bytes, last command, READ_NOTIF count and the first two payload words.",
+  "The recovery relink verifies the downloaded qualification digest, all GPU archive members and private-header provenance before linking.",
+  "The context-fault replay relink pins both the encrypted artifact and archive digest from qualification run 45546635968.",
+  "The recovery log retains a pre-reset job snapshot independently of later fence wait timeouts. The switch-wait relink pins both digests from qualification run 46059111589.",
   "The panic hook does not write UFS; periodic writes continue during normal operation.",
   "The log is found by partition name in recovery because this device keeps its root image in a split partition.",
   "Row 48 shows the swap rejection reason (why=, surface format and planes) once a swap is refused.",
+  "scripts/log/check-goodix-diff.c held its swipe 600 frames, which reached the iOS 27 header's 600-frame stuck limit; it now holds short of either header's limit and passes against package/touch (scripts/test-touch-typing.py).",
 ]
 completion = [
   "Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result.",

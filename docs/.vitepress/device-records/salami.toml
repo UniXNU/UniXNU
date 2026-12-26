@@ -10,7 +10,7 @@ summary = "OnePlus 11 5G CPH2451 (salami), SM8550-AB, 16 GiB / 256 GiB, iOS 27.0
 id = "configuration"
 status = "implemented"
 components = []
-paths = ["board.toml", "feeds.toml", "configs/**", ".gitmodules", ".github/**", ".gitignore"]
+paths = ["board.toml", "feeds.toml", "configs/**", ".gitmodules", ".github/**", ".gitignore", "package/BootWatchdogPolicy.c", "scripts/check-boot-watchdog-policy.py"]
 inputs = ["UniXNU 5dc00d201496a1e7a72d1f5db23f041eb94ace1c, SM8550 97665e28578483082b674e8375a8fa65f4cf49cf, XNU ac9718fb1af618d5ce8678d0dc6e8a58f252216f."]
 configuration = ["board.name=aston, kit=sheng, os_profile=ios-27.0.1-24A446, kernel.defconfig=aston_ios27_defconfig (branch ios27).", "The first archive stages the pinned RamBlock publication patch before either source-storage or RamBlock compilation."]
 procedure = ["Run the package workflow with the original installation seed, then inspect effective source pins and patch order."]
@@ -28,7 +28,7 @@ result = "Implementation and configuration described in this section"
 [[area.evidence]]
 kind = "source"
 reference = "scripts/check-boot-watchdog-policy.py"
-result = "The sheng-lite=2 profile disables com.apple.iconservices.iconservicesagent in addition to the sheng-lite=1 jobs."
+result = "The sheng-lite=2 profile disables com.apple.iconservices.iconservicesagent in addition to the sheng-lite=1 jobs. Salami sheng-store=1 starts the stock fairplayd.H2 and adid jobs under either light mode. Explicit disabled-job labels still take precedence. The production policy host fixture covers the default and test entries."
 
 [[area.evidence]]
 kind = "device"
@@ -194,7 +194,7 @@ result = "Windows native policy, publication and capacity fixtures passed. API s
 id = "display"
 status = "planned"
 components = ["GopFramebuffer"]
-paths = ["package/*Display*", "package/*Framebuffer*", "package/*Backlight*", "package/AppleARMBacklight.cpp", "package/GeniI2c*", "scripts/*display*", "scripts/*gop*", "scripts/*framebuffer*", "package/AstonBootScreen.cpp", "package/AstonPanel.cpp", "package/AppleARMBacklight.cpp", "package/BacklightProbe.cpp", "package/AstonDisplaySurvey.cpp"]
+paths = ["package/*Display*", "package/*Framebuffer*", "package/*Backlight*", "package/AppleARMBacklight.cpp", "package/GeniI2c*", "scripts/*display*", "scripts/*gop*", "scripts/*framebuffer*", "package/AstonBootScreen.cpp", "package/AstonPanel.cpp", "package/AppleARMBacklight.cpp", "package/BacklightProbe.cpp", "package/AstonDisplaySurvey.cpp", "tools/salami-collect.sh"]
 inputs = ["UEFI GOP framebuffer, stride, pixel format, splash reservation and board panel/backlight controls."]
 configuration = ["Select GopFramebuffer; CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y; artwork-display-gamut = sRGB.", "sheng-vsync=120 requests board display timing.", "sheng-dpu-scanout=2 lets the display pipes fetch the compositor surface through a stage 1 window of the display bank (TCR2 SEP 7); off by default. The flip waits for the GPU fence of the frame (always on).", "sheng-backlight=1 starts the backlight driver; sheng-backlight-control=0 leaves out backlight-control and the AppleARMBacklight metaclass answer."]
 procedure = ["Verify GOP address, dimensions, stride and pixel layout before enabling presentation.", "Build the late display archive with the selected OS ABI records, then check display publication and frame presentation."]
@@ -213,18 +213,33 @@ kind = "source"
 reference = "package/LegacyDisplayProbe.cpp"
 result = "The diagnostic ring timestamps VSync timer arms, sends, idle stops, late ticks, starts and refresh-rate reports."
 
+[[area.evidence]]
+kind = "source"
+reference = "tools/salami-collect.sh"
+result = "Salami device collection checks the running Android command line and the live device tree chosen boot arguments for the selected panel. OnePlus publishes AMB670YF07 and AMB670YF08 variants. Confirm the installed panel before using its Iris timing tables."
+
 [[area]]
 id = "input"
 status = "planned"
 components = ["ShengHidInput", "ShengNovatekTouch", "QcomGeniSpi"]
-paths = ["drivers/ShengHidInput", "drivers/ShengNovatekTouch", "package/*Touch*", "package/*Hid*", "package/*Button*", "scripts/*touch*", "scripts/*hid*"]
+paths = ["drivers/ShengHidInput", "drivers/ShengNovatekTouch", "package/*Touch*", "package/*Hid*", "package/*Button*", "scripts/*touch*", "scripts/*hid*", "package/GeniI2c*", "package/tests/geni_i2c_host.c"]
 inputs = ["Novatek NT36532 sensor, GENI SPI controller, pin configuration, reset/interrupt lines, firmware and touch coordinate geometry."]
 configuration = ["Select ShengHidInput, ShengNovatekTouch and QcomGeniSpi; sheng-touch=4 and sheng-touch-hid=1 select board integration."]
 procedure = ["Read TouchBoard.h and verify the SPI clock and mode against the controller setup.", "Validate protocol reports, contact tracking and coordinate orientation before publishing HID events."]
 findings = ["backboardd caches the event service's usage pair when it first sees the service, and drops every touch if that pair is not 0x0d/4. The DriverKit driver writes 1/6 and registers the service, so HidInputProbe checks every 2 ms until the service has been registered for 10 s.", "The shared SMMU fixture adds UART14 stream 0x423 beside touch without modifying its route and accepts a 64-bit DMA buffer address.", "The arm64e HID adapter uses the same fixed-target stub contract as the display adapter. Host verification checks all 51 IOHIDFamily stub destinations after fileset placement.", "Controller transfer logic, sensor protocol and board sensor geometry are separate inputs.", "Track contact IDs across movement and lift events; a register read alone covers only transport access.", "sheng_buttons_press() holds a button mask for a given time through the HID sink, for unattended tests (the audio lock sound test uses it).", "iPadOS 26 source-interface build: IOHIDDevice reports and independent touch/button, GENI SPI, Novatek and firmware archives compile. Four host model suites pass ASan/UBSan. The source path does not patch a foreign vtable.", "On arm64e the event driver's vtable is copied and every slot is re-signed with the 220 discriminators read from the 24A446 kernelcache; each slot is checked against the original table first, and AppleUserHIDEventService, this device's event driver, takes the copy as well. A search over 16-bit values can accept a second discriminator with the same 24-bit signature and stops touch events.", "With latency capture enabled, the HID input path records the time of each touch report handed to the event driver; these times bound the analysed touch windows. Contact IDs and coordinates are not recorded."]
 completion = ["Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports."]
 limits = ["Inherited sheng implementation notes below are reference material, not an aston hardware qualification.", "Sensor firmware and board dimensions remain sheng inputs.", "23F84 HID linking/startup and edge gestures remain unqualified. Apple IOHIDFamily 2238.120.5 omits event-type/struct headers and the complete device build needs private reporting/analytics dependencies."]
-next_action = ["Attach contact and orientation observations when firmware or geometry changes."]
+next_action = ["Boot the GENI touch test on salami and compare report failures, touch-thread CPU time, frame timing, multi-touch and release behavior with the GPIO path.", "Attach contact and orientation observations when firmware or geometry changes."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/TouchProbe.cpp"
+result = "Salami's opt-in S3908 transport uses the stock QUP1 SE4 I2C engine on GPIO 44 and 45. FIFO reads and writes carry complete TouchComm messages. Missing engine configuration or a transfer failure selects GPIO and records the result in the input log. The default transport is GPIO."
+
+[[area.evidence]]
+kind = "source"
+reference = "package/tests/geni_i2c_host.c"
+result = "The GENI I2C fixture covers a 131-byte write, a 63-byte read across watermark and completion events, a short completion, and timeout cancellation. Device CPU cost and report timing await qualification."
 
 [[area.evidence]]
 kind = "source"
@@ -411,6 +426,11 @@ limits = ["Inherited sheng implementation notes below are reference material, no
 next_action = ["Run a sustained transfer and an app installation.", "Test the reverse cable orientation on USB 3.", "Verify peripheral enumeration in host mode."]
 
 [[area.evidence]]
+kind = "source"
+reference = "tools/deploy.sh"
+result = "The salami GENI touch and PMIC test boots retain log-sys for USB enumeration and pairing evidence alongside the hardware test rows."
+
+[[area.evidence]]
 kind = "device"
 reference = "https://github.com/UniXNU/QcomDwc3/blob/e4efe95c903a737e0f5955e5b50a8fb4d2a7d718/README.md"
 command = "fastboot boot boot.img"
@@ -464,6 +484,11 @@ next_action = ["Qualify iOS playback and capture across apps and routes, then ad
 
 [[area.evidence]]
 kind = "source"
+reference = "package/tests/geni_i2c_host.c"
+result = "The shared FIFO fixture exercises the existing addressed 8-byte write and 4-byte read used by audio alongside the new standalone touch transactions."
+
+[[area.evidence]]
+kind = "source"
 reference = "package/AudioProbe.cpp"
 result = "Implementation and configuration described in this section"
 
@@ -492,14 +517,19 @@ result = "Reference sheng observation, not aston verification: Playback and reco
 id = "power"
 status = "implemented"
 components = ["AppleKeyStoreState"]
-paths = ["package/*Battery*", "package/*Battmgr*", "package/*Power*", "package/AstonHaltRestart.c", "package/*PlatformPower*", "package/QcomQmp*", "package/QcomRpmh*", "package/QcomScm.h", "scripts/*power*", "scripts/*battery*", "scripts/*pmgr*", "package/AstonSocBackup.c"]
+paths = ["package/*Battery*", "package/*Battmgr*", "package/*Power*", "package/AstonHaltRestart.c", "package/*PlatformPower*", "package/QcomQmp*", "package/QcomRpmh*", "package/QcomScm.h", "scripts/*power*", "scripts/*battery*", "scripts/*pmgr*", "package/AstonSocBackup.c", "package/BootReset.c", "package/BootResetCore.h", "package/tests/boot_reset_host.c", "tools/salami-collect.sh"]
 inputs = ["The existing EPSS governor and bq28z610 read-only battery telemetry."]
 configuration = ["sheng-cpufreq-boost-ms=80; sheng-cpufreq-frame-ms=0; sheng-battery=2."]
 procedure = ["Compare idle, touch scrolling and sustained work with battery current and per-domain frequency logs."]
 findings = ["Aston previously inherited a 1000 ms maximum-frequency touch hold and a 300 ms GPU frame floor. The phone now requests an 80 ms hold and disables the frame floor.", "These are board policy choices, not measured energy savings. The load governor and its existing downscale hysteresis remain active.", "Device 2026-11-09 (boot 5, diag): the pack current stayed negative for the whole run and every [charger] and [usb] row was zero. Charging on this SoC is the battery manager in the audio DSP, which was never started.", "sheng-adsp=2 now starts the DSP with the firmware of modem_a (read in place). The board's adspslpi region is 0x9ea00000 + 0x4880000 (devicetree and adsp.mdt span); sheng's 0x4680000 leaves one of the 57 load segments outside, so package/AdspProbe.cpp uses the aston size.", "No driver of the fileset sets PE_halt_restart, so restart and power off spun until PEHaltRestart's 30 s timer panicked \"Halt/Restart Timed Out\" (boots 6 and 7; shutdown notifications finished in under 1 s). package/AstonHaltRestart.c issues PSCI SYSTEM_RESET or SYSTEM_OFF (the firmware reports PSCI 1.1 with both); a panic's own restart still stops on the panic screen. Charging (sheng-adsp=2) has no [adsp] row yet: that row is in the audio log group, now in the diag menu entry.", "iOS showed 20 %, Android then 33 %: OPLUS restores the level it last showed from PMK8550 register 0x8250 (SDAM 0x82 + 0x50; observed under Android to follow the shown level) when it is within 20 of the gauge (oplus_chg_comm.c shutdown_soc). The iOS level was the gauge's own (bq28z610 RelativeStateOfCharge, the register Android reads as chip_soc). AstonSocBackup.c writes each change of the iOS level to that byte when the SPMI arbiter gives the apps EE write ownership and the byte already reads 0..100."]
 completion = ["Measured idle current and temperature stabilize, with no new frame stalls under the same workload."]
 limits = ["No thermal sensor feedback or deep idle implementation is added. L3 still uses the inherited maximum vote."]
-next_action = ["Collect temperature, current and frequency measurements before further tuning."]
+next_action = ["Collect temperature, current and frequency measurements before further tuning.", "Compare salami's RTC counter with stock Android after a cold boot and confirm the PM8550B peripheral IDs and actuator calibration on the target unit."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/BootReset.c"
+result = "The salami PMIC boot probe reads the PMK8550 counter on SID 0 peripheral 0x61 with rollover handling. It reads the type and subtype of the PM8550B haptics peripherals on SID 7 at 0xf0, 0xf1 and 0xf2. Results appear in the power log. Wall time and haptic playback await device evidence."
 
 [[area.evidence]]
 kind = "source"
@@ -542,7 +572,7 @@ result = "Aston CPU and storage candidate fix; host checks and remaining device 
 id = "packaging"
 status = "implemented"
 components = ["DarwinBoot", "XnuPrelink", "SoftwareAES"]
-paths = ["board.toml", "scripts/*payload*", "scripts/*image*", "scripts/*flash*", "patches/**", "package/Kit.toml", "scripts/package.sh", "scripts/cycle*", "scripts/export-*", "scripts/make-sheng-adt.py", "scripts/aston-runtime-overlays.py", "reports/**"]
+paths = ["board.toml", "scripts/*payload*", "scripts/*image*", "scripts/*flash*", "patches/**", "package/Kit.toml", "scripts/package.sh", "scripts/cycle*", "scripts/export-*", "scripts/make-sheng-adt.py", "scripts/aston-runtime-overlays.py", "reports/**", "tools/deploy.sh"]
 inputs = ["Prelinked kernel, hardware DTB, generated ADT, trust cache, Data seed, platform identity and firmware DTB."]
 configuration = ["Use aston_ipados27_defconfig and the package workflow; Ace3-UniXNU owns firmware and boot-image assembly."]
 procedure = ["Build kernel and package, then payload with --unique-chip-id and the selected trust-cache/Data inputs.", "Run ./unixnu bootimg -D ../UniXNU-sheng --uefi ../uefi-sheng --dtb <firmware.dtb> and inspect the assembly report."]
@@ -550,6 +580,11 @@ findings = ["The build stages a hash-checked RamBlock copy before all consumers.
 completion = ["Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit."]
 limits = ["Windows host checks do not compile the arm64e kernel. The pinned macOS/Xcode build and phone boot are pending."]
 next_action = ["Build the kernel and payload on macOS, then pack with the matching aston firmware."]
+
+[[area.evidence]]
+kind = "source"
+reference = "tools/deploy.sh"
+result = "Salami's payload menu offers separate GENI touch, read-only PMIC and stock App Store service test entries. Their options fit within the boot argument limit."
 
 [[area.evidence]]
 kind = "source"
@@ -627,6 +662,11 @@ next_action = ["Read [data mount capacity], [data] and sheng-exit records after 
 
 [[area.evidence]]
 kind = "source"
+reference = "package/BootLog.c"
+result = "The input log records the selected S3908 transport and GENI errors. The power log records RTC count and haptics peripheral identification when the salami PMIC probe is selected."
+
+[[area.evidence]]
+kind = "source"
 reference = "scripts/read-sheng-log.py"
 result = "Implementation and configuration described in this section"
 
@@ -672,7 +712,7 @@ result = "Boot 5: 240 rounds, 0 write errors; reboot panic vnode_rele_ext symbol
 id = "arm64e-os"
 status = "implemented"
 components = []
-paths = ["configs/*ipados26*", "patches/xnu-12377/**"]
+paths = ["configs/*ipados26*", "patches/xnu-12377/**", "tools/corefp-darwin/**"]
 inputs = ["iPadOS 26.5.2 build 23F84 IPSW for iPad17,1 to iPad17,4; target identity iPad17,3 J820AP.", "Public XNU source xnu-12377.121.6; arm64e profile requirements in https://unixnu.com/porting/arm64e."]
 configuration = ["iPadOS 27.0.1 (24A446) on XNU 12377.121.6 with the selected ordered compatibility patches."]
 procedure = ["Check FEAT_PAuth, EL1 key register writes and PAC instruction behavior on all eight CPUs.", "Build the arm64e kernel from xnu-12377.121.6 with the ported 4 KiB patches, then prelink the 23F84 kexts.", "Follow the bring-up order: arm_init, bsd_init, root mount, launchd, SpringBoard."]
@@ -680,6 +720,16 @@ findings = ["The CPU and Data diagnostic patches apply after the existing device
 completion = ["The arm64e kernel reaches launchd on sheng from the 23F84 root volume, then SpringBoard."]
 limits = ["Full kernel link and device ABI qualification remain pending for this branch."]
 next_action = ["Build the current OS profile on the pinned Xcode runner."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/BootWatchdogPolicy.c"
+result = "App Store service test restores Apple fairplayd.H2 and adid as stock launchd jobs. The 24A446 daemon imports IOKit, Security, AuthKit and MobileGestalt. On the baseline boot, the stock App Store reported no network route. After Wi-Fi and time synchronized, Safari loaded apple.com and App Store still reported that it could not obtain the hardware platform. The test payload built with matching OS and SystemOS windows. Stock service start, authorized download and app launch await the test boot."
+
+[[area.evidence]]
+kind = "source"
+reference = "tools/corefp-darwin/README.md"
+result = "The CoreFP probe wraps a local Android AArch64 library in Mach-O with Darwin linker fixups and a limited Android ABI shim. The supplied Apple Music 7.1.0 beta library returned JNI 1.6 on Apple silicon macOS. Salami accepted and registered the probe IPA over USB with its application-identifier entitlement. The arm64 app faulted in dyld startup on pointer authentication. The rebuilt arm64e app loaded both dylibs in the iOS 27.0.1 device log and the operator observed JNI_OnLoad returning 0x00010006. FairPlay service integration remains pending."
 
 [[area.evidence]]
 kind = "host"

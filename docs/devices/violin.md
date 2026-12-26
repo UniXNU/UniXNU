@@ -4,9 +4,9 @@
 
 <div v-pre>
 
-Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.1-24A446 \(primary\) and macos-27.3-26C5035r \(os\_overrides\). Verified on hardware through Wave 3.0i: 11.75 GiB Bank 1 UEFI / 8 GiB XNU owned window, 10-core SMP \(2x A520 + 6x A725 + 2x X925\) with sched\_clutch policy=3 X925 1T priority, SH\_INNER\_MEMORY \(0x3\) + xnu-bcm2837-perf \(SSBS/crypto/CCIDX/idle/UI TG\), 38.4 -&gt; 24.0 MHz virtual Mach timebase, Dual-Boot D1 \(RO SHNGROOT v2 + range-fenced RW SHNGDATA alongside untouched Android slot a\), 3200x2136 @ 120 Hz DPU double-buffer display + dual KTZ8866A backlight fix, FF-A xsp1 + SPI9 NVT-36536 multi-touch unlock + SensorHub v2.4 PL320 IMU/0 Hz screen-off pause, NativeMaliMetal wave3.0h \(1 MiB WC small-buffer slab, 15/15 pixel gate max\_delta=0, 0 runtime Vulkan dependency\), XringAudio v1.6 + 2-bundle ViolinAudioPlugIn HAL, MT6639 PCIe Wi-Fi &amp; BT v2.7a Skywalk/H4BC, USB Dual-CDC/hotd + USB Host, VC9000D/AppleD5500 VCodec v2.6 \(13/13 HW + B-pyramid\), Cryptex VFS/bindfs shared\_region \(10/10\), PM v9.5 DDR-9600/bench-opp, FastCharge v2.2 &amp; LowBat guard, and optional pubkey-only Dropbear SSH.
+Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.1-24A446 \(primary\) and macos-27.3-26C5035r \(os\_overrides\). Verified on hardware through Wave 3.54: 11.75 GiB Bank 1 UEFI / 8 GiB XNU owned window, 10-core SMP \(2x A520 + 6x A725 + 2x X925\) with sched\_clutch policy=3 X925 1T priority, SH\_INNER\_MEMORY \(0x3\) + xnu-bcm2837-perf, 38.4 -&gt; 24.0 MHz virtual Mach timebase, Dual-Boot D1 \(RO SHNGROOT v2 + range-fenced RW SHNGDATA alongside untouched Android slot a\), 3200x2136 @ 120 Hz DPU double-buffer display + dual KTZ8866A backlight, FF-A xsp1 + SPI9 NVT-36536 touch + active Focus Pen stylus \(stylus@2.12 240 Hz + violin-pen-pair v9.2\) + Pogo Nanosic 8030 keyboard cover \(keyboard@3.5\) + SensorHub v2.4 IMU, native hardware ISP dual cameras \(camera@2.69 + applecam@1.5 + ISP.mediacapture v12: Rear S5KJN1 4080x3072@11.94fps GRBG + VCM focus, Front OV32D40 3264x2448@15.01fps BGGR, 1x full-FOV landscape preview &amp; upright EXIF=1 HEIC\), NativeMaliMetal \(15/15 pixel gate max\_delta=0\), XringAudio v1.6 + ViolinAudioPlugIn HAL, MT6639 Wi-Fi 7 &amp; BT v2.7g Skywalk/H4BC, USB Dual-CDC/hotd + Host, VC9000E/D VCodec v2.6, Cryptex VFS/shared\_region \(10/10\), PM v9.5 DDR-9600, FastCharge v2.2 &amp; LowBat guard.
 
-Source record: [porting.toml](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/porting.toml), `225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a`.
+Source record: [porting.toml](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/porting.toml), `a098e1f93b9424e20e7449a4d91c9d0248af3c5b`.
 
 This page is generated from the device record.
 
@@ -34,7 +34,7 @@ This page is generated from the device record.
 ### Hardware and dependencies {#configuration-inputs}
 
 - UniXNU Format 2 four-layer profile stack \(arch:arm64 -&gt; soc:xring-o1 -&gt; os:ipados-27.0.1-24A446 -&gt; device:violin\).
-- Pinned UniXNU-xring-o1-common \(e0a326f57aad388505d33d65205cf6815718e444\) and standalone NativeMaliMetal \(a353fdb9656be66bffd669381cb12099e7bcc1c0\) in feeds.toml.
+- Pinned UniXNU-xring-o1-common \(42939304126d8d211d0a5f234c2f0ec7cd6487be\) and standalone NativeMaliMetal \(a353fdb9656be66bffd669381cb12099e7bcc1c0\) in feeds.toml.
 - Vendor DTS/driver reference MiCode/Xiaomi\_Kernel\_OpenSource violin-v-oss \(99a9aff00a2856f065954672660bd0fe0ad0a064\) reconciled with live OS4.0.6.0.XOTCNXM running FDT.
 
 ### Configuration {#configuration-configuration}
@@ -67,8 +67,8 @@ This page is generated from the device record.
 
 ### Evidence {#configuration-evidence}
 
-- `host`: [14/14 structured porting areas valid, feeds.toml aligned to Wave 3.0i SHAs, board.toml/dts/violin.dts resolved cleanly with zero hygiene leaks.](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/reports/WAVE3-VERIFICATION-SUMMARY.md)
-  Command: <code>python3 scripts/porting-record.py check --device ../UniXNU-violin --base origin/main &amp;&amp; ./unixnu status --json -D ../UniXNU-violin</code>. Revision: `b78438c713a91896550ffeae50c0ea4fa7310598`.
+- `host`: [14/14 structured porting areas valid, feeds.toml aligned to Wave 3.0i SHAs, board.toml/dts/violin.dts resolved cleanly with zero hygiene leaks.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE3-VERIFICATION-SUMMARY.md)
+  Command: <code>python3 scripts/porting-record.py check --device ../UniXNU-violin --base origin/main &amp;&amp; ./unixnu status --json -D ../UniXNU-violin</code>. Revision: `0873fd5962d8ff1d1510a2061508638415b95d72`.
 
 ## Firmware and boot {#firmware}
 
@@ -110,7 +110,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `device`: [Live boot\_b runs verified 11.75 GiB Bank 1 handoff, VNPDISK2 IEEE CRC-32, offline charger guard \(114/114 host TDD, 240 B AArch64 stack\), and zero boot\_a drift.](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/reports/WAVE2-VERIFICATION-SUMMARY.md)
+- `device`: [Live boot\_b runs verified 11.75 GiB Bank 1 handoff, VNPDISK2 IEEE CRC-32, offline charger guard \(114/114 host TDD, 240 B AArch64 stack\), and zero boot\_a drift.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE2-VERIFICATION-SUMMARY.md)
   Command: <code>bash ../uefi-violin/Scripts/run-host-tdd.sh &amp;&amp; fastboot flash boot_b &lt;image&gt; &amp;&amp; fastboot set_active b</code>. Revision: `d666c5b2b8ebdb32ed6151b508a4db1f9798bf83`.
 
 ## CPU and interrupts {#cpu}
@@ -153,7 +153,7 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Evidence {#cpu-evidence}
 
-- `device`: [10/10 CPU cores online on live violin with 24 MHz timebase, 64-bit CCIDX, SSBS/crypto, and sched\_clutch policy=3 X925 1T verified; patches 03..10 dry-run with 0 fuzz.](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/reports/WAVE3-VERIFICATION-SUMMARY.md)
+- `device`: [10/10 CPU cores online on live violin with 24 MHz timebase, 64-bit CCIDX, SSBS/crypto, and sched\_clutch policy=3 X925 1T verified; patches 03..10 dry-run with 0 fuzz.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE3-VERIFICATION-SUMMARY.md)
   Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh &amp;&amp; /usr/libexec/violin_cpu_mem_bw --json</code>. Revision: `b78438c713a91896550ffeae50c0ea4fa7310598`.
 
 ## Memory and DMA {#memory}
@@ -193,7 +193,7 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Evidence {#memory-evidence}
 
-- `device`: [11.75 GiB Bank 1 / 8 GiB XNU window, SH\_INNER\_MEMORY \(0x3\) + pmap\_wc\_fix \(108/108 host TDD\), and XringVcodec v2.6 \(21/21 host TDD + 13/13 live HW streams\) verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/reports/WAVE3-VERIFICATION-SUMMARY.md)
+- `device`: [11.75 GiB Bank 1 / 8 GiB XNU window, SH\_INNER\_MEMORY \(0x3\) + pmap\_wc\_fix \(108/108 host TDD\), and XringVcodec v2.6 \(21/21 host TDD + 13/13 live HW streams\) verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE3-VERIFICATION-SUMMARY.md)
   Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `b78438c713a91896550ffeae50c0ea4fa7310598`.
 
 ## Storage and root {#storage}
@@ -235,7 +235,7 @@ Components: `AppleKeyStoreState`.
 
 ### Evidence {#storage-evidence}
 
-- `device`: [test\_shng\_root \(6/6\) and test\_shng\_data \(5/5\) PASS; live Dual-Boot D1 cold/warm boots verified with 0 read/integrity errors and 0 writes outside SHNGDATA fence.](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/reports/WAVE2-VERIFICATION-SUMMARY.md)
+- `device`: [test\_shng\_root \(6/6\) and test\_shng\_data \(5/5\) PASS; live Dual-Boot D1 cold/warm boots verified with 0 read/integrity errors and 0 writes outside SHNGDATA fence.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE2-VERIFICATION-SUMMARY.md)
   Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `d666c5b2b8ebdb32ed6151b508a4db1f9798bf83`.
 
 ## Display {#display}
@@ -277,7 +277,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `device`: [test\_backlight\_fix \(o81a=10/10, bl\_fix=12/12\) PASS; live 3200x2136 @ 120 Hz presentation, DPU double-buffer \(rdma\_err=0\), and dual KTZ8866A dimming verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/reports/WAVE2-VERIFICATION-SUMMARY.md)
+- `device`: [test\_backlight\_fix \(o81a=10/10, bl\_fix=12/12\) PASS; live 3200x2136 @ 120 Hz presentation, DPU double-buffer \(rdma\_err=0\), and dual KTZ8866A dimming verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE2-VERIFICATION-SUMMARY.md)
   Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `d666c5b2b8ebdb32ed6151b508a4db1f9798bf83`.
 
 ## Input {#input}
@@ -301,23 +301,24 @@ Components: `GopFramebuffer`.
 ### Development findings {#input-findings}
 
 - Verified physical Lock Screen bottom-edge swipe unlock, multi-touch UI interaction, SPMI Ch1 hardware buttons, Hall lid/table telemetry, and SensorHub v2.4 PL320 IMU orientation \(360-degree portrait/landscape + 0.0 Hz screen-off idle pause\) without locationd.
+- Wave 3.50-3.54 verified Xiaomi Focus Pen active stylus \(stylus@2.12 240 Hz pressure/hover + SC96231 dock + native launchd violin-pen-pair v9.2 BLE pairing popup\) and original Nanosic 8030 Pogo keyboard cover \(keyboard@3.5 I2C10@0x4C HLDO3/MLDO5 auto-enabled on cold boot\).
 
 ### Completion criteria {#input-completion}
 
-- UEFI button navigation and live iPadOS 27.0.1 multi-touch, edge gestures, hardware buttons, and IMU orientation verified on hardware.
+- UEFI button navigation and live iPadOS 27.0.1 multi-touch, active stylus, Pogo keyboard cover, hardware buttons, and IMU orientation verified on hardware.
 
 ### Current limits {#input-limits}
 
-- Active stylus tilt/pressure refinement and full Pogo keyboard/trackpad HID parity remain ongoing.
+- Trackpad-equipped keyboard variants remain untested; standard Pogo keyboard cover typing is verified live.
 
 ### Next action {#input-next_action}
 
-- Complete Pogo HLDO3/MLDO5 power sequencing and Novatek active stylus HID tuning.
+- Keep active stylus tilt/pressure curves and Pogo keyboard suspend/resume regression-tested across future waves.
 
 ### Evidence {#input-evidence}
 
-- `device`: [test\_spi9, test\_pmic \(4/4\), test\_sensors v2.4 \(19 groups / 16 selftests\), and test\_nanosic \(5/5\) PASS; live NVT-36536 unlock, 360-degree IMU rotation, and screen-off 0 Hz pause verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/reports/WAVE3-VERIFICATION-SUMMARY.md)
-  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `b78438c713a91896550ffeae50c0ea4fa7310598`.
+- `device`: [test\_spi9, test\_pmic \(4/4\), test\_sensors v2.4 \(19 groups / 16 selftests\), and test\_nanosic \(5/5\) PASS; live NVT-36536 unlock, 360-degree IMU rotation, and screen-off 0 Hz pause verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE354-PERIPHERALS-SUMMARY.md)
+  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `0873fd5962d8ff1d1510a2061508638415b95d72`.
 
 ## GPU {#gpu}
 
@@ -356,7 +357,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#gpu-evidence}
 
-- `device`: [11/11 NativeMaliMetal host suites PASS \(assert\_fail=True, forb\_ldd=0\); live wave3.0i achieved 15/15 pixel regression \(max\_delta=0\), FP32 2384.57 GFLOPS, FP16 4528.80 GFLOPS, and 0 MMU faults.](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/reports/WAVE3-VERIFICATION-SUMMARY.md)
+- `device`: [11/11 NativeMaliMetal host suites PASS \(assert\_fail=True, forb\_ldd=0\); live wave3.0i achieved 15/15 pixel regression \(max\_delta=0\), FP32 2384.57 GFLOPS, FP16 4528.80 GFLOPS, and 0 MMU faults.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE3-VERIFICATION-SUMMARY.md)
   Command: <code>python3 -B ../NativeMaliMetal/tools/run_host_tdd.py &amp;&amp; /usr/libexec/violin_pixel_regression --compare-golden</code>. Revision: `b78438c713a91896550ffeae50c0ea4fa7310598`.
 
 ## Network {#network}
@@ -396,7 +397,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#network-evidence}
 
-- `device`: [All 8 Wi-Fi/PCIe suites, BT v2.7a 49/49, DWC3, and USBHost 15/15 PASS; live MT6639 Wi-Fi 7 STA, BT READY\(15\), and Dropbear SSH verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/reports/WAVE3-VERIFICATION-SUMMARY.md)
+- `device`: [All 8 Wi-Fi/PCIe suites, BT v2.7a 49/49, DWC3, and USBHost 15/15 PASS; live MT6639 Wi-Fi 7 STA, BT READY\(15\), and Dropbear SSH verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE3-VERIFICATION-SUMMARY.md)
   Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `b78438c713a91896550ffeae50c0ea4fa7310598`.
 
 ## cellular {#cellular}
@@ -470,7 +471,7 @@ Collect evidence using the next action.
 
 ### Evidence {#audio-evidence}
 
-- `device`: [test\_audio\_v16 PASS \(215/215, fail=0\) + AArch64 freestanding 0 undefs/0 FP/SIMD; live CoreAudio playback verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/reports/WAVE2-VERIFICATION-SUMMARY.md)
+- `device`: [test\_audio\_v16 PASS \(215/215, fail=0\) + AArch64 freestanding 0 undefs/0 FP/SIMD; live CoreAudio playback verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE2-VERIFICATION-SUMMARY.md)
   Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `d666c5b2b8ebdb32ed6151b508a4db1f9798bf83`.
 
 ## Power {#power}
@@ -508,7 +509,7 @@ Collect evidence using the next action.
 
 ### Evidence {#power-evidence}
 
-- `device`: [test\_lowbat \(52/52\), test\_fc22 \(v22=6/6\), and test\_perf120 \(7,099 checks\) + AArch64 freestanding all PASS; live IOPMPowerSource, charging, and watchdog feeding verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/reports/WAVE2-VERIFICATION-SUMMARY.md)
+- `device`: [test\_lowbat \(52/52\), test\_fc22 \(v22=6/6\), and test\_perf120 \(7,099 checks\) + AArch64 freestanding all PASS; live IOPMPowerSource, charging, and watchdog feeding verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE2-VERIFICATION-SUMMARY.md)
   Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `d666c5b2b8ebdb32ed6151b508a4db1f9798bf83`.
 
 ## Image assembly {#packaging}
@@ -551,8 +552,8 @@ Components: `XnuPrelink`.
 
 ### Evidence {#packaging-evidence}
 
-- `host`: [package.sh byte-identical to UniXNU template; plugin\_schema, violin\_launchd\_patch, test\_ipawatch\_v2 \(45/45\), and test\_perf\_suite\_core \(4306/4306\) all PASS.](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/reports/WAVE3-VERIFICATION-SUMMARY.md)
-  Command: <code>cmp -s scripts/package.sh ../UniXNU/templates/package.sh &amp;&amp; python3 -B scripts/plugin_schema.py --selftest &amp;&amp; python3 -B scripts/violin_launchd_patch.py</code>. Revision: `b78438c713a91896550ffeae50c0ea4fa7310598`.
+- `host`: [package.sh byte-identical to UniXNU template; plugin\_schema, violin\_launchd\_patch, test\_ipawatch\_v2 \(45/45\), and test\_perf\_suite\_core \(4306/4306\) all PASS.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE354-PERIPHERALS-SUMMARY.md)
+  Command: <code>cmp -s scripts/package.sh ../UniXNU/templates/package.sh &amp;&amp; python3 -B scripts/plugin_schema.py --selftest &amp;&amp; python3 -B scripts/violin_launchd_patch.py</code>. Revision: `0873fd5962d8ff1d1510a2061508638415b95d72`.
 
 ## Diagnostics {#diagnostics}
 
@@ -590,7 +591,7 @@ Components: `XnuPrelink`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `device`: [DWC3 CDC, USB file/screen, Dual-CDC hotd \(16/16\), perf-suite core \(4306/4306\), and orchestrator selftest \(75/75\) PASS; live ramoops, Hyplog, CDC diagnostics, 15/15 pixel gate, and 3-way benchmarks verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/225c1a0b356a8c9ec00f1a7d4fdce556f67c2c4a/reports/WAVE3-VERIFICATION-SUMMARY.md)
-  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh &amp;&amp; python3 -B userspace/perf-suite/run_violin_benchmark.py --selftest</code>. Revision: `b78438c713a91896550ffeae50c0ea4fa7310598`.
+- `device`: [DWC3 CDC, USB file/screen, Dual-CDC hotd \(16/16\), perf-suite core \(4306/4306\), and orchestrator selftest \(75/75\) PASS; live ramoops, Hyplog, CDC diagnostics, 15/15 pixel gate, and 3-way benchmarks verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE3-VERIFICATION-SUMMARY.md)
+  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh &amp;&amp; python3 -B userspace/perf-suite/run_violin_benchmark.py --selftest</code>. Revision: `0873fd5962d8ff1d1510a2061508638415b95d72`.
 
 </div>

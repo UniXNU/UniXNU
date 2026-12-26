@@ -1,0 +1,232 @@
+schema_version = 1
+
+[device]
+name = "instantnoodle"
+soc = "SM8250"
+os_profile = "ios-16.7.16-20H392"
+summary = "OnePlus 8 (instantnoodle / IN2010, SM8250 kona, Adreno 650, QCA6390, 1080x2400, A/B slots) running UniXNU with the self-built Kebab kernel patch stack and iOS 16.7.16 (20H392, iPhone10,3 donor). Metadata converted to UniXNU format 2 on 2026-12-27; the build still uses this repository's own flow (scripts/build-inst.sh) until the stock unixnu CLI profile and SoC feed are wired in."
+
+[[area]]
+id = "configuration"
+status = "implemented"
+components = ["ArmDTPlatform"]
+paths = ["board.toml", "feeds.toml", "configs/**", "local.toml.example", ".gitignore", ".github/**", "AGENTS.md", "README.md", "docs/**"]
+inputs = ["SoC SM8250 (kona), OS profile ios-16.7.16-20H392 in this repository's naming, iPhone10,3 (d22ap) donor identity, 8+128 GB A/B unit."]
+configuration = ["board.toml schema_version 2 with board.name instantnoodle, soc SM8250, soc_source sm8250, os_profile ios-16.7.16-20H392, kit instantnoodle.", "feeds.toml pins the shared SM8250 SoC feed FFT-infra/UniXNU-sm8250-common commit 166235ec2480ff0992627b7aafa15c65ce6b4efa.", "configs/instantnoodle_defconfig is a functional mapping only; runtime boot arguments live in ios16/out/unixnu.toml (documented in docs/STATUS-2026-12-27.md)."]
+procedure = ["python3 scripts/porting-record.py check --device <this repo>", "Local builds: BUILD_JOBS=4 sh tools/build-inst.sh <N>"]
+findings = ["Stock UniXNU OS profiles cover iPadOS 17.7.11/26.5.2/27.0.1 and macOS 27.3 only; iOS 16.7.16 (iPhone10,3) is a board-local profile on this line.", "The working kernel is xnu-8796.141.3 at ios16/xnu with the Kebab patch stack, not the stock UniXNU tree, so patch_series is a placeholder pending migration."]
+completion = ["porting-record.py check reports all structured areas for instantnoodle.", "unixnu defconfig/status resolves the device once the iOS 16.7.16 profile and local overrides are provided."]
+limits = ["unixnu.lock is not generated yet (requires a full unixnu fetch against the stock tree).", "board.toml omits [ipsw] url/chip_id/board_id and [firmware] until verified from BuildManifest.plist and the UEFI checkout."]
+next_action = ["Run unixnu fetch/status with local overrides for ios16/xnu and generate unixnu.lock, or record the decision to keep the standalone build."]
+evidence = [
+  { kind = "source", reference = "docs/STATUS-2026-12-27.md", result = "Current status, fixes and 900E bisection for the iOS 16.7.16 line." },
+  { kind = "source", reference = "scripts/README.md", result = "Build/packaging/diagnostic script inventory for this repository." },
+]
+
+[[area]]
+id = "firmware"
+status = "device-verified"
+components = ["DarwinBoot"]
+paths = ["proprietary-files.txt", "scripts/*fv*", "scripts/*kebab*", "scripts/build-kernel-ios16.sh"]
+inputs = ["ColorOS 13.1.0.190CN01F.74 bootloader chain (A/B slots), Mu-Silicium style UEFI FV built by scripts/build-kebab-fv.sh, 20H392 donor kernelcache in donor20H392/."]
+configuration = ["Boot chain: ABL loads boot_a/boot_b images built by scripts/build-inst.sh; UEFI hands off to UniXNU via the FAT32 payload containing prelink kernel, ios16/out/adt-instantnoodle.dtb and unixnu.toml.", "vbmeta verification disabled by tools/restore-ios-20261221.sh; ADT chip-id and unique-chip-id kept all zero."]
+procedure = ["sh tools/restore-ios-20261221.sh (one-click restore, A/B/C stages)", "BUILD_JOBS=4 sh tools/build-inst.sh <N>", "fastboot flash boot_a ios16/out/boot-instantnoodle-inst<N>.img && fastboot flash boot_b ios16/out/boot-instantnoodle-inst<N>.img && fastboot reboot"]
+findings = ["ABL executes self-built boot images on OnePlus A/B devices only with VB meta verification off; boot image size and DTB append format must match the OnePlus ABL expectations (see working-experience records).", "Writing a non-zero chip-id back into the ADT makes CoreAnimation surface creation fail."]
+completion = ["UEFI boots UniXNU and the kernel reaches the iOS 16.7.16 desktop with the documented memory reservations."]
+limits = ["Stock UniXNU firmware configuration (DSC/FD, submodules, patches) is not consumed yet; UEFI is built by this repository's own scripts.", "NativeUfs write path (/private/var rw) still pending."]
+next_action = ["Keep flashing inst1058 (kebab_swap_nocopy=1, kebab_gpu_nohangcheck=1) and capture a single 600 s serial log while pulling down Notification Center."]
+evidence = [
+  { kind = "device", reference = "https://github.com/HansLake18/oneplus8-ios16-port/blob/main/docs/STATUS-2026-12-27.md", command = "BUILD_JOBS=4 sh tools/build-inst.sh 1048 && fastboot flash boot_a/boot_b && fastboot reboot", revision = "f159366f34be9cf1dc27a994a6e34257af0357d0", result = "inst1008-inst1057 boot through UEFI to the iOS 16.7.16 desktop; inst1057 froze into 900E after Notification Center pull-down." },
+]
+
+[[area]]
+id = "cpu"
+status = "implemented"
+components = ["ArmCpu"]
+paths = ["dts/**", "configs/**"]
+inputs = ["SM8250 kona: 1x Cortex-A77 prime, 3x Cortex-A77 performance, 4x Cortex-A55 efficiency; GICv3; ARM generic timer; PSCI via SMC."]
+configuration = ["dts/instantnoodle.dts declares cpu@0..700 (MPIDR 0x0, 0x100..0x700).", "CONFIG_XNU_ARM_DT_PLATFORM=y and CONFIG_XNU_ARMCPU=y in configs/instantnoodle_defconfig."]
+procedure = ["Serial boot log review from logs/serial-inst*-boot*.log; KSUB/KWAIT logs show userland threads running on the boot CPU."]
+findings = ["Secondary CPU bring-up with the self-built Kebab path is sufficient for userspace and backboardd to run; per-core timer/IPI verification is not recorded yet."]
+completion = ["Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU."]
+limits = ["Per-core bring-up evidence not collected; CPU affinity and frequency control not implemented."]
+next_action = ["Add a per-CPU online checkpoint to the serial log and record results for all 8 CPUs."]
+evidence = [
+  { kind = "source", reference = "docs/STATUS-2026-12-27.md", result = "Boot/desktop verified on inst1008-inst1057." },
+]
+
+[[area]]
+id = "memory"
+status = "implemented"
+components = []
+paths = ["dts/**", "configs/**"]
+inputs = ["DRAM map from ios16/out/instantnoodle-live.dtb: 0x80000000+0x3bb00000, 0x180000000+0x100000000, 0xc0000000+0xc0000000; 4 KiB CPU pages on the arm64 iOS 16 line; SMMU streams for display, GPU, UFS."]
+configuration = ["dts/instantnoodle.dts memory@80000000 records the observed ranges.", "Kebab SMMU/IOMMU handling is compiled into ios16/xnu (kebab_* drivers); defconfig only maps ARM_DT_PLATFORM."]
+procedure = ["Review logs/serial-*.log KEBAB MAP lines and boot memory handoff from UEFI."]
+findings = ["Memory handoff from UEFI works for display, GPU, UFS and USB DMA; SMMU mapping/unmapping during heavy GPU presentation remains a suspect in the 900E freeze (docs/STATUS-2026-12-27.md)."]
+completion = ["All handoff regions are accounted for, translation operates cleanly and each DMA engine accesses its range with the documented cache policy."]
+limits = ["No shared ArmSmmu4K kit is used; SMMU ownership is inside the Kebab patch stack and not yet documented register by register."]
+next_action = ["Record the reserved-memory carveouts and SMMU stream IDs in dts/instantnoodle.dts and test the 900E freeze with the SMMU map/unmap path isolated."]
+evidence = [
+  { kind = "source", reference = "docs/STATUS-2026-12-27.md", result = "900E bisection notes list SMMU map/unmap and CPU copy paths as current suspects." },
+]
+
+[[area]]
+id = "storage"
+status = "device-verified"
+components = []
+paths = ["scripts/mk_sparse_stream.py", "scripts/mk_sparse_diff.py", "tools/restore-ios-20261221.sh"]
+inputs = ["UFS 3.0 LUN 0 (userdata on /dev/disk1s2), GPT window first_lba 0x3f13a8 last_lba 0x1d197fa with 4096-byte LBAs; iOS 16.7.16 root image (651f-root.img) and flashable sparse userdata (651f-wififix3.simg)."]
+configuration = ["[userdata] geometry in board.toml; ufsroot0/ufsrw=1/ufslimit=32/ufsmedia=1 boot arguments documented in docs/STATUS-2026-12-27.md.", "Runtime /usr/lib and /Applications remain EROFS; /private/var becomes the writable Data mount."]
+procedure = ["python3 scripts/mk_sparse_stream.py <root.raw> <out.simg> <mount_dir>", "fastboot flash userdata ios16/rootfs/651f-wififix3.simg"]
+findings = ["NativeUfs read path boots userdata into iOS 16.7.16 desktop; every /usr/lib and /Applications write from userland fails with EROFS (expected).", "NativeUfs write path is the last unfinished piece for a fully persistent /private/var rw."]
+completion = ["Reads: capacity, GPT and known blocks are correct; Root: the configured volume mounts and launchd starts; Persistence: writes survive reboot within the allocated Data region."]
+limits = ["NativeUfs write path (/private/var rw) pending.", "Stock ShengUfs/VirtioMmioBlock kits are not used."]
+next_action = ["Finish NativeUfs write path and validate persistence across reboot."]
+evidence = [
+  { kind = "device", reference = "https://github.com/HansLake18/oneplus8-ios16-port/blob/main/docs/STATUS-2026-12-27.md", command = "fastboot flash userdata ios16/rootfs/651f-wififix3.simg && fastboot flash boot_a/boot_b boot-instantnoodle-inst1048.img", revision = "f159366f34be9cf1dc27a994a6e34257af0357d0", result = "iOS 16.7.16 desktop boots from userdata on LUN 0; system time, torch, Wi-Fi and NTP verified." },
+]
+
+[[area]]
+id = "display"
+status = "device-verified"
+components = ["GopFramebuffer"]
+paths = ["scripts/build-inst.sh", "scripts/rebuild-boot.sh", "scripts/patch-adt-prop.py", "scripts/adt-set-prop.py"]
+inputs = ["6.55-inch 1080x2400 AMOLED panel (physical 1080x2400, logical 1125x2436@3x = 375x812 pt), DSI0, MIPI DCS 0x51 11-bit dimming (0..2047), backlight via CoreBrightness AppleARMBacklight metaclass."]
+configuration = ["kebab_display_method_post selector 8 overrides logical size only for MobileGestaltHelper; kebab_swap_present scales to the 1080x2400 target framebuffer; kebab_iomfb_scale=3, kebab_ui_1125=1, offline-legacy-gop=1 boot arguments."]
+procedure = ["Boot inst1048+ and inspect logs/serial-inst*.log SWAPIN/SWAPT lines; toggle brightness in Control Center."]
+findings = ["Logical 1125x2436@3x avoids UIKit status bar fallback (rdar:45025538); green flicker and stale frames fixed in inst958.", "Backlight must not go fully black when unlocked; after lock it must turn completely off.", "Pull down Notification Center or lock screen still freezes the whole SoC into 900E; inst1054-1057 ruled out GPU IRQ, GPROBE heartbeat and noteStall; inst1058 tests kebab_swap_nocopy=1."]
+completion = ["Known frames appear with correct geometry and colors, userland presentation and backlight control work."]
+limits = ["Notification Center / lock screen black screen 900E is open and is the top priority."]
+next_action = ["Flash inst1058 and capture one 600 s serial log while pulling down Notification Center repeatedly."]
+evidence = [
+  { kind = "device", reference = "https://github.com/HansLake18/oneplus8-ios16-port/blob/main/docs/STATUS-2026-12-27.md", command = "serial-stamp.py 600 logs/serial-inst1054-lockfreeze600.log (pull down Notification Center)", revision = "f159366f34be9cf1dc27a994a6e34257af0357d0", result = "Frame SWAPT n=286 stable during animation then freeze into 900E with no panic." },
+  { kind = "device", reference = "https://github.com/HansLake18/oneplus8-ios16-port/blob/main/docs/STATUS-2026-12-27.md", command = "UI check after inst958", revision = "f159366f34be9cf1dc27a994a6e34257af0357d0", result = "Green flicker and previous-frame ghosting gone; wallpaper change works." },
+]
+
+[[area]]
+id = "input"
+status = "implemented"
+components = []
+paths = ["dts/**"]
+inputs = ["Touch controller on QUPv3 GENI SE (kebab_touch / kebab_touch_tcm), GPIO keys (power, volume down, volume up on GPIO6)."]
+configuration = ["kebab_touch=2 boot argument selects the TCM touch path; buttons handled by Kebab PMIC GPIO driver."]
+procedure = ["Pull-down/touch tests on inst1008+; serial log KEBAB TOUCH lines."]
+findings = ["Touch, power and both volume keys work after the GPIO6 pull fix; residual touch lag/frame drops remain."]
+completion = ["Touches map to the display, contacts keep stable IDs, release events arrive, and buttons produce expected HID reports."]
+limits = ["Touch latency/frame drops unresolved; multi-touch report format not documented."]
+next_action = ["Profile the 5 ms GENI polling loop and reduce touch latency after the 900E fix."]
+evidence = [
+  { kind = "source", reference = "docs/STATUS-2026-12-27.md", result = "Input status and boot argument kebab_touch=2 recorded." },
+]
+
+[[area]]
+id = "gpu"
+status = "implemented"
+components = []
+paths = ["scripts/build-facade.sh", "scripts/build-inst.sh"]
+inputs = ["Adreno 650 (a650) + GMU, firmware from ColorOS 13.1 package (firmware-a650/), libkebabmetal_facade.dylib injected into backboardd/SpringBoard."]
+configuration = ["Boot arguments kebab_gpu_on=1 metal_ip=1; diagnostics kebab_gpu_noirq=1, kebab_gpu_nostall=1, kebab_gpu_nohangcheck=1, kebab_swap_nocopy=1, kebab_gpu_noheartbeat=1 for bisection.", "Kernel stack lives in ios16/xnu/iokit/Kernel/arm/adreno650/."]
+procedure = ["serial-stamp.py 600 logs/serial-inst1058-lockfreeze600.log while pulling down Notification Center."]
+findings = ["Hardware composition works (KEBAB SWAPT stable, fence wait completes); GPU SPI 300 IRQ, GPROBE 2 s heartbeat and noteStall actions ruled out for the 900E freeze.", "WebKit.GPU has no usable MTLDevice (is_wk_gpu=0 since inst1040), so Safari pages stay black; Metal facade injection into WebKit.GPU hung in inst1036-1039."]
+completion = ["Submissions complete cleanly, a known image renders and NativeMetal presents it without freezing."]
+limits = ["Metal acceleration not complete; WebKit.GPU Metal device absent; 900E freeze open.", "Stock NativeMetal/AdrenoPM4/ArmSmmu4K components not used."]
+next_action = ["Use inst1058 to split CPU copy vs GPU submit/wait paths; afterwards evaluate UniXNU/NativeMetal or a slimmer facade for WebKit.GPU."]
+evidence = [
+  { kind = "source", reference = "docs/STATUS-2026-12-27.md", result = "GPU bisection table inst1055-1058 and WebKit.GPU snapshot." },
+]
+
+[[area]]
+id = "network"
+status = "device-verified"
+components = []
+paths = ["scripts/serial-stamp.py", "scripts/usb-cmd.py"]
+inputs = ["QCA6390 Wi-Fi (ath11k, LinuxKPI port linked into XNU), firmware and board files extracted from the local ColorOS 13.1 package (firmware/qca6390), WPA2 hotspot."]
+configuration = ["lmi_wifi=1, net_trace=120, net_names=1, net_diag=1 boot arguments; kernel MAC allowlist releases torch.dylib/timefix.dylib/wfprobe.dylib mmap prot=5."]
+procedure = ["Settings -> Wi-Fi: open page, toggle on, scan, join WPA2 AP; wait for NTP sync and verify no 'No Internet Connection' banner."]
+findings = ["The earlier 'No Internet Connection / hollow signal icon' was caused by the system date/time stuck at fixed kebab_qsee_utc failing TLS; after NTP fix (timefix.dylib in configd, time.apple.com set_rc=0) the banner disappeared.", "Safari still fails to render pages due to WebKit.GPU lacking MTLDevice, not due to connectivity."]
+completion = ["Scan, association, address configuration and sustained receive/transmit traffic pass with the selected firmware."]
+limits = ["Bluetooth (QCA6390 BT) not started; WPA3/enterprise untested."]
+next_action = ["Keep Wi-Fi as a regression check; start QCA6390 Bluetooth after Safari and microphone."]
+evidence = [
+  { kind = "device", reference = "https://github.com/HansLake18/oneplus8-ios16-port/blob/main/docs/STATUS-2026-12-27.md", command = "connect H&G_5G in Settings -> Wi-Fi; observe system time sync and status bar", revision = "f159366f34be9cf1dc27a994a6e34257af0357d0", result = "inst1048: NTP synced automatically (time.apple.com set_rc=0); no 'No Internet Connection' banner; signal icon solid." },
+]
+
+[[area]]
+id = "cellular"
+status = "not-applicable"
+components = []
+paths = ["docs/**"]
+inputs = ["No cellular/baseband support is in scope for this iOS 16.7.16 line; modem stays on vendor firmware."]
+configuration = ["None."]
+procedure = ["None."]
+findings = ["The port intentionally does not implement QRTR/QMI, SIM identity or data sessions."]
+completion = ["Marked not-applicable."]
+limits = ["Cellular modem, calls and mobile data are out of scope."]
+next_action = ["None unless modem bring-up is requested."]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "device-verified"
+components = []
+paths = ["scripts/build-hkaudio.sh"]
+inputs = ["ADSP (AudioReach), 2x TFA9874 smart amps, MI2S; userland HKAudio.driver + HKAudioHAL.bundle (Apple AudioServerPlugIn)."]
+configuration = ["Kebab ADSP/amp/audio kernel drivers (/dev/hk-audio), boot audio self-test disabled in inst934; HKAudio HAL installed in the root image."]
+procedure = ["Play system sound / media after boot; serial log shows ADSP audio path active."]
+findings = ["Speaker playback works through the HKAudio HAL; microphone (DMIC/TX macro/ASR capture, /dev/hk-mic) is not implemented yet."]
+completion = ["Each declared route carries the selected audio format through playback or capture and handles start/stop cleanly."]
+limits = ["Microphone capture not implemented; headset route untested."]
+next_action = ["Implement /dev/hk-mic and the DMIC/TX macro capture path after Safari is fixed."]
+evidence = [
+  { kind = "device", reference = "https://github.com/HansLake18/oneplus8-ios16-port/blob/main/docs/STATUS-2026-12-27.md", command = "boot current inst and play system audio", revision = "f159366f34be9cf1dc27a994a6e34257af0357d0", result = "Speaker playback verified earlier on this line (inst948+); self-test disabled in inst934." },
+]
+
+[[area]]
+id = "power"
+status = "device-verified"
+components = []
+paths = ["scripts/serial-stamp.py"]
+inputs = ["PM8150B fuel gauge, PM8150L flash LED, PMIC GPIO keys, RPMh/RSC regulators, HMRC/core rail fixes."]
+configuration = ["kebab_battery=1 boot argument enables PM8150B FG + LMIPowerSource battery reporting; torch.dylib injected into mediaserverd drives the flash LED."]
+procedure = ["Charge the device and read Settings -> Battery; toggle torch in Control Center."]
+findings = ["Battery percentage rises while charging (80% -> 81% observed 2026-12-27); torch toggles normally in Control Center (inst1048).", "System does not sleep; lock only turns off backlight."]
+completion = ["Declared power controls and battery readings match observations."]
+limits = ["System sleep/resume not supported; charging-bolt overlap refresh glitch is cosmetic and open."]
+next_action = ["Re-test charging icon refresh after the 900E fix; keep sleep out of scope."]
+evidence = [
+  { kind = "device", reference = "https://github.com/HansLake18/oneplus8-ios16-port/blob/main/docs/STATUS-2026-12-27.md", command = "charge the phone and check Battery percentage; toggle Control Center torch", revision = "f159366f34be9cf1dc27a994a6e34257af0357d0", result = "Battery rose 80% -> 81% while charging; torch toggled (inst1048)." },
+]
+
+[[area]]
+id = "packaging"
+status = "implemented"
+components = ["XnuPrelink"]
+paths = ["scripts/build-inst.sh", "scripts/build-ios16-run.sh", "scripts/rebuild-boot.sh", "scripts/make-payload-fat.py", "scripts/verify-payload-fat.py", "scripts/patch-donor.py", "scripts/donor-patches.txt", "scripts/mk_sparse_stream.py", "scripts/mk_sparse_diff.py", "scripts/build-timefix.sh", "scripts/build-torch.sh", "scripts/build-wfprobe.sh", "scripts/package.sh", "package/**", "patches/**", "tools/restore-ios-20261221.sh"]
+inputs = ["xnu-8796.141.3 source with Kebab patches (ios16/xnu), 20H392 donor kernelcache, Xcode iOS SDK, mkbootimage; FAT32 payload with prelink kernel + ADT + unixnu.toml."]
+configuration = ["scripts/build-inst.sh is the entry point (BUILD_JOBS=4 sh tools/build-inst.sh <N>); scripts/package.sh is the stock UniXNU template copied unchanged and is not yet the build entry for this line."]
+procedure = ["BUILD_JOBS=4 sh tools/build-inst.sh 1058", "python3 scripts/verify-payload-fat.py <payload.bin> ..."]
+findings = ["Build script can return 0 even on link failure; always check logs/build/kb_inst<N>.log for 'Undefined symbols|error:' and verify image sha16/mtime.", "Torch/timefix/wfprobe dylibs are embedded as C headers generated by scripts/build-*.sh; sources stay local (not distributed)."]
+completion = ["Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit."]
+limits = ["Stock unixnu build/bootimg header v4 pipeline and release packaging are not wired; scripts/package.sh will not build this board yet.", "Kebab patch stack is not exported as patches/xnu/*.patch."]
+next_action = ["Generate unixnu.lock or document the standalone build; export Kebab board patches to patches/xnu/series once the 900E fix lands."]
+evidence = [
+  { kind = "host", reference = "https://github.com/HansLake18/oneplus8-ios16-port/blob/main/docs/STATUS-2026-12-27.md", command = "BUILD_JOBS=4 sh tools/build-inst.sh 1058", revision = "f159366f34be9cf1dc27a994a6e34257af0357d0", result = "boot-instantnoodle-inst1058.img 71,041,024 bytes sha16 77d27889d3d88cd8; args 397 bytes present in image." },
+  { kind = "source", reference = "scripts/README.md", result = "Script inventory and inputs/outputs." },
+]
+
+[[area]]
+id = "diagnostics"
+status = "device-verified"
+components = []
+paths = ["scripts/serial-stamp.py", "scripts/usb-cmd.py", "tools/usb-cmd.py", "docs/**"]
+inputs = ["CDC-ACM USB serial console from Kebab USB stack (UniXNU kebab console, VID 0x1209 PID 0x0001), serial-stamp.py host timestamps, usb-cmd.py command channel (FASTBOOT/REBOOT/REPORT commands), screen heartbeat square at the bottom-left."]
+configuration = ["Serial console enabled with serial=3 and kebabusb=1/kebabusb_early=1; logs are prefixed with host elapsed seconds."]
+procedure = ["python3 scripts/serial-stamp.py <seconds> <log> (only one instance per device)", "python3 scripts/usb-cmd.py '<CMD>' [seconds] [log]"]
+findings = ["Running two serial-stamp.py instances at once splits bytes across logs and corrupts the timeline (seen with inst1055/inst1056).", "900E re-enumerates as 05C6:900E with QUSB_BULK_SN:52D9D85C; long-press power 10-12 s enters fastboot."]
+completion = ["Each claimed milestone has a reproducible command, matching source/image revision and an accessible result."]
+limits = ["panic/SError text is not available for the 900E freezes (all threads stop); the diagnostic channel only captures what was printed."]
+next_action = ["Keep single-process capture discipline; add per-boot boot-argument marker line for bisection runs."]
+evidence = [
+  { kind = "device", reference = "https://github.com/HansLake18/oneplus8-ios16-port/blob/main/docs/STATUS-2026-12-27.md", command = "python3 logs/serial-stamp.py 600 logs/serial-inst1054-lockfreeze600.log", revision = "f159366f34be9cf1dc27a994a6e34257af0357d0", result = "Captured stable 30 fps frames then total freeze into 900E; no panic/SError." },
+]

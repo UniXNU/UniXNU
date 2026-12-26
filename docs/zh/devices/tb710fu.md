@@ -6,7 +6,7 @@
 
 Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Linux; UEFI built from the device's own firmware; boot and vendor\_boot images built, not yet booted.
 
-源记录: [porting.toml](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/porting.toml), `23235249d71604f8a6f743680ef8fd1003fe7189`.
+源记录: [porting.toml](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/b791d9a5406669b08ce52c3de0b85f7b6e084df0/porting.toml), `b791d9a5406669b08ce52c3de0b85f7b6e084df0`.
 
 本页按设备记录自动生成。
 
@@ -111,7 +111,7 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [board package with UniXNU integration](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/uefi/Platforms/Lenovo/tb710fuPkg/tb710fu.dsc)
+- `source`: [board package with UniXNU integration](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/b791d9a5406669b08ce52c3de0b85f7b6e084df0/uefi/Platforms/Lenovo/tb710fuPkg/tb710fu.dsc)
 
 ## CPU 与中断 {#cpu}
 
@@ -186,7 +186,7 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 ### 证据 {#memory-evidence}
 
-- `source`: [generated board DTS; compiles against the SoC DTSI in CI](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/dts/tb710fu.dts)
+- `source`: [generated board DTS; compiles against the SoC DTSI in CI](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/b791d9a5406669b08ce52c3de0b85f7b6e084df0/dts/tb710fu.dts)
 
 ## 存储与根卷 {#storage}
 
@@ -490,8 +490,8 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [build, signing and test commands](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/README.md)
-- `source`: [selftest covers footer, rekey and rehash](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/scripts/avb/avbsign.py)
+- `source`: [build, signing and test commands](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/b791d9a5406669b08ce52c3de0b85f7b6e084df0/README.md)
+- `source`: [selftest covers footer, rekey and rehash](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/b791d9a5406669b08ce52c3de0b85f7b6e084df0/scripts/avb/avbsign.py)
 
 ## 诊断 {#diagnostics}
 
@@ -529,6 +529,6 @@ Lenovo Xiaoxin Pad Pro GT \(TB710FU\) port. Board DTS generated from mainline Li
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [overlap check with selftest](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/23235249d71604f8a6f743680ef8fd1003fe7189/scripts/check-memory-map.py)
+- `source`: [overlap check with selftest](https://github.com/bmk-keyeast/UniXNU-tb710fu/blob/b791d9a5406669b08ce52c3de0b85f7b6e084df0/scripts/check-memory-map.py)
 
 </div>

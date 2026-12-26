@@ -22,6 +22,8 @@ configuration = [
   "config_fragments = arch:configs/common.config, soc:configs/sdm660.config, os:configs/ios.config; configs/h7000_defconfig applies the board overrides last.",
   "patch_series = arch, soc, os and device series in that order; the soc and device series are empty for now.",
   "dts/h7000.dts includes soc:dts/sdm660.dtsi; the board owns RAM, the splash reservation and the product compatible.",
+  "Bring-up 20G81 fixes: native-aes-personality double comma removed; h7000_defconfig enables CONFIG_XNU_DT_PANIC_REGION (DT pram instead of BCM2837 0x3C0FC000); device:patches/xnu/h7000-boot-fixups.patch guards ml_get_cpu_number_local (-1 to 0 fallback) and IODTMapOneInterrupt NULL parent; profile.toml /chosen adds AppleImage4 mix-n-match, secure-boot-level=0 and boot-manifest-hash keys; package.yml installs 20G81-measured scripts/data/native-aes-original-bindings.S into UniXNU/scripts/data before build so SoftwareAES binds the emitted IOCryptoAcceleratorFamily methods.",
+  "Bring-up 20G81 fixes: native-aes-personality double comma removed; h7000_defconfig enables CONFIG_XNU_DT_PANIC_REGION (DT pram instead of BCM2837 0x3C0FC000); device:patches/xnu/h7000-boot-fixups.patch guards ml_get_cpu_number_local (-1 to 0 fallback) and IODTMapOneInterrupt NULL parent; profile.toml /chosen adds AppleImage4 mix-n-match, secure-boot-level=0 and boot-manifest-hash keys; package.yml installs 20G81-measured scripts/data/native-aes-original-bindings.S into UniXNU/scripts/data before build so SoftwareAES binds the emitted IOCryptoAcceleratorFamily methods.",
 ]
 procedure = [
   "From the UniXNU checkout: scripts/check-h7000.sh (dtc, make-adt.py, unixnu defconfig, unixnu status, unixnu tree and porting-record.py check; CHECK_FETCH=1 adds unixnu fetch).",
@@ -31,7 +33,8 @@ procedure = [
   "python3 scripts/porting-record.py check --device ../UniXNU-h7000",
 ]
 findings = [
-  "The package workflow runs scripts/check-patches.py as a patch integrity step before the package step: a hunk header whose count is short makes git apply ignore the extra lines silently, which left kpc_pc_capture undefined while osfmk/arm64/kpc.c was present and compiled. The script resolves its default patches/ root from its own path, so it works from the workspace root.",
+   'dts/h7000.dts deletes unixnu,cluster-type from all eight /cpus nodes (inherited from soc/sdm660/dts/sdm660.dtsi) so the generated ADT omits cluster-type: with MAX_CPU_CLUSTERS = 1 the XNU ml_parse_cpu_topology() parser panics on cluster-type P before any console is initialized (see the cpu area finding).',
+     "The package workflow runs scripts/check-patches.py as a patch integrity step before the package step: a hunk header whose count is short makes git apply ignore the extra lines silently, which left kpc_pc_capture undefined while osfmk/arm64/kpc.c was present and compiled. The script resolves its default patches/ root from its own path, so it works from the workspace root.",
   "The unit h7000.dtb puts qcom,msm-id = <324 0x0> (SDA660) and qcom,board-id = <8 0x0>; the H7000 4.19 overlay (CHmojin/h7000-4.19-kernel) uses the same ids, so the board DTS declares sda660/sdm660.",
   "The previous h7000 XNU work used a contiguous splash buffer at 0x9d400000 + 36 MiB; the board DTS keeps the same reservation.",
   "The shared directory is a local SoC feed, not a copied core checkout: moving it later changes only feeds.toml and the pin.",
@@ -63,7 +66,7 @@ findings = [
   "dts/h7000.dts now carries qcom,msm-id = <324 0x0> and qcom,board-id = <8 0x0> in the root node, the two properties the unit h7000.dtb has and the ABL uses to match the appended tree to this board (msm-id 324 = SDA660, board-id 8 = MTP). The earlier h7000.dtb compiled from this repository lacked both.",
   "Fastboot accepts the new 56 MiB image (Sending OKAY / Booting OKAY) but the unit stays in fastboot or shows the BBK logo: the previous image, built with base 0 and kernel_offset 0x8000, loads the kernel at 0x8000 where the ABL cannot run it. The reference H7000 UEFI image that boots on this unit has kernel_addr=ramdisk_addr=tags_addr=0x10000000, so [bootimg.image] base is now 0x10000000 (kernel at 0x10008000, ramdisk 0x11000000, tags 0x10000100).",
   "The unit now reaches UniXNU with the jsz0402-based edk2-msm firmware: the UsbProbeDxe console banner appears, the UEFI-only fixes (FrameBufferSerialPortLib fill-screen loop, UsbConfigDxe and PmicDxe disabled) let BDS finish, UniXNU loads its config from the cache-partition payload, the DarwinBoot handoff prints its ARM64/video/command-line lines and the kernel draws the green/blue/magenta entry-probe bars. [payload] entry_probe_reset_delay = 6 is added for the stage-3 timed PSCI reset; the unit rebooted about 6 s after the bars, so the CPU got past the MMU enable. panic_screen must stay false here because the panic renderer (0xa1f bytes) and the stage-3 probe share the padding after the probe caves and do not both fit (the vendor tool refused: padding ends 0xfffffff0073d8ff0). The _arm_vm_init, _PE_init_cpu, _machine_startup, _vm_mem_bootstrap, _kernel_startup_initialize_upto, _sched_init, _machine_init, _thread_init, _kernel_thread_create, the call-site probe before _machine_load_context in _load_context, and the _idle_thread_create, _PE_init_iokit, _initialize_screen, _bsd_init, _vfs_mountroot and _load_init_program probes all rebooted, so the first kernel thread, IOKit platform init, screen init, _bsd_init, the root-mount call and the launchd exec entry were reached; that _load_init_program run reset about 12 s after the bars (about 6 s of init plus the 6 s probe delay). panic_screen is turned back on and the reset probe off for the next payload so a panic() in launchd loading can be read on screen.",
-  "Display bring-up: the kernel never drew a console on the panel because PE_create_console in XNU only enables the text console when Video.v_display=0, and DarwinBoot always reports v_display=1 (graphics mode); with serial=3 the UART is the console anyway. patches/xnu/h7000-vc-mirror.patch (adapted from the evb10 port) makes PE_create_console always select kPETextMode and adds the TUNABLE_WRITEABLE boot-arg vc_mirror=1 which mirrors every console character to the framebuffer; kernel_args carry vc_mirror=1 and the iOS 16 series lists the patch last. On the device the -v variant did not select text mode (the boot_args CommandLine was not honoured in that test), so the choice is unconditional.",
+"Display bring-up: the kernel never drew a console on the panel. Two reasons: (1) PE_create_console in XNU only enables the text console when Video.v_display=0, and DarwinBoot always reports v_display=1 (graphics mode); (2) DarwinBoot passes the GOP framebuffer as a low physical address (0x9D400000) while kernel_map is already set up when PE_create_console runs, so initialize_screen computes makeMapping=FALSE and uses the physical address as a virtual address; every vc write faults and the firmware image stays on screen. patches/xnu/h7000-vc-mirror.patch (adapted from the evb10 port) makes PE_create_console always select kPETextMode, treats a <4 GiB framebuffer base as physical in initialize_screen so ml_io_map_unmappable maps it, uses VM_WIMG_WCOMB (Normal Non-Cacheable) instead of VM_WIMG_IO (Device-nGnRnE) for the framebuffer mapping because Device-nGnRnE writes are dropped on this SoC, and adds the TUNABLE_WRITEABLE boot-arg vc_mirror=1 which mirrors every console character to the framebuffer; kernel_args carry vc_mirror=1 and the iOS 16 series lists the patch last. Local binary probes on the 2026-12-23/24 device showed that Device-nGnRnE writes to 0x9D400000 do not reach the screen while WCOMB writes do, which is why the flags change is needed. On the device the -v variant did not select text mode, so the choice is unconditional.",
 ]
 completion = [
   "unixnu status resolves arch arm64, soc sdm660, OS ipados-16.6.1-20G81 and device h7000 with no missing source.",
@@ -109,6 +112,7 @@ procedure = [
   "Fill [firmware.image] with the official archive URL, size and hashes, then list every extracted input in proprietary-files.txt.",
 ]
 findings = [
+  "scripts/data/native-aes-original-bindings.S added and copied by package.yml into UniXNU/scripts/data so SoftwareAES binds 20G81-measured IOAESAccelerator method addresses (fixes NativeAES parent constructor pointer).",
   "scripts/check-patches.py verifies every hunk count in patches/, so a short header cannot drop lines from a patched source again; its default root is resolved from the script location, because the workflow calls it from the workspace root where a relative patches/ does not exist.",
   "scripts/compile-records.py is a host-side build hook for the XNU CCACHE slot, not a packaged input; package.sh, make-adt.py and the firmware checks are unchanged.",
   "CHmojin/uefi-h7000 builds the h7000 SDM660 platform without Binaries/<device> DXEs: GOP over the ABL framebuffer, FDT memory expansion, UniXNU RamDisk and DarwinBoot. The last local build produced a 0x300000-byte SILICIUM_UEFI.fd and it has not run on the phone yet.",
@@ -145,7 +149,7 @@ inputs = [
   "ARM generic timer at 19.2 MHz; PPI 1, 2, 3 and 0 with flags 0xf08.",
 ]
 configuration = [
-  "/cpus timebase-frequency = <19200000>; each CPU has device_type = \"cpu\", its MPIDR in reg, enable-method = \"psci\" and a cluster type (P for A73, E for A53).",
+  "/cpus timebase-frequency = <19200000>; each CPU has device_type = \"cpu\", its MPIDR in reg and enable-method = \"psci\"; dts/h7000.dts deletes unixnu,cluster-type on all eight cpu nodes because this kernel runs with MAX_CPU_CLUSTERS = 1.",
   "/psci compatible = \"arm,psci-1.0\", method = \"smc\".",
   "intc compatible = \"arm,gic-v3\", #interrupt-cells = <3>, two (address, size) register pairs and redistributor-stride = <0x0 0x20000>.",
 ]
@@ -154,7 +158,8 @@ procedure = [
   "python3 scripts/make-adt.py --dtb /tmp/h7000.dtb --os-profile profiles/os/ipados-16.6.1-20G81/profile.toml --board ../UniXNU-h7000/board.toml --unique-chip-id 0000000000000636 --data-ramdisk --trust-cache --output /tmp/h7000.adt",
 ]
 findings = [
-  "ArmCpu requires /arm-io/intc to carry the exact 11-byte compatible \"arm,gic-v3\" and exactly two register pairs, so the DTS keeps the distributor and redistributor ranges separate.",
+   'The kernel stops in ml_parse_cpu_topology() before any console exists when ADT CPU nodes carry cluster-type = P: with MAX_CPU_CLUSTERS = 1 (no native-smp-type-clusters patch) the parser computes phys_cluster_id = (cluster_type == P) = 1 and fails assert(phys_cluster_id <= MAX_CPU_CLUSTER_PHY_ID) (machine_routines.c:1045). PSCI-reset timing probes on the device located the panic at the cold.16 Assert call (0xfffffff0073dcd34); changing ADT cluster-type P bytes to E stopped the 41 s watchdog reset. dts/h7000.dts now deletes unixnu,cluster-type on cpu0-cpu7 so the ADT exports no cluster-type and all cores form one SMP cluster until native-smp-type-clusters.patch is integrated.',
+     "ArmCpu requires /arm-io/intc to carry the exact 11-byte compatible \"arm,gic-v3\" and exactly two register pairs, so the DTS keeps the distributor and redistributor ranges separate.",
   "The vendor GICR allocation is 0x100000 bytes, which covers eight 128 KiB frames; a smaller range would fail the ArmCpu probe.",
   "drivers/H7000ArmCpu/native is the SDM660 ArmCpu override from clover, kept for comparison; the catalog ArmCpu 93a5030 remains the build input.",
   "The board documentation and staged sources were corrected to the unit's own hardware facts (qcom,msm-id 324, 1600x2176 panel, FocalTech touch at 0x38, Adreno 512, userdata 512-byte LBA 0x3800000..0x747bfde); the staged driver code is unchanged in function but its comments/tests now describe this board instead of whyred.",
@@ -195,6 +200,7 @@ procedure = [
   "Run make-adt.py and confirm /chosen dram-base, dram-size and darwinboot-memory-size.",
 ]
 findings = [
+  "dts/h7000.dts removes unixnu,cluster-type from the /cpus nodes inherited from soc/sdm660/dts/sdm660.dtsi because ml_parse_cpu_topology() panics on P cores with MAX_CPU_CLUSTERS = 1; this board DTS CPU-topology cleanup does not change memory, storage, display, input, gpu, network, audio or power nodes/paths.",
   "The ADT generator accepts exactly one contiguous /memory range; the high 6 GB bank at 0x100000000 is omitted for the first boot.",
   "A 1 GiB owned window leaves the low firmware and bootloader allocations outside the XNU working set, as on clover.",
   "The board documentation and staged sources were corrected to the unit's own hardware facts (qcom,msm-id 324, 1600x2176 panel, FocalTech touch at 0x38, Adreno 512, userdata 512-byte LBA 0x3800000..0x747bfde); the staged driver code is unchanged in function but its comments/tests now describe this board instead of whyred.",
@@ -236,6 +242,7 @@ procedure = [
   "Verify capacity, GPT CRC and known sectors before enabling writes.",
 ]
 findings = [
+  "dts/h7000.dts removes unixnu,cluster-type from the /cpus nodes inherited from soc/sdm660/dts/sdm660.dtsi because ml_parse_cpu_topology() panics on P cores with MAX_CPU_CLUSTERS = 1; this board DTS CPU-topology cleanup does not change memory, storage, display, input, gpu, network, audio or power nodes/paths.",
   "h7000 is eMMC, not UFS: ShengUfs and the native UFS path do not apply.",
   "The device GPT read on 2026-12-19 gives userdata first LBA 0x3800000, last LBA 0x747bfde and 512-byte sectors; the previous whyred numbers (0x2b8c00 / 109643 MiB) were not this unit.",
   "drivers/H7000Sdhci/H7000Sdhci.c is the earlier h7000 polled SDHCI driver, staged with the H7000 guard; it verified PIO/SDMA reads, GPT parse and an HFSX mount on the phone.",
@@ -283,6 +290,7 @@ procedure = [
   "Select GopFramebuffer for the first boot, then add the native panel and backlight path after the platform is stable.",
 ]
 findings = [
+  "dts/h7000.dts removes unixnu,cluster-type from the /cpus nodes inherited from soc/sdm660/dts/sdm660.dtsi because ml_parse_cpu_topology() panics on P cores with MAX_CPU_CLUSTERS = 1; this board DTS CPU-topology cleanup does not change memory, storage, display, input, gpu, network, audio or power nodes/paths.",
   "The vendor stack is downstream MDP5/DSI, not the SM8550 SDE/DSI path used by ShengUfs-era components.",
   "The unit has Adreno 512 and no native GPU driver yet, so the first display output must not depend on the GPU.",
   "drivers/H7000Display/native carries the native UniXNU GOP presenter and IOMobileFramebuffer ABI, adapted from clover; it takes the mode from the firmware GOP, so 1080x2160 needs no constant.",
@@ -327,6 +335,7 @@ procedure = [
   "Add the BLSP1 QUP1 I2C node and a reusable DSX/NVT component, mapping contacts to panel coordinates.",
 ]
 findings = [
+  "dts/h7000.dts removes unixnu,cluster-type from the /cpus nodes inherited from soc/sdm660/dts/sdm660.dtsi because ml_parse_cpu_topology() panics on P cores with MAX_CPU_CLUSTERS = 1; this board DTS CPU-topology cleanup does not change memory, storage, display, input, gpu, network, audio or power nodes/paths.",
   "The old recovery DSX readiness test required vcc_i2c (pm660_l11) and the I2C pull-ups to stay powered; unbinding the device made later reads float at 0xff.",
   "The same-register read stream returned the PDT instead of repeating the entry; the reason is still open and is recorded for the new driver.",
   "drivers/H7000Touch/H7000Touch.c is the earlier probe source (TLMM bit-banged I2C, address scan) staged under the H7000 guard; the unit touch part is FocalTech at 0x38 on i2c_1.",
@@ -371,6 +380,7 @@ procedure = [
   "Use software rendering until an Adreno 5xx component exists.",
 ]
 findings = [
+  "dts/h7000.dts removes unixnu,cluster-type from the /cpus nodes inherited from soc/sdm660/dts/sdm660.dtsi because ml_parse_cpu_topology() panics on P cores with MAX_CPU_CLUSTERS = 1; this board DTS CPU-topology cleanup does not change memory, storage, display, input, gpu, network, audio or power nodes/paths.",
   "Adreno740 and AdrenoMetal target SM8550 (A740) and are not compatible with the h7000 GPU.",
   "drivers/H7000Gpu/native is the clover Adreno driver adapted to h7000: the chip ID gate expects 0x05000900 (Adreno 509) in the staged copy; the unit GPU is Adreno 512, so the gate still needs correcting.",
   "drivers/H7000Gpu/native/tests/h7000_gpu_host.cpp models the staged Adreno 509 identity (0x05000900), GPUCC (0x05065000), GDSCR GX/CX power state decoders, and LDO/MEM_ACC corner selection on host.",
@@ -410,6 +420,7 @@ procedure = [
   "Add the WCN3990 firmware and a reusable component after storage and display are stable.",
 ]
 findings = [
+  "dts/h7000.dts removes unixnu,cluster-type from the /cpus nodes inherited from soc/sdm660/dts/sdm660.dtsi because ml_parse_cpu_topology() panics on P cores with MAX_CPU_CLUSTERS = 1; this board DTS CPU-topology cleanup does not change memory, storage, display, input, gpu, network, audio or power nodes/paths.",
   "No UniXNU WCN3990 component is selected for this board; the vendor DT only documents the Bluetooth side.",
   "package/prelink holds the vendored prelink wrapper for the iPadOS 16.6.1 20G81 kernelcache (Libm math-table inline pool); it is a packaging tool, not a driver, so this area records the change only because package/** is shared with it.",
   "The package/prelink vendored emitter files had their UTF-8 BOM stripped (the JSON/XML reader in the tree is unaffected); no network code changed.",
@@ -441,6 +452,7 @@ procedure = [
   "Follow the audio guide after the platform, storage and display milestones.",
 ]
 findings = [
+  "dts/h7000.dts removes unixnu,cluster-type from the /cpus nodes inherited from soc/sdm660/dts/sdm660.dtsi because ml_parse_cpu_topology() panics on P cores with MAX_CPU_CLUSTERS = 1; this board DTS CPU-topology cleanup does not change memory, storage, display, input, gpu, network, audio or power nodes/paths.",
   "No h7000 audio inventory exists yet.",
   "drivers/H7000Dsp/native is the clover ADSP driver; its SMEM 0x86000000 and doorbell 0x17911008 already match h7000, so the read-only first mode applies unchanged.",
   "The staged DSP driver was renamed to the H7000 spelling on 2026-12-19; the content is unchanged.",
@@ -477,6 +489,7 @@ procedure = [
   "Add power sequencing after the firmware port exposes SPMI, then connect backlight and touch rails.",
 ]
 findings = [
+  "dts/h7000.dts removes unixnu,cluster-type from the /cpus nodes inherited from soc/sdm660/dts/sdm660.dtsi because ml_parse_cpu_topology() panics on P cores with MAX_CPU_CLUSTERS = 1; this board DTS CPU-topology cleanup does not change memory, storage, display, input, gpu, network, audio or power nodes/paths.",
   "Unbinding the DSX touch device disabled vcc_i2c and the pull-ups, after which reads returned floating 0xff. The rail must stay on while the controller is used.",
   "drivers/H7000Power/native and drivers/H7000PMGR/native are the native UniXNU PM660/PM660L and SDM660 clock-sequencing drivers adapted from clover; h7000's wired rails still have to be selected from dts/h7000.dts.",
   "The staged power driver was renamed to the H7000 spelling on 2026-12-19; the PM660+PM660L rails still need checking against the unit dtb. drivers/H7000PMGR/native/H7000PMGR.cpp is also owned by this area (the power-manager driver).",
@@ -516,7 +529,8 @@ procedure = [
   "scripts/package.sh --os ipados-16.6.1-20G81 --uefi ../uefi-h7000",
 ]
 findings = [
-  "patches/xnu/h7000-vc-mirror.patch (adapted from the evb10 port) is listed last in the iOS 16 series: PE_create_console always selects kPETextMode (DarwinBoot reports Video.v_display=1, so the text console was never enabled; the -v check did not select it on the device) and the TUNABLE_WRITEABLE boot-arg vc_mirror=1 mirrors every console character to the GOP framebuffer while serial=3 keeps the UART console; board.toml kernel_args carries vc_mirror=1 and panic_screen is off so the entry-probe bars do not cover the console text.",
+  "patches/xnu/native-aes-personality.patch comma fixed; patches/xnu/h7000-boot-fixups.patch added to profile series (osfmk/arm64/machine_routines.c and IODTMapOneInterrupt guards); scripts/data/native-aes-original-bindings.S and package.yml prelink asset installation added.",
+  "patches/xnu/h7000-vc-mirror.patch (adapted from the evb10 port) is listed last in the iOS 16 series: PE_create_console always selects kPETextMode (DarwinBoot reports Video.v_display=1, so the text console was never enabled; the -v check did not select it on the device), initialize_screen treats a <4 GiB framebuffer base as physical so ml_io_map_unmappable maps the GOP framebuffer that DarwinBoot passes as a low physical address while kernel_map is already up (vc writes otherwise fault and the firmware image stays on screen), uses VM_WIMG_WCOMB (Normal Non-Cacheable) for the framebuffer mapping because Device-nGnRnE writes are dropped on this SoC, and the TUNABLE_WRITEABLE boot-arg vc_mirror=1 mirrors every console character to the framebuffer while serial=3 keeps the UART console; board.toml kernel_args carries vc_mirror=1 and panic_screen is off so the entry-probe bars do not cover the console text.",
   "patches/xnu/arm64-nonapple-kpc-stub.patch declared +1,183 for a 189-line body, so git apply dropped the trailing int kpc_pc_capture and the final link reported that symbol undefined; the header is corrected to +1,189 and every patch is checked by scripts/check-patches.py, whose default root is the repository patches/ directory.",
   "patches/libpthread/ shadows the framework directory and carries explicit-kernel-address.patch plus xnu-8796-no-jit-entitlement.patch: the pinned libpthread is the iOS 17 drop and bsdthread_register calls proc_get_jit_entitled, which xnu-8796 does not have, so the component failed with 1 error generated in run 42922819047.",
   "The packaging action points at CHmojin/uefi-h7000.",
@@ -570,6 +584,7 @@ procedure = [
   "Capture the first boot over UART, record the last confirmed checkpoint and attach the log to this area.",
 ]
 findings = [
+  "scripts/data/native-aes-original-bindings.S added as a static measured prelink asset (no runtime diagnostic script changed).",
   "scripts/check-patches.py reports the file and hunk whose declared counts differ from its body, turning a silent git apply truncation into a fail-fast step, and finds its own patches/ root so the workflow can run it from any directory.",
   "scripts/compile-records.py writes the per-object .o.json records that the kernel archive builders replay, so a bootstrap pass no longer stops before the mockfs fixture is compiled.",
   "The previous port proved the userdata GPT values and recovery touch but never reached a stable UniXNU boot.",

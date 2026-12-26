@@ -6,7 +6,7 @@
 
 Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm64e. Hardware-verified through 8 GiB RAM handoff, 140 GiB UFS unixnu OS/SystemOS + 119 GiB \(128 GB\) persistent APFS Data, 24 MHz virtual timebase, Adreno 740 Metal + DPU 9.0 60 Hz OLED direct scanout + backlight dimming, ST FTM5 multi-touch + native IOHIDEventService buttons + PM8550B LRA haptics, ADSP dual CS35L41 speakers + WCD9385 AMIC1 mic recording + V57AP VirtualAudio, WCN7850 Wi-Fi, QCA Bluetooth, single-cell battery telemetry, native Apple USB Device mode, AppSync, and Apple ID compat.
 
-源记录: [porting.toml](https://github.com/Mrioosts/UniXNU-fuxi/blob/58475815bee1b8d79b1179f70ba6d18ba85fdcef/porting.toml), `58475815bee1b8d79b1179f70ba6d18ba85fdcef`.
+源记录: [porting.toml](https://github.com/Mrioosts/UniXNU-fuxi/blob/6e245120f90bed401f227e66363beb33864ff981/porting.toml), `6e245120f90bed401f227e66363beb33864ff981`.
 
 本页按设备记录自动生成。
 
@@ -26,6 +26,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 | [镜像组装](#packaging) | `planned` |
 | [诊断](#diagnostics) | `planned` |
 | [camera](#camera) | `planned` |
+| [sensors](#sensors) | `implemented` |
 
 ## 配置 {#configuration}
 
@@ -150,6 +151,10 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 - Hardware-verified 3adb9fd \(fuxi\_3adb9fd.log\): pure on-device fuxi-sapd Mescal signing + Variant B plaintext IPA download/install \(Grace.app 896 MB, installed=1, SINF persisted\) with thid\_should\_crash=0 \(dropping redundant edge-prime-cpu=7 default to stay at 996/1000 B usb\_debug cmdline\); added usb\_debug-only LAN FairPlay enrollment channel \(0.0.0.0:16970\) in package/fuxi-anisetted.mm and raised fuxi-anisetted Jetsam memory limit to 256 MB in scripts/build-appleid-userspace.py.
 - Hardware-tested df7e100 \(192.168.0.120:16970 reachable, downloaded Variant B Grace.sinf 1072 B user=76db2370 key=00000007\): Sandbox AppBundles rootless protection blocked mkdir/open under /private/var/containers/Bundle/Application/fp.app without AppBundles entitlements; moved enrollment staging to /private/var/tmp/fp.app \(auto-trusted by appsync\_user\_code\_path\) and granted fuxi-anisetted com.apple.private.security.no-sandbox + storage.AppBundles + rootless.storage.AppBundles + datavault.controller in scripts/build-appleid-userspace.py so both enrollment and in-place FairPlay app decryption succeed.
 - Enabled unconditional on-device Apple ID / iCloud Absinthe NAC signing in .github/workflows/package.yml: upgraded Unicorn Engine v2.1.1 iOS arm64 strict W^X cache to dual-arch \(aarch64;x86\_64, key fuxi-unicorn-ios-dual-v2\), added cached official OS X 10.9 AOSKit\_x86\_64 fetcher \(scripts/fetch-aoskit.py, SHA-256 verified\) staged into /private/var/ngpu/fp-engines/AOSKit\_x86\_64 on every non-root\_image\_only build, and preserved optional FairPlay SAP .so staging alongside AOSKit\_x86\_64 without wiping it.
+- Pinned Ath12kWifi@aa9a1b02 \(WCN7850 AWDL/AirDrop + HW datapath + fast scan\) and QcaBluetooth@2e10ce0c \(2.4 GHz Wi-Fi/AWDL BLE coex\) in feeds.toml and generalized .github/workflows/package.yml FreeBSD source pinning to resolve any Ath12kWifi-\* feed hash dynamically from tools/source-lock.json.
+- Added -Os to CONFIG\_XNU\_EXTRA\_CFLAGS in configs/fuxi\_defconfig to override XNU DEVELOPMENT's default -O2 \(with BUILD\_LTO=0\) after CFLAGS\_DEVELOPMENTARM64, reclaiming \~1+ MiB of native \_\_TEXT\_EXEC headroom below V57AP's fixed \_\_DATA boundary \(previously 68.25 KiB\).
+- Synced Mrioosts/UniXNU with upstream UniXNU/main \(0c125dc: XnuPrelink \_\_NATIVE\_RODATA overflow split &amp; V57AP fixture, GopFramebuffer 06b3fbf, Adreno740 0bd6c5e, AppleKeyStoreState f08daaa, ArmCpu 13a27d4, DarwinBoot 28bf7ae, RamBlock 847e720, SoftwareAES f0a7489\) and bumped sm8550 feed in feeds.toml to e595ea04 while keeping AdrenoMetal/Turnip and QcomDwc3@f5edd26d intact.
+- Added native V57AP \(24A446\) AirPods proximity &amp; pairing text\_fixups to board.toml \(20/32 total\): nearbyd+0x2af500 \(supportsUWB=0 -&gt; RoseServiceProviderSurrogate\), sharingd+0x279a8/+0xae4f8 \(AirPodsProxNiAsSampleProvider=0 for non-AOP SM8550\), and 6 HeadphoneProxService fixups \(+0xf8238/+0xf8040..0xf8060/+0xf8198/+0x10eff0\) fixing the BLE-driven videoView\(.intro\) AVQueuePlayer/thread-exhaustion UI hang during first-time pairing \(hardware-verified on boot-nearbyd-fix4.img: fixup=20/20, videoTarget setups 262+ -&gt; 3, Hang detected=0\); updated scripts/pre-push-check.py text\_fixups validator to match UniXNU's 1..16-byte single-page native-text-fixup spec.
 
 ### 完成条件 {#configuration-completion}
 
@@ -157,11 +162,11 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 
 ### 当前范围 {#configuration-limits}
 
-- Camera, hardware video decode/YCbCr presentation, and full system suspend/resume remain unimplemented; iPhone Storage breakdown awaits SpaceAttribution/clone-mapping APFS support.
+- Rear camera live capture, NativeAdrenoMetal YCbCr/hardware video decode, cellular baseband, and deep system suspend/resume remain in progress; iPhone Storage breakdown awaits SpaceAttribution/clone-mapping APFS support.
 
 ### 下一步 {#configuration-next_action}
 
-- Begin front camera bring-up \(sensor/CCI/CSID/ISP + V57AP camera stack\), followed by video decode/YCbCr rendering and suspend/resume.
+- Debug rear camera live preview, advance NativeAdrenoMetal/YCbCr video rendering and QcomIris decode, and evaluate SM8550 MPSS cellular baseband bring-up.
 
 ### 证据 {#configuration-evidence}
 
@@ -208,7 +213,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 
 ### 证据 {#firmware-evidence}
 
-- `device`: [Pre-root read-only preflight: stock ABL bootconfig reported orange/unlocked; secondary UEFI VerifiedBoot protocol lookup returned EFI\_NOT\_FOUND. Android recovered.](https://github.com/Mrioosts/UniXNU-fuxi/blob/58475815bee1b8d79b1179f70ba6d18ba85fdcef/evidence/fuxi-abl-verified-boot.json)
+- `device`: [Pre-root read-only preflight: stock ABL bootconfig reported orange/unlocked; secondary UEFI VerifiedBoot protocol lookup returned EFI\_NOT\_FOUND. Android recovered.](https://github.com/Mrioosts/UniXNU-fuxi/blob/6e245120f90bed401f227e66363beb33864ff981/evidence/fuxi-abl-verified-boot.json)
   Command: <code>fastboot boot preflight.img</code>. Revision: `b303410c8e401fc9419ae65a024356ed09a438ef`.
 
 ## CPU 与中断 {#cpu}
@@ -241,6 +246,8 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 - Synced UniXNU-sheng PR \#177 CPU/Prime-X3/thermal governor policy into package/CpuFreqProbe.cpp: added native\_adreno\_submit\_count\(\) framing hook, ACK-aligned E-first shedding and d0/d1 LMh caps \(ThermalPolicy.h\), VDD\_APC1 shared-rail multi-Gold turbo block, fixed Stage-1 0xBFu A710 Gold WFI parking via sched\_perfcontrol\_update\_recommended\_cores\(\), and Prime 160 ms framing down-hold while retaining fuxi's 75 C handheld boost default, display-off capping, L3 tier scaling, and touch-wake assert\_wait\_timeout.
 - Aligned CpuFreqProbe.cpp boostAdmitted\(\) DDR mem-thermal gate from 90 C to 85 C to match Xiaomi 13 handheld ThermalPolicy.h.
 - Fixed idle/light-UI overheating observed on fb51eee \(4.9 h soak at 86%-&gt;15% battery, 38 C battery pack, -300..-2015 mA\): 60 Hz compositor/spinner redraws held framing=true continuously and pinned Prime X3 at 2957 MHz \(at 4% util\), Gold d1 at \~1461 MHz, L3 at 1804 MHz, LPDDR5X+ACV at Tier 2 \(s1, never scaled down\), and 125 Hz fastPoll. Added sheng\_cpufreq\_heavy\_framing\(\) and sheng\_cpufreq\_mem\_tier\(\) in ThermalPolicy.h so light 60 Hz UI relaxes X3/L3/DDR to min OPP/Tier 0, lowered default touch boost to 200 ms @ 75% floor \(boostMaxC=68 C, mem\_mc gate 80 C\), raised quietNs threshold to 30%, and halved memDownNs hysteresis to 480 ms.
+- Added one-shot per-CPU MIDR\_EL1/MPIDR\_EL1/ID\_AA64MMFR&\#123;0,1,2&\#125;\_EL1 TGran16 hardware probe thread \(fuxiTgran16ProbeThread\) in package/CpuFreqProbe.cpp to verify Stage-1/Stage-2 16 KiB granule support across all 8 SM8550 cores.
+- Updated package/CpuFreqProbe.cpp extern native\_adreno\_method\_stats declaration from \[20\]\[4\] to \[22\]\[4\] to match Adreno740@0bd6c5e.
 
 ### 完成条件 {#cpu-completion}
 
@@ -339,6 +346,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 - Hardware-verified b24f385 persistent resume \(persist st=2 hdr=0 wb=1 lba=92610618 xid=1657 err=0\), disk0=NativeRamBlock \(Settings -&gt; General -&gt; About Capacity=129 GB, Available=126.6 GB\), 3 internal block devices marked, and owner-staged-apps union=5/0 + ls=1033 restoring all stock iOS apps. Adjusted Data seed from 120 GiB \(128.85 GB -&gt; 129 GB\) to 119 GiB \(127.78 GB -&gt; exact 128 GB\).
 - Merged PR \#1: added read-only FAT16/FAT32 volume reader package/FatVolume.&\#123;c,h&\#125; for in-place reading of device firmware partitions.
 - Root-caused Files.app SIGSEGV \(far=0x10 at DesktopServicesPriv+0x2e3dc after 'Failed to get root URL. NSCocoaErrorDomain Code=4 Rave24A446.V57SystemCryptex' on 1dc0101\): zword decompilation of DesktopServicesPriv and CoreServicesInternal proved native-union-statfs-fsid.patch rewrote statfs/getfsstat f\_fsid of the SystemCryptex MNT\_UNION layer over '/' to V57OS's MNT\_ROOTFS f\_fsid without updating stat\(2\) or getattrlist\(2\), so CoreServicesInternal's getmntinfo\_r\_np fsid match failed with ENOENT and left DesktopServicesPriv's root TNode NULL. Added patches/xnu/fuxi-union-root-fsid.patch to report the same MNT\_ROOTFS f\_fsid across stat\(2\) and getattrlist\(2\) \(ATTR\_CMN\_DEVID/ATTR\_CMN\_FSID\) and hide the duplicate '/' union entry from getfsstat\(2\) while preserving MNT\_UNION on statfs\(2\)/fstatfs\(2\).
+- Added strong native\_ufs\_store\_readv\(\) sequential wrapper in package/SourceStorage.cpp forwarding to qusno1/ShengUfs@3475e76 native\_ufs\_store\_read\(\) so RamBlock@847e720 links cleanly on arm64e with zero unresolved weak imports.
 
 ### 完成条件 {#storage-completion}
 
@@ -425,6 +433,8 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 - Enabled native iOS Auto-Lock / auto-screen-off: added fuxi-dim-factor \(0..65535\) pre-lock OLED dimming without mutating gLastLit in package/FuxiBacklight.cpp, paired with DisplayBrightnessFactor fractional dimming and one-time SpringBoard FuxiAutoLockMigrated cleanup in scripts/build-fuxi-gpu-addon.py.
 - Fixed FuxiBacklight copyDisplayTimestamp\(\) returning live mach\_continuous\_time\(\) on every query \(replaced with persistent gDisplayOnTs set at boot and wake in package/FuxiBacklight.cpp\) and added SpringBoard FuxiAutoLock GlobalBacklightIdleTimer diagnostics in scripts/build-fuxi-gpu-addon.py and package/fuxi-logdump.m.
 - Fixed Auto-Lock 1 Hz GlobalBacklightIdleTimer reset loop \(verified in fuxi-usb-debug-9c3ce9e.log\): removed wake-on-read side effect from FuxiBacklight::copyDisplayTimestamp\(\), wired fuxi\_touch\_display\_power\(\) on display power transitions in package/FuxiBacklight.cpp, and suppressed redundant identical-config shouldReset=YES calls + Pearl activateAttentionDetection on GlobalBacklightIdleTimer in scripts/build-fuxi-gpu-addon.py \(clearing state on suspend/resume/invalidate\).
+- Added -Oz to compile\_cpp\(\) in scripts/build-fuxi-legacy-display-27.py so display/platform probe objects match the -Oz V57AP \_\_TEXT\_EXEC size budget.
+- Adapted scripts/build-fuxi-legacy-display-27.py adapt\_fuxi\_legacy\_display\(\) anchors \(13/13\) to GopFramebuffer@06b3fbf \(preserving 1206x2622-&gt;1080x2400 VIG0 QSEED4 scaling, auto-discovered pipes/CTL, CMD-mode CTL\_START, and scaled-swap dstRect mapping\), added NativeDpuBackend.h to inputs, and added strong no-op/default stubs for new optional weak\_import hooks in GopFramebuffer@06b3fbf, AppleKeyStoreState@f08daaa, and ArmCpu@13a27d4.
 
 ### 完成条件 {#display-completion}
 
@@ -491,6 +501,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 - Silenced pre-Apple-logo boot test vibration under default haptics=1 in package/FuxiHapticsProbe.cpp \(gated on haptics&gt;=2\) and lowered streaming VMAX from 3600 to 2400 mV in package/FuxiHapticsCore.h to eliminate LRA buzzing noise.
 - Camera Phase 1 \(native iOS 27 ISP.mediacapture mock HAL\): zword disassembly of V57AP 24A446 CMCapture/CoreMedia/CMCaptureDevice/H16ISP verified ProbeCameraDriverService entry 0 \(AppleCamera -&gt; /System/Library/MediaCapture/ISP.mediacapture -&gt; ISPCaptureDeviceCreate\), all arm64e PAC vtable diversities \(CMBaseClass 0xb911, Device 0xe0cc, Stream 0x49c6\), and PixelBufferHandler\(CVPixelBufferRef, CMTime\); added package/FuxiCamera&\#123;Probe,Service&\#125;.cpp, patches/xnu/fuxi-camera-hal-mount.patch, camera/FuxiIspCapture.m \(Front=pure white, Back=pure black\), scripts/build-camera-hal.py \(--camera in build-fuxi-gpu-addon.py and package.yml\), package/tests/camera\_fill\_host.c \(ASan+UBSan\), and re-enabled com.apple.cameracaptured in BootWatchdogPolicy.c.
 - Implemented Tap-to-Wake \(package/FuxiTapToWakeCore.h, package/FuxiTouchProbe.cpp, package/FuxiHidButtons.cpp fuxi\_hid\_send\_wake\_pulse; default tap-to-wake=1 with 600 ms post-sleep grace and 1200 ms debounce suppressing raw asleep digitizer reports\), PM8550 4-channel MVFLASH torch driver \(package/FuxiFlashCore.h, package/FuxiFlashProbe.cpp\), and SM8550 platform sleep board wake hooks \(package/FuxiSleep.cpp, fuxi\_buttons\_sleep\_should\_wake, fuxi\_touch\_sleep\_should\_wake\) wired into package/HidInputProbe.cpp and scripts/build-fuxi-touch-hid-27.py.
+- Compiled package/WifiAwdl.cpp alongside WifiProbe.cpp and WifiNet.cpp with -Oz in scripts/build-fuxi-touch-hid-27.py for V57AP kernel \_\_TEXT budget headroom.
 
 ### 完成条件 {#input-completion}
 
@@ -498,11 +509,11 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 
 ### 当前范围 {#input-limits}
 
-- ST FTM5 10-finger multi-touch, native IOHIDEventService power/volume buttons, and PM8550B HAP525\_HV LRA haptics are hardware-verified; FIFO waveform haptic streaming polish remains optional.
+- ST FTM5 10-finger multi-touch, native Tap-to-Wake, native IOHIDEventService power/volume buttons, and PM8550B HAP525\_HV LRA haptics are hardware-verified; FIFO waveform haptic streaming polish remains optional.
 
 ### 下一步 {#input-next_action}
 
-- Optionally tune PM8550B FIFO waveform playback and SDAM F0 calibration after camera bring-up.
+- Optionally tune PM8550B FIFO waveform playback and SDAM F0 calibration after rear camera and GPU/video milestones.
 
 ### 证据 {#input-evidence}
 
@@ -582,6 +593,8 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 - Added SpringBoard FuxiAutoLock GlobalBacklightIdleTimer configuration and caller-backtrace diagnostics in scripts/build-fuxi-gpu-addon.py.
 - Passed --sapd-bin and --fp-engines-dir through scripts/build-fuxi-gpu-addon.py to stage arm64 fuxi-sapd, org.unixnu.fuxi.sapd.plist, and libCoreFP.so/libstoreapi.so into gpuaddon.bin and owner-trust.bundle.
 - Updated SpringBoard AWAttentionAwarenessClient hooks in scripts/build-fuxi-gpu-addon.py to disable Pearl activateAttentionDetection and suppress redundant identical-config 1 Hz GlobalBacklightIdleTimer shouldReset=YES calls while preserving genuine timeout/mode changes and suspend/resume resets.
+- Added -Oz to scripts/build-fuxi-adreno740-accelerator.py so NativeAdrenoAccelerator.o matches the -Oz V57AP \_\_TEXT\_EXEC size budget.
+- Hardened scripts/fetch-sheng-dts.py with a single-request sparse git seed \(arch/arm64/boot/dts/qcom + include/dt-bindings\) plus HTTP 429/5xx Retry-After exponential backoff to prevent transient raw.githubusercontent.com HTTP 429 failures on CI.
 
 ### 完成条件 {#gpu-completion}
 
@@ -636,6 +649,16 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 - Hardware-verified dae7bcc \(boot.img sha256 4c2c557b...\) on Xiaomi 13: WCN7850 Bluetooth \(QcaBluetooth UART14 + BlueTool + patched arm64e bluetoothd + QcaBTType0.dylib\) works on first boot.
 - Extended scripts/build-wifi-userspace.py \(ios27\) to compile, 4K-sign with diagnostic entitlements, and register org.unixnu.fuxi.logdump \(/usr/libexec/fuxi-logdump\) into the merged launchd cache and owner trust cache.
 - Shrank static native\_wifi\_text\[512\]\[112\] and native\_wifi\_note\[128\]\[112\] rings in package/WifiProbe.cpp to \[16\]\[112\] \(saving 66.5 KiB of kernel \_\_DATA; fuxi prints notes directly to serial\) so native \_\_DATA fits below V57AP's first retained kext after merging PR \#2 \(QcomIris\).
+- Added en0 BPF tap \(c000fde\), APPLE80211\_IOC\_RSSI\_BOUNDS ioctl 106 for wifid Auto-Join + idle passive scan coalescing \(3aa9b0a\), and Apple80211FilterMonitoringEvent ioctl 564 \(bf4b597\) so WiFiDeviceScheduleWithRunLoop completes SCDynamicStore IPv4/primary registration instead of disassociating every 60s; restored WifiProbe.cpp request log cap to 40.
+- Followed upstream WCN7850 software AWDL/AirDrop stack onto iOS 27 \(24A446\): pinned Ath12kWifi@aa9a1b02 \(WCN7850 AWDL/AirDrop engine, HW datapath, BA state machine, fast scan, 4096/2048 RXDMA\) and QcaBluetooth@2e10ce0c \(2.4 GHz Wi-Fi/AWDL LE scan coexistence\) in feeds.toml, generalized .github/workflows/package.yml FreeBSD source pinning across any Ath12kWifi feed hash, updated scripts/build-ath12k-wifi.py \(-Oz, nw\_awdl\_bridge.c cfg80211 include, AWDL/country/teardown/M3 exports\) and package/WifiScan.h \(SHENG\_WIFI\_SCAN\_FREQUENCIES=64, READ=128\), ported package/WifiAwdl.&\#123;h,cpp&\#125; + WifiAwdlCore.h + WifiAwdlIoucRing.h + WifiLink.h, published native awdl0 BSD ifnet \(IFEF\_AWDL 0x003e0000\) + IO80211P2PInterface \(AirLink\) + IO80211APIUserClient \(shared-memory IOUC event pipe ring + selectors 0..5/7\) and en0 AWDL coordination ioctls \(kCardCaps bit 32, kVirtualIfCreate/Delete/State, kGatewayAddress\) in package/WifiNet.cpp \(default on alongside wifi=5, awdl=0 opt-out preserving 970/996 B kernel\_args budget\), wired sheng\_wifi\_awdl\_start + kArenaBlocks=32768 + pci\_mrrs in package/WifiProbe.cpp, sheng\_bt\_set\_awdl\_coex -&gt; qbt\_set\_wifi\_coex in package/BluetoothProbe.cpp, wifip2pd/sharingd/rapportd in patches/xnu/fuxi-vmm-present-proc-filter.patch, IO80211APIUserClient in patches/xnu/fuxi-adreno-sandbox.patch, and host ASan/UBSan tests in package/tests/wifi\_awdl\_host.cpp.
+- Scoped -DCONFIG\_ATH12K\_DEBUG in scripts/build-ath12k-wifi.py to src/nw\_debug.c and ath12k:core.c only, compiling out \~381 dead ath12k\_dbg/ath12k\_dbg\_dump call sites and format strings \(nw\_wifi.c hardcodes ath12k\_debug\_mask = 0 at runtime\) to reclaim V57AP \_\_TEXT\_EXEC and \_\_TEXT headroom.
+- Hardware test of c267bf8d verified WCN7850 AWDL PSF/MIF over-the-air peer discovery and sharingd awdl0:8770 mDNS resolution, while exposing 39-65 ms ROC latency \(roc=65/39\) and 153 ms worker stalls caused by WifiProbe.cpp pSleep\(\) calling IOSleep\(\) instead of MSI-waking msiWait\(\). Switched pSleep\(\) to msiWait\(\) and aligned the worker yield slice to 4 ms \(matching upstream UniXNU-sheng\).
+- Hardware test of f23b3f2 verified end-to-end outbound AirDrop \(Xiaomi 13 -&gt; real iPhone over native awdl0 + \_asquic.\_udp.local, transfersCompleted=1, ud=65/3/1/0\) and cleared BYSetupAssistantNeedsToRun \(0 buddy blocks in bluetoothd/audioaccessoryd\). Root-caused slow initial discovery \(c=10/0/71, 25s first lock\) and inbound BLE Type 5 wake-up loss \(BLE device lost after t=148.9s\): \(1\) package/WifiAwdlCore.h CN defaults used seq\[0\]=149 \(1/16 ch 6 slot vs real CN iPhone 6,0,149,...,6,0,149\) and did not push set\_chanseq on country refresh/sync enable; updated CN seq\[0\]=6 and pushed chanseq on refresh/enable; \(2\) QcaBluetooth qbt\_set\_wifi\_coex\(\) injected raw 0x2041 while scanning was active and crushed 30/300ms BLE scan to 10/300ms \(3.3% duty\); gated qbt\_set\_wifi\_coex behind opt-in bt-awdl-coex=1 in package/BluetoothProbe.cpp \(relying on WCN7850 on-chip PTA\) and added 30s \[fuxi-bt\] discovery telemetry under qcom-usb-debug=1.
+- Second 30-min live AirDrop/BT run on f23b3f2 \(fuxi-usb-debug-f23b3f2-run2.log, 55,248 lines\) plus zword decompilation of V57AP 24A446 Sharing.framework and CoreWiFi.framework resolved three remaining items: \(1\) wifip2pd 'Failed to parse event\[55\]: 00000000 / 01000000' on boot and screen sleep/wake was caused by WifiAwdlCore.h/WifiAwdl.cpp posting a 4-byte uint32\_t instead of iOS 27's 248-byte \(0xf8\) apple80211\_driver\_available\_data \(verified from -\[CWFDriverAvailabilityMessage initWithDriverAvailabiltyData:\] at 0x2428d1a10: version=1, flags=0x20 FwLoaded, available, reason\_string\[216\], trap\_info\_seq\_num\); added sheng\_a80211\_driver\_available\_data + sheng\_awdl\_post\_driver\_available\(\) and host ASan/UBSan tests; \(2\) STA+AWDL transfers ran on ACK-less mon\_vdev \(dp\_mode=1 default in Ath12kWifi only activates HW datapath when en0 is disconnected\), causing 1338 retries, 5 KB/s throughput, and 18.6s stall -&gt; Sharing.SFAirDropReceive.Failure Code=5 \(receiverCancelled\); enabled Ath12kWifi's on-demand STA+AWDL HW datapath coex \(nw\_awdl\_set\_dp\_mode\(4\), overridable via awdl-dp-mode=0..4\) and added dp\_stats/BA transition telemetry in package/WifiAwdl.cpp; \(3\) confirmed AirPods clone popup stalling at RSSI -18 \(0\)t\~U was SFProximityEstimatorMaxOfMean requiring windowSize=16 samples while f23b3f2's bt-awdl-coex starved scanning \(already fixed in f514f6a\), and confirmed kTCCErrorDomain Code=2 on /usr/libexec/sharingd is benign non-bundle daemon behavior \(assetsd still imports received photos via PhotoKit\).
+- Hardware-verified f959840 \(fuxi-usb-debug-f959840.log, boot.img sha256 631c81dd...\): event\[55\] parse errors dropped to 0, dp\_mode=4 HW datapath achieved 13.7 MB/s \(110 Mbps\) sustained \~500 MB AirDrop receive with 0 retries \(rxd=242093/0/0, 99.6% HW ACK\), and bt-awdl-coex=0 restored 620 BLE AirPods packets at -31..-50 dBm. Root-caused and fixed remaining AirDrop/popup issues: \(1\) auto screen-off killed active AirDrop transfers because fuxi\_wifi\_display\_power\(\) in package/WifiNet.cpp called sheng\_wifi\_awdl\_radio\_power\(0\) -&gt; sleep quiesce; removed display-sleep AWDL teardown so awdl0 follows native sharingd/wifip2pd lifecycle and en0 Wi-Fi power only; \(2\) flaky bidirectional discovery \(32.88 s Bonjour stall\) and false 'receiverDeclined' on outbound Send \(HELLO request timeout -&gt; SFAirDropSend.Failure Code=3\) were caused by Ath12kWifi dp\_mode=4 pulling up vdev=2 \(rx\_mode=0\) on arbitrary discovery-phase TCP SYNs and unconditionally renewing the 8 s hold on unacked TX retries \(blinding mDNS &amp; PSF/MIF RX\); added patches/drivers/ath12k-awdl-dp4-coex.patch staged cleanly via scripts/build-ath12k-wifi.py to require port 8770 or &gt;512 B payload for TCP HWDP triggers, gate 8 s hold renewal on real HW ACK/RX progress, and release stalled unacked vdev=2 after 2 s for a 1.5 s mon\_vdev/ROC discovery breath; \(3\) added HeadphoneProxService to patches/xnu/fuxi-vmm-present-proc-filter.patch and package/fuxi-logdump.m while sampling repetitive 40 Hz BLE Prox lines to &lt;= 1/s so sharingd proximity/popup decisions are captured without throttling.
+- Patched version-locked 24A446 bluetoothd at 0x1000b61e4 \(\_HCIEventHandler\_ExtendedAdvertisingReport: sub w8, w8, \#0x50 -&gt; nop\) in scripts/build-bluetooth-userspace.py so standard BT 5.0 0x3E/0x0D extended advertising reports decode to primary advertising channel 37 instead of unknown Ch 40 \(matching Apple legacy 0x3E/0x02 reports and unblocking nearbyd BtProxMaxOfMeanOfChanFilter / BtProxMedianOfMeanOfChanFilter for AirPods pairing popups\).
+- Hardware-verified native iOS 27 AirPods proximity popup, pairing, battery status UI, and audio on Xiaomi 13 \(boot-nearbyd-fix3.img / fuxi-usb-debug-nearbyd-fix3.log + fuxi-usb-debug-paired-popup.log\): \(1\) published native 16-byte /arm-io/wlan/wifi-antenna-sku-info \(version=1, 'M' matching board.toml US LL/A A3258\) in package/WifiProbe.cpp::publishMac\(\) so libMobileGestalt MGCopyAnswer\('WSKU'\) resolves cleanly and eliminates nearbyd SIGABRT in ConstructRegulatoryTxPowerTableMap \(roseRegulatoryCompliancePowerTables.cpp:1112\); \(2\) added board.toml text\_fixups nearbyd+0x2af500 \(supportsUWB=0 -&gt; native RoseServiceProviderSurrogate\) and sharingd+0x279a8/+0xae4f8 \(AirPodsProxNiAsSampleProvider=0 for non-AOP SM8550 where AONSense.isAvailable=false, forwarding AirPods BLE samples directly from sharingd to nearbyd NINearbyUpdatesEngine -&gt; didUpdateRegion -&gt; \#ni\_estimator -&gt; HeadphoneProxService\).
+- Hardware-verified HeadphoneProxService first-time pairing animation lag &amp; UI hang fix on Xiaomi 13 \(boot-nearbyd-fix4.img / fuxi-usb-debug-nearbyd-fix4.log, fixup=20/20\): root-caused via zword decompilation of 24A446 HeadphoneProxService to HeadphonePresenter.makeAssets \(0x10010bf08\) recreating uncached ProductKit.HeadphonePairing2.Assets.videoView\(.intro\) on every 15-40 Hz BLE-driven updateCurrentCard\(\) -&gt; makeViewModel\(\) while HeadphoneConnectViewController.update\(viewModel\) drops old players without stop\(\), spawning 262+ AVQueuePlayers in 12s and hitting XNU's 512 workqueue thread cap \(524t deadlock\); added 6 surgical board.toml text\_fixups \(HeadphoneProxService+0xf8238/+0xf8040..0xf8060/+0xf8198/+0x10eff0\) to skip redundant videoView\(.intro\) allocation during card updates while preserving initial video playback and assets.features \(Completing videoTarget setup 262+ -&gt; 3, SFMediaPlayerView deallocated before calling stop 130+ -&gt; 0, Hang detected 0, smooth full Pairing -&gt; Control Center -&gt; Hey Siri -&gt; Battery -&gt; didCompleteFlow\).
 
 ### 完成条件 {#network-completion}
 
@@ -643,11 +666,11 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 
 ### 当前范围 {#network-limits}
 
-- WCN7850 Wi-Fi \(PCIe0/MHI/Ath12kWifi\) and QCA Bluetooth are hardware-verified; low-power sleep-resume Wi-Fi/BT handoff awaits full system suspend.
+- WCN7850 Wi-Fi \(BPF tap, Auto-Join, ioctl 564\), software AWDL/AirDrop \(awdl0 + IO80211P2PInterface + IO80211APIUserClient\), and QCA Bluetooth \(2.4 GHz coex\) are integrated; low-power sleep-resume Wi-Fi/BT handoff awaits full system suspend.
 
 ### 下一步 {#network-next_action}
 
-- Integrate Wi-Fi and Bluetooth suspend/resume hooks once platform sleep is implemented.
+- Hardware-verify WCN7850 AWDL/AirDrop discovery/transfer and bf4b597 Wi-Fi Auto-Join stability on Xiaomi 13, then integrate suspend/resume hooks once platform sleep is implemented.
 
 ### 证据 {#network-evidence}
 
@@ -772,6 +795,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 - Tightened ThermalPolicy.h and ThermalLevel.h from tablet \(sheng\) thresholds to Xiaomi 13 \(fuxi\) handheld envelope: d0 shed 80/84/88 C \(p\_hot 85/88/92 C\), d1 ramp 88..96 C, d2 ramp 90..97 C, DDR 85/80 C, GPU tiers 78/82/86 C, CPU mTPL 80/86/100 C, GPU mTPL 76/82/100 C, battery 39/42/45 C, and sustained SLEEPING critical at SoC 100/97 C or battery 47/45 C.
 - Tightened Xiaomi 13 handheld sustained thermal curves in package/ThermalPolicy.h after fb51eee 38 C battery / 74-84 C SoC soak: d0 shed 72/76/80 C \(p\_hot 78/82/86 C\), d1 ramp 78..88 C -&gt; 60%, d2 ramp 80..90 C -&gt; 60%, DDR mem-thermal 80/75 C \(80% P cap\), and GPU thermal trips 72/76/80 C \(2 C hysteresis\); verified with expanded ASan/UBSan host tests in package/tests/thermal\_policy\_host.c.
 - Added SM8550 platform sleep board registration \(package/FuxiSleep.cpp via armcpu\_sleep\_register for platform-sleep=1\) with PMK8550 power button \(INTID 513\) and ST FTM5 touch TLMM \(INTID 240\) wake-source filtering; kept sleep-disabled=1 default in board.toml until Auto-Lock and Tap-to-Wake are hardware-verified.
+- Aligned battery power source with native iOS 27 AppleSmartBattery contract for Settings -&gt; Battery: renamed ShengBattery to AppleSmartBattery \(verified zero symbol collision in V57AP kernel.macho\) in package/ShengBattery.cpp, published Serial \(from /chosen/unique-chip-id\), MaximumCapacityPercent, BatteryData \(CycleCount, DesignCapacity, FullChargeCapacity, MaxCapacity, NominalChargeCapacity, StateOfCharge, Voltage, Flags, Serial\), UpdateTime, BootVoltage, AppleRawBatteryVoltage, AvgTimeToEmpty/Full, BestAdapterIndex, AtWarnLevel, VirtualTemperature, and AdapterDetails.Description via helpers in package/ShengBattmgr.&\#123;h,c&\#125;, and re-enabled com.apple.PerfPowerServices + com.apple.PerfPowerServicesExtended in package/BootWatchdogPolicy.c so PLBatteryAgent and BatteryUI charging/daily-usage graphs run.
 
 ### 完成条件 {#power-completion}
 
@@ -779,11 +803,11 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 
 ### 当前范围 {#power-limits}
 
-- RPMh rail votes, TSENS v2 thermal monitoring, EPSS CPU/L3/DDR + GPU DCVS, and single-cell ADSP battery telemetry are hardware-verified; deep system suspend/resume remains unimplemented.
+- RPMh rail votes, TSENS v2 thermal monitoring, EPSS CPU/L3/DDR + GPU DCVS, Auto-Lock, single-cell ADSP battery telemetry, and 67W MiPPS fast charging are hardware-verified; deep system suspend/resume remains unimplemented.
 
 ### 下一步 {#power-next_action}
 
-- Implement platform sleep/resume power-domain handoff once core peripherals \(including camera\) are brought up.
+- Implement platform sleep/resume power-domain handoff once rear camera and GPU/video milestones are complete.
 
 ### 证据 {#power-evidence}
 
@@ -883,6 +907,13 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 - Hardware-tested 43a73d1 \(fuxi-usb-debug-43a73d1.log: familycircled fetched setup/familykit/getFamilyDetails HTTP 200 Success, clearing Settings Family Sharing unavailable\) and fixed four log-verified issues: \(1\) added /appleaccountd and /Family.app/Family to fuxi\_compat\_suffixes\[\] in patches/xnu/fuxi-appleid-compat-inject.patch \(appleaccountd\[150\] missed full-path injection on iOS 27, causing Trusted Devices 401 / AADeviceListError 9 / 1006\); \(2\) extended fuxi\_host\_is\_icloud\(\) in package/FuxiAppleID.mm to match icloud.com.cn / .icloud.com.cn \(fixing cloudd gateway.icloud.com.cn empty X-Mme-Device-Id / CKInternalErrorDomain 2011\), added Family role, enabled kRoleAbsinthe in akd, and hooked AKAbsintheSigner signatureForURLRequest: / signatureForURLRequest:completionHandler: via fuxi-sapd \(eliminating akd NACInit -42184 during com.apple.family loading\); \(3\) restored the 5 required IOPower SMC keys in package/fuxi-absinthe-nac.c \(with deterministic state.json derivation in package/fuxi-sapd.mm\) after AOSKit NACInit returned -44006 under default FUXI\_NAC\_FLAG\_NO\_SMC.
 - Hardware-verified 9c3ce9e \(fuxi-usb-debug-9c3ce9e.log: Settings Trusted Device List restored, appleaccountd setup/account/getPhoto HTTP 200 155 KB, cloudd gateway.icloud.com.cn err=F 25 KB, AKAbsintheSigner + fuxi-sapd NAC signed type=0x02 with zero -44006/-42184\) and closed remaining missed AuthKit/AppleAccount/RemoteUI hooks in package/FuxiAppleID.mm: hooked AADeviceProvisioningSession real selectors \(addProvisioningInfoToURLRequest:sendEmptyValues:, addProvisioningInfoToAARequest:, addProvisioningInfoToAARequest:withFallback:, provisionDeviceWithData:, synchronizeProvisioningWithData:, eraseProvisioning; fixing familycircled ADIOTPRequest -45070 and Family adid calls\), AKAppleIDServerResourceLoadDelegate \(signRequest:, signRequest:withCompletionHandler:, signRequestWithCommonHeaders:\) and RUIHTTPRequest \(loadRequest:, \_loadRequestMain:\) for Family setup/family/v2/ios/initiateFamily 401, NSURLSession/\_\_NSURLSessionLocal uploadTaskWithRequest:fromData: variants, and AKURLSession \(beginDataTaskWithRequest:, beginAuthenticationDataTaskWithRequest:\) with expanded fuxi\_host\_is\_gsa\(\) \(idms\*.apple.com, appleid.apple.com, auth.apple.com, gsa.icloud.com, /liveness, /checkin\).
 - Fixed Objective-C++ block ternary compile error \(\`cb ? wrapped : nil\`\) in package/FuxiAppleID.mm:1236 by passing wrapped directly to gOrigAkSrlSignReqComp.
+- Removed superseded local Windows Absinthe relay scratch files and stale out/absinthe-relay-win reuse path from scripts/fetch-aoskit.py now that fuxi-sapd handles on-device Unicorn x86-64 signing.
+- Fixed every-boot LaunchServices \(.csstore\) rebuild without breaking SpringBoard across reboots: updated patches/xnu/fuxi-bindfs-vol-uuid.patch so boot bindfs mounts receive a deterministic f\_fsid \(FNV-1a32 of \(f\_mntonname, f\_mntfromname\) in minor 0x100000..0x1fffff with vfs\_getvfs collision probing\) and a unique deterministic RFC 4122 v5 ATTR\_VOL\_UUID \(sharing one derived Preboot UUID across /private/preboot and /private/preboot/Cryptexes/\* without colliding with APFS Data/OS UUIDs\), and updated native\_ls\_store\_drop\(\) in patches/xnu/fuxi-staged-apps-union.patch to drop stale stores once per schema generation via /private/var/ngpu/ls-store-v2 \(with ls-drop=1 boot-arg override\).
+- Extended patches/xnu/fuxi-vmm-present-proc-filter.patch with wifip2pd,sharingd,rapportd and patches/xnu/fuxi-adreno-sandbox.patch native\_adreno\_connect\_granted\(\) with IO80211APIUserClient so wifip2pd passes virtual-machine checks and maps the awdl0 shared-memory IOUC event pipe.
+- Hardware test of c267bf8d \(run3.log\) confirmed keeping persisted .csstore across reboots still crashes SpringBoard at SBApplicationController.m:233 \('Got nil for \_systemAppInfo.', 0x224e6f880\) because lsd marks AppSync's MNT\_DONTBROWSE bindfs /System/Library/CoreServices mount offline on reload; restored every-boot LaunchServices store drop in patches/xnu/fuxi-staged-apps-union.patch \(with opt-in ls-keep=1\), extended fuxi-vmm-present-proc-filter.patch to hide kern.hv\_vmm\_present from bluetoothd/audioaccessoryd/SharingViewService, and bumped purplebuddy SetupVersion=27 + SetupLastExit in scripts/prepare-fuxi-data-seed.py.
+- Hardware-tested ded7b19 \(fuxi-usb-debug-45219b15.log\): second boot succeeded cleanly and AWDL pSleep-&gt;msiWait improved unicast/group data exchange \(rxd=7/36/1, ud=14/21/11/0, wifip2pd 154 AF frames 0 drops, AWDLDatapathInitiator established, sharingd resolved \_airdrop.\_tcp Bonjour to Hostname:8770 before failing discovery while audiomxd flooded fuxi-logdump with 1,500 lines/s throttling &gt;100k critical lines\), while audioaccessoryd/bluetoothd still saw BYSetupAssistantNeedsToRun\(\)==true / buddyHasNotCompleted==true. Added AirDrop and mDNSResponder to patches/xnu/fuxi-vmm-present-proc-filter.patch, added ForceNoBuddy=True \(dropping integer SetupState=4\) to scripts/prepare-fuxi-data-seed.py, and filtered audiomxd bootstrap spam plus added mDNSResponder/AirDrop/ProxCard/Bonjour/8770 diagnostics in package/fuxi-logdump.m.
+- Reconciled fuxi XNU and DarwinBoot patches with upstream UniXNU@0c125dc: dropped superseded fuxi-8gib-bootstrap-tables.patch and fuxi-wifi-association-event.patch, rebased fuxi-bindfs-vol-uuid.patch on upstream bindfs-stable-fsid-uuid-and-ls-store-persist.patch + native-union-statfs-fsid.patch \(preserving /private/preboot/Cryptexes UUID/fsid unification\), simplified fuxi-union-root-fsid.patch to getfsstat/getfsstat64 duplicate-root filtering, and refreshed patches/darwinboot/01-entry-poc-clean.patch for DarwinBoot@28bf7ae \(label 6:\).
+- Updated patches/drivers/ath12k-awdl-dp4-coex.patch to gate AWDL xfer\_lock and dp\_mode=4 HWDP hold on real bulk/AirDrop frames \(hwdp\_last\_bulk\_ms / hwdp\_uc\_bulk\_tx\_n for port 8770 or len &gt; 512 B instead of \~60 B QUIC keepalives and PSF/MIF mgmt RX\) and clear xfer\_lock\_until\_ms on the 2000 ms unacked discovery breath so post-transfer AWDL never deadlocks at xl=1 for 5 minutes.
 
 ### 完成条件 {#packaging-completion}
 
@@ -890,11 +921,11 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 
 ### 当前范围 {#packaging-limits}
 
-- Board-staged Adreno740 patch patches/adreno740/cpu-table-replay.patch remains applied at build time until upstreamed.
+- Board-staged Adreno740 patch patches/adreno740/cpu-table-replay.patch remains applied at build time until upstreamed; on-device iCloud sync and APNs push notifications remain pending.
 
 ### 下一步 {#packaging-next_action}
 
-- Build and hardware-verify the 8 GiB RAM + 119 GiB \(128 GB\) persistent Data release.
+- Keep macos-26 CI builds green and hardware-verify bf4b597 Wi-Fi stability before starting the next subsystem milestone \(GPU / Baseband / rear camera\).
 
 ### 证据 {#packaging-evidence}
 
@@ -1024,6 +1055,18 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 - Re-enabled com.apple.familycircled in package/BootWatchdogPolicy.c \(fixing Settings Family Sharing unavailable / com.apple.familycircle.agent XPC error 3: No such process\), added familycircled/cdpd/cloudd to package/fuxi-logdump.m kDefaultProcesses, and added FUXI\_NAC\_FLAG\_NO\_SMC assertion to package/tests/absinthe\_nac\_host.c.
 - Added Family, translationd, and mobileassetd to package/fuxi-logdump.m kDefaultProcesses and updated package/tests/absinthe\_nac\_host.c to assert default SMC keys enabled \(flags &amp; FUXI\_NAC\_FLAG\_NO\_SMC == 0\) required by AOSKit NACInit.
 - Added NativeAdrenoMetalPlugin.dylib to package/fuxi-logdump.m kDefaultProcesses so SpringBoard/backboardd plugin diagnostics appear in FXLOG, and wired ASan+UBSan host test suites package/tests/fuxi\_flash\_host.c and package/tests/fuxi\_ttw\_host.c into scripts/pre-push-check.py.
+- Extended scripts/pre-push-check.py printf/IOLog specifier audit recursively across package/ \(including package/gnss/\) and deduplicated package/fuxi-logdump.m urgent keywords.
+- Logged \[fuxi-tgran16\] per-core ID\_AA64MMFR0\_EL1 TGran16 report once after armcpu\_cpu\_init\_completed \(and repeated at +25s/+65s under qcom-usb-debug=1\) in package/CpuFreqProbe.cpp.
+- Added ASan/UBSan host unit test package/tests/bindfs\_id\_host.c \(wired into scripts/pre-push-check.py\) verifying deterministic f\_fsid and RFC 4122 v5 ATTR\_VOL\_UUID uniqueness, Preboot/Cryptexes grouping, and Data/OS non-collision across all 18 fuxi boot bindfs mounts.
+- Re-enabled com.apple.PerfPowerServices and com.apple.PerfPowerServicesExtended in package/BootWatchdogPolicy.c, added PerfPowerServices/powerd/bluetoothd/sharingd diagnostic filters to package/fuxi-logdump.m, and wired ASan/UBSan host test package/tests/battery\_snapshot\_host.c \(34 checks on ShengBattmgr.c\) into scripts/pre-push-check.py.
+- Added wifip2pd/rapportd and awdl0/AWDL/AirDrop keywords to package/fuxi-logdump.m and wired ASan/UBSan host test package/tests/wifi\_awdl\_host.cpp \(42 checks on WifiAwdlCore.h and WifiAwdlIoucRing.h\) plus static AWDL/coex invariant checks into scripts/pre-push-check.py.
+- Added -Oz to scripts/build-fuxi-usb-27.py and scripts/build-fuxi-usb-debug.py so QcomDwc3, UsbProbe, and QcomXnuUsbDebug match the -Oz V57AP \_\_TEXT\_EXEC size budget.
+- Hardware test of c267bf8d confirmed all 8 SM8550 cores support 16 KiB pages \(\[fuxi-tgran16\] all\_cores\_16k=1, tgran16\_ok=8/8, mmfr0=0x0000022200101122 tg16=1 tg16\_2=2\) and verified Wi-Fi auto-join + Settings Battery UI; added audioaccessoryd and SharingViewService to package/fuxi-logdump.m.
+- Hardware log fuxi-usb-debug-f23b3f2.log \[fuxi-top\] showed fuxi-logdump burning 15.1s CPU per 30s \(50% core\) calling os\_log\_copy\_formatted\_message\(\) on audiomxd/backboardd/locationd/akd firehoses before filtering; trimmed package/fuxi-logdump.m kDefaultProcesses to active diagnostic targets, added mDNSResponder AWDL/Bonjour filter, and added BLE Prox/SFBLEDevice/ProximityEstimator/Type 5/Bonjour Server urgent keywords.
+- Added AegirPoster \(all default/error/fault lines\), PosterBoard \(Aegir/snapshot/error filter\), ReportCrash/ReportCrashService/osanalyticshelper, and Aegir/NanoUniverse/MTL/EXC\_/SIGABRT/SIGSEGV keywords to package/fuxi-logdump.m to capture background AegirPoster crash-loop diagnostics over usb\_debug serial.
+- Extended scripts/pre-push-check.py Gate 6 to verify patches/darwinboot/01-entry-poc-clean.patch, patches/adreno740/cpu-table-replay.patch, and build-fuxi-legacy-display-27.py adapt\_fuxi\_legacy\_display\(\) anchors directly against the synced UniXNU submodules.
+- Hardware log fuxi-usb-debug-59668f9.log + zword decompilation of 24A446 sharingd/nearbyd/bluetoothd root-caused both AirDrop post-transfer Waiting stalls and missing AirPods popups: \(1\) patched patches/drivers/ath12k-awdl-dp4-coex.patch to gate xfer\_lock / HWDP coex hold on actual bulk/AirDrop frames \(&gt;512 B or port 8770, ignoring \~60 B QUIC keepalives and PSF/MIF\) and clear xfer\_lock on the 2000 ms unacked discovery breath; \(2\) re-enabled com.apple.nearbyd in package/BootWatchdogPolicy.c \(required by sharingd ni\_estimator via com.apple.nearbyd.xpc.nearbyinteraction\), patched 24A446 bluetoothd 0x1000b61e4 \(sub w8, w8, \#0x50 -&gt; nop\) in scripts/build-bluetooth-userspace.py so standard BT 5.0 0x3E/0x0D extended adv reports default to Ch 37 instead of Ch 40 \(rejected by nearbyd BtProx\*OfChanFilter\), and enabled nearbyd/\#ni\_estimator logging in package/fuxi-logdump.m.
+- Updated scripts/pre-push-check.py to validate 1..16-byte single-page board.toml text\_fixups \(up to CS\_TEXT\_FIXUP\_MAX=32\) matching UniXNU's native-text-fixup spec, and recorded hardware verification of package/WifiProbe.cpp /arm-io/wlan/wifi-antenna-sku-info \(WSKU='M'\) + HeadphoneProxService pairing-hang text\_fixups on boot-nearbyd-fix4.img \(fuxi-usb-debug-nearbyd-fix4.log: fixup=20/20, videoTarget setups 262+ -&gt; 3, Hang detected=0\).
 
 ### 完成条件 {#diagnostics-completion}
 
@@ -1035,7 +1078,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 
 ### 下一步 {#diagnostics-next_action}
 
-- Keep scripts/pre-push-check.py green and add front-camera probe telemetry when starting camera bring-up.
+- Keep scripts/pre-push-check.py \(13 host ASan/UBSan test suites\) green and verify LaunchServices persistence \(ls-store-v2\), AppleSmartBattery + PerfPowerServices Settings -&gt; Battery UI, bf4b597 Wi-Fi stability, and de855ed TGran16 probe on hardware.
 
 ### 证据 {#diagnostics-evidence}
 
@@ -1093,18 +1136,58 @@ Xiaomi 13 \(fuxi, SM8550\) running iPhone 17 \(V57AP\) iOS 27.0.1 \(24A446\) arm
 
 ### 完成条件 {#camera-completion}
 
-- cameracaptured loads ISP.mediacapture, Camera.app shows pure white on Front and pure black on Rear with zero crashes.
+- PM8550 rear flashlight/torch \(lockscreen + Control Center\), cameracaptured ISP.mediacapture pipeline, and 4-sensor DMA capture scaffold are integrated.
 
 ### 当前范围 {#camera-limits}
 
-- Phase 1 serves solid white \(Front\) and solid black \(Rear\) mock frames; Phase 2 will drive Xiaomi 13 front sensor hardware \(qcom,cam-sensor1\).
+- Rear camera live capture still exhibits preview issues on Xiaomi 13 and requires further CCI/CSID/ISP debugging.
 
 ### 下一步 {#camera-next_action}
 
-- Hardware-verify Phase 1 on Xiaomi 13 via usb\_debug, address any extra CMCapture property keys observed in logs, then start Phase 2 SM8550 front camera sensor bring-up.
+- Debug rear camera sensor/CSID/ISP streaming on Xiaomi 13 while preserving working PM8550 torch and front camera pipeline.
 
 ### 证据 {#camera-evidence}
 
 按下一步操作收集证据。
+
+## sensors {#sensors}
+
+`implemented`
+
+### 硬件与依赖 {#sensors-inputs}
+
+- Xiaomi 13 SM8550 ADSP/SSC QSH sensors \(accelerometer, gyroscope, magnetometer, proximity, ambient light, orientation, 9-axis compass\), SSCPACK1 sensor config pack \(/private/var/ngpu/sensors/pack.bin or /private/var/db/fuxi-sensors/pack.bin\), and MPSS GNSS QMI LOC over UFS modem partitions.
+
+### 配置 {#sensors-configuration}
+
+- Default fuxisensors=0xcf \(on-demand accel/gyro/mag/prox/orient + FastRPC reverse file service + ALS + compass streams\); native Apple SPU-compatible IOHIDDevice instances \(Transport='ADSP'\) + /product/&\#123;accel,gyro&\#125; DT nodes + AppleSPULib 'ashd' FuxiSpuClient + native ADSP Raise-to-Wake + FuxiGnss IOService + standalone /usr/libexec/fuxi-sensord LaunchDaemon \(Transport='SPU', CLSimulationManager GNSS bridge\) + CoreBrightness auto-brightness.
+
+### 操作步骤 {#sensors-procedure}
+
+- Port SM8550 QSH/SSC sensor stack and MPSS GNSS/QMI LOC with native iPhone 17 interfaces \(no USB emulation\), build standalone /usr/libexec/fuxi-sensord in scripts/build-wifi-userspace.py, stage pack.bin via FUXI\_SENSORS\_PACK\_B64, and verify auto-rotate, gyroscope, Measure Level, compass, proximity, auto-brightness, Raise to Wake, and GPS on Xiaomi 13.
+
+### 开发经验 {#sensors-findings}
+
+- Hardware-verified 248df5d on Xiaomi 13 \(fuxi-usb-debug-248df5d.log, 2.9 MB, 0 drops\): ADSP loaded SSCPACK1 pack.bin \(82 entries, 182252 B, st=7 err=0\) and discovered all 7 sensor streams \(bmi26x accel/gyro 100 Hz, ak0991x mag + mag\_cal + akm\_rotv acc=3, TCS3720ALSPRX ALS, XiaoMi prox\); confirmed auto-rotate, Compass, and CoreBrightness auto-brightness \(DisplayAutoBrightnessActive=1.000\).
+- Implemented IODeviceTree /product/&\#123;accel,gyro&\#125; nodes in HidInputProbe.cpp \(fixing Measure Level / CMMotionManager availability\), smoothed FuxiBacklight perceptual curve for low-lux auto-brightness, added native ADSP Raise-to-Wake with proximity pocket rejection \(package/FuxiRaiseToWakeCore.h\), trimmed fuxi-logdump.m noise, and ported native SM8550 MPSS GNSS/QMI LOC \(package/gnss/\* + FuxiGnss + fuxi-sensord CLSimulationManager + locationd CLAutoCohortUtilities fix\) and 4-sensor live DMA camera capture \(FuxiCamSensorProbe.cpp + FuxiAllSensorsRegs.h + FuxiCameraService FuxiCameraUserClient + camera/FuxiIspCapture.m\).
+- Hardware-verified Measure Level \(60-byte SPU fusion6 HID report layout, 78f01e4\), Compass, auto-rotate, Raise to Wake, and Maps/GPS fixes on Xiaomi 13.
+- Added idempotent ensurePurpleBuddyComplete\(\) startup upgrade in package/fuxi-sensord.m so existing persistent Data partitions seeded with SetupVersion=11 upgrade com.apple.purplebuddy to SetupVersion=27 + SetupLastExit and post com.apple.purplebuddy.setupdone before bluetoothd starts \(clearing buddyHasNotCompleted=true for AirPods proximity pairing\).
+- Upgraded ensurePurpleBuddyComplete\(\) in package/fuxi-sensord.m after 45219b15 still showed BYSetupAssistantNeedsToRun: true: initialize os\_log first, write ForceNoBuddy=YES + SetupDone/SetupFinishedAllSteps/SetupVersion=27/SetupLastExit \(0644, dropping integer SetupState\) unless setup=1 boot-arg is set, verify live BYSetupAssistantNeedsToRun\(\) before/after via dlopen\(SetupAssistant\), and re-sync + notify com.apple.purplebuddy.setupdone at t+15s and t+50s after cfprefsd/bluetoothd register listeners.
+
+### 完成条件 {#sensors-completion}
+
+- Accelerometer, gyroscope, magnetometer, proximity, auto-rotate, compass, ambient-light auto-brightness, Measure Level, Raise to Wake, and GNSS/CoreLocation verified on Xiaomi 13.
+
+### 当前范围 {#sensors-limits}
+
+- Requires Xiaomi 13 Android sensor registry/config pack \(pack.bin via scripts/make-sensor-pack.py\) at /private/var/ngpu/sensors/pack.bin or /private/var/db/fuxi-sensors/pack.bin for ADSP sensor\_pd to initialize.
+
+### 下一步 {#sensors-next_action}
+
+- Optionally fine-tune auto-brightness perceptual curve and expand GNSS power-saving integration once system suspend is implemented.
+
+### 证据 {#sensors-evidence}
+
+- `source`: [Hardware-verified ADSP/SSC sensor stack on Xiaomi 13 \(248df5d\).](https://github.com/Mrioosts/UniXNU-fuxi/blob/6e245120f90bed401f227e66363beb33864ff981/package/SensorsCore.c)
 
 </div>

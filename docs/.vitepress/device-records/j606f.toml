@@ -1,0 +1,189 @@
+schema_version = 1
+
+[device]
+name = "j606f"
+soc = "SM6115"
+os_profile = "ipados-17.7.11-21H461"
+summary = "Lenovo Tab P11 (TB-J606F), Qualcomm SM6115P (Snapdragon 662) with 6 GiB RAM, UFS storage and a 1200x2000 BOE/Himax HX83102P panel. Port in progress: a minimal SM6115 4 KiB baseline (iPadOS 17.7.11) is configured using the Mu-Silicium j606f UEFI firmware; board storage, display, input, power, audio and Wi-Fi adaptation are pending."
+
+[[area]]
+id = "configuration"
+status = "planned"
+components = ["SoftwareAES", "AppleKeyStoreState"]
+paths = ["board.toml", "feeds.toml", "configs/**", "dts/**", ".gitmodules", ".github/**", ".gitignore", "local.toml.example"]
+inputs = ["Identify the SoC (SM6115P, SD662), the target OS profile (ipados-17.7.11-21H461, 4 KiB pages), the security state (SoftwareAES, AppleKeyStoreState) and the board component set shared with the SM6115 reference port."]
+configuration = ["Record board.toml ([board], [arch] page_size = 4096, [components], [kernel], [firmware], [bootimg], [payload], [package], [adt]), feeds.toml (sm6115 SoC pinned to 4137c1c1fbe2b3693e5a61985fd01bbacc8fdabc), configs/j606f_defconfig and dts/j606f.dts."]
+procedure = ["Run python -X utf8 ../UniXNU/unixnu status --json -D . --local-module soc:sm6115=../UniXNU-sm6115-common, then scripts/package.sh --dry-run --os 17."]
+findings = ["Initial skeleton created from the modern schema_version = 2 device template with SM6115 reference values: base 0x40000000 boot image header v1, 1200x2000 GOP framebuffer, 6 GiB single ADT DRAM range, iPad7,1 17.7.11 identity and generic SM6115 kernel archive plan. No board-specific patches or archives exist yet."]
+completion = ["All source pins resolve; every selected component and dependency has a record; status shows the intended profile, components, archive plan and patch order; package.sh --dry-run resolves the 17.7.11 4 KiB defconfig."]
+limits = ["The board is not bootable yet: the UEFI firmware lacks the UniXNU and DarwinBoot modules, and no board storage, display, touch, power, audio or Wi-Fi driver has been written."]
+next_action = ["Integrate UniXNU, DarwinBoot and UniXNURamDiskDxe into the j606f Mu-Silicium firmware (stage 2), then have the first cloud build produce SILICIUM_UEFI.fd and boot.img."]
+evidence = []
+
+[[area]]
+id = "firmware"
+status = "planned"
+components = ["DarwinBoot"]
+paths = ["proprietary-files.txt", "scripts/extract-files.py", "scripts/stage-*", "firmware/**"]
+inputs = ["Mu-Silicium j606fPkg (copied from limePkg) provides UEFI display, touch, power button, charging, UFS and CPU frequency; the firmware checkout must add UniXNUPkg (UniXNU.efi, UniXNUDxe, UniXNURamDiskDxe), DarwinBootPkg and UniXNULib with FVMAIN kept at 0x521000. Stock xbl_a and boot_a binaries must be extracted read-only from the tablet into the firmware checkout (docs/EXTRACT_BINARIES.md)."]
+configuration = ["board.toml [firmware] uses config j606f, dsc Platforms/Lenovo/j606fPkg/j606f.dsc, fd Build/j606fPkg/{target}_CLANGPDB/FV/SILICIUM_UEFI.fd, packages with Platforms/Lenovo, and defines ENABLE_SECUREBOOT=1, DEVICE_MODEL=j606f, MEMORY_PROTECTION=TRUE, SHIP_MODE=FALSE, BUILDID_STRING=j606f-research. UEFI FD is 0x5FC00000 + 0x300000."]
+procedure = ["Clone the full Mu-Silicium checkout, copy uefi/Platforms/Lenovo/j606fPkg and uefi/Resources/Configs/j606f.toml, integrate the UniXNU modules following docs/porting/uefi-firmware.md and the gta4lPkg APRIORI.inc/DXE.inc/dsc layout, extract Binaries/j606f from stock boot_a/xbl_a, build on macOS in CI and test with fastboot boot before any flash."]
+findings = ["j606fPkg is a copy of limePkg (Redmi 9T, SM6115); J606fBoot reads boot_a/boot_b and displays the Linux/Windows menu. The local j606f-uefi-windows checkout only contains patches, Platforms, Resources and Silicium-ACPI and has no build outputs."]
+completion = ["Firmware volume builds at exactly 0x300000 bytes with FVMAIN 0x521000, enters the UniXNU menu through DarwinBoot, publishes the 1200x2000 framebuffer and preserves the documented memory reservations."]
+limits = ["No UniXNU module has been added to j606fPkg yet and no firmware volume has been built; fenghualu/uefi-j606f still needs to be populated."]
+next_action = ["Prepare the j606f UEFI fork with the UniXNU modules and build SILICIUM_UEFI.fd in GitHub Actions."]
+evidence = []
+
+[[area]]
+id = "cpu"
+status = "planned"
+components = ["ArmDTPlatform", "ArmCpu"]
+paths = ["package/CpuFreq*", "scripts/*armcpu*"]
+inputs = ["SM6115P has 8 ARMv8.0 cores (4x Cortex-A53 at cpu@0..3 and 4x Cortex-A73 at cpu@100..103), GICv3 at 0xf200000 with redistributor at 0xf300000, architectural timer 19.2 MHz and PSCI smc, as defined in UniXNU-sm6115-common/dts/sm6115.dtsi."]
+configuration = ["dts/j606f.dts includes soc:dts (sm6115.dtsi) and inherits the cpu, psci, timer and GICv3 nodes. configs/j606f_defconfig sets CONFIG_XNU_ARMCPU=y, CONFIG_XNU_ARM_DT_PLATFORM=y, CONFIG_XNU_NATIVE_ARCH_TIMER=y, CONFIG_XNU_NATIVE_PAN=n and CONFIG_XNU_BUILD_ARCHIVES=y."]
+procedure = ["Follow the CPU and interrupts stage in the porting guide; collect device serial logs on the first bring-up to confirm the boot CPU and SMP behaviour."]
+findings = ["Cortex-A53/A73 implement ARMv8.0 without PAN, so the shared ARM64 PAN switch is disabled. gta4l uses armcpu-timer-intid=19, sheng-smp=1, cpus=8, armcpu-self-ipi=1 and armcpu-spi-ipi=1 with base 536; these are not enabled on j606f yet."]
+completion = ["Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU."]
+limits = ["No CPU hardware run has been made on j606f; SMP boot arguments and cluster frequency control are not configured."]
+next_action = ["After the first UniXNU boot to console, measure the timer IRQ and enable SMP and cpufreq step by step."]
+evidence = []
+
+[[area]]
+id = "memory"
+status = "planned"
+components = []
+paths = ["dts/**", "package/*Smmu*", "package/*Memory*", "scripts/*smmu*", "scripts/*memory*"]
+inputs = ["The stock J606F FDT reports three DRAM banks (0x40000000+0x3c900000, 0x80000000+0x80000000, 0x100000000+0xc0000000) with a hole at 0x7c900000..0x80000000. Reserved regions include hyp, xbl_aop, sec_apps, smem, cdsp_sec, modem, pil_video, wlan_msa, cdsp, adsp, ipa_fw, ipa_gsi, gpu, cont_splash/framebuffer, removed, pstore and the UEFI DXE ranges listed in j606fPkg/Library/MemoryMapLib."]
+configuration = ["dts/j606f.dts models the 6 GiB unit as one ADT range 0x40000000+0x180000000 (payload.dram_size = 0x180000000) with a framebuffer reservation at 0x5c000000+0x927c00. owned_memory_size and excluded-range tables are not set yet; UEFI FD occupies 0x5fc00000..0x5ff00000."]
+procedure = ["Reconcile the ADT memory map with the live J606F reservations and DarwinBoot's chosen window using serial logs; decide whether owned_memory_size, owned_memory_excluded_ranges and owned_memory_floor are required for the 0x7c900000 hole."]
+findings = ["DarwinBoot accepts a single contiguous DRAM range and the gta4l SM6115 port includes its memory hole in the single range, so the same approach is used as an initial baseline. The owned-memory window is left at the loader default until the memory table is verified."]
+completion = ["All handoff regions are accounted for, the kernel's managed window matches the free runs after firmware reservations, and DMA accesses its allocated range with the documented cache policy."]
+limits = ["The hole and reserved regions have not been tested with the DarwinBoot window selection on j606f; no SMMU or DMA driver is configured yet."]
+next_action = ["Verify the kernel memory map from the first serial boot and set owned_memory_size or excluded-range tables if the default window overlaps reserved regions."]
+evidence = []
+
+[[area]]
+id = "storage"
+status = "planned"
+components = ["RamBlock"]
+paths = ["drivers/*Ufs*", "scripts/*ufs*", "scripts/*storage*", "scripts/*userdata*", "scripts/*root*"]
+inputs = ["J606F uses UFS (ufshc@4804000 with QMP PHY at 4807000; UFS LUNs sda..sdf) with boot_a on sde11 and boot_b on sde31 and userdata on sda15. UniXNU has no NATIVE_UFS implementation yet; the shared sm6115.dtsi keeps ufshc and ufsphy disabled. The reference gta4l port uses an eMMC window provider and earlier ShengUfs attempts failed on verified-root, boot-progress and IOBlockStorageDevice symbols."]
+configuration = ["dts/j606f.dts currently inherits disabled UFS nodes; board.toml has no [userdata] geometry and no [package] boot_partition_bytes yet. [components] includes RamBlock for volatile memory-backed root storage; configs/j606f_defconfig keeps NATIVE_UFS unset."]
+procedure = ["Obtain boot_a/boot_b/userdata partition geometry from the official TB-J606F firmware rawprogram/partition XML or a root pmOS environment, then implement and qualify a UFS block provider or adopt the first supported UFS component."]
+findings = ["Non-root adb could not read /proc/partitions, /sys/class/block/*/size or /dev/block/sde*; only the by-name symlink mapping is known. The j606f-postmarketos notes confirm stock boot.img header v2 with base 0, and dtbo_b has been erased on slot b in the earlier pmOS setup."]
+completion = ["Host: register, clock, link and SMMU facts match the board inventory.", "Reads: SCSI capacity, GPT and known blocks are correct; OS/SystemOS windows stay within userdata.", "Root: the configured volume mounts and launchd starts. Persistence: writes survive reboot within the allocated Data region."]
+limits = ["No storage driver can read or write the J606F UFS yet; partition byte sizes and userdata LBA geometry are still unknown."]
+next_action = ["Extract boot_a and userdata geometry from the official firmware package, then select or write the UFS provider for SM6115."]
+evidence = []
+
+[[area]]
+id = "display"
+status = "planned"
+components = ["GopFramebuffer"]
+paths = ["package/*Display*", "package/*Framebuffer*", "package/*Backlight*", "package/AppleARMBacklight.cpp", "package/GeniI2c*", "scripts/*display*", "scripts/*gop*", "scripts/*framebuffer*"]
+inputs = ["11-inch 2000x1200 portrait panel, BOE with Himax HX83102P controller (alternate SKU Novatek NT36523W). UEFI j606fPkg uses SimpleFbDxe at 0x5c000000 with 1200 width, 2000 height, 32 bpp, stride 4800. Mainline DTS: panel enable TLMM GPIO82, pp1800 from PM6125 L9, AVDD/AVEE from TPS65132 at i2c1@0x3e with enables TLMM GPIO111/GPIO44, backlight SGM37604A enable on PMI632 GPIO6."]
+configuration = ["[components] includes GopFramebuffer. board.toml [[bootimg.dtb_node]] declares /chosen/framebuffer@5c000000 with reg 0x5c000000+0x927c00, width 1200, height 2000, stride 4800, format a8r8g8b8 and dts/j606f.dts reserves the same region. No display driver archive or boot arguments are configured."]
+procedure = ["Follow the display stage in docs/porting/display.md; first confirm the UEFI GOP framebuffer and DarwinBoot handoff, then bring up the Legacy display lifecycle with CPU presentation before any GPU path."]
+findings = ["The panel geometry matches the gta4l SM6115 reference (1200x2000, stride 4800), but the J606F backlight driver (SGM37604A on PMI632 GPIO6) and TPS65132 regulators are different from gta4l and need a board display archive."]
+completion = ["A known frame appears with correct geometry and colors, then userland presentation and backlight controls work."]
+limits = ["No display archive exists for j606f and the GOP handoff has not been observed on this board."]
+next_action = ["Build a j606f display/backlight archive based on the gta4l Legacy display implementation and validate the GOP framebuffer on device."]
+evidence = []
+
+[[area]]
+id = "input"
+status = "planned"
+components = ["QcomGeniSpi"]
+paths = ["drivers/*Hid*", "drivers/*Touch*", "package/*Touch*", "package/*Button*", "scripts/*touch*", "scripts/*hid*"]
+inputs = ["Touchscreen Himax HX83102E on spi2@4a80000 (10 MHz, spi-cpha, irq TLMM GPIO86, reset TLMM GPIO54, panel reference, report_type 1, inverted x/y, range 0..1200 x 0..2000); alternate SKU Novatek NT36523W. Pogo dock: Elan touchpad (04f3:3164) hid-over-i2c at i2c0@0x60 and Lenovo keyboard (17ef:6103) at i2c1@0x61. Hall cover sensor on TLMM GPIO36 active low. Power and volume buttons are GPIO/PMIC keys."]
+configuration = ["[components] includes QcomGeniSpi as the GENI SPI controller for the Himax touch transport; [adt.buttons] declares hold/voldown/volup with home-button-type = 2. No touch or HID archive or touch boot arguments are configured."]
+procedure = ["Follow docs/porting/input.md; adapt build-gta4l-himax-touch.py and the ShengHidInput consumer for the J606F wiring (irq 86, reset 54, spi2) and test polling mode first."]
+findings = ["The J606F touch controller is HX83102E on GENI SPI with panel reset sequencing tied to the HX83102P display driver; gta4l uses the same Himax family but different GPIOs (irq 80, reset 31)."]
+completion = ["Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports."]
+limits = ["No input driver is built for j606f; touch, buttons and pogo keyboard are untested."]
+next_action = ["Port the Himax touch archive for the j606f SPI/GPIO wiring and add button HID support."]
+evidence = []
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = []
+paths = ["package/*Gpu*", "package/*Gmu*", "package/*Adreno*", "scripts/*adreno*", "scripts/*gpu*", "scripts/*metal*", "scripts/*air*"]
+inputs = ["SM6115P integrates an Adreno 610 GPU; the mainline J606F DTS describes GPU OPPs and interconnect bandwidth votes from the stock kgsl table. The modern SM8550 GPU components (Adreno740, NativeMetal, NativeIOA2Audio) and the SM8550 archive plan are not used by this baseline."]
+configuration = ["No GPU component is selected and no gpu_backend or GPU addon is configured; display bring-up targets the CPU-presented GOP framebuffer first."]
+procedure = ["Follow the GPU stage after storage, display and input are working; inventory the Adreno 610 firmware, SMMU and power requirements before selecting or writing a driver."]
+findings = ["The SM6115 reference port (gta4l) also runs without GPU acceleration; documentation notes no GPU driver exists for SM6115 in the Windows/UEFI port, while the mainline Linux DTS configures the GPU for Linux userspace."]
+completion = ["GPU submissions complete over 4 KiB SMMU mappings, fence/shared-event handling is correct, a known image renders, and the renderer presents it cleanly."]
+limits = ["No GPU acceleration is planned for the first boot; hardware acceleration is untested and unselected."]
+next_action = ["Defer GPU work until a console and userland boot; then evaluate the Adreno 610 SMMU and firmware requirements."]
+evidence = []
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["drivers/Ath12kWifi", "drivers/QcaBluetooth", "drivers/QcomSdx70Baseband", "package/*Wifi*", "package/MhiBoot*", "scripts/*wifi*", "scripts/*mhi*", "scripts/*bluetooth*"]
+inputs = ["Wi-Fi and Bluetooth are provided by a Qualcomm WCN3990 (wlan compatible qcom,wcn3990-wifi in dts/j606f.dts; WCN3990 BT UART on QUP SE3 with PM6125 L9/L16/L17/L23 supplies). J606F is the Wi-Fi-only TB-J606F variant (no cellular modem); the J606F firmware/Windows port has Wi-Fi driver documentation and the mainline port uses remoteproc/QMI for the WLAN MSA region 0x51900000+0x100000."]
+configuration = ["dts/j606f.dts exports a wlan node with unixnu,adt-name = wlan; no Wi-Fi or Bluetooth component is selected and no network boot arguments are set."]
+procedure = ["Follow docs/porting/network.md; inventory the WCN3990 firmware files, MHI/PCIe or SNOC path and power supplies from the stock firmware before selecting a transport."]
+findings = ["No network driver is built for j606f; the gta4l Wi-Fi archive targets a different SM6115 tablet and is not enabled here."]
+completion = ["Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware."]
+limits = ["Wi-Fi and Bluetooth are not available in UniXNU on j606f yet."]
+next_action = ["Inventory WCN3990 firmware and transport resources from the stock firmware package."]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["package/*Adsp*", "package/*Audio*", "package/*Gpr*", "package/QcomGlink*", "package/QcomMdt*", "package/QcomSmem*", "package/QcomSmp2p*", "scripts/*adsp*", "scripts/*audio*", "scripts/*gpr*", "hal/**"]
+inputs = ["Audio topology from the mainline J606F DTS: LPASS RX/TX macros, SoundWire and WCD937x codec (reset TLMM GPIO92, supplies PM6125 L9/L14, headset path via FSA4480 to USB-C), four AW88258 speaker amplifiers on i2c0 0x34..0x37 with shared reset TLMM GPIO42 driven by the primary TDM port on LPASS LPI GPIO6..9 at 48 kHz. UEFI j606fPkg starts ADSP and modem; Windows port has no built-in speaker audio yet."]
+configuration = ["No audio component is selected; NativeIOA2Audio (SM8550 iPadOS 27) is not part of this SM6115 17.7.11 baseline."]
+procedure = ["Follow docs/porting/audio.md; first confirm ADSP boot and GLINK from DarwinBoot, then bring up TDM playback on the AW88258 amplifiers."]
+findings = ["Speaker routing and amplifier slots were measured on mainline Linux (0x34 bottom left, 0x35 bottom right, 0x36 top right, 0x37 top left in landscape). No UniXNU audio driver exists for j606f."]
+completion = ["Each declared route carries the selected audio format through playback or capture and handles start/stop cleanly."]
+limits = ["Audio is not available in UniXNU on j606f; ADSP handoff is not verified outside the Windows/UEFI port."]
+next_action = ["Verify the ADSP remoteproc and GLINK handoff from the first UniXNU boot before implementing the amplifier path."]
+evidence = []
+
+[[area]]
+id = "power"
+status = "planned"
+components = []
+paths = ["package/*Battery*", "package/*Battmgr*", "package/*Power*", "package/*PlatformPower*", "package/QcomQmp*", "package/QcomRpmh*", "package/QcomScm.h", "scripts/*power*", "scripts/*battery*", "scripts/*pmgr*"]
+inputs = ["PM6125 and PMI632 PMICs plus SMB1355 charger; 7500 mAh battery with Mitsumi MM8013 fuel gauge at i2c0@0x55 reporting to the PMI632 charger; FUSB302B Type-C controller at i2c0@0x22 with INT_N on TLMM GPIO97 for USB OTG; UEFI j606fPkg disables the charger watchdog (EnableChargerWdog = 0). The SM6115 platform has no system-suspend path yet, so [adt.defaults.u32] sleep-disabled = 1."]
+configuration = ["[adt.defaults.u32] sleep-disabled = 1; no battery, PMGR or power component is selected and no power boot arguments are set."]
+procedure = ["Follow docs/porting/power.md; implement battery and charger status after the first console boot and verify that the charger watchdog does not reset the device."]
+findings = ["The reference gta4l port registers a PMI632 QGauge battery service and an optional original-PMGR bridge; j606f has a different gauge (MM8013 on i2c0) and the baseline does not enable CONFIG_XNU_SHENG_PMGR."]
+completion = ["Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals."]
+limits = ["No battery, charger or power-management driver is built for j606f; sleep is disabled."]
+next_action = ["Port the MM8013 fuel gauge and PMI632 charger status service on top of the SM6115 power helpers."]
+evidence = []
+
+[[area]]
+id = "packaging"
+status = "planned"
+components = ["XnuPrelink"]
+paths = ["scripts/package.sh", "package/**", "patches/**", "scripts/*payload*", "scripts/*image*", "scripts/*flash*"]
+inputs = ["Kernel prelink closure (XnuPrelink) for xnu-10063.141.1 (iPadOS 17.7.11 21H461), a single xnu payload of 80 MiB FAT volume (J606FESP), Android boot image header v1 with gzip kernel plus appended DTB, and a boot device tree staged by the firmware preflight script. Boot partition size is not yet known, so [package] boot_partition_bytes is unset."]
+configuration = ["[bootimg.image] sets base 0x40000000, kernel_offset 0x8000, ramdisk_offset 0x01000000, tags_offset 0x100, pagesize 4096; [bootimg] dtb = build/j606f/boot.dtb; [payload] volume J606FESP, size_mib 80, loader firmware, dram_size 0x180000000, kernel_args [-v, serial=3, debug=0x14e, keepsym=1]; [package] unixnu = ../UniXNU and defconfig mapping for ipados-17.7.11-21H461."]
+procedure = ["Run scripts/package.sh --dry-run --os 17 locally, then scripts/package.sh --os 17 --page-size 4k --unixnu ../UniXNU --uefi ../uefi-j606f in GitHub Actions and download the images-17-4k artifact."]
+findings = ["The example package.sh is copied unmodified from UniXNU/examples/device. The stock J606F boot image uses header v2 with base 0; the baseline uses the SM6115 BootShim layout (header v1, base 0x40000000) already proven on gta4l and must be validated on the J606F ABL."]
+completion = ["Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit."]
+limits = ["No cloud build has run yet; fenghualu/uefi-j606f must be populated before running the package workflow. Boot partition size and userdata geometry are not set."]
+next_action = ["Populate fenghualu/uefi-j606f, then trigger the package workflow and inspect the generated boot.img."]
+evidence = []
+
+[[area]]
+id = "diagnostics"
+status = "planned"
+components = []
+paths = ["scripts/check-*", "scripts/prepare-*", "scripts/probe-*", "scripts/audit-*", "scripts/read-*", "scripts/data/**", "package/tests/**", "package/*Tests*", "unixnu.lock"]
+inputs = ["Bring-up diagnostics for J606F: serial console output from UniXNU and DarwinBoot, framebuffer/panic screen on the 1200x2000 panel, ramoops region 0xffc00000+0x100000 in the mainline DTS and pstore 0xfff00000+0x100000 in stock, and `fastboot boot` (RAM only) which the J606F ABL accepts once per bootloader session before requiring `fastboot reboot bootloader`."]
+configuration = ["scripts/check-j606f.py and scripts/prepare-j606f-boot-dtb.py run as firmware preflight checks; `-v`, `serial=3`, `debug=0x14e` and `keepsym=1` are carried in payload.kernel_args. unixnu.lock pins the external references."]
+procedure = ["Collect `fastboot devices`, `fastboot boot boot.img` serial logs and panic screen photos for each milestone; record command, revision and result in this area."]
+findings = ["Bootloader unlock was verified with ro.boot.slot_suffix=_b, ro.boot.flash.locked=0 and ro.boot.verifiedbootstate=orange. Non-root adb cannot read block device sizes or /proc/partitions."]
+completion = ["Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result."]
+limits = ["No hardware evidence exists for this port yet."]
+next_action = ["Run the first cloud build and record the first RAM-only fastboot boot result."]
+evidence = []

@@ -1,0 +1,189 @@
+schema_version = 1
+
+[device]
+name = "annibale"
+soc = "SM8750"
+os_profile = "ios-27.2.1-24B156"
+summary = "REDMI K90 (annibale, SM8750, Adreno 830) UniXNU port. Default profile is iOS 27.2.1 (24B156, iPhone18,2/V54AP), 4 KiB CPU page tables. Kernel reaches arm_init; early-boot panic work and driver bring-up are in progress."
+
+[[area]]
+id = "configuration"
+status = "planned"
+components = ["SoftwareAES", "AppleKeyStoreState"]
+paths = ["board.toml", "feeds.toml", "porting.toml", "configs/**", ".gitmodules", ".github/**", ".gitignore", "local.toml.example"]
+inputs = ["Use iOS 27.2.1 (24B156) iPhone18,2/V54AP as the OS target (profile in os-profiles/).", "K90 EL2 restricts EL1 to 4 KiB stage-1 tables; keep CONFIG_XNU_ARM64_16K_PAGES=n and CONFIG_XNU_NATIVE_CS_HASH_CACHE=y.", "Carry the XnuPrelink 24B156 reviewed fileset map and strict prelink roots from the OS profile."]
+configuration = ["board.toml now names annibale/SM8750, pins soc_source sm8750, selects the baseline components, and reserves a device patch series.", "configs/annibale_defconfig and configs/annibale_4k_defconfig are template copies pending board review."]
+procedure = ["Run ./unixnu defconfig annibale_defconfig -D ../UniXNU-annibale, then ./unixnu fetch and ./unixnu status --json from a UniXNU checkout."]
+findings = ["Repository created from the UniXNU example device template; no K90 hardware values have been verified against the UniXNU profile yet.", "Host: ./unixnu defconfig/fetch/status/tree succeed with UniXNU 6a8a363; unixnu.lock pins sm8750 feaa135d and the shared sources; porting-record check passes (13 areas).", "board.toml [firmware] now lists the Mu-Silicium submodules needed for the firmware build.", "Host: firmware.defines (DEVICE_MODEL=0, ENABLE_SECUREBOOT=0) and the Binaries/annibale preflight were added; ./unixnu build firmware now produces the 3 MiB SILICIUM_UEFI.fd.", "Organization renamed to AnnibaleK90-RunIOS; repository URLs were updated in board.toml, README and AGENTS.", "2026-12-23: dts/annibale.dts memory@8c0000000 now records the 16 GB sample UEFI window [0x8c0000000, 0xc00000000) as 13 GiB, and board.toml sets payload.adt.owned_memory_size=0x340000000; the 12 GB SKU window is still unmeasured.", "2026-12-23: kernel config now includes soc:configs/sm8750.config and disables CONFIG_XNU_NATIVE_ADRENO and CONFIG_XNU_NATIVE_LEGACY_DISPLAY until their components are selected.", "2026-12-23: K90 board patches: patches/xnu/annibale-smp.patch keeps the SM8750 MPIDR Aff1/Aff2 mapping, HAS_CLUSTER/NO_CPU_OVRD and single-pset Clutch; patches/xnu/soc-series applies only sheng-platform-power.patch because sm8750-smp.patch conflicts with the current arm64 Aff2 patch; the Linux host clang needs patches/toolchain/clang-ptrauth-auth-null.patch (four-argument __ptrauth) and unifdef 2.12+ (2.10 rejects bsd/net/pfvar.h).", "2026-12-23: host build reaches a flashable-trial image: kernel.macho 95,092,736 B sha256 aa1e8588..., package UniXNU.efi, payload.img 92 MiB sha256 db9dc6f9..., boot.img 31,612,928 B sha256 f62a3972... with UEFI FD 4ad875e2... and DTB b30f254e...; runtime layer disabled (no Data seed/trust cache), prelink is allow-missing (481 unresolved, 2378 stubbed sites in policies/bringup-prelink-policy.json), hardware_tested=false.", "2026-12-23: payload.adt owned_memory_size lowered from 0x340000000 (13 GiB) to 0x300000000 (12 GiB) after DarwinBoot returned EFI_OUT_OF_RESOURCES in AllocateWindow; the 32 MiB kernel-base alignment offset left the 13 GiB window short of the measured free run. Boot image rebuilt with sha256 5b7c4902...", "2026-12-23: with payload.adt owned_memory_size=0x80000000 (2 GiB) DarwinBoot reaches 'Exiting boot services' and hands off to XNU; the firmware also carries the SPMI PMIC keypad (PWR=Enter, VOL+=Up, VOL-=Down) so the UniXNU menu and Tools are operable.", "2026-12-23: payload.screen enabled via payload.panic_screen=true (entry probe patched with patch-xnu-entry-probe.py --panic-screen --no-reset); boot.img sha256 312fa4f3... built with LLVM 19 llvm-nm and the fixed seal-source-crypto-kernel kernel-args argument.", "2026-12-24: switched the CPU page size to 4 KiB after 16 KiB kernels stalled immediately after SCTLR_EL1.M; the working HackiOS K90 kernel builds 4K TCR granules (T0SZ=T1SZ=26, TG0=TG1=4K). 4K UniXNU reaches arm_init and then panics at the prelinked corecrypto kmod_info.start PAC check (PAC failure from kernel with IA key branching to x8 at _source_corecrypto14_bootstrap+0x84). The 4K prelink adds four allowed stub sites to policies/bringup-prelink-policy.json.", "2026-12-24: target switched from iPadOS 27.0.1 (24A446) to iOS 27.2.1 (24B156, iPhone18,2/V54AP). os-profiles/ios-27.2.1-24B156 is carried in this device repository; board.toml uses os:configs/ios.config, payload.adt.chip_id=0x8150 and payload.runtime.build=24B156. XnuPrelink now carries the reviewed 24B156 fileset fixture and conservative matcher (strict, no --allow-missing); the 24A446 regression policy is no longer applied to this target.", "2026-12-24: iOS 27.2.1 kernel builds after fixing the bootstrap pass for source-corecrypto (prng_random.o omits the source provider in XNU_BOOTSTRAP=1 and is rebuilt in the real pass); XnuPrelink 24B156 gained --page-size support. Prelink still reports 668 unresolved kext-facing references, so the device board overrides the profile extra_args with --allow-missing for the bring-up image: boot.img 31,141,888 bytes sha256 d948e8d3bc7365a0d4d91fb9d4918c91823317d0534bd7db935f5ff9d73fcb6c.", "2026-12-24: iOS 27.2.1 bring-up runs with 4 KiB CPU pages; XnuPrelink's 24B156 fixture now carries reviewed identities for _PE_parse_boot_argn, _IOMalloc, _IOFree and _lck_mtx_alloc_init, leaving no stubbed kernel imports in com.apple.kec.corecrypto. Prelink is still allow-missing (559 unresolved kext-facing references); device runs reach early-boot fileset panics while the reviewed map is extended.", "2026-12-24: board.toml payload.kernel_args now passes use_contiguous_hint=0. With 4 KiB CPU pages and native-4k-block-split.patch, arm_vm_prot_finalize() asserts at arm_vm_init.c:1109 because the kernel __TEXT mapping sits inside __PRELINK_TEXT and carried the contiguous hint bit; disabling the hint path fixes it without a kernel rebuild. Boot image rebuilt sha256 5b42c1728c9b2f33ac0b32fc5d2d1c19010de9b33f6832218a53ad5255d4db66."]
+completion = ["All source pins resolve, every selected component and dependency has an area, status shows the intended overrides and patch order, and the defconfig choice is justified by board evidence."]
+limits = ["Scaffold only: REQUIRED_ firmware values are unset and unixnu.lock has not been generated."]
+next_action = ["Fetch the pinned SM8750 source, run the resolver, and record the resolved profiles."]
+evidence = []
+
+[[area]]
+id = "firmware"
+status = "planned"
+components = ["DarwinBoot"]
+paths = ["proprietary-files.txt", "scripts/extract-files.py", "scripts/stage-*", "firmware/**", "board.toml"]
+inputs = ["K90 boot_b is 96 MiB; the UEFI + payload boot image must fit that limit.", "Reuse the K90 Mu-Silicium work as the base for uefi-annibale and add UniXNUDxe, DarwinBoot, UniXNURamDiskDxe, DiskIoDxe and FAT support.", "List the K90 stock firmware inputs and SHA-256 hashes in proprietary-files.txt."]
+configuration = ["[firmware] now points at the uefi-annibale checkout (config annibale, Platforms/Xiaomi/annibalePkg/annibale.dsc, Build/annibalePkg/{target}_CLANGPDB/FV/SILICIUM_UEFI.fd); UniXNU modules are not yet added to the DSC/FDF.", "bootimg max_image_bytes is fixed to 100663296 (96 MiB)."]
+procedure = ["Build uefi-annibale and test-boot the image with fastboot before any partition write; keep the original boot-ios.img as rollback."]
+findings = ["The existing K90 HackiOS loader is LK -> Mu-Silicium UEFI + xnuloader on boot_b; UniXNU replaces the loader payload with its own DXE/DarwinBoot chain.", "annibale.dsc/annibale.fdf now list UniXNU, UniXNUDxe, UniXNURamDiskDxe and DarwinBoot, with UniXNULib, FdtLib and HobLib mapped and PcdUniXNUDeviceModel set to annibale.", "Host: after submodule init EDK2 meta-data passes; the build stops at Binaries/annibale/QcomPkg/Drivers/EnvDxe/EnvDxeEnhanced.inf because the K90 vendor DXE binaries are not in the tree yet.", "The K90 UEFI build links Binaries/annibale to the upstream dodge DXE set; scripts/stage-uefi-binaries.py creates that link in preflight, and firmware.defines carries DEVICE_MODEL=0 and ENABLE_SECUREBOOT=0 from the HackiOS build.", "Host: ./unixnu build firmware -D ../UniXNU-annibale --uefi ../uefi-annibale builds Build/annibalePkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd (3,145,728 bytes, sha256 4ad875e24400ca8f4d6522d78cbe963e602693f8f81098b26cff289b066349d3); not yet booted on device.", "2026-12-23: dts/annibale.dts memory@8c0000000 now records the 16 GB sample UEFI window [0x8c0000000, 0xc00000000) as 13 GiB, and board.toml sets payload.adt.owned_memory_size=0x340000000; the 12 GB SKU window is still unmeasured.", "2026-12-23: kernel config now includes soc:configs/sm8750.config and disables CONFIG_XNU_NATIVE_ADRENO and CONFIG_XNU_NATIVE_LEGACY_DISPLAY until their components are selected.", "2026-12-23: K90 board patches: patches/xnu/annibale-smp.patch keeps the SM8750 MPIDR Aff1/Aff2 mapping, HAS_CLUSTER/NO_CPU_OVRD and single-pset Clutch; patches/xnu/soc-series applies only sheng-platform-power.patch because sm8750-smp.patch conflicts with the current arm64 Aff2 patch; the Linux host clang needs patches/toolchain/clang-ptrauth-auth-null.patch (four-argument __ptrauth) and unifdef 2.12+ (2.10 rejects bsd/net/pfvar.h).", "2026-12-23: host build reaches a flashable-trial image: kernel.macho 95,092,736 B sha256 aa1e8588..., package UniXNU.efi, payload.img 92 MiB sha256 db9dc6f9..., boot.img 31,612,928 B sha256 f62a3972... with UEFI FD 4ad875e2... and DTB b30f254e...; runtime layer disabled (no Data seed/trust cache), prelink is allow-missing (481 unresolved, 2378 stubbed sites in policies/bringup-prelink-policy.json), hardware_tested=false.", "2026-12-23: payload.adt owned_memory_size lowered from 0x340000000 (13 GiB) to 0x300000000 (12 GiB) after DarwinBoot returned EFI_OUT_OF_RESOURCES in AllocateWindow; the 32 MiB kernel-base alignment offset left the 13 GiB window short of the measured free run. Boot image rebuilt with sha256 5b7c4902...", "2026-12-23: with payload.adt owned_memory_size=0x80000000 (2 GiB) DarwinBoot reaches 'Exiting boot services' and hands off to XNU; the firmware also carries the SPMI PMIC keypad (PWR=Enter, VOL+=Up, VOL-=Down) so the UniXNU menu and Tools are operable.", "2026-12-23: payload.screen enabled via payload.panic_screen=true (entry probe patched with patch-xnu-entry-probe.py --panic-screen --no-reset); boot.img sha256 312fa4f3... built with LLVM 19 llvm-nm and the fixed seal-source-crypto-kernel kernel-args argument.", "2026-12-24: board.toml payload.kernel_args now passes use_contiguous_hint=0. With 4 KiB CPU pages and native-4k-block-split.patch, arm_vm_prot_finalize() asserts at arm_vm_init.c:1109 because the kernel __TEXT mapping sits inside __PRELINK_TEXT and carried the contiguous hint bit; disabling the hint path fixes it without a kernel rebuild. Boot image rebuilt sha256 5b42c1728c9b2f33ac0b32fc5d2d1c19010de9b33f6832218a53ad5255d4db66."]
+completion = ["UEFI boots, shows the UniXNU menu, DarwinBoot hands off, and the boot image fits the 96 MiB slot."]
+limits = ["uefi-annibale repo exists as a fork of the K90 Mu-Silicium tree; UniXNU module integration (DSC/FDF), firmware package and build verification are pending."]
+next_action = ["Integrate UniXNU modules into uefi-annibale DSC/FDF and run the firmware build."]
+evidence = []
+
+[[area]]
+id = "cpu"
+status = "planned"
+components = ["ArmDTPlatform", "ArmCpu"]
+paths = ["dts/**", "configs/**", "package/*Cpu*", "scripts/*armcpu*"]
+inputs = ["CPU topology, MPIDR affinities, GICv3 ranges and timer frequency for K90 (SM8750) from the stock device tree and the shared SM8750 SoC DTSI.", "PSCI method and CPU frequency tables."]
+configuration = ["dts/annibale.dts includes sm8750.dtsi and is currently a placeholder.", "configs/annibale_defconfig enables CONFIG_XNU_ARM_DT_PLATFORM and CONFIG_XNU_ARMCPU."]
+procedure = ["Compile the board DTS, then verify every enabled CPU reaches its entry checkpoint under QEMU and on device."]
+findings = ["K90 uses eight ARMv8.7-class Oryon cores; the shared SM8750 DTSI is the starting point.", "annibale.dts enables cpu0-cpu7, sets cluster-type E on cpu0-5 and P on cpu6-7, and compiles with dtc against the pinned SM8750 DTSI.", "2026-12-23: dts/annibale.dts memory@8c0000000 now records the 16 GB sample UEFI window [0x8c0000000, 0xc00000000) as 13 GiB, and board.toml sets payload.adt.owned_memory_size=0x340000000; the 12 GB SKU window is still unmeasured.", "2026-12-23: kernel config now includes soc:configs/sm8750.config and disables CONFIG_XNU_NATIVE_ADRENO and CONFIG_XNU_NATIVE_LEGACY_DISPLAY until their components are selected.", "2026-12-23: host build reaches a flashable-trial image: kernel.macho 95,092,736 B sha256 aa1e8588..., package UniXNU.efi, payload.img 92 MiB sha256 db9dc6f9..., boot.img 31,612,928 B sha256 f62a3972... with UEFI FD 4ad875e2... and DTB b30f254e...; runtime layer disabled (no Data seed/trust cache), prelink is allow-missing (481 unresolved, 2378 stubbed sites in policies/bringup-prelink-policy.json), hardware_tested=false.", "2026-12-23: with payload.adt owned_memory_size=0x80000000 (2 GiB) DarwinBoot reaches 'Exiting boot services' and hands off to XNU; the firmware also carries the SPMI PMIC keypad (PWR=Enter, VOL+=Up, VOL-=Down) so the UniXNU menu and Tools are operable."]
+completion = ["All enabled CPUs enter, timer/IPI handling works, and the DT matches board evidence."]
+limits = ["CPU and interrupt values are not yet filled in annibale.dts."]
+next_action = ["Extract the K90 stock DTS and reconcile CPU/GIC nodes with the shared SM8750 DTSI."]
+evidence = []
+
+[[area]]
+id = "memory"
+status = "planned"
+components = []
+paths = ["dts/**", "package/*Smmu*", "package/*Memory*", "scripts/*smmu*", "scripts/*memory*", "configs/**"]
+inputs = ["DRAM memory map and reserved regions from K90 (SM8750) stock evidence.", "SMMU stream IDs and the impact of 16 KiB CPU + 4 KiB GPU SMMU page tables on the existing K90 DMA/IOMMU drivers."]
+configuration = ["[arch] page_size = 4096 with CONFIG_XNU_ARM64_16K_PAGES=n and CONFIG_XNU_NATIVE_CS_HASH_CACHE=y: K90 EL2 admits only 4 KiB EL1 stage-1 page tables."]
+procedure = ["Compile the DTS, check the memory reservations against the UEFI memory map, then verify DMA ranges on device."]
+findings = ["annibale.dts keeps the memory node as a placeholder; the 16 GB sample reports a 13 GiB contiguous free window [0x8c0000000, 0xc00000000) from the UEFI map and the 12 GB SKU 9 GiB.", "annibale.dts adds reserved splash@fc800000 (0x2b00000); SMMU nodes stay disabled.", "2026-12-23: dts/annibale.dts memory@8c0000000 now records the 16 GB sample UEFI window [0x8c0000000, 0xc00000000) as 13 GiB, and board.toml sets payload.adt.owned_memory_size=0x340000000; the 12 GB SKU window is still unmeasured.", "2026-12-23: kernel config now includes soc:configs/sm8750.config and disables CONFIG_XNU_NATIVE_ADRENO and CONFIG_XNU_NATIVE_LEGACY_DISPLAY until their components are selected.", "2026-12-23: host build reaches a flashable-trial image: kernel.macho 95,092,736 B sha256 aa1e8588..., package UniXNU.efi, payload.img 92 MiB sha256 db9dc6f9..., boot.img 31,612,928 B sha256 f62a3972... with UEFI FD 4ad875e2... and DTB b30f254e...; runtime layer disabled (no Data seed/trust cache), prelink is allow-missing (481 unresolved, 2378 stubbed sites in policies/bringup-prelink-policy.json), hardware_tested=false.", "2026-12-23: with payload.adt owned_memory_size=0x80000000 (2 GiB) DarwinBoot reaches 'Exiting boot services' and hands off to XNU; the firmware also carries the SPMI PMIC keypad (PWR=Enter, VOL+=Up, VOL-=Down) so the UniXNU menu and Tools are operable."]
+completion = ["Handoff regions are accounted for, hybrid translation operates cleanly, and each DMA engine accesses its range with the documented cache policy."]
+limits = ["Pending hardware input collection."]
+next_action = ["Collect the K90 memory map and SMMU topology, then fill dts/annibale.dts."]
+evidence = []
+
+[[area]]
+id = "storage"
+status = "planned"
+components = ["RamBlock", "VirtioMmioBlock", "VerifiedRoot"]
+paths = ["dts/**", "drivers/*Ufs*", "scripts/*ufs*", "scripts/*storage*", "scripts/*userdata*", "scripts/*root*", "board.toml"]
+inputs = ["K90 storage controller, UFS LUN layout and the existing darwin/darwin_var/darwin_nvram partition geometry.", "Target UniXNU unixnu partition layout (SHNGROOT OS/SystemOS windows and Data seed) and how to reclaim the HackiOS partitions without touching the Android slot."]
+configuration = ["No [userdata] geometry or storage component is selected yet."]
+procedure = ["Back up the current partition table and darwin_var data before any repartition; test with the QEMU virtio block path first."]
+findings = ["UniXNU does not recognize the HackiOS darwin_* partitions; existing iOS data cannot be carried over in place.", "board.toml [firmware] now points at the K90Hackios-Dev/uefi-annibale fork and lists its submodules; storage partition geometry is still undecided.", "annibale.dts keeps the memory node as a placeholder pending the UEFI map data.", "board.toml firmware preflight and define changes do not alter the storage plan.", "Organization renamed to AnnibaleK90-RunIOS; repository URLs were updated in board.toml, README and AGENTS.", "2026-12-23: dts/annibale.dts memory@8c0000000 now records the 16 GB sample UEFI window [0x8c0000000, 0xc00000000) as 13 GiB, and board.toml sets payload.adt.owned_memory_size=0x340000000; the 12 GB SKU window is still unmeasured.", "2026-12-23: kernel config now includes soc:configs/sm8750.config and disables CONFIG_XNU_NATIVE_ADRENO and CONFIG_XNU_NATIVE_LEGACY_DISPLAY until their components are selected.", "2026-12-23: K90 board patches: patches/xnu/annibale-smp.patch keeps the SM8750 MPIDR Aff1/Aff2 mapping, HAS_CLUSTER/NO_CPU_OVRD and single-pset Clutch; patches/xnu/soc-series applies only sheng-platform-power.patch because sm8750-smp.patch conflicts with the current arm64 Aff2 patch; the Linux host clang needs patches/toolchain/clang-ptrauth-auth-null.patch (four-argument __ptrauth) and unifdef 2.12+ (2.10 rejects bsd/net/pfvar.h).", "2026-12-23: host build reaches a flashable-trial image: kernel.macho 95,092,736 B sha256 aa1e8588..., package UniXNU.efi, payload.img 92 MiB sha256 db9dc6f9..., boot.img 31,612,928 B sha256 f62a3972... with UEFI FD 4ad875e2... and DTB b30f254e...; runtime layer disabled (no Data seed/trust cache), prelink is allow-missing (481 unresolved, 2378 stubbed sites in policies/bringup-prelink-policy.json), hardware_tested=false.", "2026-12-23: payload.adt owned_memory_size lowered from 0x340000000 (13 GiB) to 0x300000000 (12 GiB) after DarwinBoot returned EFI_OUT_OF_RESOURCES in AllocateWindow; the 32 MiB kernel-base alignment offset left the 13 GiB window short of the measured free run. Boot image rebuilt with sha256 5b7c4902...", "2026-12-23: with payload.adt owned_memory_size=0x80000000 (2 GiB) DarwinBoot reaches 'Exiting boot services' and hands off to XNU; the firmware also carries the SPMI PMIC keypad (PWR=Enter, VOL+=Up, VOL-=Down) so the UniXNU menu and Tools are operable.", "2026-12-23: payload.screen enabled via payload.panic_screen=true (entry probe patched with patch-xnu-entry-probe.py --panic-screen --no-reset); boot.img sha256 312fa4f3... built with LLVM 19 llvm-nm and the fixed seal-source-crypto-kernel kernel-args argument.", "2026-12-24: board.toml payload.kernel_args now passes use_contiguous_hint=0. With 4 KiB CPU pages and native-4k-block-split.patch, arm_vm_prot_finalize() asserts at arm_vm_init.c:1109 because the kernel __TEXT mapping sits inside __PRELINK_TEXT and carried the contiguous hint bit; disabling the hint path fixes it without a kernel rebuild. Boot image rebuilt sha256 5b42c1728c9b2f33ac0b32fc5d2d1c19010de9b33f6832218a53ad5255d4db66."]
+completion = ["Storage host facts match the board, OS/SystemOS windows stay inside the unixnu partition, the volume mounts and writes survive a reboot."]
+limits = ["Partition geometry and storage driver choice are pending."]
+next_action = ["Inventory the K90 UFS layout and design the unixnu partition plan alongside the dual-boot constraints."]
+evidence = []
+
+[[area]]
+id = "display"
+status = "planned"
+components = []
+paths = ["dts/**", "package/*Display*", "package/*Framebuffer*", "package/*Backlight*", "scripts/*display*", "scripts/*gop*", "scripts/*framebuffer*"]
+inputs = ["K90 panel resolution, timing, backlight control and the UEFI GOP handoff from the existing Mu-Silicium port.", "Target display component selection (for example GopFramebuffer or a board-specific implementation)."]
+configuration = ["No display component is selected yet."]
+procedure = ["Verify the UEFI framebuffer first, then userland presentation and backlight."]
+findings = ["K90 HackiOS already has working display/backlight drivers; they need to be mapped onto UniXNU's display interfaces.", "annibale.dts now describes mdss_mdp@ae00000 (qcom,sde-kms) without exporting an ADT node yet.", "2026-12-23: dts/annibale.dts memory@8c0000000 now records the 16 GB sample UEFI window [0x8c0000000, 0xc00000000) as 13 GiB, and board.toml sets payload.adt.owned_memory_size=0x340000000; the 12 GB SKU window is still unmeasured."]
+completion = ["A known frame appears with correct geometry and colours, then userland presentation and backlight controls work."]
+limits = ["Pending component selection and board inputs."]
+next_action = ["Map the K90 display driver onto a catalog display component or plan a board component."]
+evidence = []
+
+[[area]]
+id = "input"
+status = "planned"
+components = []
+paths = ["dts/**", "drivers/*Hid*", "drivers/*Touch*", "package/*Touch*", "package/*Button*", "scripts/*touch*", "scripts/*hid*"]
+inputs = ["K90 touch controller, bus wiring (SPI/I2C), GPIO interrupts, and button mappings from the existing HackiOS port and stock DTS."]
+configuration = ["No input component is selected yet."]
+procedure = ["Verify touch coordinates, multitouch IDs and button reports after the display path works."]
+findings = ["K90 HackiOS has working touch/buttons; interface mapping is pending.", "annibale.dts now describes QUP_1 SE2 SPI at 0xa88000 with the Goodix touch child (15 MHz, 1156x2510), without an ADT export.", "2026-12-23: dts/annibale.dts memory@8c0000000 now records the 16 GB sample UEFI window [0x8c0000000, 0xc00000000) as 13 GiB, and board.toml sets payload.adt.owned_memory_size=0x340000000; the 12 GB SKU window is still unmeasured."]
+completion = ["Touches map to the display, contact IDs stay stable, releases arrive, and buttons emit the expected HID reports."]
+limits = ["Pending component selection and board inputs."]
+next_action = ["Inventory the touch and button hardware, then map it to a UniXNU input component."]
+evidence = []
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = []
+paths = ["dts/**", "package/*Gpu*", "package/*Gmu*", "package/*Adreno*", "scripts/*adreno*", "scripts/*gpu*", "scripts/*metal*", "scripts/*air*"]
+inputs = ["Adreno 830 GPU, GMU, ZAP and SQE firmware paths from the K90 HackiOS work.", "NativeMetal currently targets Adreno 740/750; an A830 kernel GPU driver and NativeMetal A830 support are the main open gap.", "Keep the deprecated AdrenoMetal/m2v fallback out of the mainline selection."]
+configuration = ["[payload.runtime] gpu_backend = \"native\"; no GPU component is included until A830 support is available."]
+procedure = ["Keep the platform migration independent of GPU bring-up; validate with a known Metal render test once a component exists."]
+findings = ["K90 HackiOS has its own AIR/AnnibaleMetal GPU path; community SM8750/A830 ports (OnePlus 13T, OnePlus 13) are the reference, not official catalog components.", "annibale.dts leaves the SoC GPU/GMU/SMMU nodes disabled until an A830 component exists.", "2026-12-23: dts/annibale.dts memory@8c0000000 now records the 16 GB sample UEFI window [0x8c0000000, 0xc00000000) as 13 GiB, and board.toml sets payload.adt.owned_memory_size=0x340000000; the 12 GB SKU window is still unmeasured."]
+completion = ["GPU submissions complete, fences/shared events work, a known image renders, and NativeMetal presents it cleanly."]
+limits = ["A830 is not in the mainline component catalog; GPU bring-up is deferred."]
+next_action = ["Track NativeMetal/Adreno830 support and decide whether to adapt the existing K90 AIR driver or contribute an A830 backend."]
+evidence = []
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["dts/**", "drivers/*Wifi*", "drivers/*Bluetooth*", "drivers/*Dwc3*", "package/*Wifi*", "package/*Mhi*", "scripts/*wifi*", "scripts/*bluetooth*", "scripts/*baseband*"]
+inputs = ["K90 Wi-Fi/Bluetooth hardware and firmware, plus the cellular baseband path (CommCenter/dual-SIM) already exercised on HackiOS.", "Candidate catalog components for SM8750 Wi-Fi, Bluetooth and modem."]
+configuration = ["No network component is selected yet."]
+procedure = ["Bring up Wi-Fi/Bluetooth and baseband after core boot and storage work."]
+findings = ["K90 HackiOS v0.3.4 already supports Wi-Fi, 5G data/calls and dual-SIM; the work is mapping those drivers onto UniXNU components.", "annibale.dts records WCN7850/kiwi and modem resources only as comments; no network ADT node yet.", "2026-12-23: dts/annibale.dts memory@8c0000000 now records the 16 GB sample UEFI window [0x8c0000000, 0xc00000000) as 13 GiB, and board.toml sets payload.adt.owned_memory_size=0x340000000; the 12 GB SKU window is still unmeasured."]
+completion = ["Scanning, association and traffic pass; Bluetooth pairing/audio and cellular attach/data/call paths meet the parity checklist."]
+limits = ["Pending component selection and hardware inventory."]
+next_action = ["Map the K90 wireless and baseband hardware to UniXNU components, using community SM8750 ports as reference."]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["dts/**", "package/*Adsp*", "package/*Audio*", "package/*Speaker*", "scripts/*adsp*", "scripts/*audio*", "hal/**"]
+inputs = ["K90 ADSP/audio routing, speaker/earpiece/microphone paths and the existing HackiOS audio implementation."]
+configuration = ["No audio component is selected yet."]
+procedure = ["Verify playback and capture routes after core boot."]
+findings = ["K90 HackiOS has speaker, microphone and haptics; interface mapping is pending.", "annibale.dts has no audio node yet; QUP hub and ADSP ranges stay in the hardware map.", "2026-12-23: dts/annibale.dts memory@8c0000000 now records the 16 GB sample UEFI window [0x8c0000000, 0xc00000000) as 13 GiB, and board.toml sets payload.adt.owned_memory_size=0x340000000; the 12 GB SKU window is still unmeasured."]
+completion = ["Each declared route carries audio through playback or capture and handles start/stop cleanly."]
+limits = ["Pending component selection and board inputs."]
+next_action = ["Inventory ADSP firmware and codec routing, then map to a UniXNU audio component."]
+evidence = []
+
+[[area]]
+id = "power"
+status = "planned"
+components = []
+paths = ["dts/**", "package/*Battery*", "package/*Power*", "package/*Thermal*", "package/*Pmic*", "scripts/*power*", "scripts/*battery*", "scripts/*thermal*"]
+inputs = ["K90 PMIC, RPMh rails, battery gauge, charging and thermal policy from the existing HackiOS port and stock DTS."]
+configuration = ["No power component is selected yet."]
+procedure = ["Verify battery readings and power rails after core boot; add thermal and sleep policies later."]
+findings = ["K90 HackiOS has working battery, charging and thermal policy; the values need remapping to UniXNU interfaces.", "annibale.dts has no PMIC/power node yet; SPMI haptics and charger bus entries stay in the hardware map.", "2026-12-23: dts/annibale.dts memory@8c0000000 now records the 16 GB sample UEFI window [0x8c0000000, 0xc00000000) as 13 GiB, and board.toml sets payload.adt.owned_memory_size=0x340000000; the 12 GB SKU window is still unmeasured."]
+completion = ["Declared power controls and battery readings match observations, and each claimed sleep/resume transition restores dependent peripherals."]
+limits = ["Pending component selection and board inputs."]
+next_action = ["Inventory K90 PMIC/RPMh/battery hardware and map to UniXNU power components."]
+evidence = []
+
+[[area]]
+id = "packaging"
+status = "planned"
+components = ["XnuPrelink"]
+paths = ["scripts/package.sh", "scripts/*payload*", "scripts/*image*", "scripts/*flash*", "patches/**", "package/**", "board.toml", "policies/**", "scripts/build-fileset-reference-linux.py"]
+inputs = ["Kernel prelink closure, payload volume budget (boot_b 96 MiB), Data seed size and boot image format.", "The existing K90 HackiOS release pipeline (tools/release/assemble.py) as the reference for firmware inputs."]
+configuration = ["scripts/package.sh is the unmodified UniXNU device script; board.toml sets header v4, embedded ramdisk and uefi-chunks compression."]
+procedure = ["Run scripts/package.sh --dry-run --os 27, then --check, and fix reported errors as inputs are completed."]
+findings = ["Scaffold uses the template package script verbatim as required.", "Host: package.sh --dry-run --os 27 resolves to ./unixnu release with the annibale board; firmware inputs point at uefi-annibale.", "board.toml [firmware] submodule list was added for the firmware build; a full firmware build still needs the K90 Binaries/annibale vendor DXE files.", "Host: the firmware step now succeeds with the dodge DXE link in preflight, producing the 3 MiB FD; the payload and boot image steps remain pending.", "Organization renamed to AnnibaleK90-RunIOS; repository URLs were updated in board.toml, README and AGENTS.", "2026-12-23: dts/annibale.dts memory@8c0000000 now records the 16 GB sample UEFI window [0x8c0000000, 0xc00000000) as 13 GiB, and board.toml sets payload.adt.owned_memory_size=0x340000000; the 12 GB SKU window is still unmeasured.", "2026-12-23: kernel config now includes soc:configs/sm8750.config and disables CONFIG_XNU_NATIVE_ADRENO and CONFIG_XNU_NATIVE_LEGACY_DISPLAY until their components are selected.", "2026-12-23: K90 board patches: patches/xnu/annibale-smp.patch keeps the SM8750 MPIDR Aff1/Aff2 mapping, HAS_CLUSTER/NO_CPU_OVRD and single-pset Clutch; patches/xnu/soc-series applies only sheng-platform-power.patch because sm8750-smp.patch conflicts with the current arm64 Aff2 patch; the Linux host clang needs patches/toolchain/clang-ptrauth-auth-null.patch (four-argument __ptrauth) and unifdef 2.12+ (2.10 rejects bsd/net/pfvar.h).", "2026-12-23: host build reaches a flashable-trial image: kernel.macho 95,092,736 B sha256 aa1e8588..., package UniXNU.efi, payload.img 92 MiB sha256 db9dc6f9..., boot.img 31,612,928 B sha256 f62a3972... with UEFI FD 4ad875e2... and DTB b30f254e...; runtime layer disabled (no Data seed/trust cache), prelink is allow-missing (481 unresolved, 2378 stubbed sites in policies/bringup-prelink-policy.json), hardware_tested=false.", "2026-12-23: payload.adt owned_memory_size lowered from 0x340000000 (13 GiB) to 0x300000000 (12 GiB) after DarwinBoot returned EFI_OUT_OF_RESOURCES in AllocateWindow; the 32 MiB kernel-base alignment offset left the 13 GiB window short of the measured free run. Boot image rebuilt with sha256 5b7c4902...", "2026-12-23: with payload.adt owned_memory_size=0x80000000 (2 GiB) DarwinBoot reaches 'Exiting boot services' and hands off to XNU; the firmware also carries the SPMI PMIC keypad (PWR=Enter, VOL+=Up, VOL-=Down) so the UniXNU menu and Tools are operable.", "2026-12-23: payload.screen enabled via payload.panic_screen=true (entry probe patched with patch-xnu-entry-probe.py --panic-screen --no-reset); boot.img sha256 312fa4f3... built with LLVM 19 llvm-nm and the fixed seal-source-crypto-kernel kernel-args argument.", "2026-12-24: board.toml payload.kernel_args now passes use_contiguous_hint=0. With 4 KiB CPU pages and native-4k-block-split.patch, arm_vm_prot_finalize() asserts at arm_vm_init.c:1109 because the kernel __TEXT mapping sits inside __PRELINK_TEXT and carried the contiguous hint bit; disabling the hint path fixes it without a kernel rebuild. Boot image rebuilt sha256 5b42c1728c9b2f33ac0b32fc5d2d1c19010de9b33f6832218a53ad5255d4db66."]
+completion = ["Kernel and prelink succeed, the payload contains all declared inputs, and the boot image fits the 96 MiB slot."]
+limits = ["No unixnu.lock or built image yet."]
+next_action = ["Generate unixnu.lock after the first successful fetch and review package.sh --dry-run output."]
+evidence = []
+
+[[area]]
+id = "diagnostics"
+status = "planned"
+components = []
+paths = ["scripts/check-*", "scripts/probe-*", "scripts/audit-*", "scripts/read-*", "scripts/prepare-*", "package/tests/**", "unixnu.lock", "docs/**"]
+inputs = ["Log export path (UEFI serial, framebuffer console, loader logs) and host/device verification scripts.", "The K90 HackiOS device-test playbook and boot-slot recovery constraints."]
+configuration = ["No board diagnostics scripts yet."]
+procedure = ["Record each bring-up checkpoint command, revision and result; keep device safety rules from the HackiOS workspace."]
+findings = ["K90 device control uses fastboot/xnuloader today; UniXNU replaces the loader and menu, so recovery paths must be re-verified before flashing."]
+completion = ["Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result."]
+limits = ["Pending bring-up."]
+next_action = ["Define the UniXNU log capture and recovery checklist for K90 before the first flash."]
+evidence = []

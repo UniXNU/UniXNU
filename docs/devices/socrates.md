@@ -4,4 +4,4 @@
 
 Complete and validate [porting.toml](/porting/records) in the device repository to publish its subsystem record.
 
-xiayiyuan/UniXNU-socrates: components without an area: \['VerifiedRoot', 'VirtioMmioBlock'\]
+xiayiyuan/UniXNU-socrates: components without an area: \['AdrenoFirmware', 'AdrenoPM4', 'AirNir', 'ArmSmmu4K', 'QcaBluetooth', 'Sm8550Platform', 'VerifiedRoot', 'VirtioMmioBlock'\]

@@ -12,3 +12,4 @@ Browse device documentation and porting records from each repository.
 | [menglilongxia/UniXNU-liuqin-ipados27](https://github.com/menglilongxia/UniXNU-liuqin-ipados27) | [Xiaomi Pad 6 Pro \(liuqin, SM8475, 12GB/512GB\) \(menglilongxia\)](/devices/liuqin-menglilongxia) | Porting record | SM8475 |
 | [Shadowjavis/UniXNU-liuqin](https://github.com/Shadowjavis/UniXNU-liuqin) | [Xiaomi Pad 6 Pro \(liuqin, SM8475, 12GB/256GB, CSOT panel\) - iPadOS 17.7.11 \(Shadowjavis\)](/devices/liuqin-shadowjavis) | Record pending | SM8475 |
 | [TunJinshou050608/UniXNU-liuqin](https://github.com/TunJinshou050608/UniXNU-liuqin) | [Xiaomi Pad 6 Pro \(liuqin, SM8475\): native macOS 27.3 port \(TunJinshou050608\)](/devices/liuqin-tunjinshou050608) | Porting record | SM8475 |
+| [UniXNU/liuqin-ipados27-build](https://github.com/UniXNU/liuqin-ipados27-build) | [Xiaomi Pad 6 Pro \(liuqin, SM8475, 12GB/512GB\) \(UniXNU\)](/devices/liuqin-unixnu) | Porting record | SM8475 |

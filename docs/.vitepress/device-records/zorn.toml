@@ -1,4 +1,4 @@
-# Concise catalog entry;complete history is retained under docs/history/.
+# History in docs/history/.
 schema_version = 1
 
 [device]
@@ -358,17 +358,17 @@ result = "23G90 WCN7850 PCIe0/SMMU/ath12k/wpa_supplicant/en0; r162 verified 5GHz
 
 [[area]]
 id = "cellular"
-status = "planned"
+status = "implemented"
 components = []
-paths = ["docs/cellular.md"]
-inputs = ["K80 modem, modem firmware and board transport."]
-configuration = ["No modem path selected."]
-procedure = ["Verify firmware, shared memory and control/data transport from vendor source."]
-findings = ["No iOS modem endpoint or SIM/network result has been recorded."]
-completion = ["Check SIM, registration, data and reset on the exact build."]
-limits = ["Mobile service is unavailable in the current port."]
-next_action = ["Identify the K80 modem stack and transport."]
-evidence = []
+paths = ["docs/cellular.md","native/ios26/ZornGen7ZapOwner26.cpp","native/video/platform/Sm8650AppsSmmu*","drivers/ZornAudio/**","tests/zorn-mpss*.c*","patches/gpu/ios26-perf-dvfs/ZornCpuDvfs26.h","patches/storage/ios26-unixnu-ramblock/**"]
+inputs = ["K80 modemfirmware_a"]
+configuration = ["--zorn-audio --zorn-mpss probe or boot"]
+procedure = ["See docs/cellular.md"]
+findings = ["r497 Safari over NR via en1 DHCP."]
+completion = ["Verify SIM, registration, data and reset."]
+limits = ["Timed home IPv4."]
+next_action = ["CommCenter."]
+evidence = [{kind="source",reference="docs/cellular.md",result="WDS IPv4 to en1"}]
 
 [[area]]
 id = "audio"

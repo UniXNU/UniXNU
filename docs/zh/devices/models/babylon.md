@@ -4,4 +4,5 @@
 
 | 仓库 | 设备页面 | 文档 | SoC |
 | --- | --- | --- | --- |
+| [J3n5en/UniXNU-babylon](https://github.com/J3n5en/UniXNU-babylon) | [Xiaomi MIX Fold 3 \(J3n5en\)](/zh/devices/babylon-j3n5en) | 适配记录 | SM8550 |
 | [niuzicheng666-source/UniXNU-sheng](https://github.com/niuzicheng666-source/UniXNU-sheng) | [Xiaomi MIX Fold 3](/zh/devices/babylon) | 适配记录 | SM8550 |

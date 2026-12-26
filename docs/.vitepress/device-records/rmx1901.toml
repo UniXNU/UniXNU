@@ -1,0 +1,448 @@
+schema_version = 1
+
+[device]
+name = "rmx1901"
+soc = "SDM710"
+os_profile = "ipados-17.7.11-21H461"
+summary = "realme X (RMX1901), Snapdragon 710. v325 clean baseline on the official format 2 layout, curated from the v323-data-reset-baseline tag (board.toml byte-identical to v323; package from git archive v323). CB0 defconfig/status/tree/record checks pass against UniXNU-src 78ad63bb. Storage/root records below are inherited from the December clean-restart record; v317/v323 device milestones are archived in docs/ANCHOR.md and are not re-claimed as device-verified by this fresh repository until CB5 reproduces Early boot complete."
+
+# Order follows docs/porting/steps.md: configuration, firmware, CPU, memory, storage,
+# display, input, GPU, network, audio, power, packaging, diagnostics.
+
+[[area]]
+id = "configuration"
+status = "implemented"
+components = ["ArmDTPlatform", "XnuPrelink"]
+paths = ["board.toml", "feeds.toml", "configs/**", "dts/**", ".github/**", ".gitignore", "unixnu.lock"]
+inputs = [
+  "SoC: SDM710 (Snapdragon 710, Kryo 360, 2x Cortex-A75 + 6x Cortex-A55), shared description pinned to 57UU/UniXNU-sdm710-common 9b997c978e954c7c1d2fa7ab07c10981676dd0da.",
+  "OS: UniXNU profile ipados-17.7.11-21H461 (arm64, Darwin 23.6.0, xnu-10063.141.1), the profile the SDM710 boards sirius and rmx1971 validate against.",
+  "Hardware facts collected in step 1 are recorded in docs/hardware-inventory.md, each with the firmware blob or device command it came from.",
+  "GIC-500 addressing, the 19.2 MHz XO counter and PSCI over SMC come from the shared SoC description; the device tree confirms psci method smc and the armv8 timer PPI set 1/2/3/0, i.e. INTID 19 for the EL1 virtual timer.",
+]
+configuration = [
+  "board.toml: schema_version 2, board.soc SDM710, board.soc_source sdm710, board.os_profile ipados-17.7.11-21H461, board.kit rmx1901.",
+  "[components] include = [ArmDTPlatform, ArmCpu, XnuPrelink, DarwinBoot] - the first-console set; every later stage adds its component and an area.",
+  "configs/rmx1901_defconfig: first-console keys only; NATIVE_UFS, NATIVE_AES, VIRTIO/RAM block, MOBILE/LEGACY display, ARMVIRT_PLATFORM, PAN, mockfs and the CS hash cache are off, trust-cache runtime and DT_PANIC_REGION on.",
+  "kernel.config_fragments and kernel.patch_series keep the four-profile order arch, soc, os, device; dts/rmx1901.dts is the only device tree input.",
+]
+procedure = [
+  "./unixnu defconfig rmx1901_defconfig -D ../UniXNU-rmx1901",
+  "./unixnu fetch -D ../UniXNU-rmx1901",
+  "./unixnu status --json -D ../UniXNU-rmx1901",
+  "./unixnu tree -D ../UniXNU-rmx1901",
+  "python3 scripts/porting-record.py check --device ../UniXNU-rmx1901",
+]
+findings = [
+  "The four profiles resolve in the documented order (arch/arm64/profile.toml, sdm710 soc.toml, ipados-17.7.11-21H461/profile.toml, board.toml); tables merge by key and the device arrays replace the inherited ones.",
+  "CB0 re-check on 2026-12-25 with UniXNU-src 78ad63bb reports 62 entries in status --json patch_order: arch series first, the sdm710 feed patches (native-smp-secondary, sheng-platform-power), the OS zzz-boot-progress patch, two XnuPrelink kit patches, and last the device series patches/xnu/0001-arm-init-attach-framebuffer-console.patch (the v323 single-patch series). The earlier 61 count was measured at core 7b12379 and is preserved in docs/legacy/porting-v324.toml.",
+  "sdm710.config is deliberately empty and the SoC series carries only the two context patches, so nothing in the SoC layer diverges from the ARM64 line before the first hardware run.",
+  "The UniXNU checkout must be at a revision whose OS series and kit patches exist: 7b1237932be1c66c85b39ddb702e1473deb1cc3b (2026-12-10) resolves the ipados-17.7.11-21H461 series without a missing-patch error.",
+]
+completion = [
+  "All source pins resolve; status shows the intended profiles, sources, overrides and patch order; the tree assembles into out/<device>/<os_profile>/<config>/tree.",
+]
+limits = [
+  "Only configuration is exercised. No kernel, package, firmware, payload or boot image has been built for this clean tree yet.",
+  "The board DTS memory window and the userdata partition geometry are values earlier work on this handset used; they are re-measured in the memory and storage stages before a boot is claimed.",
+]
+next_action = [
+  "Complete the device inputs of step 1 for the firmware stage: read the ABL behaviour (fastboot boot support, appended-DTB match rule) and the partition list off the handset.",
+]
+evidence = [
+  { kind = "source", reference = "board.toml", result = "Format 2 descriptor: soc_source sdm710, os_profile ipados-17.7.11-21H461, four components, device tree device:dts/rmx1901.dts." },
+  { kind = "source", reference = "feeds.toml", result = "SoC layer pinned to 57UU/UniXNU-sdm710-common 9b997c978e954c7c1d2fa7ab07c10981676dd0da." },
+  { kind = "source", reference = "configs/rmx1901_defconfig", result = "v323 curated defconfig: UFS/RamBlock/Virtio/owner-chain/PAN/CS-hash enabled; mobile and legacy display remain n." },
+  { kind = "source", reference = "docs/ANCHOR.md", result = "CB-A anchor: device/core/firmware revisions, v317 artifact hashes, current kernel/payload hashes, submodule checkouts and v323/v324 provenance." },
+  { kind = "source", reference = "docs/evidence/cb0-status.json", result = "CB0 unixnu status --json for the clean repository: profile order, 62 patch entries, module origins and pins." },
+]
+
+[[area]]
+id = "firmware"
+status = "planned"
+components = ["DarwinBoot"]
+paths = ["proprietary-files.txt", "package/**", "scripts/**"]
+inputs = [
+  "Boot chain observed earlier on this handset: U-Boot 2025.07 started from the boot partition (text_offset 0, os_version 0x1400014A), its board DTB table replaced with 15 DTBs from ColorOS C.14 for qcom,msm-id 0x172, and the payload volume flashed to vm-system with bootcmd=bootefi bootmgr.",
+  "Bootloader: realme/OPPO ABL, unlocked, erase-block-size 0x1000, variant 'SDM UFS' (fastboot getvar). The rmx1971 port on the same ABL family cannot use fastboot boot (it transfers the image, then answers FAILED remote: unknown command).",
+  "PSCI method is smc and a hypervisor is present: /reserved-memory/hyp-mem@85700000, 6 MiB no-map (device DTB).",
+  "Required before the stage can start: the stock boot image and ABL build of this handset, the usable payload partition, and the framebuffer handoff the firmware must publish.",
+]
+configuration = [
+  "[payload] volume RMX1901, size_mib 128, loader firmware, dram_size 0x7e2c0000, trust_cache_sha256 from the OS profile, kernel_args [\"-v\"].",
+  "[payload.adt] chip_id 8011, root_match_volume_uuid 04769D26-2CA0-4825-B443-E2E5F88300F2 (profile root policy), owned_memory_size 0x20000000, unique_chip_id required (supplied per build).",
+]
+procedure = [
+  "Read docs/porting/uefi-firmware.md, then decide between a Mu-Silicium uefi-rmx1901 firmware volume and the payload-partition path rmx1971 uses.",
+  "Integrate UniXNURamDiskDxe, DiskIoDxe and FAT support in the DSC and FDF before the first boot attempt.",
+  "Integrate the firmware log exporter (docs/porting/log-capture.md#firmware-setup) so the first boot can be read back without UART.",
+]
+findings = [
+  "The boot path is not chosen yet. rmx1971 documents that this ABL accepts fastboot flash of a boot image and of a payload partition but not fastboot boot, so the UEFI image has to reach the device through a flashed partition either way.",
+]
+completion = [
+  "Firmware builds, starts under the ABL, publishes the framebuffer and the documented memory reservations, and UniXNU starts DarwinBoot.",
+]
+limits = [
+  "No uefi-rmx1901 repository exists and no firmware build has been attempted for this board.",
+]
+next_action = [
+  "Collect the ABL and partition facts from the handset, then write the firmware decision into this area.",
+]
+evidence = []
+
+[[area]]
+id = "cpu"
+status = "planned"
+components = ["ArmCpu"]
+paths = ["dts/**", "package/CpuFreq*", "scripts/*armcpu*"]
+inputs = [
+  "Eight Kryo 360 cores at Affinity1 0x000..0x700: cpu0-5 Cortex-A55, cpu6-7 Cortex-A75, boot CPU cpu0, order of the DTS children is the ADT order.",
+  "GIC-500 (GICv3) and the 19.2 MHz XO counter come from the SoC dtsi; the EL1 virtual timer is GIC PPI 3 (INTID 19), not the architectural PPI 27.",
+  "Earlier boot on this handset reported CPU0 MPIDR 0x81000000 with the DTS reg <0x0>, so the ADT core numbering and the Affinity1 value have to be compared once the clean tree boots.",
+]
+configuration = [
+  "dts/rmx1901.dts declares the eight cpu nodes over soc:dts/sdm710.dtsi; CONFIG_XNU_ARMCPU=y and CONFIG_XNU_ARM_DT_PLATFORM=y.",
+  "The SoC series patch native-smp-secondary raises the BCM2837 personality from MAX_CPUS 4 to the eight cores and corrects secondary numbering in Affinity1.",
+]
+procedure = [
+  "Build the payload and boot image, then confirm each core reaches its entry checkpoint; read the console for CPU numbering and timer interrupts.",
+]
+findings = [
+  "SDM712 boards run the same description; the only SDM710/712 difference in the boot path is the top CPU OPP, so no 712-specific property is needed.",
+]
+completion = [
+  "Every enabled CPU starts, the timer interrupt arrives on each core and IPIs cross the two clusters.",
+]
+limits = [
+  "Nothing has run on this clean tree; the CPU area becomes implemented only when the first-console image boots.",
+]
+next_action = [
+  "Boot the first-console image and record per-core checkpoints.",
+]
+evidence = []
+
+[[area]]
+id = "memory"
+status = "planned"
+components = []
+paths = ["dts/**", "package/*Memory*", "package/*Smmu*"]
+inputs = [
+  "builtin.dtb /memory = <0x0 0x80000000 0x0 0x7e2c0000>: the Android view of DRAM is 1.97 GiB starting at 0x8000_0000 (device DTB).",
+  "Reservations inside that range (device DTB /reserved-memory): hyp 0x85700000 6 MiB, aop 0x85fc0000, cmd-db 0x85fe0000, smem 0x86000000 2 MiB, tz 0x86200000 45 MiB, camera 0x8ab00000, mpss 0x8b000000 126 MiB, venus 0x92e00000, wlan-msa 0x93300000, cdsp 0x93400000 30 MiB, mba 0x95200000, adsp 0x95400000 34 MiB, gpu 0x97615000, spss 0x97b00000, framebuffer 0x9c000000 35 MiB, qseecom 0x9e400000 20 MiB.",
+  "OPEN: the XNU window. This tree's DTS and the earlier work used 0x1_0000_0000 + 0x7E2C_0000, while the device's own /memory starts at 0x8000_0000 with the same size and U-Boot printed 'DRAM: 2 GiB'. Both cannot be the only contiguous usable RAM; one of them must be measured before a payload is built.",
+  "Framebuffer published at 0x9c000000, simple-framebuffer 1080x2340x4 (0x9a3f80), reserved 0x2300000; its top edge limits whatever window the kernel gets.",
+]
+configuration = [
+  "dts/rmx1901.dts memory@100000000 is the only memory node; payload.adt.owned_memory_size 0x20000000.",
+]
+procedure = [
+  "Re-measure the usable window on the handset (part list and the ABL memory map) before the first boot; then confirm /chosen/dram-base and /chosen/dram-size in the generated ADT.",
+]
+findings = [
+  "The 0x7E2C_0000 size is confirmed twice - the device's own /memory uses it - but the base address is not: builtin.dtb puts DRAM at 0x8000_0000 while this tree and the earlier work used 0x1_0000_0000, and U-Boot once printed 'DRAM: 2 GiB'. The window is therefore an open input, not a fact.",
+  "The device tree also shows what the kernel must not touch: hyp (6 MiB), tz (45 MiB), mpss, cdsp, adsp, qseecom, wlan-msa, gpu and the 35 MiB framebuffer all sit inside the region Android calls DRAM.",
+]
+completion = [
+  "The ADT memory window matches the measured map, the kernel reports the same dram-size, and no reserved region is handed to XNU as usable RAM.",
+]
+limits = [
+  "The RAM variant of this handset (4/6/8 GiB) has not been re-confirmed for this tree.",
+]
+next_action = [
+  "Read the memory map off the device and compare it with the DTS node before building the payload.",
+]
+evidence = []
+
+[[area]]
+id = "storage"
+status = "implemented"
+components = ["ShengUfs", "VirtioMmioBlock", "VerifiedRoot", "SoftwareAES", "RamBlock", "AppleKeyStoreState"]
+paths = ["drivers/ShengUfs", "package/*Ufs*", "scripts/*ufs*", "scripts/*root*"]
+inputs = [
+  "UFS host: ufshc@1d84000, reg = 0x1d84000 + 0x3000 (std) and 0x1d90000 + 0x8000 (ice); compatible qcom,sdm845-ufshc / qcom,ufshc / jedec,ufs-2.0; GIC_SPI 265 (device DTB).",
+  "UFSHCI 2.1, not 3.x: CAP 0x1587031F = 32 slots and 32-byte UTRD, VER 0x00000210 (device, U-Boot md.l at 0x1d84000).",
+  "UFS goes through apps-SMMU: iommus = <&apps_smmu 0x100 0xf>, apps_smmu = iommu@15000000 (qcom,sdm670-smmu-500, 0x15000000 + 0x80000). The DMA path needs stream 0x100 with mask 0xf.",
+  "PHY: phy@1d87000, 0x1d87000 + 0x1000, qcom,ufs-phy-qmp-v3, one lane per direction, power-domains <&rpmhpd 0x3>, clocks ref (XO), ref_aux (gcc 0x86), qref (gcc 0x80).",
+  "Host clocks (GCC): core 0x82, bus_aggr 0x2, iface 0x81, core_clk_unipro 0x8b, ref XO, tx_lane0_sync 0x8a, rx_lane0_sync 0x88, ice_core 0x84; reset gcc 0xe; reset-gpios TLMM 0x49/0x96 active low.",
+  "Supplies: vcc and vccq2 from the PM660 RPMh regulators; ICE block ufsice@1d90000 (qcom,ice) 0x8000.",
+  "userdata GPT entry: LBA 0x163908 to 0xDEFDFA (blocks 0xC8A6F3), 4096-byte logical blocks (device).",
+]
+configuration = [
+  "[userdata] first_lba 0x163908, last_lba 0xDEFDFA, lba_bytes 4096, windows OS and SystemOS (the second optional).",
+  "CONFIG_XNU_NATIVE_UFS is off in the first-console configuration on purpose: the storage stage turns it on together with the driver component that supplies it.",
+]
+procedure = [
+  "Read docs/porting/ufs.md. There is exactly one UFS component in the catalog: ShengUfs, whose runtime class is NativeUfs - the two names are the repository and the class it publishes, not two alternatives. Check it against this host before selecting it.",
+  "Document why it is not selected yet: its hardware constants and board policy are SM8550/sheng, it depends on VirtioMmioBlock and VerifiedRoot, and its declared verified_devices is only sheng. Selecting it here would add a transport whose PHY, ICE, SMMU stream and GCC ids are known-wrong for SDM710.",
+  "Route chosen: generalise ShengUfs behind a per-SoC constants table rather than fork the transport or write a new read-only one. docs/ufs-sdm710.md lists every value: 9 GCC branch offsets, the aggre branch at 0x82024, mem clkref at 0x8c000, SMMU stream 0x100/0xf and the 0x80000 SMMU window.",
+  "The driver never programs the PHY or the reset: it adopts the firmware's controller and link state, so the PHY window difference between SM8550 (0x1d80000+0x2000) and this board (0x1d87000+0x1000) does not enter the port. GCC base 0x00100000, UFS host 0x1d84000+0x3000, UFS PHY GDSCR 0x77004 and apps-SMMU base 0x15000000 are identical on both SoCs.",
+  "Verify register, clock and link facts on the host first, then a SCSI capacity read, then GPT, then the root mount.",
+]
+findings = [
+  "No storage driver is selected in this tree. Earlier work on this handset used a board patch rather than a catalog component; the clean tree replaces it with the shared component and records its own evidence.",
+  "The three differences that do matter are all literals: phy_axi 0x7700c (not 0x77018), the rest of the GCC branch block shifting inside 0x77xxx (rx_symbol_0 lands exactly where SM8550 keeps phy_axi - the offsets must be copied row by row, not extrapolated), aggre_ufs_phy_axi at 0x82024, and the SMMU stream 0x100 with mask 0xf instead of 0x60.",
+  "ShengUfs is SM8550-shaped and has only ever run on sheng: components.toml declares hardware 'SM8550 UFS controller', board_dependencies 'sheng userdata layout' and 'SM8550 clocks and SMMU', dependencies VirtioMmioBlock and VerifiedRoot, verified_devices ['sheng']. 57UU/UniXNU-sirius - the same SDM710, same payload loader - selects only ArmDTPlatform, ArmCpu, XnuPrelink and DarwinBoot, so there is no SDM710 storage example to copy either.",
+  "What ShengUfs and this host do share is the host offset: its controller base is 0x01d84000 + 0x3000, identical to ufshc@1d84000 here, and its GCC block is at 0x00100000 like ours. What differs is everything the PHY and the DMA path need: SM8550 PHY 0x01d80000 + 0x2000 against our 0x1d87000 + 0x1000, our apps-SMMU stream 0x100/0xf, ICE at 0x1d90000, and the GCC ids in the inputs above.",
+  "Reading the device's own tree corrected three values that earlier work on this handset had recorded from an overlay template instead of the base tree: UFS is behind apps-SMMU (iommus <0x100 0xf>), the PHY window is 0x1000 and not 0xe00, and the GCC clock ids are 0x82/0x2/0x81/0x8b/0x8a/0x88/0x84 (not 0xb1/0xb7/0x89/...). The base tree builtin.dtb is the one the device boots with; the dtb-02 overlay carries status=disabled copies.",
+  "RamBlock is selected for the RAM-backed Data volume and the sparse data-seed path (CONFIG_XNU_NATIVE_RAM_BLOCK=y, data-persist=2); the v323 build used the packed Data seed plus the persistent store window, and its artifact hashes are archived in docs/ANCHOR.md.",
+  "AppleKeyStoreState is selected and compiled into the archive set, but aks=1 and the board native_aks_device_id path are not enabled in the v323 kernel args, so key-store state handling is built but not device-verified in this baseline.",
+]
+completion = [
+  "Register, clock, link and SMMU facts match the inventory; SCSI capacity, GPT and known blocks read correctly; OS/SystemOS windows stay inside userdata; the root volume mounts and launchd starts.",
+]
+limits = [
+  "UFS is unstubbed but unimplemented here; the root device is the known stop point for this SoC family.",
+  "The storage stage therefore needs a driver port, not a selection: either ShengUfs' transport generalised behind a per-SoC constants table, or a read-only SDM710 transport written against docs/porting/ufs.md's milestones. Until one of them exists the storage area stays planned.",
+]
+next_action = [
+  "Turn CONFIG_XNU_NATIVE_UFS on and build the kernel: the selector is wired end to end now (CONFIG_XNU_UFS_SOC=\"SDM670\" in the defconfig -> XNU_UFS_SOC -> build-arm-driver.py -> -DUFS_SOC_SDM670=1). Check UTRD/CAP handling against UFSHCI 2.1 on the first build.",
+  "UTRD/CAP handling needs no change for UFSHCI 2.1: the driver never branches on CAP (inspect() only prints cap/ver/is/hcs/hce/utrlba at 0x00/0x08/0x20/0x30/0x34/0x50), and the transport is hardcoded 2.x shape - 32-byte UTRD, kSlots 32, doorbell 0x58, polled completion - which matches this host CAP 0x1587031F (NUTRS 0x1F = 32 slots) better than SM8550. The open question is instead whether ABL leaves a usable UTRLBA (0x50/0x54) that the driver can replace.",
+  "The build side was the only gap between the patch and the compiler: no board hook for driver compile flags existed, so the define travels as XNU_UFS_SOC (patches/unixnu/0001-driver-soc-define.patch, three lines) and is verified to appear in build/sheng-ufs/compile-command.json only when the board sets it.",
+]
+evidence = [
+  { kind = "source", reference = "patches/shengufs/0001-per-soc-constants.patch", result = "Per-SoC constant block for ShengUfs@8f7ea0f, +91/-33: UfsSocConstants.h with an SDM670 block and the SM8550 default, GccUfs.h keeps its macro names, seven board literals in NativeUfs.cpp become constants (GCC page base 0x77000, memory-PHY page 0x9e000 -> 0x8c000, SMMU bypass and stream ids)." },
+  { kind = "host", reference = "docs/ufs-sdm710.md", result = "With the selector the table yields 0x7700c/0x77010/0x77014/0x77018/0x77054/0x77058/0x7708c/0x770a8/0x82024/0x8c000/0x80000/0x100; without it every value returns to the upstream SM8550 literal, so the patch is behaviour-preserving for sheng." , command = "printf '#include \"UfsSocConstants.h\"\\nA GCC_UFS_PHY_GDSCR\\nB GCC_UFS_MEM_PHY_PAGE\\n' | clang -E -P -x c++ -DUFS_SOC_SDM670 -I drivers/ShengUfs -", revision = "7b1237932be1c66c85b39ddb702e1473deb1cc3b" },
+  { kind = "source", reference = "patches/unixnu/0001-driver-soc-define.patch", result = "No board hook for driver compile flags exists ([kernel] has only defconfig and archives), so build-arm-driver.py reads XNU_UFS_SOC (from CONFIG_XNU_UFS_SOC via xnu_env) and appends -DUFS_SOC_<SOC>=1 for ShengUfs only." },
+  { kind = "host", reference = "docs/ufs-sdm710.md", result = "XNU_UFS_SOC=SDM670 puts -DUFS_SOC_SDM670=1 into build/sheng-ufs/compile-command.json next to -DNATIVE_VERIFIED_BLOCK=1; with the variable unset no UFS_SOC define appears. Not yet a real kernel build." , command = "XNU_UFS_SOC=SDM670 python3 scripts/build-arm-driver.py ShengUfs && python3 -c \"import json;print([a for a in json.load(open('build/sheng-ufs/compile-command.json')) if 'UFS_SOC' in a])\"", revision = "7b1237932be1c66c85b39ddb702e1473deb1cc3b" },
+]
+
+[[area]]
+id = "display"
+status = "planned"
+components = []
+paths = ["package/*Display*", "package/*Framebuffer*", "package/*Backlight*", "scripts/*display*"]
+inputs = [
+  "MDSS: display-subsystem@ae00000, qcom,sdm670-mdss, 0xae00000 + 0x1000, iommus <&apps_smmu 0x880 0x8> and <0xc80 0x8>, GIC_SPI 0x53; status disabled in the base tree and enabled by an overlay (device DTB).",
+  "DSI0: dsi@ae94000 0x400, qcom,sdm670-dsi-ctrl, IRQ 4. DSI1: dsi@ae96000 0x400, IRQ 5. PHY: phy@ae94400, qcom,dsi-phy-10nm, register triples at 0xae94400/0xae94600/0xae94a00 (device DTB).",
+  "Panel power from the overlay: vddio 1.8 V, lab and ibb 4.6-6.0 V (dtb-03/06/08/12 dsi_panel_pwr_supply).",
+  "Output geometry seen through the firmware framebuffer: 1080x2340 at 0x9c000000 (device DTB).",
+  "OPEN: the panel itself. Neither the base tree nor the overlays scanned so far carry a panel node with a name; it is picked at runtime from the bootargs panel id.",
+]
+configuration = [
+  "CONFIG_XNU_NATIVE_MOBILE_DISPLAY and CONFIG_XNU_NATIVE_LEGACY_DISPLAY are off in the first-console configuration.",
+]
+procedure = [
+  "Read docs/porting/display.md; select the panel component after the panel model is known, then add the backlight service to package/.",
+]
+findings = [
+  "The first-console image has no display path; the framebuffer published by the firmware is the only output until the panel component is selected.",
+]
+completion = [
+  "A known frame appears with correct geometry and colors, then userland presentation and brightness control work.",
+]
+limits = [
+  "Panel model and backlight controller of this handset are not inventoried yet.",
+]
+next_action = [
+  "Read the panel and backlight nodes out of the vendor device tree for this board.",
+]
+evidence = []
+
+[[area]]
+id = "input"
+status = "planned"
+components = []
+paths = ["drivers/ShengHidInput", "drivers/ShengNovatekTouch", "package/*Touch*", "package/*Button*"]
+inputs = [
+  "gpio-keys in the base tree: label 'Volume Up' on TLMM 0x5a, gpio 7, active low (device DTB).",
+  "Power and reset keys come from PM8998 pon@800: pwrkey and resin, both status okay (device DTB).",
+  "OPEN: touch controller. No touch node exists in builtin.dtb and the overlay scan found none; the controller has to be identified from the I2C buses or the vendor kernel source before this area can start.",
+]
+configuration = [
+  "No input component is selected; the first-console image has no touch or button service.",
+]
+procedure = [
+  "Read docs/porting/input.md; select ShengHidInput plus the matching touch component, wire the DTS node and the panel transform.",
+]
+findings = [
+  "No input device is described yet: the touch node and the button wiring have to come from the vendor device tree of this handset, not from the SoC layer.",
+]
+completion = [
+  "Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and hardware buttons produce the expected HID reports.",
+]
+limits = [
+  "Touch controller and bus of this handset are not inventoried yet.",
+]
+next_action = [
+  "Identify the touch controller from the vendor device tree or a probe of the I2C/SPI bus.",
+]
+evidence = []
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = []
+paths = ["package/*Gpu*", "package/*Adreno*", "scripts/*adreno*", "scripts/*gpu*"]
+inputs = [
+  "Adreno 615 (qcom,adreno-615.0), not 616: kgsl gpu@5000000 0x40000 plus cx_mem@509e000 0x10, GIC_SPI 0x12c, GMU at gmu@506a000 (device DTB).",
+  "GPU SMMU: iommu@5040000, qcom,sdm670-smmu-v2 plus qcom,adreno-smmu, 0x10000, iommus <&adreno_smmu 0x0> (device DTB).",
+  "ZAP shader runs from reserved gpu@97615000 (0x2000); OPP table tops out at 780 MHz (device DTB).",
+  "Required: the GMU firmware and ZAP image for this part, with hashes, before any submission can be attempted.",
+]
+configuration = [
+  "CONFIG_XNU_NATIVE_ADRENO is not set in the first-console configuration.",
+]
+procedure = [
+  "Read docs/porting/gpu.md and docs/porting/gpu-diagnostics.md; select the Adreno component that matches this generation and add the firmware to proprietary-files.txt.",
+]
+findings = [
+  "The part is Adreno 615 (qcom,adreno-615.0), not the 616 that SDM710 marketing material and this record's earlier draft said; the device tree is the authority here.",
+  "Adreno 616 needs its GMU firmware and a reserved-memory range inside the DRAM window; neither is in the tree, so the GPU area starts after storage and display.",
+]
+completion = [
+  "GPU submissions complete, mapping and fence handling are correct, a known image renders, and the selected Metal client presents it.",
+]
+limits = [
+  "No GPU component is selected and no firmware is collected.",
+]
+next_action = [
+  "Inventory the GPU firmware and the GMU register window from the vendor source.",
+]
+evidence = []
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["drivers/Ath12kWifi", "package/*Wifi*", "package/MhiBoot*", "scripts/*wifi*"]
+inputs = [
+  "Required: WLAN chip and bus (PCIe or SDIO), firmware/NVRAM files and hashes, calibration data, and the interrupt and regulator wiring.",
+]
+configuration = [
+  "No network component is selected; the first-console image has no network stack wiring.",
+]
+procedure = [
+  "Read docs/porting/network.md; select the WiFi component, add its firmware inputs and record the association procedure.",
+]
+findings = [
+  "The WLAN part is not identified for this board, so no bus (PCIe or SDIO) and no firmware hash can be pinned yet.",
+]
+completion = [
+  "Scanning, association, address configuration and sustained traffic pass with the selected firmware.",
+]
+limits = [
+  "WLAN chip of this handset is not confirmed for this tree yet.",
+]
+next_action = [
+  "Identify the WLAN chip from the vendor device tree and the stock firmware package.",
+]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["package/*Adsp*", "package/*Audio*", "package/QcomGlink*", "scripts/*audio*"]
+inputs = [
+  "Required: ADSP firmware, GPR/GLINK transport addresses, codec routing and the audio clock tree for this board.",
+]
+configuration = [
+  "No audio component is selected; the first-console image declares no audio route.",
+]
+procedure = [
+  "Read docs/porting/drivers.md (DSP and audio) and select the ADSP and codec components once the firmware is collected.",
+]
+findings = [
+  "Audio depends on the ADSP firmware and on GPR/GLINK transport addresses that are not collected for this board.",
+]
+completion = [
+  "Each declared route carries the selected audio format through playback or capture and handles start and stop correctly.",
+]
+limits = [
+  "Audio is out of scope until display and input work.",
+]
+next_action = [
+  "Collect the ADSP firmware and the codec wiring during the power inventory.",
+]
+evidence = []
+
+[[area]]
+id = "power"
+status = "planned"
+components = []
+paths = ["package/*Battery*", "package/*Power*", "package/QcomRpmh*", "scripts/*power*"]
+inputs = [
+  "RPMh at rsc@179c0000: clock-controller qcom,sdm670-rpmh-clk, power-controller qcom,sdm670-rpmhpd, regulators qcom,pm660-rpmh-regulators (S1-S3, L1-L19) (device DTB).",
+  "SPMI at spmi@c440000, pmic@0 is the PM8998 family (pm8998-pon, pm8941-rtc) (device DTB).",
+  "TLMM at pinctrl@3400000; SCM is qcom,scm-sdm670 (device DTB).",
+  "Required: which rails the UFS, DSI and GPU stages vote for, and the sleep states the board actually supports.",
+]
+configuration = [
+  "No power component is selected. The defconfig keeps the ARM64 default votes only.",
+]
+procedure = [
+  "Read docs/porting/power.md; add the regulator and clock votes each earlier stage needs, then the battery service.",
+]
+findings = [
+  "No regulator or clock vote beyond the ARM64 defaults is described; the storage and display stages are the first that need board-specific votes.",
+]
+completion = [
+  "Declared power controls and battery readings match observations, and every claimed sleep/resume transition restores its dependent peripherals.",
+]
+limits = [
+  "Power management is out of scope for the first-console image.",
+]
+next_action = [
+  "Read the PMIC and regulator nodes out of the vendor device tree.",
+]
+evidence = []
+
+[[area]]
+id = "packaging"
+status = "planned"
+components = []
+paths = ["scripts/*payload*", "scripts/*image*", "patches/**", "package/Kit.toml"]
+inputs = [
+  "Kernel and prelink build from xnu-10063.141.1 with the resolved 61-patch series; payload needs a unique chip id seed and the two 21H461 trust-cache modules.",
+  "Boot image format for this ABL is not decided: Mu-Silicium firmware volume versus payload partition.",
+]
+configuration = [
+  "kernel.prelink tool kits/XnuPrelink/emit_prelink.py, kernel build/.../mach.development.bcm2837.unstripped.noctf, slide -0x1000000, early_security_init AppleMobileFileIntegrity=0xfffffff005ab4ae0 (from the OS profile).",
+]
+procedure = [
+  "scripts/package.sh --check --os ipados-17.7.11-21H461, then the build order: kernel, package, firmware, payload, userdata, boot image.",
+]
+findings = [
+  "The kernel step needs the Linux toolchain of scripts/linux/setup-toolchain.py on this host, or the macOS runner workflow; neither has been run for this tree.",
+]
+completion = [
+  "Kernel and prelink succeed, the payload contains every declared input, and the boot image matches the bootloader format and size limit.",
+]
+limits = [
+  "No image has been built. The host toolchain is not installed on the current build machine.",
+]
+next_action = [
+  "Install the Linux toolchain (or use the package workflow) and run kernel, package and payload for the configuration that already resolves.",
+]
+evidence = []
+
+[[area]]
+id = "diagnostics"
+status = "planned"
+components = []
+paths = ["scripts/check-*", "scripts/probe-*", "package/Boot*", "unixnu.lock"]
+inputs = [
+  "Log transport: UART is not exposed on this handset; the firmware log exporter and an on-screen console are the available channels.",
+]
+configuration = [
+  "Kernel arguments start at [\"-v\"]; no board probe, panel or persistent log writer is built into this tree.",
+]
+procedure = [
+  "Follow docs/porting/bring-up.md and docs/porting/log-capture.md: firmware log export first, then the image checkpoints, then persistent capture.",
+]
+findings = [
+  "Boot progress on the panel was a board patch in earlier work. The clean tree starts without it and adds a diagnostic only with the area that needs it.",
+]
+completion = [
+  "Each claimed milestone has a reproducible command, a matching source and image revision, and an accessible result.",
+]
+limits = [
+  "No device log exists for this tree.",
+]
+next_action = [
+  "Integrate the firmware log exporter before the first boot attempt so a failure is readable.",
+]
+evidence = [
+  { kind = "source", reference = "docs/evidence/v324-boot-args-spawn-log.md", result = "v324 rmx1901-spawn-log SPAWN probe was a negative/frozen experiment; its BootProgress.c change is excluded from the v323-curated baseline and the arg is absent from the v323 board.toml." },
+]

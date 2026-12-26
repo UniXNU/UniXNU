@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | [0721GPT/UniXNU-fuxi](https://github.com/0721GPT/UniXNU-fuxi) | [Xiaomi 13 \(0721GPT\)](/zh/devices/fuxi-0721gpt) | 仓库链接 | SM8550 |
 | [chipppppppps/unixnu-fuxi](https://github.com/chipppppppps/unixnu-fuxi) | [Xiaomi 13 \(chipppppppps\)](/zh/devices/fuxi-chipppppppps) | 适配记录 | SM8550 |
+| [Dogharness/UniXNU-fuxi](https://github.com/Dogharness/UniXNU-fuxi) | [Xiaomi 13 \(fuxi, SM8550\) - personal dual-boot port \(Dogharness\)](/zh/devices/fuxi-dogharness) | 适配记录 | SM8550 |
 | [hannana-26/unixnu-fuxi](https://github.com/hannana-26/unixnu-fuxi) | [Xiaomi 13 \(hannana-26\)](/zh/devices/fuxi-hannana-26) | 记录待补齐 | SM8550 |
 | [hanzi123-bilp/unixnu-fuxi](https://github.com/hanzi123-bilp/unixnu-fuxi) | [Xiaomi 13 \(hanzi123-bilp\)](/zh/devices/fuxi-hanzi123-bilp) | 适配记录 | SM8550 |
 | [kashewaro/unixnu-fuxi](https://github.com/kashewaro/unixnu-fuxi) | [Xiaomi 13 \(kashewaro\)](/zh/devices/fuxi-kashewaro) | 适配记录 | SM8550 |
@@ -18,7 +19,7 @@
 | [mpcnature/unixnu-fuxi](https://github.com/mpcnature/unixnu-fuxi) | [Xiaomi 13 \(mpcnature\)](/zh/devices/fuxi-mpcnature) | 适配记录 | SM8550 |
 | [Mrioosts/UniXNU-fuxi](https://github.com/Mrioosts/UniXNU-fuxi) | [Xiaomi 13 \(fuxi\) SM8550 bring-up \(Mrioosts\)](/zh/devices/fuxi-mrioosts) | 适配记录 | SM8550 |
 | [OddlyLabs/unixnu-fuxi](https://github.com/OddlyLabs/unixnu-fuxi) | [Xiaomi 13 \(OddlyLabs\)](/zh/devices/fuxi-oddlylabs) | 适配记录 | SM8550 |
-| [SadNutWall/unixnu-fuxi](https://github.com/SadNutWall/unixnu-fuxi) | [Xiaomi 13 \(SadNutWall\)](/zh/devices/fuxi-sadnutwall) | 仓库链接 | SM8550 |
+| [SadNutWall/UniXNU-fuxi](https://github.com/SadNutWall/UniXNU-fuxi) | [Xiaomi 13 \(SadNutWall\)](/zh/devices/fuxi-sadnutwall) | 适配记录 | SM8550 |
 | [Sohytrs/UniXNU-fuxi](https://github.com/Sohytrs/UniXNU-fuxi) | [Xiaomi 13 \(Sohytrs\)](/zh/devices/fuxi-sohytrs) | 仓库链接 | SM8550 |
 | [Star-mailaz/fuxi-ios16-device](https://github.com/Star-mailaz/fuxi-ios16-device) | [Xiaomi 13 \(Star-mailaz\)](/zh/devices/fuxi-star-mailaz) | 记录待补齐 | SM8550 |
 | [UNIXNU-FUXI/unixnu-fuxi](https://github.com/UNIXNU-FUXI/unixnu-fuxi) | [Xiaomi 13 \(UNIXNU-FUXI\)](/zh/devices/fuxi-unixnu-fuxi) | 记录待补齐 | SM8550 |

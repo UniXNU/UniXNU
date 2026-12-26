@@ -6,7 +6,7 @@
 
 Nothing Phone \(3a\) boots iPadOS 27.0.1 \(24A446, the iPad17,3 images\) from its UFS userdata partition to the home screen, with touch, buttons, the GPU add-on \(Turnip and Metal on the Adreno 810\), system apps, icons and the wallpaper \(2026-11-11\); iPadOS 17.7.11 \(21H461\) remains the board's default profile. Shared SM7635 support and board-owned storage, GPU, input and power integration. Wi-Fi \(WCN6750, Linux ath11k on the WPSS\) joins a WPA2 network, gets an address over DHCP and passes traffic, with interrupts, wifid and Settings \(join from the Wi-Fi page, 2026-11-13\). Bring-up runs as numbered staged tests.
 
-Source record: [porting.toml](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/porting.toml), `6a769f42b15bce5201d5b88e6305224ec285e374`.
+Source record: [porting.toml](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/porting.toml), `90cb7c18acf20ea470139fca02b59e37bf151b14`.
 
 This page is generated from the device record.
 
@@ -88,7 +88,7 @@ Components: `ArmDTPlatform`, `XnuPrelink`.
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [Format 2 board configuration with the SM7635 SoC and 21H461 OS profiles.](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/board.toml)
+- `source`: [Format 2 board configuration with the SM7635 SoC and 21H461 OS profiles.](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/board.toml)
 
 ## Firmware and boot {#firmware}
 
@@ -128,7 +128,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [\[bootimg\] and \[firmware\] select uefi-asteroids and the payload in the kernel image.](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/board.toml)
+- `source`: [\[bootimg\] and \[firmware\] select uefi-asteroids and the payload in the kernel image.](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/board.toml)
 
 ## CPU and interrupts {#cpu}
 
@@ -173,7 +173,7 @@ Components: `ArmCpu`.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [EPSS CPU governor with touch boost and frame floor.](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/package/CpuFreqProbe.cpp)
+- `source`: [EPSS CPU governor with touch boost and frame floor.](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/package/CpuFreqProbe.cpp)
 
 ## Memory and DMA {#memory}
 
@@ -212,7 +212,7 @@ Components: `ArmCpu`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [Memory node for the XNU window's DRAM bank.](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/dts/asteroids.dts)
+- `source`: [Memory node for the XNU window's DRAM bank.](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/dts/asteroids.dts)
 
 ## Storage and root {#storage}
 
@@ -258,7 +258,7 @@ Components: `ShengUfs`, `RamBlock`, `SoftwareAES`, `VirtioMmioBlock`, `VerifiedR
 
 ### Evidence {#storage-evidence}
 
-- `device`: [T29 booted iPadOS 17.7.11 from the UFS root with persistent Data to the first picture.](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/board.toml)
+- `device`: [T29 booted iPadOS 17.7.11 from the UFS root with persistent Data to the first picture.](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/board.toml)
   Command: <code>fastboot boot local/unixnu-asteroids-t29-boot.img</code>. Revision: `adf900cf453a6b318864913757f588c9f661596f`.
 
 ## Display {#display}
@@ -337,7 +337,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `device`: [T34b: GPU copy to the panel, no tearing or stale patches, stable.](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/board.toml)
+- `device`: [T34b: GPU copy to the panel, no tearing or stale patches, stable.](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/board.toml)
   Command: <code>fastboot boot local/unixnu-asteroids-t34b-boot.img</code>. Revision: `e022e84a9721ea6408ea12665b5a23e9b89fc5f6`.
 
 ## Input {#input}
@@ -386,7 +386,7 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Evidence {#input-evidence}
 
-- `device`: [Touch input works on the desktop \(stage 6\).](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/package/AsteroidsTouchProbe.cpp)
+- `device`: [Touch input works on the desktop \(stage 6\).](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/package/AsteroidsTouchProbe.cpp)
   Command: <code>fastboot boot local/unixnu-asteroids-t34b-boot.img</code>. Revision: `e022e84a9721ea6408ea12665b5a23e9b89fc5f6`.
 
 ## GPU {#gpu}
@@ -538,7 +538,7 @@ Components: `Adreno740`, `AdrenoFirmware`, `AdrenoPM4`, `ArmSmmu4K`, `Sm7635Plat
 
 ### Evidence {#gpu-evidence}
 
-- `device`: [GPU compositing and the GPU panel copy run stable.](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/package/GpuPowerProbe.cpp)
+- `device`: [GPU compositing and the GPU panel copy run stable.](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/package/GpuPowerProbe.cpp)
   Command: <code>fastboot boot local/unixnu-asteroids-t34b-boot.img</code>. Revision: `e022e84a9721ea6408ea12665b5a23e9b89fc5f6`.
 
 ## clock {#clock}
@@ -579,7 +579,7 @@ Components: `QcomPmicRtc`.
 
 ### Evidence {#clock-evidence}
 
-- `device`: [T39e: the time set in Settings survived a restart; Settings &gt; Date &amp; Time opens.](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/board.toml)
+- `device`: [T39e: the time set in Settings survived a restart; Settings &gt; Date &amp; Time opens.](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/board.toml)
   Command: <code>fastboot boot local/unixnu-asteroids-t39e-boot.img</code>. Revision: `e4d1092cc3d051617ee88858b153ed2ba0d456fd`.
 
 ## Network {#network}
@@ -627,7 +627,7 @@ Components: `Ath11kWifi`.
 
 ### Evidence {#network-evidence}
 
-- `device`: [wifi91 \(2026-11-13\): Settings shows the Wi-Fi row and page, lists networks and joins one; web pages load. Log in logs/wifi91.](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/package/AsteroidsWifi.cpp)
+- `device`: [wifi91 \(2026-11-13\): Settings shows the Wi-Fi row and page, lists networks and joins one; web pages load. Log in logs/wifi91.](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/package/AsteroidsWifi.cpp)
   Command: <code>fastboot boot images/boot-wifi91.img (buildboot.sh with wifi=5, wifi-aj=1, wifi-idle-ps=1)</code>. Revision: `c6feecc86720dcd4024cfb7a3e6f07f32e60dd46`.
 
 ## Audio {#audio}
@@ -708,7 +708,7 @@ Components: `Ath11kWifi`.
 
 ### Evidence {#audio-evidence}
 
-- `host`: [PASS: 207 AudioReach packet checks, including the 3a's primary MI2S port and the 32-bit speaker device format.](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/scripts/check-audioreach-host.py)
+- `host`: [PASS: 207 AudioReach packet checks, including the 3a's primary MI2S port and the 32-bit speaker device format.](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/scripts/check-audioreach-host.py)
   Command: <code>python3 scripts/check-audioreach-host.py</code>. Revision: `b1621b32a2513ba8e2c4c599d4f4baf602a7369a`.
 - `device`: [T40k-spk-sd1: the boot tone and iOS sounds played through both speakers; \[amps\] showed the boost converters active and \[audio-io\] 8.3 M frames without gaps in 494 s.](https://github.com/rootstockos/UniXNU-asteroids/commit/b1621b32a2513ba8e2c4c599d4f4baf602a7369a)
   Command: <code>fastboot boot with boot args sheng-audio=3 asteroids-audio-i2s=0x200200 sheng-audio-tone-ms=4000</code>. Revision: `49ec1ccb18fd6b7ddd23b25b2c4ae96cd084ad1a`.
@@ -753,7 +753,7 @@ Components: `AppleKeyStoreState`.
 
 ### Evidence {#power-evidence}
 
-- `device`: [T29: with the stand-in, SpringBoard boots to the first picture.](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/package/KeyStoreProbe.cpp)
+- `device`: [T29: with the stand-in, SpringBoard boots to the first picture.](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/package/KeyStoreProbe.cpp)
   Command: <code>fastboot boot local/unixnu-asteroids-t29-boot.img</code>. Revision: `adf900cf453a6b318864913757f588c9f661596f`.
 
 ## Image assembly {#packaging}
@@ -793,7 +793,7 @@ Components: `AppleKeyStoreState`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [Board patch series after the arch, SoC and OS series.](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/patches/xnu/series)
+- `source`: [Board patch series after the arch, SoC and OS series.](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/patches/xnu/series)
 
 ## Diagnostics {#diagnostics}
 
@@ -852,6 +852,6 @@ Components: `AppleKeyStoreState`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [Live page and banner rows.](https://github.com/filipnavara/UniXNU-asteroids/blob/6a769f42b15bce5201d5b88e6305224ec285e374/package/BootProgress.c)
+- `source`: [Live page and banner rows.](https://github.com/filipnavara/UniXNU-asteroids/blob/90cb7c18acf20ea470139fca02b59e37bf151b14/package/BootProgress.c)
 
 </div>

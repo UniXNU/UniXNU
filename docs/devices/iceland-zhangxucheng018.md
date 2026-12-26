@@ -1,12 +1,12 @@
-# OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 16 GB RAM, 3392x2400\) \(zhangxucheng018\)
+# OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 16 GB RAM, 3392x2400\) \(zhangxucheng018\) \(UniXNU\)
 
-[zhangxucheng018/UniXNU-iceland](https://github.com/zhangxucheng018/UniXNU-iceland)
+[UniXNU/UniXNU-iceland](https://github.com/UniXNU/UniXNU-iceland)
 
 <div v-pre>
 
 OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 16 GB RAM, 3392x2400, Adreno 840 0x44050a31\). Source-only UniXNU Format 2 device repository targeting macOS 27.3 \(26C5035r, arm64e\) on a dedicated 300 GiB UFS unixnu partition with Adreno 840 KMD + pure NativeMetal, DPU 13.0 direct scanout + dual KTZ8869 backlight, NT36536 SPI touch, SM8850P DWC3 USB-C, ADSP/GLINK + 6x TFA9866 TDM audio, WCN7860 PCIe0/Ath12kWifi + QUP3 SE5 Bluetooth, SCMI PDP0/PDP1 cpufreq, and SOCCP BATTMGR + SC8547D SuperVOOC telemetry.
 
-Source record: [porting.toml](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/porting.toml), `4600ec2a65bd16abdb7c97958afa62559ac1cc14`.
+Source record: [porting.toml](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/porting.toml), `ed9dc17c91cfc994d755c8bc76c2de70aed3c20d`.
 
 This page is generated from the device record.
 
@@ -64,9 +64,9 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [Format 2 board configuration targeting macos-27.3-26C5035r with portable archive wrappers, 300 GiB userdata LBAs, and Low-DDR DMA reservations.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/board.toml)
-- `source`: [Official UniXNU/UniXNU porting-record reusable CI workflow.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/.github/workflows/porting-record.yml)
-- `source`: [Strict no-binaries ignore rules covering firmware, object, archive, image, and cache artifacts.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/.gitignore)
+- `source`: [Format 2 board configuration targeting macos-27.3-26C5035r with portable archive wrappers, 300 GiB userdata LBAs, and Low-DDR DMA reservations.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/board.toml)
+- `source`: [Official UniXNU/UniXNU porting-record reusable CI workflow.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/.github/workflows/porting-record.yml)
+- `source`: [Strict no-binaries ignore rules covering firmware, object, archive, image, and cache artifacts.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/.gitignore)
 
 ## Firmware and boot {#firmware}
 
@@ -105,8 +105,8 @@ Components: `DarwinBoot`, `GopFramebuffer`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [Firmware build config for uefi-iceland \(iceland.dsc, 0x300000 FD, UEFI\_DRIVER AdvancedLogger, PSCI reset path\).](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/board.toml)
-- `source`: [Complete local-only inventory of OPD2513 GPU, Touch, Wi-Fi, Bluetooth, and ADSP firmware files \(zero blobs tracked\).](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/proprietary-files.txt)
+- `source`: [Firmware build config for uefi-iceland \(iceland.dsc, 0x300000 FD, UEFI\_DRIVER AdvancedLogger, PSCI reset path\).](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/board.toml)
+- `source`: [Complete local-only inventory of OPD2513 GPU, Touch, Wi-Fi, Bluetooth, and ADSP firmware files \(zero blobs tracked\).](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/proprietary-files.txt)
 
 ## CPU and interrupts {#cpu}
 
@@ -145,9 +145,9 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [OPD2513 device tree referencing SM8850P 8-core topology, GICv3, and PSCI 1.0.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/dts/iceland.dts)
-- `source`: [EL1 5-key PAC probe, LowExceptionVectorBase PSCI 0x84000009 reset, and opd\_vm\_ready guard.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/patches/xnu-12377/iceland-board-ufs-pac.patch)
-- `source`: [SM8850P Oryon V3 ARM SCMI 0x13 PDP0/PDP1 cpufreq with TSENS guard and adaptive idle OPP.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/power/IcelandCpuFreqProbe.cpp)
+- `source`: [OPD2513 device tree referencing SM8850P 8-core topology, GICv3, and PSCI 1.0.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/dts/iceland.dts)
+- `source`: [EL1 5-key PAC probe, LowExceptionVectorBase PSCI 0x84000009 reset, and opd\_vm\_ready guard.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/patches/xnu-12377/iceland-board-ufs-pac.patch)
+- `source`: [SM8850P Oryon V3 ARM SCMI 0x13 PDP0/PDP1 cpufreq with TSENS guard and adaptive idle OPP.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/power/IcelandCpuFreqProbe.cpp)
 
 ## Memory and DMA {#memory}
 
@@ -186,10 +186,10 @@ Components: `ArmSmmu4K`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [Complete 16 GB RAM and reserved-memory map extracted from live OPD2513.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/dts/iceland.dts)
-- `source`: [Shared SM8850P Gunyah-safe SMMU context-bank and bypass helpers.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/common/IcelandSmmuBypass.h)
-- `source`: [4K page 39-bit VA address space support for SM8850P arm64e macOS 27.3.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/patches/xnu-12377/iceland-4k-39bit-va.patch)
-- `source`: [Normal Non-Cacheable DMA attribute support for Peach WCN7860 rings.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/patches/xnu-12377/iceland-wifi-dma-normal-nc.patch)
+- `source`: [Complete 16 GB RAM and reserved-memory map extracted from live OPD2513.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/dts/iceland.dts)
+- `source`: [Shared SM8850P Gunyah-safe SMMU context-bank and bypass helpers.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/common/IcelandSmmuBypass.h)
+- `source`: [4K page 39-bit VA address space support for SM8850P arm64e macOS 27.3.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/patches/xnu-12377/iceland-4k-39bit-va.patch)
+- `source`: [Normal Non-Cacheable DMA attribute support for Peach WCN7860 rings.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/patches/xnu-12377/iceland-wifi-dma-normal-nc.patch)
 
 ## Storage and root {#storage}
 
@@ -232,10 +232,10 @@ Components: `RamBlock`, `VerifiedRoot`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [SM8850P UFS 4.1 block driver \(Gunyah-safe, HIBERN8+SSU wake, serialized I/O lock\).](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/IcelandUfs.cpp)
-- `source`: [SourceStorage volume provider mounting OS/SystemOS/App and persistent Data on sda16.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/IcelandSourceStorage.cpp)
-- `source`: [Portable archive wrapper delegating to package/build-iceland-source-storage.py.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/scripts/build-iceland-source-storage.py)
-- `device`: [Real-silicon OPD2513: IcelandUfs + IcelandSourceStorage mounted 300 GiB sda16 unixnu volumes and booted macOS 27.3 WindowServer with zero panics.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/evidence/full-6subsys-v15-boot.log)
+- `source`: [SM8850P UFS 4.1 block driver \(Gunyah-safe, HIBERN8+SSU wake, serialized I/O lock\).](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/IcelandUfs.cpp)
+- `source`: [SourceStorage volume provider mounting OS/SystemOS/App and persistent Data on sda16.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/IcelandSourceStorage.cpp)
+- `source`: [Portable archive wrapper delegating to package/build-iceland-source-storage.py.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/scripts/build-iceland-source-storage.py)
+- `device`: [Real-silicon OPD2513: IcelandUfs + IcelandSourceStorage mounted 300 GiB sda16 unixnu volumes and booted macOS 27.3 WindowServer with zero panics.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 ## Display {#display}
@@ -275,10 +275,10 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [SM8850P DPU 13.0 zero-copy direct scanout and vsync-lock implementation.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/IcelandDpuDirect.cpp)
-- `source`: [3392x2400 NativeLegacyDisplay probe and DPU direct scanout integration.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/IcelandLegacyDisplayProbe.cpp)
-- `source`: [Portable archive wrapper delegating to package/build-iceland-legacy-display.py.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/scripts/build-iceland-legacy-display.py)
-- `device`: [Real-silicon OPD2513: 3392x2400 NativeLegacyDisplay + WindowServer presentation active without faults.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/evidence/full-6subsys-v15-boot.log)
+- `source`: [SM8850P DPU 13.0 zero-copy direct scanout and vsync-lock implementation.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/IcelandDpuDirect.cpp)
+- `source`: [3392x2400 NativeLegacyDisplay probe and DPU direct scanout integration.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/IcelandLegacyDisplayProbe.cpp)
+- `source`: [Portable archive wrapper delegating to package/build-iceland-legacy-display.py.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/scripts/build-iceland-legacy-display.py)
+- `device`: [Real-silicon OPD2513: 3392x2400 NativeLegacyDisplay + WindowServer presentation active without faults.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 ## Input {#input}
@@ -316,9 +316,9 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [NT36536 PIO/FIFO SPI touch + NativeHidInput IOHIDDevice \(76 PAC bindings\) prelinked cleanly.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/touch/IcelandTouchProbe.cpp)
-- `source`: [SM8850P DWC3 AppleUSBXDCI+XHCI \(299 PAC bindings\) with USB30\_PRIM GDSC/clock guards prelinked cleanly.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/usb/IcelandDwc3.cpp)
-- `device`: [Real-silicon OPD2513: NT36536 id=15 0e 00 23 65 03 cascade=1, FW download rc=0 att=1 polls=1 crcf=0x00 ilm=68d95ad2/68d95ad2 dlm=d654612f/d654612f rst=a0 evbuf=0x130900 ver=0x15 max=33920x24000, AppleUserHIDEventDriver start\(IOHIDInterface\) ok; DWC3 GSNPSID=0x33313130 AppleUSBXDCI/XHCI READY stage=12 with live SOF ticking.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/evidence/full-6subsys-v15-boot.log)
+- `source`: [NT36536 PIO/FIFO SPI touch + NativeHidInput IOHIDDevice \(76 PAC bindings\) prelinked cleanly.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/touch/IcelandTouchProbe.cpp)
+- `source`: [SM8850P DWC3 AppleUSBXDCI+XHCI \(299 PAC bindings\) with USB30\_PRIM GDSC/clock guards prelinked cleanly.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/usb/IcelandDwc3.cpp)
+- `device`: [Real-silicon OPD2513: NT36536 id=15 0e 00 23 65 03 cascade=1, FW download rc=0 att=1 polls=1 crcf=0x00 ilm=68d95ad2/68d95ad2 dlm=d654612f/d654612f rst=a0 evbuf=0x130900 ver=0x15 max=33920x24000, AppleUserHIDEventDriver start\(IOHIDInterface\) ok; DWC3 GSNPSID=0x33313130 AppleUSBXDCI/XHCI READY stage=12 with live SOF ticking.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 ## GPU {#gpu}
@@ -358,9 +358,9 @@ Components: `AdrenoFirmware`, `AdrenoPM4`.
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [Adreno 840 KMD + AGXAccelerator \(MetalPluginName=NativeAdrenoMetal\) build and prelink with portable ICELAND\_GPU\_FW\_DIR resolution.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/build-iceland-adreno840.py)
-- `source`: [Adreno 840 GMU/HFI bring-up, DCVS, coherence probe, gpuIrq guard, 45s boot boost, and 160 MHz idle power-save.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/adreno840/IcelandGpuPower.cpp)
-- `device`: [Real-silicon OPD2513: KMD 34/34 ok \(chip\_id 0x44050a31\) + WindowServer &amp; Installer Progress NativeMetal rendering retired fence=7 \(sub=7 ret=7, opens=5, grants=3, zero hangs/faults\).](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/evidence/full-6subsys-v15-boot.log)
+- `source`: [Adreno 840 KMD + AGXAccelerator \(MetalPluginName=NativeAdrenoMetal\) build and prelink with portable ICELAND\_GPU\_FW\_DIR resolution.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/build-iceland-adreno840.py)
+- `source`: [Adreno 840 GMU/HFI bring-up, DCVS, coherence probe, gpuIrq guard, 45s boot boost, and 160 MHz idle power-save.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/adreno840/IcelandGpuPower.cpp)
+- `device`: [Real-silicon OPD2513: KMD 34/34 ok \(chip\_id 0x44050a31\) + WindowServer &amp; Installer Progress NativeMetal rendering retired fence=7 \(sub=7 ret=7, opens=5, grants=3, zero hangs/faults\).](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 ## Network {#network}
@@ -398,11 +398,11 @@ Components: `AdrenoFirmware`, `AdrenoPM4`.
 
 ### Evidence {#network-evidence}
 
-- `source`: [Modular SM8850P PCIe0 + QMP PHY + SMMU + WCN7860 \(17cb:110e\) Ath12kWifi runtime.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/wifi/IcelandWifiRuntime.cpp)
-- `source`: [Wi-Fi networking, WPA2/PBKDF2 handshake, and en0 data path integration.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/wifi/IcelandWifiNet.cpp)
-- `source`: [SM8850P QUP3 SE5 PIO UART + /dev/cu.BLTH + pmh0104 bt\_en driver.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/bluetooth/IcelandBluetoothProbe.cpp)
-- `source`: [macOS 27.3 IOEthernetController/IOEthernetInterface PAC-bound network interface.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/ShengEthernet.cpp)
-- `device`: [Real-silicon OPD2513: PCIe0 RC 17cb:0123 + GDSCs + clocks + PIPE active; QUP3 SE5 UART PIO ready \(fw=0x206, proto=2\) + /dev/cu.BLTH registered + bluetooth tty power=1.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/evidence/full-6subsys-v15-boot.log)
+- `source`: [Modular SM8850P PCIe0 + QMP PHY + SMMU + WCN7860 \(17cb:110e\) Ath12kWifi runtime.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/wifi/IcelandWifiRuntime.cpp)
+- `source`: [Wi-Fi networking, WPA2/PBKDF2 handshake, and en0 data path integration.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/wifi/IcelandWifiNet.cpp)
+- `source`: [SM8850P QUP3 SE5 PIO UART + /dev/cu.BLTH + pmh0104 bt\_en driver.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/bluetooth/IcelandBluetoothProbe.cpp)
+- `source`: [macOS 27.3 IOEthernetController/IOEthernetInterface PAC-bound network interface.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/ShengEthernet.cpp)
+- `device`: [Real-silicon OPD2513: PCIe0 RC 17cb:0123 + GDSCs + clocks + PIPE active; QUP3 SE5 UART PIO ready \(fw=0x206, proto=2\) + /dev/cu.BLTH registered + bluetooth tty power=1.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 ## Audio {#audio}
@@ -440,10 +440,10 @@ Components: `AdrenoFirmware`, `AdrenoPM4`.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [SM8850P ADSP/GLINK + PRIMARY\_TDM\_RX\_0 6-speaker playback + 2-stage HPF/EQ + ShengAudioService integration.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/audio/IcelandAudioProbe.cpp)
-- `source`: [BSD VFS ADSP firmware image loader for SM8850P.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/audio/IcelandAdspFirmware.c)
-- `source`: [6x NXP TFA9866 I2C amplifier initialization and 4-step DAPM control.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/audio/IcelandTfa98xx.c)
-- `device`: [Real-silicon OPD2513: ADSP GLINK ready + ShengAudioService published \(postRc=0\) + 6/6 NXP TFA9866 speaker amps probed \(mask=0x3f, revs=9866x6\).](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/evidence/full-6subsys-v15-boot.log)
+- `source`: [SM8850P ADSP/GLINK + PRIMARY\_TDM\_RX\_0 6-speaker playback + 2-stage HPF/EQ + ShengAudioService integration.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/audio/IcelandAudioProbe.cpp)
+- `source`: [BSD VFS ADSP firmware image loader for SM8850P.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/audio/IcelandAdspFirmware.c)
+- `source`: [6x NXP TFA9866 I2C amplifier initialization and 4-step DAPM control.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/audio/IcelandTfa98xx.c)
+- `device`: [Real-silicon OPD2513: ADSP GLINK ready + ShengAudioService published \(postRc=0\) + 6/6 NXP TFA9866 speaker amps probed \(mask=0x3f, revs=9866x6\).](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 ## Power {#power}
@@ -481,12 +481,12 @@ Components: `AdrenoFirmware`, `AdrenoPM4`.
 
 ### Evidence {#power-evidence}
 
-- `source`: [PSCI SYSTEM\_OFF / SYSTEM\_RESET via PE\_halt\_restart and shared power diagnostic logger.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/power/IcelandPlatformPower.cpp)
-- `source`: [Native SM8850P SOCCP BATTMGR + AppleSmartBattery + BatteryData \(mAh/100% health\) + USB-PD 9V/27W + 5A FCC.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/power/IcelandBatteryProbe.cpp)
-- `source`: [Dual SC8547D I2C telemetry + WCD939x DPDM switch probe + safe VOOC PHY handshake probe \(CP off\).](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/power/IcelandSuperVooc.cpp)
-- `source`: [Read-only SPMI observer power/volume button driver feeding NativeHidInput.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/power/IcelandButtonsProbe.cpp)
-- `source`: [Shared WCN786x 6-rail RPMh VRM sequencer and pmh0104 GPIO5 Bluetooth enable.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/power/IcelandWcnPower.cpp)
-- `source`: [Dual KTZ8869 QUP3 SE1/SE2 I2C AppleARMBacklight driver.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/power/IcelandBacklight.cpp)
+- `source`: [PSCI SYSTEM\_OFF / SYSTEM\_RESET via PE\_halt\_restart and shared power diagnostic logger.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/power/IcelandPlatformPower.cpp)
+- `source`: [Native SM8850P SOCCP BATTMGR + AppleSmartBattery + BatteryData \(mAh/100% health\) + USB-PD 9V/27W + 5A FCC.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/power/IcelandBatteryProbe.cpp)
+- `source`: [Dual SC8547D I2C telemetry + WCD939x DPDM switch probe + safe VOOC PHY handshake probe \(CP off\).](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/power/IcelandSuperVooc.cpp)
+- `source`: [Read-only SPMI observer power/volume button driver feeding NativeHidInput.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/power/IcelandButtonsProbe.cpp)
+- `source`: [Shared WCN786x 6-rail RPMh VRM sequencer and pmh0104 GPIO5 Bluetooth enable.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/power/IcelandWcnPower.cpp)
+- `source`: [Dual KTZ8869 QUP3 SE1/SE2 I2C AppleARMBacklight driver.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/power/IcelandBacklight.cpp)
 
 ## Image assembly {#packaging}
 
@@ -525,10 +525,10 @@ Components: `XnuPrelink`, `SoftwareAES`, `AppleKeyStoreState`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [Bound APFS Data seed UUID 0D5A03BA-A045-4978-B6C0-F38FEBD8EC96 and enabled source storage, legacy display, and Adreno 840 archives.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/configs/iceland_macos_defconfig)
-- `source`: [9-patch SM8850P OPD2513 XNU 12377 series cleanly ordered for arm64e macOS 27.3.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/patches/xnu-12377/series)
-- `source`: [AppleKeyStoreState runtime probe prelinked into libNativeLegacyDisplay.late.a.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/KeyStoreProbe.cpp)
-- `source`: [26C5035r IOAESAccelerator PAC-bound SoftwareAES probe.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/package/SoftwareAesProbe.cpp)
+- `source`: [Bound APFS Data seed UUID 0D5A03BA-A045-4978-B6C0-F38FEBD8EC96 and enabled source storage, legacy display, and Adreno 840 archives.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/configs/iceland_macos_defconfig)
+- `source`: [9-patch SM8850P OPD2513 XNU 12377 series cleanly ordered for arm64e macOS 27.3.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/patches/xnu-12377/series)
+- `source`: [AppleKeyStoreState runtime probe prelinked into libNativeLegacyDisplay.late.a.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/KeyStoreProbe.cpp)
+- `source`: [26C5035r IOAESAccelerator PAC-bound SoftwareAES probe.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/package/SoftwareAesProbe.cpp)
 
 ## Diagnostics {#diagnostics}
 
@@ -565,8 +565,8 @@ Components: `XnuPrelink`, `SoftwareAES`, `AppleKeyStoreState`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [Implemented OPD2513LOG01 XNU rawdump writer, panic dump, and PSCI auto-reset loop.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/patches/xnu-12377/iceland-board-ufs-pac.patch)
-- `device`: [Full plain-text unattended hardware boot log verifying storage, display, Adreno 840/NativeMetal, NT36536 touch, DWC3 USB-C, ADSP/6x TFA9866 audio, PCIe0 Wi-Fi, and QUP3 SE5 Bluetooth.](https://github.com/zhangxucheng018/UniXNU-iceland/blob/4600ec2a65bd16abdb7c97958afa62559ac1cc14/evidence/full-6subsys-v15-boot.log)
+- `source`: [Implemented OPD2513LOG01 XNU rawdump writer, panic dump, and PSCI auto-reset loop.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/patches/xnu-12377/iceland-board-ufs-pac.patch)
+- `device`: [Full plain-text unattended hardware boot log verifying storage, display, Adreno 840/NativeMetal, NT36536 touch, DWC3 USB-C, ADSP/6x TFA9866 audio, PCIe0 Wi-Fi, and QUP3 SE5 Bluetooth.](https://github.com/UniXNU/UniXNU-iceland/blob/ed9dc17c91cfc994d755c8bc76c2de70aed3c20d/evidence/full-6subsys-v15-boot.log)
   Command: <code>probes/ufs_log_loop.py loop build/guardian_macos_full_boot.img --label full-6subsys-v15 --rounds 1</code>. Revision: `29df95c0d7020fb5546a12851cb09461046d2e98`.
 
 </div>

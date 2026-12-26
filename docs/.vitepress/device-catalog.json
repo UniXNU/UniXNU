@@ -15,6 +15,11 @@
     "title_zh": "a31pro"
   },
   {
+    "name": "models/ace3v",
+    "title": "ace3v",
+    "title_zh": "ace3v"
+  },
+  {
     "name": "models/ace6",
     "title": "ace6",
     "title_zh": "ace6"
@@ -45,6 +50,11 @@
     "title_zh": "andromeda"
   },
   {
+    "name": "models/annibale",
+    "title": "annibale",
+    "title_zh": "annibale"
+  },
+  {
     "name": "models/apollo",
     "title": "apollo",
     "title_zh": "apollo"
@@ -65,9 +75,19 @@
     "title_zh": "aston"
   },
   {
+    "name": "models/axrpuck",
+    "title": "axrpuck",
+    "title_zh": "axrpuck"
+  },
+  {
     "name": "models/babylon",
     "title": "babylon",
     "title_zh": "babylon"
+  },
+  {
+    "name": "models/baldur",
+    "title": "baldur",
+    "title_zh": "baldur"
   },
   {
     "name": "models/bbk-a2",
@@ -395,6 +415,11 @@
     "title_zh": "iceland"
   },
   {
+    "name": "models/instantnoodle",
+    "title": "instantnoodle",
+    "title_zh": "instantnoodle"
+  },
+  {
     "name": "models/instantnoodlep",
     "title": "instantnoodlep",
     "title_zh": "instantnoodlep"
@@ -405,9 +430,19 @@
     "title_zh": "ishtar"
   },
   {
+    "name": "models/j606f",
+    "title": "j606f",
+    "title_zh": "j606f"
+  },
+  {
     "name": "models/j716f",
     "title": "j716f",
     "title_zh": "j716f"
+  },
+  {
+    "name": "models/jln",
+    "title": "jln",
+    "title_zh": "jln"
   },
   {
     "name": "models/judyp",
@@ -563,6 +598,11 @@
     "name": "models/negroni",
     "title": "negroni",
     "title_zh": "negroni"
+  },
+  {
+    "name": "models/nezha",
+    "title": "nezha",
+    "title_zh": "nezha"
   },
   {
     "name": "models/nio",
@@ -725,6 +765,11 @@
     "title_zh": "pje110"
   },
   {
+    "name": "models/pjh110",
+    "title": "pjh110",
+    "title_zh": "pjh110"
+  },
+  {
     "name": "models/planck",
     "title": "planck",
     "title_zh": "planck"
@@ -783,6 +828,11 @@
     "name": "models/raphael",
     "title": "raphael",
     "title_zh": "raphael"
+  },
+  {
+    "name": "models/rmx1901",
+    "title": "rmx1901",
+    "title_zh": "rmx1901"
   },
   {
     "name": "models/rmx1971",
@@ -890,6 +940,11 @@
     "title_zh": "tb128fu"
   },
   {
+    "name": "models/tb321fu",
+    "title": "tb321fu",
+    "title_zh": "tb321fu"
+  },
+  {
     "name": "models/tb322fc",
     "title": "tb322fc",
     "title_zh": "tb322fc"
@@ -913,6 +968,11 @@
     "name": "models/tb710fu",
     "title": "tb710fu",
     "title_zh": "tb710fu"
+  },
+  {
+    "name": "models/tb9707f",
+    "title": "tb9707f",
+    "title_zh": "tb9707f"
   },
   {
     "name": "models/thor",
