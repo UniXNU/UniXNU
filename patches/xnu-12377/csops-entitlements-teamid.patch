@@ -1,0 +1,156 @@
+Serve CS_OPS_ENTITLEMENTS_BLOB and CS_OPS_TEAMID from validated embedded XML
+entitlements on ad-hoc re-signed user application bundles.
+
+diff --git a/bsd/kern/kern_proc.c b/bsd/kern/kern_proc.c
+index 5959fa9..20856ab 100644
+--- a/bsd/kern/kern_proc.c
++++ b/bsd/kern/kern_proc.c
+@@ -3720,6 +3720,81 @@ csops_copy_token(const void *start, size_t length, user_size_t usize, user_addr_
+ 	return copyout(start, uaddr, length);
+ }
+ 
++static bool
++csops_extract_xml_entitlement_string(const char *xml, size_t xml_len,
++    const char *key, char *out_buf, size_t out_cap)
++{
++	if (xml == NULL || xml_len < 16 || key == NULL || out_buf == NULL || out_cap < 2) {
++		return false;
++	}
++	size_t klen = strlen(key);
++	const char *end = xml + xml_len;
++	for (const char *p = xml; p + klen + 12 < end; p++) {
++		if (p[0] != '<' || p[1] != 'k' || p[2] != 'e' || p[3] != 'y' || p[4] != '>') {
++			continue;
++		}
++		const char *ks = p + 5;
++		if ((size_t)(end - ks) < klen + 6) {
++			break;
++		}
++		if (memcmp(ks, key, klen) != 0 || memcmp(ks + klen, "</key>", 6) != 0) {
++			continue;
++		}
++		const char *v = ks + klen + 6;
++		while (v < end && (*v == ' ' || *v == '\t' || *v == '\r' || *v == '\n')) {
++			v++;
++		}
++		if ((size_t)(end - v) < 17 || memcmp(v, "<string>", 8) != 0) {
++			return false;
++		}
++		v += 8;
++		const char *ve = v;
++		while (ve + 9 <= end && memcmp(ve, "</string>", 9) != 0) {
++			ve++;
++		}
++		if (ve + 9 > end || ve == v) {
++			return false;
++		}
++		size_t vlen = (size_t)(ve - v);
++		if (vlen >= out_cap) {
++			return false;
++		}
++		memcpy(out_buf, v, vlen);
++		out_buf[vlen] = '\0';
++		return true;
++	}
++	return false;
++}
++
++static bool
++csops_extract_teamid_from_blob(struct cs_blob *blob, char *out_buf, size_t out_cap)
++{
++	void *start = NULL;
++	size_t length = 0;
++	if (blob == NULL || csblob_get_entitlements(blob, &start, &length) != 0 ||
++	    start == NULL || length <= sizeof(CS_GenericBlob)) {
++		return false;
++	}
++	const char *xml = (const char *)start + sizeof(CS_GenericBlob);
++	size_t xml_len = length - sizeof(CS_GenericBlob);
++	if (csops_extract_xml_entitlement_string(xml, xml_len,
++	    "com.apple.developer.team-identifier", out_buf, out_cap)) {
++		return out_buf[0] != '\0';
++	}
++	char appid[128];
++	if (csops_extract_xml_entitlement_string(xml, xml_len,
++	    "application-identifier", appid, sizeof(appid))) {
++		const char *dot = strchr(appid, '.');
++		if (dot != NULL && dot > appid && (size_t)(dot - appid) < out_cap) {
++			size_t tlen = (size_t)(dot - appid);
++			memcpy(out_buf, appid, tlen);
++			out_buf[tlen] = '\0';
++			return true;
++		}
++	}
++	return false;
++}
++
+ static int
+ csops_internal(pid_t pid, int ops, user_addr_t uaddr, user_size_t usersize, user_addr_t uaudittoken)
+ {
+@@ -3948,19 +4023,24 @@ csops_internal(pid_t pid, int ops, user_addr_t uaddr, user_size_t usersize, user
+ 		}
+ 
+ 		void* osent = csblob_os_entitlements_get(blob);
+-		if (!osent) {
+-			goto out;
++		if (osent) {
++			CS_GenericBlob* xmlblob = NULL;
++			if (amfi && amfi->OSEntitlements_get_xml(osent, &xmlblob)) {
++				start = (void*)xmlblob;
++				length = (size_t)ntohl(xmlblob->length);
++				error = csops_copy_token(start, length, usize, uaddr);
++				kfree_data(start, length);
++				goto out;
++			}
+ 		}
+-		CS_GenericBlob* xmlblob = NULL;
+-		if (amfi->OSEntitlements_get_xml(osent, &xmlblob)) {
+-			start = (void*)xmlblob;
+-			length = (size_t)ntohl(xmlblob->length);
+-		} else {
++
++		start = NULL;
++		length = 0;
++		error = csblob_get_entitlements(blob, &start, &length);
++		if (error || start == NULL || length == 0) {
+ 			goto out;
+ 		}
+-
+ 		error = csops_copy_token(start, length, usize, uaddr);
+-		kfree_data(start, length);
+ 		goto out;
+ 	}
+ 	case CS_OPS_DER_ENTITLEMENTS_BLOB: {
+@@ -4124,6 +4204,8 @@ csops_internal(pid_t pid, int ops, user_addr_t uaddr, user_size_t usersize, user
+ 		uint8_t fakeheader[8];
+ 		uint32_t idlen;
+ 		size_t length;
++		uint32_t csflags;
++		char synth_teamid[CS_MAX_TEAMID_LEN];
+ 
+ 		/*
+ 		 * Make identity have a blob header to make it
+@@ -4137,7 +4219,8 @@ csops_internal(pid_t pid, int ops, user_addr_t uaddr, user_size_t usersize, user
+ 		memset(fakeheader, 0, sizeof(fakeheader));
+ 
+ 		proc_lock(pt);
+-		if ((proc_getcsflags(pt) & (CS_VALID | CS_DEBUGGED)) == 0) {
++		csflags = proc_getcsflags(pt);
++		if ((csflags & (CS_VALID | CS_DEBUGGED)) == 0) {
+ 			proc_unlock(pt);
+ 			error = EINVAL;
+ 			break;
+@@ -4145,6 +4228,13 @@ csops_internal(pid_t pid, int ops, user_addr_t uaddr, user_size_t usersize, user
+ 		identity = ops == CS_OPS_TEAMID ? csproc_get_teamid(pt) : cs_identity_get(pt);
+ 		proc_unlock(pt);
+ 
++		if (ops == CS_OPS_TEAMID && identity == NULL && (csflags & CS_PLATFORM_BINARY) == 0) {
++			struct cs_blob *tblob = csproc_get_blob(pt);
++			if (tblob != NULL &&
++			    csops_extract_teamid_from_blob(tblob, synth_teamid, sizeof(synth_teamid))) {
++				identity = synth_teamid;
++			}
++		}
+ 		if (identity == NULL) {
+ 			error = ENOENT;
+ 			goto out;
