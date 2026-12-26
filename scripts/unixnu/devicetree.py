@@ -206,7 +206,17 @@ STRINGS = {'compatible', 'device_type', 'reg-names', 'interrupt-names', 'clock-n
 U32 = {'phandle', 'linux,phandle', '#interrupt-cells', '#iommu-cells', '#clock-cells', 'clock-frequency', 'timebase-frequency', 'transport-encoding', 'transport-speed'}
 U64 = {'redistributor-stride'}
 FLAGS = {'interrupt-controller', 'dma-coherent'}
-REFERENCES = {'interrupt-parent': None, 'iommus': '#iommu-cells', 'clocks': '#clock-cells'}
+REFERENCES = {'iommus': '#iommu-cells', 'clocks': '#clock-cells'}
+
+
+def interrupt_provider(entry, target):
+    # XNU resolves interrupt parents only among exported ADT nodes that carry #interrupt-cells and AAPL,phandle, and
+    # without an interrupt map it stops only at an interrupt-controller: any other parent loops forever at boot.
+    if (target is None or not target.enabled() or 'unixnu,adt-name' not in target.properties
+            or 'interrupt-controller' not in target.properties or not target.scalar('#interrupt-cells', 0)):
+        raise Error(f'{entry.name}: interrupt provider must be an enabled ADT export with interrupt-controller '
+                    'and nonzero #interrupt-cells')
+    return target
 
 
 def hardware_properties(entry, handles, base=0):
@@ -216,7 +226,11 @@ def hardware_properties(entry, handles, base=0):
             entry.strings(key)
             properties.append((key, raw))
         elif key in U32:
-            properties.append((key, struct.pack('<I', entry.scalar(key))))
+            value = struct.pack('<I', entry.scalar(key))
+            properties.append((key, value))
+            # XNU indexes interrupt providers by AAPL,phandle in the ADT.
+            if key == 'phandle' and '#interrupt-cells' in entry.properties:
+                properties.append(('AAPL,phandle', value))
         elif key in U64:
             cells = entry.cells(key)
             if len(cells) not in (1, 2):
@@ -226,14 +240,17 @@ def hardware_properties(entry, handles, base=0):
             if raw:
                 raise Error(f'{entry.name}: {key} is a flag')
             properties.append((key, b''))
+        elif key == 'interrupt-parent':
+            handle = entry.scalar(key)
+            interrupt_provider(entry, handles.get(handle))
+            properties.append((key, struct.pack('<I', handle)))
         elif key in REFERENCES:
             cells, index = entry.cells(key), 0
             while index < len(cells):
                 target = handles.get(cells[index])
                 if target is None or not target.enabled():
                     raise Error(f'{entry.name}: unresolved {key} reference')
-                count = target.scalar(REFERENCES[key]) if REFERENCES[key] else 0
-                index += count + 1
+                index += target.scalar(REFERENCES[key]) + 1
             if index != len(cells) or not cells:
                 raise Error(f'{entry.name}: invalid {key} arguments')
             properties.append((key, struct.pack(f'<{len(cells)}I', *cells)))
@@ -242,11 +259,10 @@ def hardware_properties(entry, handles, base=0):
             while provider and 'interrupt-parent' not in provider.properties:
                 provider = provider.parent
             handle = provider.scalar('interrupt-parent') if provider else None
-            controller = handles.get(handle)
+            controller = interrupt_provider(entry, handles.get(handle))
             cells = entry.cells(key)
-            width = controller.scalar('#interrupt-cells') if controller else 0
-            if not width or len(cells) % width:
-                raise Error(f'{entry.name}: interrupt provider or specifier is invalid')
+            if not cells or len(cells) % controller.scalar('#interrupt-cells'):
+                raise Error(f'{entry.name}: interrupt specifier is invalid')
             properties.append((key, struct.pack(f'<{len(cells)}I', *cells)))
             if 'interrupt-parent' not in entry.properties:
                 properties.append(('interrupt-parent', struct.pack('<I', handle)))
