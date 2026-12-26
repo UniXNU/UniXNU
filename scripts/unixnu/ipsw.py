@@ -33,7 +33,7 @@ CHUNK = 8 << 20
 class RangeFile(io.RawIOBase):
     """A read-only seekable view of a remote file, fetched with HTTP range requests and a small block cache."""
 
-    def __init__(self, url, block=CHUNK, retries=4):
+    def __init__(self, url, block=CHUNK, retries=12):
         if block <= 0 or retries <= 0:
             raise ValueError('range block size and attempts must be positive')
         self.url, self.block, self.retries = url, block, retries
@@ -75,12 +75,12 @@ class RangeFile(io.RawIOBase):
                         data = response.read(expected + 1)
                     else:
                         data = bytearray()
-                        deadline = time.monotonic() + 120
+                        deadline = time.monotonic() + 300
                         while len(data) < expected:
                             if stop.is_set():
                                 raise concurrent.futures.CancelledError()
                             if time.monotonic() >= deadline:
-                                raise TimeoutError('range transfer exceeded 120s')
+                                raise TimeoutError('range transfer exceeded 300s')
                             chunk = response.read1(min(65536, expected - len(data)))
                             if not chunk:
                                 break
@@ -96,7 +96,7 @@ class RangeFile(io.RawIOBase):
                         raise Error(f'IPSW {label} failed: HTTP {error.code} {error.reason}') from error
                 if attempt + 1 == self.retries:
                     raise Error(f'IPSW {label} failed after {self.retries} attempts: {error}') from error
-                delay = 2 ** attempt
+                delay = min(15, 2 ** attempt)
                 log(f'ipsw: warning - {label} - {type(error).__name__}: {error} - '
                     f'retry {attempt + 2}/{self.retries} in {delay}s')
                 if stop is None:
@@ -107,7 +107,7 @@ class RangeFile(io.RawIOBase):
     @contextlib.contextmanager
     def prefetch(self, start, length, workers=64):
         """Fetch only the active ZIP member, with at most one queued block per worker."""
-        if not 1 <= workers <= 64 or start < 0 or length < 0 or start + length > self.size:
+        if not 1 <= workers <= 128 or start < 0 or length < 0 or start + length > self.size:
             raise Error('invalid IPSW parallel range window')
         if self._prefetch is not None:
             raise Error('nested IPSW prefetch windows are not supported')
@@ -202,9 +202,9 @@ class Ipsw:
         try:
             self.jobs = int(os.environ.get('UNIXNU_IPSW_JOBS', '64'))
         except ValueError as error:
-            raise Error('UNIXNU_IPSW_JOBS must be an integer in 1..64') from error
-        if not 1 <= self.jobs <= 64:
-            raise Error('UNIXNU_IPSW_JOBS must be in 1..64')
+            raise Error('UNIXNU_IPSW_JOBS must be an integer in 1..128') from error
+        if not 1 <= self.jobs <= 128:
+            raise Error('UNIXNU_IPSW_JOBS must be in 1..128')
         if self.remote:
             log(f'ipsw: remote {self.spec}')
             self.stream = RangeFile(self.spec)
