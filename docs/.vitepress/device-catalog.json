@@ -440,6 +440,11 @@
     "title_zh": "j716f"
   },
   {
+    "name": "models/jinghu",
+    "title": "jinghu",
+    "title_zh": "jinghu"
+  },
+  {
     "name": "models/jln",
     "title": "jln",
     "title_zh": "jln"
@@ -963,6 +968,11 @@
     "name": "models/tb375fc",
     "title": "tb375fc",
     "title_zh": "tb375fc"
+  },
+  {
+    "name": "models/tb376fc",
+    "title": "tb376fc",
+    "title_zh": "tb376fc"
   },
   {
     "name": "models/tb710fu",

@@ -6,7 +6,7 @@
 
 Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3 \(26C5035r\). macOS 27.3 RAM-boots to the desktop with Wi-Fi, Bluetooth, speakers, touch and pen; research use \(software PAC\).
 
-源记录: [porting.toml](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/porting.toml), `75c458d51774e168e861e90d5d5699f4e88fa8e7`.
+源记录: [porting.toml](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/porting.toml), `a46c08e43b042ccc7841f643ca3b9522c71855ef`.
 
 本页按设备记录自动生成。
 
@@ -66,7 +66,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [ptrauth binding fix and 26C5035r collection slide](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/scripts/build-gop-legacy-display.py)
+- `source`: [ptrauth binding fix and 26C5035r collection slide](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/scripts/build-gop-legacy-display.py)
 
 ## 固件与启动 {#firmware}
 
@@ -95,7 +95,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 当前范围 {#firmware-limits}
 
-- Boot is a RAM boot \(fastboot boot\); nothing is flashed.
+- The camera register lists come from the stock ROM and are not committed; package/PipaCamera.cpp builds without them and stays off.
 
 ### 下一步 {#firmware-next_action}
 
@@ -103,7 +103,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [read-only FAT16/32 reader for the firmware partition](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/package/FatVolume.c)
+- `source`: [read-only FAT16/32 reader for the firmware partition](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/package/FatVolume.c)
 
 ## CPU 与中断 {#cpu}
 
@@ -139,7 +139,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [CPU and SW-PAC configuration](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/board.toml)
+- `source`: [CPU and SW-PAC configuration](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/board.toml)
 
 ## 内存与 DMA {#memory}
 
@@ -162,6 +162,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 ### 开发经验 {#memory-findings}
 
 - No memory below 4 GiB was free for the DSP's 32-bit sample buffer; a dedicated SMMU window at 0x40000000 holding only that buffer solved it.
+- The firmware leaves the system cache \(LLCC\) slices of the CPUs, SMMU table walks and write cache off; Linux activates them at start. With them on, random reads over 5-7 MiB take 26-101 ns instead of 92-140 \(package/SysCache.h, kern.pipa\_llcc; device-measured\).
 
 ### 完成条件 {#memory-completion}
 
@@ -169,7 +170,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 当前范围 {#memory-limits}
 
-- Cache policy per device recorded in code comments only.
+- The GPU slice of the system cache is not used.
 
 ### 下一步 {#memory-next_action}
 
@@ -177,7 +178,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 证据 {#memory-evidence}
 
-- `source`: [audio DSP SMMU window](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/package/AprWindow.h)
+- `source`: [audio DSP SMMU window](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/package/AprWindow.h)
 
 ## 存储与根卷 {#storage}
 
@@ -215,7 +216,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 证据 {#storage-evidence}
 
-- `source`: [userdata windows](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/board.toml)
+- `source`: [userdata windows](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/board.toml)
 
 ## 显示 {#display}
 
@@ -253,7 +254,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 证据 {#display-evidence}
 
-- `source`: [macOS 27.3 display bindings](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/scripts/build-gop-legacy-display.py)
+- `source`: [macOS 27.3 display bindings](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/scripts/build-gop-legacy-display.py)
 
 ## 输入 {#input}
 
@@ -284,6 +285,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 ### 当前范围 {#input-limits}
 
 - Dragging a window with the pen needs a short hold.
+- Trackpad scrolling could stop half way; the change for it is not yet judged by a person.
 
 ### 下一步 {#input-next_action}
 
@@ -291,7 +293,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 证据 {#input-evidence}
 
-- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/docs/evidence/host-TouchScrollTests.txt)
+- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/docs/evidence/host-TouchScrollTests.txt)
   Command: <code>cc -std=c11 -Wall -Wextra -Werror -Ipackage package/TouchScrollTests.c -o /tmp/pipa-TouchScrollTests &amp;&amp; /tmp/pipa-TouchScrollTests</code>. Revision: `b3e1d25e8a2ec475a9654d1077efe977e5af8733`.
 
 ## GPU {#gpu}
@@ -330,7 +332,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [GMU bring-up](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/package/A650Gmu.c)
+- `source`: [GMU bring-up](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/package/A650Gmu.c)
 
 ## 网络 {#network}
 
@@ -369,9 +371,9 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 证据 {#network-evidence}
 
-- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/docs/evidence/host-WifiPcieTests.txt)
+- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/docs/evidence/host-WifiPcieTests.txt)
   Command: <code>cc -std=c11 -Wall -Wextra -Werror -Ipackage package/WifiPcieTests.c -o /tmp/pipa-WifiPcieTests &amp;&amp; /tmp/pipa-WifiPcieTests</code>. Revision: `b3e1d25e8a2ec475a9654d1077efe977e5af8733`.
-- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/docs/evidence/host-BluetoothTests.txt)
+- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/docs/evidence/host-BluetoothTests.txt)
   Command: <code>cc -std=c11 -Wall -Wextra -Werror -Ipackage package/BluetoothTests.c -o /tmp/pipa-BluetoothTests &amp;&amp; /tmp/pipa-BluetoothTests</code>. Revision: `b3e1d25e8a2ec475a9654d1077efe977e5af8733`.
 
 ## 音频 {#audio}
@@ -400,15 +402,15 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 当前范围 {#audio-limits}
 
-- One amplifier \(sr\) often stays locked but not switching; microphones not covered.
+- Only one microphone \(of the array\) is used.
 
 ### 下一步 {#audio-next_action}
 
-- Find why the sr amplifier stops switching.
+- Bring up the second microphone.
 
 ### 证据 {#audio-evidence}
 
-- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/docs/evidence/host-AudioTests.txt)
+- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/docs/evidence/host-AudioTests.txt)
   Command: <code>cc -std=c11 -Wall -Wextra -Werror -Ipackage package/AudioTests.c -o /tmp/pipa-AudioTests &amp;&amp; /tmp/pipa-AudioTests</code>. Revision: `b3e1d25e8a2ec475a9654d1077efe977e5af8733`.
 
 ## 电源 {#power}
@@ -430,6 +432,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 ### 开发经验 {#power-findings}
 
 - Charging was measured on the tablet in earlier builds \(+1.31 A at 2 min\).
+- The balanced CPU heat curve cut the fast cores from 65 C on, several times a second; full speed to 75 C with a ramp to 92 C, together with the system cache slices, opens applications 11-34 % faster \(device-measured, macOS 27.3\).
 
 ### 完成条件 {#power-completion}
 
@@ -445,7 +448,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 证据 {#power-evidence}
 
-- `source`: [battery and charger driver](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/package/NativeBattery.cpp)
+- `source`: [battery and charger driver](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/package/NativeBattery.cpp)
 
 ## 镜像组装 {#packaging}
 
@@ -473,7 +476,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 当前范围 {#packaging-limits}
 
-- Images are RAM-booted only.
+- Installing needs the image shrunk to the 192 MiB boot partition \(docs/INSTALL-PERSISTENT.md\).
 
 ### 下一步 {#packaging-next_action}
 
@@ -481,7 +484,7 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [payload and runtime configuration](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/board.toml)
+- `source`: [payload and runtime configuration](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/board.toml)
 
 ## 诊断 {#diagnostics}
 
@@ -517,6 +520,6 @@ Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [board checks](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/75c458d51774e168e861e90d5d5699f4e88fa8e7/scripts/check-pipa.py)
+- `source`: [board checks](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/scripts/check-pipa.py)
 
 </div>

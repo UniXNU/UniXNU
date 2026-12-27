@@ -6,7 +6,7 @@
 
 Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). The default build profile targets iPadOS 27.0.1. The tested macOS 27.3 profile has landscape multitouch, 8 CPUs, about 13 GiB usable RAM and a persistent 430 GiB Data volume. R57 unified touch and hotplug. R60 confirmed NativeMetal desktop operation in a one-boot trial, including 3840x2160 120 Hz extended desktop at 2x. Fast window motion still misses frames. Keep the fallback driver available.
 
-源记录: [porting.toml](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/porting.toml), `d9645f9bd9e2944c3064200ea234058a7024bc5c`.
+源记录: [porting.toml](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/porting.toml), `cbd0fef87ae90b77a43dd257d726db1ff255c56b`.
 
 本页按设备记录自动生成。
 
@@ -26,6 +26,7 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 | [usb](#usb) | `implemented` |
 | [camera](#camera) | `implemented` |
 | [video](#video) | `implemented` |
+| [npu](#npu) | `implemented` |
 | [镜像组装](#packaging) | `implemented` |
 | [诊断](#diagnostics) | `implemented` |
 | [cellular](#cellular) | `not-applicable` |
@@ -54,6 +55,17 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 开发经验 {#configuration-findings}
 
+- R175h \(records/2026-12-27-r175h.md\) VM16K Y700 booted R175h on the internal display with daemon 10fb2ae1, v81 skel c09f6a71, libcdsprpc 1e82439c and five-second idle release.
+- R175g \(records/2026-12-27-r175g.md\) Booted VM16K R175g with libcdsprpc 1e82439c, daemon c9544e47, skel 7dc77541 and five-second idle release on the internal panel.
+- R175f \(records/2026-12-27-r175f.md\) Booted R175e and R175f on the internal panel with VM16K, default standby mode 3 and five-second ANE idle release.
+- R175d \(records/2026-12-27-r175d.md\) Retained the R175b kernel. Installed daemon 4da92c02 and v81 skel c452a30f with eight workers and optional op discovery. Automatic release after five seconds returned maps to zero.
+- R175c \(records/2026-12-27-r175c.md\) R175b kernel unchanged. Installed daemon 5b0dae00 and v81 skel c4d89059 report eight HVX workers, automating session release at five idle seconds.
+- R175b \(records/2026-12-27-r175b.md\) VM16K boot\_b UUID 91BA4166-9737-3A6C-BA10-E3919A3199F7 and AVB2 with three properties and a 2368-byte VBMeta. The installed daemon opts into CDSP and ANE with a 60 s request timeout and releases the HTP after 5 s idle.
+- R175a \(userspace zero-reboot milestone on live R173k kernel kern.uuid 69750F20-CDEF-33D3-9724-11B45BFE010F, baldur-aned SHA 0d66c1b4, libbaldur\_htp\_skel.so SHA 81e11c96, ASan/UBSan check\_baldur\_mil\_parser + test\_baldur\_mil\_lowering PASS\): tests real 3B LLM \(anemll-Meta-Llama-3.2-3B-ctx512\_0.1.1, 2.58 GB\) via stock macOS 27.3 CoreML.framework -&gt; baldur-aned -&gt; SM8850P Hexagon HTP v81 silicon and catches/fixes a critical HVX-128B FP32 reduction hardware bug in package/BaldurHTP/kernels.c:97 \(for\(int r=64; r; r&gt;&gt;=1\) rotated 32-bit floats by 2 and 1 bytes, corrupting real weights to +/-65504.0; fixed to r&gt;=4 and relinked with Hexagon QuRT ELF ABI flags -z max-page-size=0x1000 --no-rosegment -z norelro -z separate-loadable-segments --hash-style=sysv\). Adds U4/I4 compact LUT4 \(constexpr\_lut\_to\_dense\), multi-function/state/inline-scalar/slice\_mask/ReduceMax/Tile MIL support, FAST DISK LOAD \(752 MiB weights1.bin in \~0.2 s\), N-tiled &lt;=48 MiB zero-copy DMA GEMM, and batched multi-head Matmul. Live TB323FU verification: 3B lm\_head \(752 MiB, 8x \[16032,3072\] 1x1 Conv, 128,256 vocab\) executes 100% on Hexagon HTP v81 silicon \(ran\_on\_htp=1, 0 CPU fallback, hot cache reload 186.1 ms, single-worker 967.94 ms vs 8-core CPU 725.78 ms, OUT\[0..3\] match FP32 truth to &lt;=0.0001-0.0002 / 1 ULP FP16; ok=112 fail=0 gfsr=0x0 sio=1581/0\); 14-layer chunk01 passes VALIDATE\(0x11\) on all 1012/1159 FP16 ops incl. 98 LUT4 projections. Isolates final 3B CoreML E2E pieces \(8.09 MiB E5RT output IOSurface stride/offset + multiprocedure/ane\_mil\_model multi-func dispatch\) and root-causes two R175 kernel fixes \(BaldurDpu13.cpp Stage 1D wake 0x29/VID\_EN flicker mitigated live with standby\_mode=0, and BaldurCdspPas.cpp session\_close initHandle UAF mitigated live with --idle-release 0\). See records/2026-12-27-r175a.md.
+- R174 \(userspace zero-reboot upgrade on live R173k kernel kern.uuid 69750F20-CDEF-33D3-9724-11B45BFE010F, baldur-aned SHA 3a6446f6, ASan/UBSan check\_baldur\_mil\_parser + test\_baldur\_mil\_lowering PASS\): achieves full unmodified stock macOS 27.3 CoreML.framework \(MLComputePlan + E5RT + MLModel\) hardware execution on SM8850P Hexagon HTP v81 silicon with zero CPU fallbacks. Implements \_ANEVirtualClient Selector 0x11 validateNetworkCreate \(2040 B binary struct -&gt; NSPropertyListBinaryFormat\_v1\_0 echoing vreq.version and per-milId support\), E5RT MIL parsing \(program 1.0..1.4, tensor\_buffer strides, main\_ane, arbitrary .bin weight names, synthetic const producers for inline constants, stride preservation in planLayout\), h16g/h16c board=0x110 identity, JSON modelAttributes writeback \(ANEFModelDescription + NetworkStatusList\), E5RT cache-hit reuse \(cmd=5/cmd=2\), zero-copy rpcmem\_alloc SMMU DMA buffers \(&gt;64 KiB up to 64 MiB\) + HTP ReLU/SiLU/GELU/Add/Mul dispatch, /Library/LaunchDaemons/com.baldur.aned.plist auto-start, and 5.0 s idle CDSP session release for seamless dual-track libcdsprpc.dylib coexistence. Live TB323FU verification on Xcode-compiled 3-layer FP16 MLP+ReLU TestMlp256.mlmodelc \(\[64,256\]-&gt;256-&gt;256-&gt;128\): MLComputePlan selects preferredComputeDevice=&lt;MLNeuralEngineComputeDevice&gt; on all 5 ops, cold compile + hot cache-hit \(zero recompile\) both verify 8192/8192 outputs max\_abs\_err=0.000000 \(avg 32.678-33.177 ms vs 81.072 ms pre-DMA, 0 CPU fallbacks, ran\_on\_htp=1\); baldur-ane-e2e and baldur-hvx-bench \(8.969 ms, 8192/8192 0.000000 err\) pass; standalone htp-smoke passes before and after idle release alongside running com.baldur.aned with seamless CoreML HTP re-acquisition \(260/260 FastRPC ok, 0 SMMU faults, sio=5990/0\). See records/2026-12-27-r174.md.
+- R173 \(R173f -&gt; R173h -&gt; R173i -&gt; R173j -&gt; R173k\) adds build-baldur-cdsp.py / libBaldurCdsp.a to board.toml and configs/baldur\_macos\*\_defconfig, passes all 6 host ASan/UBSan suites plus W01/W04 disassembly/section gates, and deploys online via boot\_b double-readback to TB323FU \(runtime kern.uuid 69750F20-CDEF-33D3-9724-11B45BFE010F, live kernel.macho SHA a517b21e, 3-prop AVB2 VBMeta 2368 B, boot-r173k.img SHA 30a0e389, UNXNFAT1 margin 267352 B, VM16K\): achieves first live cold-boot and zero-copy HVX-128B execution on Qualcomm SM8850P Hexagon HTP v81 NPU \(cdsp-smoke arch=0x8081 hvx128=8 vtcmPage=8388608 4 MiB SMMU DMA rw\_ok=1; htp-smoke ABI=1 arch=81 HVX=128 xor\_smoke PASS 64B via 0.38 ms zero-copy FASTRPC\_MAP\_FD apps\_std sub=36; dual-track libcdsprpc.dylib preserved for native LLM NPU\), and routes stock macOS AppleNeuralEngine.framework -&gt; AppleVirtIONeuralEngineDevice -&gt; baldur-aned directly onto real Hexagon HTP v81 HVX silicon \(baldur-ane-e2e 4x4 FP16 MIL Linear y=\[3,5,7,9\] ran\_on\_htp=1; baldur-hvx-bench \[64x128\]x\[128x128\] FP16 HVX-128B GEMM 8192/8192 outputs max\_abs\_err=0.000000 avg\_latency=9.717 ms across 11/11 runs ran\_on\_htp=1; CoreML MLModel smoke passes with Selector 0x11 validateNetworkCreate queued for R174\). A post-R173k &gt;4 KiB OOL structureOutputDescriptorSize fix in BaldurVirtAne.cpp is also compile-verified in full VM16K kernel \(kernel.macho SHA f07f260e, W01/W04 GREEN\) while live baldur-aned 615f7345 uses 4 KiB chunks. See records/2026-12-27-r173.md.
+- R172 / R172b / R172c deployed online via boot\_b double-readback and device-verified on TB323FU \(runtime kern.uuid 1AF79F24-A7A4-35CD-9EE1-2CD310A0BB2F, kernel.macho SHA eba83888, 3-prop AVB2 VBMeta 2368 B, boot-r172c.img SHA 810d8ad9, UNXNFAT1 margin 302639 B, check-baldur-r151.py 10/10 + check-baldur-pon.py + all standalone ASan/UBSan suites PASS\): fixes early boot alignment fault from ARM64 \_bzero dc zva on kIOMapWriteCombineCache 0xD0070000 \(replaced with volatile uint64\_t zero loop + dsb sy\), promotes true hardware SM8850P dual-DSI Stage 1D standby to boot default \(hw.baldur\_disp\_standby\_mode=3: 7/7 live sleep/wake cycles across R172b+R172c, 28/28 LP DCS 0x28/0x10/0x11/0x29 commands, 5/5 9-branch DISP\_CC clock-gate cycles gated=0x8ff run=0 misc=0x10, Patch 0065 LPM 60-&gt;120-&gt;sleep-&gt;60-&gt;165 Hz guard ur=0/0, fsr=400 0 SMMU faults, Wi-Fi wake ping 0% loss\), fixes boot-time 7-core PSCI C4 0xFE default \(324,047/324,047 zero-error C4 cycles across CPU 1..7\), lands native macOS system sleep Phase 1 \(0024-baldur-platform-sleep.patch + ArmCpuSleep + BaldurSleep: notifier=1 pon\_apid=465 hall=1, platform-sleep=0 default\), and arms Adreno 840 GMU IFPC infrastructure at boot \(boot=1 pwrup=1 HFI ACKed, safely pinned ON hw.baldur\_gpu\_ifpc=0 while live GX-collapse panic is queued for USB CDC PC/ESR capture in R173\). See records/2026-12-27-r172.md.
+- R171 deployed online via boot\_b double-readback and device-verified on TB323FU \(runtime kern.uuid DFE8DE24-FA87-3A45-A273-F2779449BF74, kernel.macho SHA 31cb68c7, 3-prop AVB2 VBMeta 2368 B, boot-r171.img SHA 77a9469c, UNXNFAT1 margin 316883 B, baldur-powerd SHA 676b5fb0, baldur-rotate SHA bc8dac96, all 6 host ASan/UBSan suites PASS including Test \#7 bypass SoC threshold\): follows overnight powerlog forensics \(-69% over 10h05m, mediaanalysisd 13.33 core-hours with GPU=0.0s\) by adding hw.baldur\_pd\_min\_pct=50 normal fast charge below 50% \(live-verified 55% holding vs min\_pct=60 -&gt; fcc\_ua=4310000\), screen-off 30 Hz DFPS \(vt=13600, ur=0/0, LPM 60-&gt;30-&gt;60-&gt;165 Hz round-trip verified\), GPU screen-off bw=0 \(0 KBps, vote\_errors=0\), UFS Auto-Hibern8 screen-off hook, dynamic Wi-Fi 802.11 PS on screen-off \(nw\_wifi\_set\_ps exported, 0% wake ping loss\), BT LE scan clamp, 0 Hz event-driven Touch + QUP4 clk gate, SoCCP 200 ms / USB 1 Hz / Audio 30 s sleep relaxation, AGXAccelerator sandbox + vmm-hide grant for mediaanalysisd/photoanalysisd/Photos, zero-CPU hw.baldur\_pm\_wait + baldur-powerd battery screen-off hog freezer \(20 s grace, crash/orphan-safe\), pmset -b tcpkeepalive 0, C4 default mask promoted to 0xFE \(CPU 1..7, c4Init local override fixed in ArmCpu.cpp\), and read-only Stage 1B hw.baldur\_disp\_standby\_audit census for R172 true hardware sleep. See records/2026-12-27-r171.md.
 - R170 / R170b deployed online via boot\_b double-readback and device-verified on TB323FU \(R170 UUID 92DB4434, boot SHA c00e2ab0, margin 317925 B; R170b runtime kern.uuid 40D5AD8E-A3B5-3ACB-BE15-A83E4F6EA3D2, kernel.macho SHA 6f35fde4, 3-prop AVB2 VBMeta 2368 B, boot-r170b.img SHA e46a3c62, UNXNFAT1 margin 317906 B, /Library/UniXNU/baldur-powerd SHA d0f5ac0a, all 6 host ASan/UBSan suites PASS\): adds hardware soft poweroff via PSCI\_SYSTEM\_OFF 0x84000008 \(hw.baldur\_poweroff\_ready=1, ArmCpu.BaldurBootPowerOffReady=1, rollback baldur-poweroff=0\), fixes Apple Menu -&gt; Sleep / pmset sleepnow via 0023-baldur-demand-sleep-hook.patch in IOPMrootDomain::privateSleepSystem\(\) + zero-CPU baldur-powerd \(pmset sleepnow exit\_code=0, sleep\_req=258, non-blocking sysctl -a read\), adds power-button short-tap lock+sleep \(&lt;1.3 s\) / long-press shutdown dialog \(&gt;=1.3 s\) state machine \(baldur-pwr-btn=1\), adds deep screen-off idle saving \(auto 165-&gt;60 Hz DFPS with glitch-free 165 Hz wake restore ur=0/0, auto Prime CPU6/7 PSCI C4 mask=0xc0 verified 89,811+ cycles errors=0, CPU OPP0 384/768 MHz at 1000 ms poll, GPU 160 MHz / 500 ms quiet tick, MEMLAT floor=0 DDR 547/LLCC 282 MHz, USB 40 Hz, Touch 100 ms / Buttons 50 ms, Battery 30 s powerd throttle, Wave64 \#58 standby wait fix\), and wires true Low Power Mode \(kern.unixnu\_power\_mode=1: baldur-powerd auto 165&lt;-&gt;60 Hz ur=0/0, CPU 50%/65% hard caps live-verified 1901/2746/3648 MHz, GPU &lt;=646 MHz + paired BW, dynamic DDR, auto C4 ON\). Physical power-button press and shutdown -h now cut await user hands-on check. See records/2026-12-27-r170.md.
 - R169 / R169b deployed online via boot\_b double-readback and device-verified on TB323FU \(R169 UUID 9E87900D, boot SHA 5dd67e73, margin 316103 B; R169b UUID B050B589-7820-39D2-A507-DB28C03D7B17, kernel.macho SHA 8a1eeb19, 3-prop AVB2 VBMeta 2368 B, boot-r169b.img SHA 806aa670, UNXNFAT1 margin 316658 B, BaldurNativeMetal.bundle SHA ee2883fc, baldur-rotate SHA 2a8021a9, all 6 host ASan/UBSan suites PASS\): cures R168b Minecraft 1.21.4 mouse-drift/freeze/background-flicker across NativeMetal V2 \(baldur-r169-gl-a840.patch: A840 GMEM post-CCU\_INVALIDATE\_DEPTH WFI, GL queue depth=2 cap, NMV2GLDrawable SharedEvent GPU-fence sync, CA 165 Hz allow\) and kernel \(cursor PFN frame-fence + async DPU presentation IOWorkLoop + 1-reg OUT\_XY fast path, hw.baldur\_gpu\_pace=1 weighted R/W/N admission capping max\_ahead=0..1, USB usb-ir-mode=2 500 us/1 ms phase-locked + SPI165 IRQ wake, hw.baldur\_memlat\_auto=1 auto-boosting DDR 5333 / LLCC 1350 MHz on load, 0022-baldur-edge-default-prime.patch raising AC DEFAULT QoS Prime residency 0%-&gt;81.2%, hw.baldur\_gpu\_tj\_step=1 smooth 115..120 C GPU ladder with 300 ms TSENS5 ADC transient guard, baldur-audio-curve=1 +2.25 dB mid-volume fix + non-blocking audio wake, BT tb-bt-mask=2, Wi-Fi wifi-rxtap/gTxOwned\). Live Minecraft cut baldur-rotate latency 13.87/29.24 ms -&gt; 1.10-1.84 ms avg / 1.76-2.35 ms max \(7.5x-12.7x, 11040 frames 0 fail, max\_depth=2, max\_ahead=0..1, head16=0, head48=0, fast=14/21\); Metal 512 MiB copy bandwidth jumped 63.06 -&gt; 71.68 GB/s \(+13.7%\), FP16 FMA 3649.02 GFLOP/s, panel-window 165.01 Hz \(p50=6.00 ms, max=7.49 ms, 1% low 140.22 FPS, late=0, over16\_7ms=0\). See records/2026-12-27-r169.md.
 - R168b deployed on TB323FU \(UUID 77AF2A67-A124-3F16-BC59-882F7AE20D44, boot SHA 1ba19edb, UNXNFAT1 margin 329101 B\): enables OpenGL surface broker + large pageable BO fallback \(clearing Minecraft 1.21.4 white screen\), ships manual-summon BaldurTouchKeyboard.app, records Cinebench 2026 MC 1997.72 and Geekbench 6.4.0 16/16 CPU + 11/11 Metal completion \(deferred upload/awake re-run to R169+\), isolates GravityMark 1.89 ICB intrinsic gap, and captures the 5 live Minecraft cursor/freeze/flicker root causes resolved in R169. See records/2026-12-27-r168b.md.
@@ -93,12 +105,12 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#configuration-evidence}
 
-- `host`: [Resolved macOS 26C5035r with the standalone userdata layout and 21 kernel archive entries.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/records/2026-12-23-host.md)
+- `host`: [Resolved macOS 26C5035r with the standalone userdata layout and 21 kernel archive entries.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/records/2026-12-23-host.md)
   Command: <code>python -B unixnu status --json --os macos-27.3-26C5035r -D ../UniXNU-baldur</code>. Revision: `4d5d1c84eede23c2b9b778871a1766c41430d6fb`.
-- `host`: [Resolved iPadOS 24A446 with the unixnu partition and 13 kernel archive entries.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/records/2026-12-23-host.md)
+- `host`: [Resolved iPadOS 24A446 with the unixnu partition and 13 kernel archive entries.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/records/2026-12-23-host.md)
   Command: <code>python -B unixnu status --json --os ipados-27.0.1-24A446 -D ../UniXNU-baldur</code>. Revision: `4d5d1c84eede23c2b9b778871a1766c41430d6fb`.
-- `source`: [Selects profile-specific patch series, archive plans and storage layouts.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/board.toml)
-- `source`: [Matches the macOS library materialization call before the board-specific code.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/patches/xnu/core/0013-baldur-source-storage-and-services-hooks.patch)
+- `source`: [Selects profile-specific patch series, archive plans and storage layouts.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/board.toml)
+- `source`: [Matches the macOS library materialization call before the board-specific code.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/patches/xnu/core/0013-baldur-source-storage-and-services-hooks.patch)
 - `source`: [Upstream P0 and P1 build history, including the earlier iPadOS archive and display fixture changes.](https://github.com/buhuisi/UniXNU-baldur/blob/79c035eeaf789785fc4566c6850cba1ce188f8ed/porting.toml)
 
 ## 固件与启动 {#firmware}
@@ -143,9 +155,9 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [Defines the board-specific UEFI modules.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/firmware/Platforms/Lenovo/baldurPkg/baldur.dsc)
-- `source`: [Stages the overlay in the Mu-Silicium checkout.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/scripts/sync-uefi-baldur.py)
-- `source`: [Names the additional local touchscreen and audio firmware inputs.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/scripts/inject-baldur-firmware.py)
+- `source`: [Defines the board-specific UEFI modules.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/firmware/Platforms/Lenovo/baldurPkg/baldur.dsc)
+- `source`: [Stages the overlay in the Mu-Silicium checkout.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/scripts/sync-uefi-baldur.py)
+- `source`: [Names the additional local touchscreen and audio firmware inputs.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/scripts/inject-baldur-firmware.py)
 
 ## CPU 与中断 {#cpu}
 
@@ -169,6 +181,8 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 开发经验 {#cpu-findings}
 
+- R173 extends ArmCpu.cpp with PSCI 1.0 OSI mode setup \(PSCI\_SET\_SUSPEND\_MODE 0x8400000F on CPU0 before secondary bring-up, opt-in platform-sleep-osi\) and GICD register save/restore context for upcoming SM8850P SS3 \(0x0200C354\) deep sleep, keeping platform-sleep=0 boot default while deployed live on TB323FU R173k. See records/2026-12-27-r173.md.
+- R172c fixes boot-time 7-core PSCI C4 mask 0xFE in ArmCpu.cpp \(live-verified 324,047/324,047 zero-error C4 cycles across CPU 1..7 right from boot: c1=62061, c2=46641, c3=35509, c4=27447, c5=22301, c6=72251, c7=57837, errors=0\) and adds ArmCpuSleep.h secondary PSCI\_CPU\_OFF/wake orchestration hooks for native platform sleep Phase 1 \(platform-sleep=0 default, tested via ASan/UBSan Test \#10\). See records/2026-12-27-r172.md.
 - R167 adds 0021-baldur-c4.patch \(opt-in per-core PSCI C4 retention 0x00000004 in \_cpu\_idle with matching \#0xba5 PAC signing in ArmCpu.cpp, default c4=0, mask=0x80, strictly no CL5/SS3\) and hw.baldur\_cpufreq\_diag \(PDP before/set/after limits + opp26..28 telemetry\) alongside hw.baldur\_psci\_c4 / hw.baldur\_psci\_c4\_mask. Live TB323FU verified c4\_ready=1 feat=3, d0 sustained=3628800 \(28 opps\) / d1 sustained=4396800 \(29 opps, max=4608\), and zero-error C4 round-trips on Prime cores \(c6=1393/1392, c7=2733/2732, errors=0, last=0\) before restoring default c4=0. See records/2026-12-26-r167.md.
 - R165 decouples 20 ms coalesced GPU interactive preboost in BaldurScmiCpufreq.cpp \(baldur\_a840\_kick\_display\(\) on touch/UI input\) so UI interaction wakes GPU clocks cleanly alongside CPU scheduling without waiting for the next 9 ms DCVS window. See records/2026-12-26-r165.md.
 - R163 raises adjustable CPU thermal wall to 55..120 C \(default 110/115/120 C, max 120/122/124 C &lt; 125 C critical per kaanapali.dtsi\), adds Battery T3 OPP0 guard + display-active video-decode small-core unlock \(850/550 permille\), bridges kern.unixnu\_power\_mode \(0/1/2\) to BaldurScmiCpufreq + 0018-baldur-edge.patch, and fixes SCMI db\_width plus Edge init/mode synchronization. Live TB323FU verified 110/120 C switching \(121/54 EINVAL\), kern.unixnu\_power\_mode 0-&gt;1-&gt;2-&gt;0 switching, new CoreMark 8T record 222779.17 \(+19.4% vs R156; 212553.97 hot at 104.3 C with 0 resets across 3x sustained CPU+GPU rounds\), and new qos8=initiated highs 5012.5 AC / 5026.7 Battery \(interactive/initiated 300/300 Prime\). See records/2026-12-26-r163.md.
@@ -203,8 +217,8 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [Provides the board CPU implementation.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurArmCpu/ArmCpu.cpp)
-- `source`: [Lists the two SoC patches in the iPadOS chain.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/soc/sm8850/patches/xnu-12377/series)
+- `source`: [Provides the board CPU implementation.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurArmCpu/ArmCpu.cpp)
+- `source`: [Lists the two SoC patches in the iPadOS chain.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/soc/sm8850/patches/xnu-12377/series)
 
 ## 内存与 DMA {#memory}
 
@@ -230,6 +244,8 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 开发经验 {#memory-findings}
 
+- R175h \(records/2026-12-27-r175h.md\) A negotiated extension of the existing relay passes one input and up to eight outputs, each at most 32 KiB. Each owner holds at most sixteen small surface references. Unmatched layouts use the existing I/O path.
+- R175g \(records/2026-12-27-r175g.md\) Pinned eight 98500608-byte user allocations with input-only SMMU permissions. Ineligible tensors still use tiled DMA. All imports drained on idle.
 - R156 enables VM16K \(ARM\_PGSHIFT=12, PAGE\_SHIFT=14, PAGE\_RATIO=4\) via 0019-baldur-vm16k.patch and updates 0017-baldur-outside-bank.patch for 16 KiB logical page adoption; live TB323FU verified hw.pagesize=16384, vm.pagesize=16384, hw.memsize=13941866496 \(\~13.0 GiB\), and 326656 outside pages adopted \(5.0 GiB\). See records/2026-12-25-r156.md.
 - On y700g5-macos M2 the kernel ran with 13 GiB mapped and owned\_memory\_size = 0x200000000 \(8 GiB\). The baseline file confirms the high bank 0x8c0000000..0xc0000000 has no holes.
 - The macOS override reserves low DMA windows at 0xb0000000 for Wi-Fi and 0xd0000000 for audio. The 8 GiB bootstrap range remains in the high bank.
@@ -249,7 +265,7 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#memory-evidence}
 
-- `source`: [Allows XNU to adopt up to 5 GiB outside the bootstrap range on this 4 KiB page layout.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/patches/xnu/core/0017-baldur-outside-bank.patch)
+- `source`: [Allows XNU to adopt up to 5 GiB outside the bootstrap range on this 4 KiB page layout.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/patches/xnu/core/0017-baldur-outside-bank.patch)
 
 ## 存储与根卷 {#storage}
 
@@ -273,6 +289,7 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 开发经验 {#storage-findings}
 
+- R173 links libBaldurCdsp.a in configs/baldur\_macos\_defconfig and extends the strictly read-only UFS ext4 extent reader \(BaldurUfsSuperExt4.c + BaldurPowerMgr.cpp\) to LUN 4 dsp\_a/b partitions \(baldur\_ufs\_read\_dsp\_fw\), live-verified auto-loading dsp\_b:/cdsp/fastrpc\_shell\_unsigned\_3 \(1,458,020 B\) in \~4 ms on TB323FU R173k alongside modem FAT16 cdsp\_dtb/cdsp allowlist reads. See records/2026-12-27-r173.md.
 - R158 links libBaldurVideo.a in configs/baldur\_macos\_defconfig and adds strictly read-only LUN 0 super/vendor\_a liblp v10 + ext4 firmware reader \(BaldurUfsSuperExt4.c\), live-verified reading vpu40\_2v.mbn \(2474696 B\) in 4 ms alongside online boot\_b double-readback deployment. See records/2026-12-25-r158.md.
 - R156 updates NativeUfs.cpp for VM16K \(4 KiB UFS DMA page geometry alongside 16 KiB logical pages\) and live-verified root APFS boot and 96 MiB online boot\_b update/double-readback under hw.pagesize=16384. See records/2026-12-25-r156.md.
 - The local macOS image 4be16839ccac55da showed APFS mounting and launchd before the platform abort. This confirms progress past the mount stage for that image only.
@@ -292,9 +309,9 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#storage-evidence}
 
-- `source`: [Defines separate target partitions for the default and override profiles.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/board.toml)
-- `source`: [Implements UFS access.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurUfs/NativeUfs.cpp)
-- `source`: [Provides the macOS storage startup path.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurSourceStorage/SourceStorage.cpp)
+- `source`: [Defines separate target partitions for the default and override profiles.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/board.toml)
+- `source`: [Implements UFS access.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurUfs/NativeUfs.cpp)
+- `source`: [Provides the macOS storage startup path.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurSourceStorage/SourceStorage.cpp)
 
 ## 显示 {#display}
 
@@ -316,6 +333,11 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 开发经验 {#display-findings}
 
+- R175h \(records/2026-12-27-r175h.md\) All five mode 3 wakes recovered 165 Hz with no underruns. Two first-window rotation medians exceeded 2 ms. Optical flicker remains unverified.
+- R175f \(records/2026-12-27-r175f.md\) Dual LP FIFO packets and status acknowledgement restored two clean frames on ten wakes. No underruns. Four first rotation windows exceeded 2 ms. Optical flicker remains unverified.
+- R175b \(records/2026-12-27-r175b.md\) Mode 3 restored nine clocks and 165 Hz without underruns. DSI status already read 0x2000 after reset and 0x2008 with video. Zero clean pairs passed the wake gate. A first 1436 us rotation median does not establish sustained recovery.
+- R173 hardens BaldurDpu13.cpp MMIO accessors \(rd/wr\) to explicit non-writeback ARM64 inline asm ldr/str \(W01 gate\) so Gunyah EL2-trapped SMMU/display accesses never emit writeback forms, deployed live on TB323FU R173k. See records/2026-12-27-r173.md.
+- R172b / R172c implements and promotes SM8850P dual-DSI v2.10 true hardware display standby Stage 1D to boot default \(BaldurDisplayStandbyProto.h, BaldurDpuDisplay.h, BaldurDpu13.cpp, hw.baldur\_disp\_standby\_mode=3, rollback baldur-disp-standby=0..2\): sends LP DCS 0x28/0x10 over VM16K-aligned 0xD0070000 WC DMA \(replacing ARM64 dc zva \_bzero with volatile uint64\_t zero loop + dsb sy\), stops INTF2-&gt;INTF1 and DSI video engines, gates all 9 running Kaanapali DISP\_CC leaf branches \(pclk0/1, byte0\_intf/1\_intf, byte0/1, esc0/1, vsync: 0x08000001 -&gt; 0x88000000 CLK\_OFF=1\) plus DISP\_CC\_MISC\_CMD BIT\(4\) MDP HWCG while leaving AON 0x8010 / AHB 0x80C4 / MDSS\_GDSC / INT2\_GDSC untouched, and wakes in exact reverse order with Patch 0065 LPM 60-&gt;120 Hz guard. Live TB323FU verified 7/7 consecutive sleep/wake cycles across R172b+R172c \(28/28 LP DCS commands, 5/5 9-branch clock-gate cycles gated=0x8ff run=0 misc=0x10, err=none, fsr=400 0 SMMU faults, ur=0/0 across Normal 165 Hz and LPM 60 Hz round-trips\). See records/2026-12-27-r172.md.
 - R167 splits hw.baldur\_drag WindowServer queueing into single-job class=2 vs multi-job class=3 in GopDisplaySupport.cpp / BaldurA840Core.c and verifies 165.00 FPS panel-rate regression \(two-moving 165.00 FPS / panel 165.01 Hz, p50=6.05 ms, max=7.48 ms, late=0, missed=0/0, ur=0/0, presents=10/latches=10\). See records/2026-12-26-r167.md.
 - R166 splits bankBackLocked\(\) under the shared Apps-SMMU lock in BaldurDpu13.cpp \(eliminating 4 unlocked DPU teardown sites and registering BALDUR\_SMMU\_OWNER\_DPU reservations\) and adds BALDUR drag class=0/1/2 pre/ahead/own/post\_us rotation timing telemetry in GopDisplaySupport.cpp. Live TB323FU unlocked panel-rate verified 164.96-165.05 FPS \(p50=6.06 ms, max=7.45 ms, late=0, 600/600 &lt;7 ms, ur\_raw\_total=0/0\), hw.baldur\_drag=1 logged class=0 n=590 bw11=590/590 pre/ahead/own/post\_us=820/0/837/47, and hw.baldur\_dpu\_layers presents=13/latches=13. See records/2026-12-26-r166.md.
 - R165 implements stock fixed-clock \(1.30049 GHz\) dual-DSI + DPU 13.0 dfps\_custom refresh switching \(BaldurDpuProto.&\#123;h,c&\#125;, BaldurDpu13.cpp, BaldurHardware.h; 165/144/120/90/60/30 Hz with read-only ABL census, pre-trigger scanline guard, dfpsCommitBusy external-DP isolation, 500 ms frame-count/underrun rollback watchdog, and hw.baldur\_dpu\_timing/dfps\_status/refresh\_hz sysctls\), publishes 5 native built-in panel modes \(165/144/120/90/60 Hz, default fixed 165 Hz, opt-in baldur-promotion=1 OFF by default\) + 256B DisplayID 2.0 Type VII EDID \(BaldurPanelModeData.h, BaldurPanelModes.inc, build-baldur-gop-display.py\), and enables dynamic hw\_pace=1 + dynamic 60 Hz scanout wait budget + 8 ms display GPU preboost in GopDisplaySupport.cpp. Live TB323FU verified ABL census cal=1 bad=0x0 W=254 D=159, boot directly to 165.007 Hz \(ur=0/0, rb=0, hw\_pace=1\), CGDisplaySetDisplayMode 5/5 err=0 across 165-&gt;144-&gt;120-&gt;90-&gt;60-&gt;165 Hz \(143.994/119.756/89.822/59.878/165.007 Hz, WindowServer &amp; baldur-rotate PIDs unchanged\), check151 panel-rate 165.00-165.01 FPS \(two-fixed/two-moving/base-restored, p50=6.05 ms, max=7.61 ms, late=0, over16\_7ms=0, missed=0/0, 600/600 swaps &lt;7 ms, swap 4.77 ms, rotate 1.04 ms / max 1.15 ms -90.1%\), 60 Hz check 60.00 FPS \(59.996 Hz\), and display sleep/wake retaining fixed 165 Hz. See records/2026-12-26-r165.md.
@@ -383,11 +405,11 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#display-evidence}
 
-- `source`: [R46 full-rate timings, HBR2 pair TU values and mirror layouts.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurUsbDp/BaldurDpVideo.h)
-- `source`: [Implements the board DPU path.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurDpuDisplay/BaldurDpu13.cpp)
-- `source`: [Builds the GOP archive and validates the display interface against the OS fixture.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/scripts/build-baldur-gop-display.py)
-- `source`: [Provides the early and late legacy display probes.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurGopDisplay/GopDisplayProbe.cpp)
-- `source`: [Defines the launchd job for the separately installed GPU rotation client.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/scripts/org.unixnu.baldur-rotate.plist)
+- `source`: [R46 full-rate timings, HBR2 pair TU values and mirror layouts.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurUsbDp/BaldurDpVideo.h)
+- `source`: [Implements the board DPU path.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurDpuDisplay/BaldurDpu13.cpp)
+- `source`: [Builds the GOP archive and validates the display interface against the OS fixture.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/scripts/build-baldur-gop-display.py)
+- `source`: [Provides the early and late legacy display probes.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurGopDisplay/GopDisplayProbe.cpp)
+- `source`: [Defines the launchd job for the separately installed GPU rotation client.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/scripts/org.unixnu.baldur-rotate.plist)
 
 ## 输入 {#input}
 
@@ -445,10 +467,10 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#input-evidence}
 
-- `source`: [Configures SPI19 and starts touch and button processing.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurTouch/BaldurTouch.cpp)
-- `source`: [Publishes board input to HID.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurTouch/BaldurHidInput.cpp)
-- `source`: [Encodes ten contact slots, contact count and scan time in a 64-byte report.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurTouch/BaldurNt36536.c)
-- `source`: [SPI19 startup stops before SE access if any requested clock is off. Firmware loading has a separate progress message.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurTouch/BaldurTouch.cpp)
+- `source`: [Configures SPI19 and starts touch and button processing.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurTouch/BaldurTouch.cpp)
+- `source`: [Publishes board input to HID.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurTouch/BaldurHidInput.cpp)
+- `source`: [Encodes ten contact slots, contact count and scan time in a 64-byte report.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurTouch/BaldurNt36536.c)
+- `source`: [SPI19 startup stops before SE access if any requested clock is off. Firmware loading has a separate progress message.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurTouch/BaldurTouch.cpp)
 
 ## GPU {#gpu}
 
@@ -471,6 +493,9 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 开发经验 {#gpu-findings}
 
+- R175f \(records/2026-12-27-r175f.md\) Applied a thermally bounded 1600 ms UI floor on wake.
+- R173 expands Adreno 840 GMU IFPC infrastructure in BaldurA840Ifpc.h and BaldurA840Core.c to the full 2,392 B \(84/48/110\) pwrup\_reglist in a dedicated 8 KiB BO, adds SM8850P GX GDSC + RBBM HWCG registers, XOCLK\_4 IFPC residency counters, and non-legacy OOB\_PERFCOUNTER\_SET support \(verified by check-baldur-r151.py 10/10 ASan/UBSan and deployed live on TB323FU R173k with GX still safely pinned ON by default pending USB CDC capture in R174\). See records/2026-12-27-r173.md.
+- R172b / R172c adds Adreno 840 GMU IFPC Phase 1 infrastructure \(BaldurA840Ifpc.h, BaldurA840.h, BaldurA840Core.c: 1852 B 84/48/65 pwrup\_reglist + D-cache clean, HFI FEATURE\_CTRL\(IFPC=9, 1, 0x1680\), CX GMU\_ALWAYS\_ON\_COUNTER lock-free timestamp, DRAM shadow RPTR, OOB LOAD/USER holds, hw.baldur\_gpu\_ifpc / hw.baldur\_gpu\_ifpc\_stats\). Live TB323FU verified boot-time IFPC arming cleanly \(boot=1 pwrup=1, HFI ACKed, ka=11980+, issued==retired, fail=0, irq\_to=0\) while safely pinning GX ON via GPU\_OOB\_HOLD\_USER \(hw.baldur\_gpu\_ifpc=0 default\); dynamically enabling hw.baldur\_gpu\_ifpc=1 and releasing LOAD during screen-off triggers an XNU kernel panic \(tested with both bw0=1 and bw0=0, clean auto-reboot back to R172c\), queued for USB CDC panic PC/ESR capture and fix in R173. See records/2026-12-27-r172.md.
 - R167 splits BaldurA840Core.c drag telemetry into class=2 \(single WindowServer job ahead\) vs class=3 \(multi-job WindowServer ahead\) and conducts live fullscreen Weather.app A/B on TB323FU: stock 41.79 FPS / gpu\_busy=86.4% / wait\_max=30.51 ms, global /tmp/nm\_disable\_gmem regressed to 30.25 FPS \(2.5x worse wait\_us\), whereas MEMLAT floor=1 \(DDR 5333 / LLCC 1350\) + NATIVE\_METAL\_SCHEDULED\_PRESENT=1 cut gpu\_busy to 70.3% and wait\_us by -25.7%; selective NativeMetal V2 FB-&gt;SYSMEM + GMEM partition preservation queued for R168. See records/2026-12-26-r167.md.
 - R166 adds hw.baldur\_drag \(0..3\) and baldur\_a840\_drag\_sample\(\) in BaldurA840Core.c \(plus hw.baldur\_touch\_status/sense sysctls and BALDUR\_ROTATE\_TRACE=stages in scripts/baldur-gpu-rotate.mm, compiled zero-warning -Wall -Wextra -Werror\) to split GPU rotation queue latency into pre/ahead/own/post\_us with opt-in AC high-Hz touch peak mode. Live TB323FU verified hw.baldur\_drag=1 telemetry \(class=0 n=590 bw11=590/590 lt826=0/0 pre/ahead/own/post\_us=820/0/837/47\) and hw.baldur\_gpu\_irq mode=2 4110/4110 fallbacks=0. See records/2026-12-26-r166.md.
 - R165 adds GPU\_KICK\_DISPLAY / baldur\_a840\_kick\_display\(\), AC/bypass awake interactive frequency floor \(578/646 MHz while Battery keeps 222 MHz idle + instant boost\), quiet-mode tick\_ms preservation, and hw.baldur\_dpu\_timing/dfps\_status/refresh\_hz sysctls in BaldurA840Core.c, plus expands baldur-gpu-rotate.mm source cache 4 -&gt; 6 slots \(host compile verified\). Live TB323FU verified 222 MHz idle residency dropped from 55% to 9 ms awake, cutting rotate max latency from 11.6 ms to 1.15 ms \(-90.1%\) at locked 165.01 FPS with gpu\_src=gpuss, vote\_errors=0, and hw.baldur\_gpu\_irq mode=2 15444/15444 fallbacks=0. See records/2026-12-26-r165.md.
@@ -615,11 +640,11 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [Provides A840 hardware setup and GPU clock requests.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurA840/BaldurA840Core.c)
-- `source`: [Validates the legacy access manifest when writer observation is enabled.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurA840/BaldurA840Uc.cpp)
-- `source`: [Maps the catalog archive to the A840 builder.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/board.toml)
-- `source`: [Records the TB323FU firmware source and four SHA-256 digests.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/proprietary-files.txt)
-- `source`: [Stages Turnip inputs for m2v.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/scripts/stage-baldur-a840-mesa.py)
+- `source`: [Provides A840 hardware setup and GPU clock requests.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurA840/BaldurA840Core.c)
+- `source`: [Validates the legacy access manifest when writer observation is enabled.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurA840/BaldurA840Uc.cpp)
+- `source`: [Maps the catalog archive to the A840 builder.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/board.toml)
+- `source`: [Records the TB323FU firmware source and four SHA-256 digests.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/proprietary-files.txt)
+- `source`: [Stages Turnip inputs for m2v.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/scripts/stage-baldur-a840-mesa.py)
 
 ## 网络 {#network}
 
@@ -670,9 +695,9 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#network-evidence}
 
-- `source`: [Connects the Wi-Fi and Bluetooth startup calls to the board and exports LUN 4 reads.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurWireless/BaldurWirelessGlue.cpp)
-- `source`: [Selects the modem slot and reads the firmware store.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurWireless/wuji_wifi_stage2.cpp)
-- `source`: [Derives en0 hardware address before the parent starts, using the wireless board helper.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurMacos27Services/BaldurEthernet.cpp)
+- `source`: [Connects the Wi-Fi and Bluetooth startup calls to the board and exports LUN 4 reads.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurWireless/BaldurWirelessGlue.cpp)
+- `source`: [Selects the modem slot and reads the firmware store.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurWireless/wuji_wifi_stage2.cpp)
+- `source`: [Derives en0 hardware address before the parent starts, using the wireless board helper.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurMacos27Services/BaldurEthernet.cpp)
 
 ## 音频 {#audio}
 
@@ -693,6 +718,7 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 开发经验 {#audio-findings}
 
+- R173 migrates ADSP PAS IPCC signaling and IRQ delivery in wuji\_adsp\_pas.cpp / BaldurAudioGlue.cpp onto the shared BaldurIpcc SPI 246 hub so ADSP AudioReach and CDSP Hexagon HTP v81 NPU coexist cleanly on the single hardware IPCC interrupt line \(live-verified on TB323FU R173k: hub=148/0/0\). See records/2026-12-27-r173.md.
 - R164 applies R10 hardening across BaldurMicHw.cpp, wuji\_audio.cpp \(linkEpoch / stream lifecycle\), and wuji\_aw88480\_proto.c \(ACF validation bounds\), live-verified on TB323FU. See records/2026-12-26-r164.md.
 - R163 hardens wuji\_audio.cpp error/lifecycle paths and live-verified afplay playback on TB323FU under VM16K. See records/2026-12-26-r163.md.
 - R158 adds micGraphPrepared tracking in wuji\_audio.cpp so WCD9395 dual mic capture restarts cleanly after the 2 s idle stop timeout; live TB323FU verified StartInput 1.2 s \(delta\_in=53760\) -&gt; StopInput 3.5 s idle -&gt; StartInput 1.2 s \(delta\_in=55680, fault=0x0\) plus post-5x-sleep/wake afplay OK. See records/2026-12-25-r158.md.
@@ -718,8 +744,8 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#audio-evidence}
 
-- `source`: [Orders codec reset, audio worker startup and ADSP startup.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurAudio/BaldurAudioGlue.cpp)
-- `source`: [Builds the CoreAudio plug-in from hal/.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/scripts/build-baldur-audio-hal.py)
+- `source`: [Orders codec reset, audio worker startup and ADSP startup.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurAudio/BaldurAudioGlue.cpp)
+- `source`: [Builds the CoreAudio plug-in from hal/.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/scripts/build-baldur-audio-hal.py)
 
 ## 电源 {#power}
 
@@ -742,6 +768,10 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 开发经验 {#power-findings}
 
+- R175g \(records/2026-12-27-r175g.md\) The optional HAP build registers a compute client with core, bus and HVX votes for the session lifetime. Close releases the client.
+- R175f \(records/2026-12-27-r175f.md\) Ten mode 3 wake cycles restored the gated 0x8ff clock set and 165 Hz.
+- R173 adds shared IPCC SPI 246 hub \(BaldurIpcc.cpp\), CDSP RPMh proxy voting, TMR flight recorder hardening, read-only modem FAT16 cdsp\_dtb/cdsp allowlist \(BaldurUfsFat.c\), read-only LUN 4 dsp\_a/b ext4 firmware reader \(BaldurUfsSuperExt4.c + baldur\_ufs\_read\_dsp\_fw\), and baldur\_system\_is\_sleeping\(\) + PSCI OSI telemetry in BaldurSleep.cpp / BaldurPowerMgr.cpp / BaldurHardware.h; live-verified on TB323FU R173k powering Hexagon HTP v81 CDSP alongside ADSP \(ipcc=63 hub=148/0/0\). See records/2026-12-27-r173.md.
+- R172b / R172c lands native macOS system sleep Phase 1 in BaldurPlatformIpc \(BaldurSleep.cpp, BaldurPlatformIpc.h, BaldurPowerMgr.cpp, build-baldur-platform-ipc.py\) with VM16K 16 KiB-aligned SPMI Observer + TLMM GPIO 65 Hall mappings and deferred 2 s thread\_call init \(live TB323FU hw.baldur\_sleep\_stats: enabled=0 notifier=1 pon\_apid=465 hall=1, platform-sleep=0 boot default preserving 0023 demand sleep while R173 validates platform-sleep=1 and SS3 0x0200C354\). See records/2026-12-27-r172.md.
 - R170 / R170b adds PSCI\_SYSTEM\_OFF soft poweroff \(hw.baldur\_poweroff\_ready=1, BaldurBootPowerOffReady=1\), 0023-baldur-demand-sleep-hook.patch + zero-CPU baldur-powerd converting Apple Menu -&gt; Sleep / pmset sleepnow into clean display standby \(exit\_code=0, sleep\_req=258, non-blocking sysctl -a\), power-button short-tap lock+sleep / long-press shutdown dialog state machine, deep screen-off idle saving \(auto 165-&gt;60 Hz DFPS + glitch-free 165 Hz wake restore ur=0/0, auto Prime CPU6/7 PSCI C4 errors=0 across 89,811+ cycles, OPP0 1000 ms poll, GPU 500 ms quiet tick, MEMLAT floor=0, USB 40 Hz, Touch/Buttons relaxed, Battery 30 s powerd throttle, Wave64 \#58 standby fix\), and true Low Power Mode \(auto 165&lt;-&gt;60 Hz via baldur-powerd, CPU 50%/65% hard caps, GPU &lt;=646 MHz + paired BW, dynamic DDR, auto C4 ON\). See records/2026-12-27-r170.md.
 - R167 ports Qualcomm CPUCP SCMI MEMLAT \(BaldurScmiMemlatProto.&\#123;h,c&\#125;, BaldurScmiMemlat.cpp, BaldurPowerMgr.cpp, TX 0x18830000 / SRAM 0x1D838000 / doorbell 0x18830104, 11 monitors / 41 freq pairs / 77 xfers, golden FNV-1a 0x3A4A3EAD verified under ASan/UBSan\) with on-demand hw.baldur\_memlat and RW hw.baldur\_memlat\_floor \(0 adaptive / 1 max DDR 5333 / LLCC 1350\). Live TB323FU booted cleanly into phase=2 valid=0x7ff bad=0x0 with exact +11 seq delta \(zero background polling\), scaled DDR dynamically from 547 MHz up to 4780 MHz \(5333 MHz at floor=1\) and LLCC 282 MHz up to 1350 MHz, and cut 64 MiB DRAM pointer-chase latency by -48.7% from R166 395.12 ns down to 202.52 ns \(notes DDR\_QOS\_MOBILE bad=0x780 / qos=0 under load/floor=1 for R168 tuning\). See records/2026-12-26-r167.md.
 - R166 adds shared Apps-SMMU context-bank software ownership tracking \(BALDUR\_SMMU\_OWNER\_DPU / BALDUR\_SMMU\_OWNER\_IRIS\) in BaldurPlatformIpc.h / BaldurPowerMgr.cpp to prevent cross-driver CB reuse across DPU and Iris power transitions, confirms 0xAF000000 flight recorder survives R165 -&gt; R166 warm reboot \(prev=heartbeat seq=6739 up\_ms=6830719\), and completes live SM8850P clock + pdp.elf audit \(Small 3.617 GHz full, Prime 4.393 GHz at 2-core ceiling pending PSCI C4 0x00000004, CPU SCMI MEMLAT unported for R167\). See records/2026-12-26-r166.md.
@@ -785,15 +815,15 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#power-evidence}
 
-- `source`: [Starts platform IPC and schedules CPU frequency control.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurPlatformIpc/BaldurPowerMgr.cpp)
-- `source`: [Publishes battery capacity, voltage, current and charger state through IOPMPowerSource.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurUsbDp/BaldurBattery.cpp)
-- `source`: [Parses the board governor mode and accesses SCMI performance domains.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurPlatformIpc/BaldurScmiCpufreq.cpp)
-- `source`: [Defines the first-tier setting range and the fixed upper CPU governor thresholds.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurPlatformIpc/BaldurScmiCpufreqProto.h)
-- `source`: [Publishes the thermal control version and reports CPU and GPU sensor and governor values.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurDpuDisplay/BaldurAw99706Backlight.cpp)
-- `source`: [Checks the service version and compares returned settings with the requested values.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/scripts/HephaestusThermal.mm)
-- `source`: [Builds the arm64 AppKit client and verifies its ad hoc signature.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/scripts/build-hephaestus-thermal.sh)
-- `source`: [SPMI v8 matches 13-bit PPIDs and checks a single bus-local owner before writing.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurPlatformIpc/BaldurPowerMgr.cpp)
-- `source`: [Direct PMIH0108 access is opt-in and stops on the first transaction failure.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurUsbDp/BaldurUsb.cpp)
+- `source`: [Starts platform IPC and schedules CPU frequency control.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurPlatformIpc/BaldurPowerMgr.cpp)
+- `source`: [Publishes battery capacity, voltage, current and charger state through IOPMPowerSource.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurUsbDp/BaldurBattery.cpp)
+- `source`: [Parses the board governor mode and accesses SCMI performance domains.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurPlatformIpc/BaldurScmiCpufreq.cpp)
+- `source`: [Defines the first-tier setting range and the fixed upper CPU governor thresholds.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurPlatformIpc/BaldurScmiCpufreqProto.h)
+- `source`: [Publishes the thermal control version and reports CPU and GPU sensor and governor values.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurDpuDisplay/BaldurAw99706Backlight.cpp)
+- `source`: [Checks the service version and compares returned settings with the requested values.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/scripts/HephaestusThermal.mm)
+- `source`: [Builds the arm64 AppKit client and verifies its ad hoc signature.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/scripts/build-hephaestus-thermal.sh)
+- `source`: [SPMI v8 matches 13-bit PPIDs and checks a single bus-local owner before writing.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurPlatformIpc/BaldurPowerMgr.cpp)
+- `source`: [Direct PMIH0108 access is opt-in and stops on the first transaction failure.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurUsbDp/BaldurUsb.cpp)
 
 ## usb {#usb}
 
@@ -816,6 +846,8 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 开发经验 {#usb-findings}
 
+- R175c \(records/2026-12-27-r175c.md\) A separate idle reboot after R175b left an I/O read timeout at 0x0a601020, the xHCI runtime IMAN0 address. Trace this separately from the CDSP close stress tests.
+- R173 guards walkHostTreePower\(\) in BaldurUsb.cpp against baldur\_system\_is\_sleeping\(\) so USB host tree walks cannot race platform sleep transitions, deployed live on TB323FU R173k. See records/2026-12-27-r173.md.
 - R164 hardens BaldurDpDsc.h \(DP 1.4a DSC v1.2 capability validation &amp; bounds, verified by check-baldur-dp.py --sanitize\). See records/2026-12-26-r164.md.
 - R163 silences the 2.5 s idle USB mux=0&lt;-&gt;1 polling storm in BaldurUsb.cpp and adds unconditional lock-free panic console tail capture in baldur\_usb\_cdc.c. Live TB323FU confirmed idle USB remains steady at mux=0 with zero 2.5 s flapping. See records/2026-12-26-r163.md.
 - R159 adds BaldurDpDsc.h \(DP 1.4a DSC v1.2/FEC capability structs and parsing\) and refines BaldurDp.cpp / BaldurDpTrain.inc / BaldurDpFrames.inc / BaldurDpPattern.inc alongside opt-in tb-zc-relbuf-split; live PG27UCDM 4K120 mode=2 zero-copy passed with flush=453 us / copy=126 us / over=0 / phase=120/120. R160g was verified with external DP unplugged \(BaldurDPHPD=No\); dual-4K120 + 4-layer coexistence awaits monitor reconnect. See records/2026-12-26-r159.md and records/2026-12-26-r160.md.
@@ -861,10 +893,10 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#usb-evidence}
 
-- `source`: [Controls DWC3 roles and provides a separate clock and GPIO 30 setup path for dedicated CDC without starting the host worker.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurUsbDp/BaldurUsb.cpp)
-- `source`: [Implements DisplayPort startup and link handling.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurUsbDp/BaldurDp.cpp)
-- `source`: [Buffers early output, reports enumeration state on the console and polls during the final panic drain.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurUsbCdc/baldur_usb_cdc.c)
-- `source`: [Exposes a single CDC ACM function, arms the control data stage after SETUP and waits for DTR before bulk output.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurUsbCdc/Dwc3.c)
+- `source`: [Controls DWC3 roles and provides a separate clock and GPIO 30 setup path for dedicated CDC without starting the host worker.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurUsbDp/BaldurUsb.cpp)
+- `source`: [Implements DisplayPort startup and link handling.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurUsbDp/BaldurDp.cpp)
+- `source`: [Buffers early output, reports enumeration state on the console and polls during the final panic drain.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurUsbCdc/baldur_usb_cdc.c)
+- `source`: [Exposes a single CDC ACM function, arms the control data stage after SETUP and waits for DTR before bulk output.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurUsbCdc/Dwc3.c)
 
 ## camera {#camera}
 
@@ -905,8 +937,8 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#camera-evidence}
 
-- `source`: [Handles sensor startup and RAW10 to YUY2 conversion.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurCamera/BaldurCamss.cpp)
-- `source`: [Defines the virtual UVC interface for macOS.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurCamera/BaldurVirtualUvc.cpp)
+- `source`: [Handles sensor startup and RAW10 to YUY2 conversion.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurCamera/BaldurCamss.cpp)
+- `source`: [Defines the virtual UVC interface for macOS.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurCamera/BaldurVirtualUvc.cpp)
 
 ## video {#video}
 
@@ -926,6 +958,7 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 开发经验 {#video-findings}
 
+- R173 hardens BaldurIrisPhase0.cpp SMMU/MMIO accessors \(rd32/wr32\) to explicit non-writeback ARM64 inline asm ldr/str \(W01 gate, zero writeback instructions in BaldurIrisPhase0.o\) and extends shared BaldurUfsSuperExt4.c to read-only LUN 4 dsp\_a/b ext4 partitions for CDSP shell loading, verified by check-baldur-r158.py ASan/UBSan and deployed live on TB323FU R173k. See records/2026-12-27-r173.md.
 - R167 implements VideoToolbox dcap/,dca v6 capability RPC \(BaldurVtCaps.h, VtHost.cpp, BaldurIrisPhase0.cpp\) and exact Kaanapali VPU 4.0 VP9/AV1 buffer geometry, message-scoped 2-pass HFI frame\_info\(\) \(PICTURE\_NOSHOW=0x40, DATA\_CORRUPT, PSC props-before-cmd\), AV1 OBU classifier, and VP9 B.2.1 superframe scanner across BaldurIrisHfiGen2.&\#123;h,c&\#125;, BaldurIrisBufVpu4x.&\#123;h,c&\#125;, BaldurIrisSession.&\#123;h,c&\#125;, and BaldurIrisMedia.cpp. Live TB323FU verified dcap12\(ok12:f0:h6:v0:a6\) returning VTSupportedProfiles=\(1,2\) L153 for HEVC and Profile 0 L13 \(110, 08/10\) for AV1, flipping AVURLAsset isPlayableExtendedMIMEType for all hvc1.\* 0-&gt;1 \(and vp09 8/10-bit = 1 after supplemental registration, av01 8/10-bit = 1\); video-probe-r167 --require-hardware passed 300/300 frames with 0 errors and gfsr=0x0 across H.264 1080p, HEVC 8/10-bit 1080p, VP9 Profile 0 8-bit 1080p \(60/60, 0.191 s = 314 FPS\), and VP9 Profile 2 10-bit P010 1080p \(60/60\). AV1 8/10-bit hit HFI 0x4000003 \(UNSUPPORTED\_SETTING on port=1\) during open/start and is queued for R168 fix. See records/2026-12-26-r167.md.
 - R166 promotes Iris VPU 4.0 + kern.vt\_paravirt=2 to default boot-time auto-enable \(opt-out baldur-video=0 / vt-paravirt=0\) with a pre-userspace readiness barrier in Macos27Services.cpp, shared Apps-SMMU CB ownership + full SMR overlap scan in BaldurIrisPhase0.cpp, zero-polling IOLockSleep idle media worker in BaldurIrisMedia.cpp, live guest-session counting + serialized warm hw.baldur\_video\_probe=2 EBUSY exclusion in VtHost.cpp / VtParavirt.cpp, and dcop miss tracing. Live TB323FU booted directly to kern.vt\_paravirt=2 / state=2 step=10 / cb=79 / gfsr=0x0 \(18 boot VT sessions auto-probed\), passed idle warm READY+DEC\_EXACT twice \(115.6/82.2 ms, y=0x164a112f/uv=0xd0fdd23e, crc=1, kern.vt\_paravirt=2 retained\), decoded 4 live video-probe sessions \(H.264 420v, HEVC-8 420v, HEVC-10 P010 x420, concurrent HEVC-8: vt=st2/s22\(live0\)/in240/out240/err0\(0:0\)/dcop0\(''\)/m4:4:240:240/me0\(0x0\)\), verified concurrent hw.baldur\_video\_probe=2 returns EBUSY without disrupting active decode, and isolated Safari HEVC rejection to VTCopyHEVCDecoderCapabilitiesDictionary omitting SupportedProfiles/PerProfileSupport \(while AVURLAsset av01.0.08M.08 / 09M.08 = 1\). See records/2026-12-26-r166.md.
 - R164 achieves first live macOS 27.3 VideoToolbox zero-copy multi-session hardware decode on SM8850P Qualcomm Iris VPU 4.0 \(inner UUID 30ADEF77-07ED-327E-95E2-58870675E572, VM16K\): adds IrisMedia.h, BaldurIrisDevice.h, BaldurIrisMedia.cpp, VtWire.h, VtHost.cpp, and VtParavirt.cpp bridging kern.vt\_paravirt to HFI Gen2; fixes Kaanapali VPU 4.0 HEVC PERSIST \(737280 B\) / H.264 PERSIST \(811008 B\) / HEVC LINE floor / VP9 &amp; AV1 PERSIST sizing, restores mainline H265D\_MAX\_SLICE=3601U in BaldurIrisBufVpu4x.c \(eliminating 740 KiB HEVC NON\_COMV under-allocation\), aligns codec dimensions \(16 H.264 / 32 HEVC-VP9-AV1, e.g. 1920x1088 bottom=8\) + dpbCount&gt;=4U in BaldurIrisMedia.cpp, and adds live me/de HFI telemetry. Live TB323FU video-probe --require-hardware passed 4 consecutive sessions \(240/240 frames, 0 drops, 0 errors, 0 SMMU faults\) after READY+DEC\_EXACT \(16.0 ms\) and kern.vt\_paravirt=2: H.264 1080p NV12 420v \(60/60, 1.421 s\), HEVC 8-bit 1080p NV12 420v \(60/60, 1.237 s\), HEVC 10-bit P010 1080p x420 \(60/60, 1.540 s\), and H.264 repeat \(60/60, 1.290 s\) with vt=st2/s4/in240/out240/err0\(0:0\)/m4:4:240:240/me0\(0x0\)/l785:664:0:400. See records/2026-12-26-r164.md.
@@ -946,8 +979,60 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#video-evidence}
 
-- `source`: [SM8850P Iris VPU 4.0 Phase-0 bring-up, SMMU Stage-1, PAS ID 9, GIC SPI 174, and clean teardown.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurVideo/BaldurIrisPhase0.cpp)
-- `source`: [Strictly read-only allowlisted Android super \(liblp v10\) + ext4 vendor firmware reader.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurPlatformIpc/BaldurUfsSuperExt4.c)
+- `source`: [SM8850P Iris VPU 4.0 Phase-0 bring-up, SMMU Stage-1, PAS ID 9, GIC SPI 174, and clean teardown.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurVideo/BaldurIrisPhase0.cpp)
+- `source`: [Strictly read-only allowlisted Android super \(liblp v10\) + ext4 vendor firmware reader.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurPlatformIpc/BaldurUfsSuperExt4.c)
+
+## npu {#npu}
+
+`implemented`
+
+### 硬件与依赖 {#npu-inputs}
+
+- SM8850P \(Kaanapali\) Qualcomm Hexagon HTP v81 NPU \(CDSP PAS ID 37 cdsp\_dtb + PAS ID 18 cdsp, shared IPCC SPI 246, SMP2P HANDOVER, Apps-SMMU compute-cb@1 sid\_pos=56 / 34-bit DMA, GLINK fastrpcglink-apps-dsp, read-only UFS LUN 4 dsp\_b:/cdsp/fastrpc\_shell\_unsigned\_3\).
+- Stock macOS 27.3 AppleNeuralEngine.framework \_ANEVirtualClient -&gt; AppleVirtIONeuralEngineDevice -&gt; /Library/UniXNU/baldur-aned -&gt; /usr/local/lib/libcdsprpc.dylib -&gt; /usr/local/lib/hexagon/libbaldur\_htp\_skel.so.
+
+### 配置 {#npu-configuration}
+
+- macOS 27.3 \(26C5035r\) builds and force-loads libBaldurCdsp.a alongside deferred BaldurVirtAne.late.o \(\_\_mod\_deferred only, zero \_\_mod\_init\_func\) inside libBaldurMacos27Services.a, publishing /dev/fastrpc-cdsp, hw.baldur\_cdsp\_status, AppleVirtIONeuralEngineDevice \(ver=3 board=0x90 arch=h16g/a0\), and hw.baldur\_ane\_status \(opt-out boot-args baldur-cdsp=0 / baldur-ane=0\).
+- Dual-track NPU userspace preserves /usr/local/lib/libcdsprpc.dylib + reverse-listener pre-map slot r-&gt;images\[1\] for direct native LLM/ggml-hexagon/QNN execution alongside AppleNeuralEngine translation in /Library/UniXNU/baldur-aned.
+
+### 操作步骤 {#npu-procedure}
+
+- Run scripts/check-baldur-r173-cdsp.py --sanitize, check\_baldur\_mil\_parser, and test\_baldur\_mil\_lowering on host; verify W01 \(zero writeback ldr/str in BaldurCdspPas.o\) and W04 \(BaldurVirtAne.late.o \_\_mod\_deferred only\).
+- On TB323FU, check sysctl hw.baldur\_cdsp\_status and hw.baldur\_ane\_status, run cdsp-smoke and htp-smoke against Hexagon HTP v81, start baldur-aned, and verify baldur-ane-e2e and baldur-hvx-bench \(ran\_on\_htp=1, max\_abs\_err=0.000000\).
+
+### 开发经验 {#npu-findings}
+
+- R175h \(records/2026-12-27-r175h.md\) A bounded sparse HVX pipeline returned all 440 replies over five RPCs. The standalone LM head won eight of ten varied-input rounds. TestMlp256 remained slower than CPUOnly. A 28-layer run matched all nine M4 Max IDs at 827.2 ms per decode step.
+- R175g \(records/2026-12-27-r175g.md\) The 28-layer model matched nine M4 Max IDs at 781.3 ms/step over eight decode steps. Eight direct FP16 imports halved LM head RPC count. The standalone head won two out of six paired CPU comparisons.
+- R175f \(records/2026-12-27-r175f.md\) Twelve release and smoke pairs per kernel passed. The CoreML 28-layer run matched all nine reference tokens. Standalone llama.cpp produced identical output with a direct v81 Q4\_0 adapter at 0.62 versus 10.02 tok/s in the short decode benchmark.
+- R175d \(records/2026-12-27-r175d.md\) All 2744 LUT4 projections in 14 steps used native HVX lookup. The same nine generated IDs matched M4 Max. Production service averaged 1059.5 ms per step, versus 6986.0 ms with R175c. Three biased linear layers and two ReLUs shared one RPC.
+- R175c \(records/2026-12-27-r175c.md\) Both E5RT chunks expose 15 procedures. All 429 evaluations used HTP operations and all nine generated IDs matched M4 Max ANE. Sliced FP16 KV reads brought average decode to 6986.0 ms. Host arithmetic remains in this hybrid path.
+- R175b \(records/2026-12-27-r175b.md\) The reverse listener drains before DMA retirement. Two builds passed 12 alternating ANE and direct HTP rounds each. Applying the IOSurface view offset and 64-byte row pitch returned 64205 at 1.2881 through CoreML for the 3B LM head. Full generation remains open.
+- R175a exercises a real 3B LLM \(anemll-Meta-Llama-3.2-3B-ctx512\_0.1.1, 2.58 GB\) through stock macOS 27.3 CoreML.framework -&gt; baldur-aned \(0d66c1b4\) -&gt; Hexagon HTP v81 \(libbaldur\_htp\_skel.so 81e11c96\) on live R173k \(kern.uuid 69750F20-CDEF-33D3-9724-11B45BFE010F\), fixing a critical HVX-128B FP32 reduction bug in package/BaldurHTP/kernels.c:97 \(for\(int r=64; r; r&gt;&gt;=1\) rotated 32-bit floats by 2 and 1 bytes, corrupting real LLM weights to +/-65504.0; fixed to r&gt;=4 and relinked with Hexagon QuRT ELF ABI flags -z max-page-size=0x1000 --no-rosegment -z norelro -z separate-loadable-segments --hash-style=sysv\). Extends BaldurMilParser/BaldurMilLowering/baldur\_aned with compact LUT4 \(U4/I4 constexpr\_lut\_to\_dense\), multi-function/state/inline-scalar/slice\_mask/ReduceMax/Tile support, FAST DISK LOAD \(752 MiB weights1.bin in \~0.2 s\), N-tiled &lt;=48 MiB zero-copy DMA GEMM, and batched multi-head Matmul \(host ASan/UBSan check\_baldur\_mil\_parser + test\_baldur\_mil\_lowering PASS\). Live TB323FU: 3B lm\_head \(752 MiB, 8x \[16032,3072\] 1x1 Conv, 128,256 vocab\) executes 100% on Hexagon HTP v81 \(ran\_on\_htp=1, hot cache reload 186.1 ms, single HVX worker 967.94 ms vs 8-core ARM CPU 725.78 ms, OUT\[0..3\] matching FP32 truth to &lt;=0.0001-0.0002 / 1 ULP FP16, hw.baldur\_cdsp\_status ok=112 fail=0 gfsr=0x0, hw.baldur\_ane\_status sio=1581/0\); 14-layer chunk01 passes VALIDATE\(0x11\) on all 1012/1159 FP16 ops incl. 98 LUT4 projections. Isolates final 3B CoreML E2E items \(8.09 MiB E5RT output IOSurface stride/offset + multiprocedure/ane\_mil\_model multi-func dispatch\) and root-causes BaldurCdspPas.cpp session\_close initHandle UAF \(mitigated live via --idle-release 0 pending R175 kernel fix\). See records/2026-12-27-r175a.md.
+- R174 completes end-to-end unmodified stock macOS 27.3 CoreML.framework \(MLComputePlan + E5RT + MLModel\) hardware offload onto SM8850P Hexagon HTP v81 silicon over the live R173k kernel \(kern.uuid 69750F20-CDEF-33D3-9724-11B45BFE010F, baldur-aned SHA 3a6446f6, ASan/UBSan check\_baldur\_mil\_parser + test\_baldur\_mil\_lowering PASS\): implements Selector 0x11 validateNetworkCreate \(2040 B binary struct -&gt; NSPropertyListBinaryFormat\_v1\_0 echoing vreq.version\), E5RT MIL tensor\_buffer/strides/milId/main\_ane/inline-const parsing + stride preservation in BaldurMilLowering, board=0x110 arch=h16g/h16c device identity, JSON modelAttributes writeback \(ANEFModelDescription + NetworkStatusList\), E5RT compiled-model cache reuse \(cmd=5/cmd=2\), zero-copy rpcmem\_alloc SMMU DMA buffers \(&gt;64 KiB up to 64 MiB\) + HTP ReLU/SiLU/GELU/Add/Mul dispatch, /Library/LaunchDaemons/com.baldur.aned.plist auto-start, and 5.0 s idle CDSP session release for seamless dual-track libcdsprpc.dylib coexistence. Live TB323FU TestMlp256.mlmodelc \(\[64,256\]-&gt;256-&gt;256-&gt;128 FP16 MLP+ReLU\): MLComputePlan chooses &lt;MLNeuralEngineComputeDevice&gt; on all 5 ops, cold compile + hot cache-hit both verify 8192/8192 outputs max\_abs\_err=0.000000 \(avg 32.678-33.177 ms vs 81.072 ms pre-DMA, 0 CPU fallbacks, ran\_on\_htp=1\); baldur-ane-e2e and baldur-hvx-bench \(8.969 ms, 8192/8192 0.000000 err\) pass; standalone htp-smoke passes before and after idle release while com.baldur.aned remains active and seamlessly re-acquires HTP on the next CoreML eval \(hw.baldur\_cdsp\_status ok=260 fail=0 gfsr=0x0; hw.baldur\_ane\_status sio=5990/0\). See records/2026-12-27-r174.md.
+- R173 \(R173f -&gt; R173h -&gt; R173i -&gt; R173j -&gt; R173k\) achieves full-stack live hardware execution on SM8850P Hexagon HTP v81 NPU and stock macOS 27.3 AppleNeuralEngine.framework translation on TB323FU \(runtime kern.uuid 69750F20-CDEF-33D3-9724-11B45BFE010F, boot-r173k.img SHA 30a0e389, VM16K\): cold-boots PAS 37 + PAS 18 over shared IPCC SPI 246 \(hub=148/0/0\) + Apps-SMMU bank=74 \(gfsr=0x0, cbfsr=0x400\), auto-loads dsp\_b:/cdsp/fastrpc\_shell\_unsigned\_3 \(1,458,020 B\) in \~4 ms, boots unsigned UserPD via mainline FASTRPC\_SCALARS\(7, 4, 0\) + 24 B inbuf\[6\] + 1 MiB-aligned 8 MiB initmem \(XN=0\) in 20 ms, separates reverse-listener QuRT thread tid=clientId+0x10000, aligns HLOS AEEStdErr \(AEE\_EOFFSET=0\), and pre-maps freestanding Hexagon v81 ELF libbaldur\_htp\_skel.so \(SHA 5d7f147f, zero DT\_NEEDED\) via FASTRPC\_MAP\_FD \(flags=2\) served zero-copy through apps\_std sub=36 in 0.38 ms.
+- Live TB323FU R173k hardware evidence: cdsp-smoke \(e6c1773d\) verified INIT\_ATTACH rv=0, arch=0x8081 hvx128=8 vtcmPage=8388608, 4 MiB SMMU DMA rw\_ok=1; htp-smoke \(0b07f0bf\) verified ABI=1 arch=81 HVX=128 workers=1 max\_ops=64 and xor\_smoke PASS 64B \(rc=0x0\); baldur-aned \(615f7345\) reported Hexagon HTP v81 LIVE + AppleVirtIONeuralEngineDevice ver=3 board=0x90 arch=h16g/a0 htp\_live=1; baldur-ane-e2e \(79bc64cd\) ran stock AppleNeuralEngine.framework 4x4 FP16 MIL Linear end-to-end \(compile/load/evaluate/unload ok=1, y=\[3,5,7,9\], ran\_on\_htp=1\); baldur-hvx-bench \(7d259511\) ran \[64x128\]x\[128x128\] FP16 MIL Linear on real 128-byte HVX SIMD \(Q6\_Wqf32\_vmpy\_VhfVhf\) verifying 8192/8192 outputs with max\_abs\_err=0.000000 and avg\_latency=9.717 ms across 11/11 runs \(ran\_on\_htp=1, sio=134/0\). Post-R173k kernel fix in BaldurVirtAne.cpp::writeStructOutput \(setting structureOutputDescriptorSize for &gt;4 KiB OOL replies\) compile-verified in full VM16K kernel \(kernel.macho SHA f07f260e, W01/W04 GREEN\), while live baldur-aned enforces 4 KiB chunks. Stock CoreML.framework MLModel smoke passes \(\[3,5,7,9\]\) with clean fallback pending Selector 0x11 \(validateNetworkCreate\) in R174. See records/2026-12-27-r173.md.
+
+### 完成条件 {#npu-completion}
+
+- Hexagon HTP v81 NPU cold-boot, zero-copy UserPD + HVX-128B skel execution, dual-track libcdsprpc.dylib with idle-release coexistence, /Library/LaunchDaemons/com.baldur.aned.plist auto-start, and full stock AppleNeuralEngine.framework + CoreML.framework \(MLComputePlan + E5RT + MLModel\) zero-copy DMA hardware offload \(ran\_on\_htp=1, 8192/8192 0.000000 err, 0 CPU fallbacks\) are device-verified on TB323FU; whole-graph single-RPC batching, multi-HVX worker pool \(workers=1 -&gt; 4..8\), expanded op kernels, and native llama.cpp/ggml-hexagon LLM benchmarking remain.
+
+### 当前范围 {#npu-limits}
+
+- baldur\_aned currently dispatches lowered ops one FastRPC call per step on a single HVX worker thread \(workers=1, 32.7-33.2 ms for 3-layer \[64,256\] MLP vs 3.1 ms CPU\), and BaldurCdsp reverse listener remains single-client \(mitigated cleanly by baldur-aned 5.0 s idle release\).
+
+### 下一步 {#npu-next_action}
+
+- Batch lowered BaldurHtpGraph ops into a single FastRPC execOps call, add multi-HVX QuRT worker threads + fused bias/activation vectorization in BaldurHTP, and run native llama.cpp/ggml-hexagon v81 LLM benchmarks over libcdsprpc.dylib.
+
+### 证据 {#npu-evidence}
+
+- `source`: [SM8850P CDSP PAS 37/18 cold-boot, shared IPCC, SMP2P, SMMU compute-cb@1, GLINK, and FastRPC UserPD / reverse listener.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurCdsp/BaldurCdspPas.cpp)
+- `source`: [Freestanding Hexagon v81 HVX-128B FP16 GEMM \(Q6\_Wqf32\_vmpy\_VhfVhf\) and smoke kernels.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurHTP/kernels.c)
+- `source`: [Deferred AppleVirtIONeuralEngineDevice IOKit bridge and OOL-safe userclient relay.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurANE/BaldurVirtAne.cpp)
+- `source`: [Userspace MIL parser/lowering/cache daemon translating AppleNeuralEngine calls onto Hexagon HTP v81.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurANE/baldur_aned.mm)
+- `source`: [Dual-track Qualcomm FastRPC userspace library preserving direct LLM/ggml-hexagon/QNN NPU access.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/scripts/libcdsprpc.c)
 
 ## 镜像组装 {#packaging}
 
@@ -969,6 +1054,12 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 开发经验 {#packaging-findings}
 
+- R175h \(records/2026-12-27-r175h.md\) Boot image margin 262515 bytes. All three AVB2 properties retained with 2368-byte VBMeta and the same 4096-byte header. Two independent 96 MiB readbacks matched f90e88be.
+- R175g \(records/2026-12-27-r175g.md\) R175g boot\_b has 264490 bytes of margin and 2368-byte VBMeta with all three properties unchanged. Two independent SHA-256 readbacks matched the candidate.
+- R175f \(records/2026-12-27-r175f.md\) Three AVB properties and 2368-byte VBMeta. R175f retained 264870 bytes of margin. Both independent 96 MiB readbacks matched.
+- R175b \(records/2026-12-27-r175b.md\) Stored and checked both previous boot images, verified AVB2 and independently read back each new 96 MiB image twice. R175b left 267104 bytes in the embedded payload.
+- R173 links libBaldurCdsp.a via board.toml / configs/baldur\_macos\*\_defconfig and compiles deferred BaldurVirtAne.late.o \(\_\_mod\_deferred only, zero \_\_mod\_init\_func\) inside libBaldurMacos27Services.a \(Macos27Services.cpp starts baldur\_cdsp\_start + baldur\_ane\_start\). Deployed live VM16K R173k kernel \(kernel.macho SHA a517b21e, runtime kern.uuid 69750F20-CDEF-33D3-9724-11B45BFE010F, UNXNFAT1 55.58 MiB margin 267352 B, 3-prop AVB2 VBMeta 2368 B, boot-r173k.img SHA 30a0e389, avbtool verify\_image PASS\) via double-readback boot\_b, and compile-verified the post-R173k BaldurVirtAne OOL fix in full VM16K kernel \(kernel.macho SHA f07f260e, W01/W04 gates GREEN\). See records/2026-12-27-r173.md.
+- R172 / R172b / R172c appends patches/xnu/core/0024-baldur-platform-sleep.patch to patches/xnu/core/series and packages clean VM16K R172c kernel \(kernel.macho SHA eba83888, runtime kern.uuid 1AF79F24-A7A4-35CD-9EE1-2CD310A0BB2F, UNXNFAT1 55.55 MiB margin 302639 B, 3-prop AVB2 VBMeta 2368 B, boot-r172c.img SHA 810d8ad9, avbtool verify\_image PASS\), deployed online via double-readback boot\_b \(backing up R172b 4a0904d0\). See records/2026-12-27-r172.md.
 - R167 appends patches/xnu/core/0021-baldur-c4.patch to patches/xnu/core/series \(verified matching \#0xba5 PAC disassembly between \_cpu\_idle and \_baldur\_c4\_prepare\) and packages clean VM16K R167 kernel \(kernel.macho SHA 5729336d, runtime kern.uuid 7BE13F4C-7FB9-34E0-896F-97D9C47ED3C3, UNXNFAT1 margin 341343 B, 3-prop AVB2 VBMeta 2368 B, boot-r167.img SHA ad92f7e9, avbtool verify\_image PASS\), deployed online via double-readback boot\_b. See records/2026-12-26-r167.md.
 - R166 adds pre-userspace Iris VPU 4.0 + VtParavirt readiness barrier in Macos27Services.cpp and packages clean VM16K R166 kernel \(kernel.macho SHA 5465cffa, runtime kern.uuid 63AFD267-3412-39DD-BDD3-9E235265CF1F, UNXNFAT1 margin 348923 B, 3-prop AVB2 VBMeta 2368 B, boot-r166.img SHA 732f290a\), deployed online via double-readback boot\_b. See records/2026-12-26-r166.md.
 - R164 packages clean VM16K R164f kernel \(kernel.macho SHA 68543ec9, inner UUID 30ADEF77-07ED-327E-95E2-58870675E572, UNXNFAT1 margin 369345 B, Android v4 4096 B boot\_signature pad, 3-prop AVB2 VBMeta 2368 B, boot-r164.img SHA 5b61a14e\) and 18 MiB GMEM BaldurNativeMetal.bundle \(SHA 11502e95, CDHash 1a82ed28\) in native.GPU/native.TRU, deployed online via double-readback boot\_b. See records/2026-12-26-r164.md.
@@ -996,11 +1087,11 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#packaging-evidence}
 
-- `host`: [Preview selected macos-27 and m2v. No image was built.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/records/2026-12-23-host.md)
+- `host`: [Preview selected macos-27 and m2v. No image was built.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/records/2026-12-23-host.md)
   Command: <code>bash scripts/package.sh --dry-run --os macos --gpu-backend m2v --unixnu ../UniXNU --uefi ../uefi-baldur</code>. Revision: `4d5d1c84eede23c2b9b778871a1766c41430d6fb`.
-- `source`: [Specifies the firmware checkout, staging and package arguments.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/.github/workflows/package.yml)
-- `source`: [Resolves the profile and invokes unixnu release.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/scripts/package.sh)
-- `source`: [Stages the Core Image header, cache, asynchronous compilation and reflection patches.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/scripts/build-baldur-adreno-metal.py)
+- `source`: [Specifies the firmware checkout, staging and package arguments.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/.github/workflows/package.yml)
+- `source`: [Resolves the profile and invokes unixnu release.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/scripts/package.sh)
+- `source`: [Stages the Core Image header, cache, asynchronous compilation and reflection patches.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/scripts/build-baldur-adreno-metal.py)
 
 ## 诊断 {#diagnostics}
 
@@ -1023,6 +1114,14 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 开发经验 {#diagnostics-findings}
 
+- R175h \(records/2026-12-27-r175h.md\) W01/W04 and host sanitizers passed including a channel permutation test. Both one- and eight-worker builds passed ELF checks. Twelve alternating two-second release and smoke pairs closed with zero remaining mappings.
+- R175g \(records/2026-12-27-r175g.md\) Verified W01/W04 and host sanitizers. Full LM head comparison across 128256 values exposed a half-precision rounding carry bug. Correct rounding reduced maximum absolute error from 0.25097656 to 0.00195312.
+- R175f \(records/2026-12-27-r175f.md\) W01, W04 and host sanitizers passed for both builds. Captured raw and acknowledged DSI states. Independent Q4\_0 maximum absolute error on seven matrices was 3.81e-06.
+- R175d \(records/2026-12-27-r175d.md\) Host ASan and UBSan covered LUT4, biased ReLU and partition tails. Live 64x128x128 GEMM matched all 8192 elements at 0.979 ms. Warm LM head and MLP medians were slower than CPU. Full-model CPU timing was affected by swap.
+- R175c \(records/2026-12-27-r175c.md\) MIL parser and lowering passed ASan and UBSan. After the full 28-layer run the relay recorded 867 successes with zero errors or timeouts. Idle release returned maps to zero.
+- R175b \(records/2026-12-27-r175b.md\) Host checks cover paired VSync and CDSP TLBI timeout. W01 passed CdspPas, IrisPhase0 and Dpu13. W04 passed VirtAne.late. Added per-stage wake status and close, drain and pinned-page counts.
+- R173 adds scripts/check-baldur-r173-cdsp.py --sanitize \(CDSP FastRPC wire protocol, SMMU 1 MiB alignment, reverse listener apps\_std/sub=36, FAT16 cdsp allowlist\) plus BaldurANE host ASan/UBSan suites \(check\_baldur\_mil\_parser, test\_baldur\_mil\_lowering\), and extends check-baldur-r151.py \(10/10 incl. A840 84/48/110 2392 B pwrup\_reglist\), check-baldur-pon.py \(TMR flight recorder\), and check-baldur-r158.py \(LUN 4 dsp\_a/b ext4 reader\); all 6 host sanitizer suites and ci\_audit.py passed. See records/2026-12-27-r173.md.
+- R172 extends scripts/check-baldur-r151.py with Tests \#8 \(dual-DSI Stage 1D standby state machine, 9-branch DISP\_CC gating, Patch 0065 60-&gt;120 Hz guard\), \#9 \(Adreno 840 pwrup\_reglist 84/48/65 packing and IFPC OOB hold transitions\), and \#10 \(ArmCpuSleep secondary PSCI\_CPU\_OFF/wake orchestration\); all 10/10 check-baldur-r151.py tests, check-baldur-pon.py, and all standalone host ASan/UBSan suites passed before TB323FU R172c deployment. See records/2026-12-27-r172.md.
 - R167 extends scripts/check-baldur-r151.py \(MEMLAT\_TEST verifying golden FNV-1a 0x3A4A3EAD, maps, votes, rollback, PDP status\), scripts/check-baldur-pon.py \(C4/MEMLAT stubs\), and scripts/check-baldur-r159.py \(VP9/AV1 VPU 4.0 geometry, 20-case AV1 OBU parser, 10-case VP9 B.2.1 superframe scanner, multi-packet HFI wrap/truncation/NOSHOW/PSC tests, and C++17 + plistlib dcap/,dca v6 wire verification\); all 8 host ASan/UBSan suites passed before TB323FU R167 deployment. See records/2026-12-26-r167.md.
 - R166 extends scripts/check-baldur-r151.py with Test \#7 TOUCH\_TEST \(PASS NT36536 R166: nvt\_latch\_cfg bit preservation &amp; INTR\_ENABLE=0, nvt\_due precedence, nvt\_read\_due ACK-before-SPI ordering, nvt\_defer\_lift, nvt\_same\_touch dedup, and nvt\_rate\); all 8 host ASan/UBSan suites plus baldur-gpu-rotate.mm -Wall -Wextra -Werror passed before TB323FU deployment. See records/2026-12-26-r166.md.
 - R165 extends scripts/check-baldur-r151.py \(Test \#8: 6-mode dfps\_custom exact DSI/INTF register values, ABL baseline calibration, and 500 ms watchdog rules\) and scripts/check-baldur-dp.py \(checkPanelModes: 5-mode 165/144/120/90/60 Hz IOAV table, preferred scoring, external DP ID disjointness, and 256B DisplayID 2.0 Type VII EDID round-trip through parseEdidModes\); all 8 host ASan/UBSan suites plus baldur-gpu-rotate.mm host compile passed before TB323FU deployment. See records/2026-12-26-r165.md.
@@ -1057,9 +1156,9 @@ Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). 
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [Provides the board early console.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/package/BaldurEarlyConsole/baldur_early_console.c)
-- `source`: [Collects baseline Android device information.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/scripts/probe-device.sh)
-- `source`: [Reports saved PC and LR alongside ESR and FAR in the macOS platform error handler.](https://github.com/PiPiGaui/UniXNU-baldur/blob/d9645f9bd9e2944c3064200ea234058a7024bc5c/patches/xnu/core/0016-baldur-platform-abort-pc.patch)
+- `source`: [Provides the board early console.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/package/BaldurEarlyConsole/baldur_early_console.c)
+- `source`: [Collects baseline Android device information.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/scripts/probe-device.sh)
+- `source`: [Reports saved PC and LR alongside ESR and FAR in the macOS platform error handler.](https://github.com/PiPiGaui/UniXNU-baldur/blob/cbd0fef87ae90b77a43dd257d726db1ff255c56b/patches/xnu/core/0016-baldur-platform-abort-pc.patch)
 
 ## cellular {#cellular}
 

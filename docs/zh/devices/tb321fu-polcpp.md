@@ -6,7 +6,7 @@
 
 Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload build here. Every image boots from RAM with fastboot boot, and every watchdog bite lands in fastboot. Stages 1 to 4b \(2026-12-07 and 2026-12-08\): the a97c57c UEFI draws the UniXNU menu, the stage 2 image \(boot image sha256 a5b03f08\) boots the payload to DarwinBoot's hand-off, and the stage 3 images \(d22b338c and 0a8ff0a6\) run the kernel to its wait for the root device, the deadline bite and the hang bite each landing in fastboot. The stage 4 image \(038d5e92\) puts the kernel console on the USB cable, the stage 4-smp image \(1bb845b6\) runs all eight cores to the deadline, and the stage 4b image \(f6d9e8e7\) reaches the same deadline with slot a active. Stage 5 \(2026-12-09, port 1aa572f\): the kernel reads the bounds of userdata \(stage 5a image 3bc6f1df\), MicroOS writes the root image to userdata and reads it back byte equal, and the kernel reads all three of its windows as built \(stage 5c image 9abe38ba\). Stage 6 \(2026-12-09, port 24ec971\): the kernel mounts the root from the OS window, a bare APFS container with no partition map, mounts Data and starts launchd \(stage 6a image c4e8f711\). The boot log lands in its window at the end of userdata, and MicroOS reads it back \(stage 6b image 2f8df811\). Data persists across boots in the store: the second boot mounts the checkpoint the first one wrote \(stage 6c-first image 24557af2, then stage 6c image ffe0fad9\). Without the owner tool each stage 6 boot ends about 122 s in, at launchd's mount-phase-1: Apple's apfs\_boot\_util cannot make a VM volume on the read only root, and launchd panics. With UniXNU's owner apfs\_boot\_util in its place, mount-phase-1 and mount-phase-2 run it, the boot tasks go on to init\_exclavekit, and about 1 s later launchd exits with SIGABRT, which ends the boot \(2026-12-09, port 32aafd1, stage 6c-first image c8834377\). Before its first boot task launchd prints failed to find AppleKeyStore service. Stages 7c-first and 7c add the key store service \(2026-12-10, port 95139c1\); the first boot of 7c-first with it still ended in launchd's SIGABRT, and the initproc trace placed the abort in libsystem\_darwin's os\_lockdown\_mode\_enabled. tb321fu-lockdown-mode-state-public.patch adds security.mac.lockdown\_mode\_state\_public, after which launchd passes Early boot complete and starts WindowServer \(stage 7c-first image cc9d977d\). Stages 7f-first and 7f add the display; WindowServer runs to the 480 s deadline without opening it \(stage 7f-first image 81277da5\). The next port starts the software AES provider and the Ethernet controller WindowServer waits on, and WindowServer opens the display and aborts on SkyLight's No suitable Metal devices present after 30 seconds \(stage 7g-first image 46730694; the crash trace at 28d702f6 names it\). Stages 7i-first to 7p carry the GPU ladder from the GMU through the command processor, zap shader and Metal device, the half float copy controls, all eight cores with ArmCpu's SPI IPIs, and 7p's performance level 8, fb-half-rate 20 and awake job. Stages 7l-first to 7n-first booted the level 10 device; 7o-first and 7p have not booted.
 
-源记录: [porting.toml](https://github.com/PolCPP/unixnu-y700-gen3/blob/284b00eb0370ff2813f6793c6548537ae4eaf885/porting.toml), `284b00eb0370ff2813f6793c6548537ae4eaf885`.
+源记录: [porting.toml](https://github.com/PolCPP/unixnu-y700-gen3/blob/265d634c6de8aa8bb0a8d532add8c2372806d8cd/porting.toml), `265d634c6de8aa8bb0a8d532add8c2372806d8cd`.
 
 本页按设备记录自动生成。
 
@@ -382,7 +382,7 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#display-evidence}
 
-- `device`: [On 2026-12-15 the TB321FU panel visibly displayed the macOS 27.3 first-boot Language Chooser; the 7p-grant console log shows level 9 and 10 ok, WindowServer PID 109 and Language Chooser PID 242 with sustained Metal submits, and 1240 half-float swaps/copies in the first 183 s.](https://github.com/PolCPP/unixnu-y700-gen3/blob/284b00eb0370ff2813f6793c6548537ae4eaf885/docs/PORT-REFERENCE.md)
+- `device`: [On 2026-12-15 the TB321FU panel visibly displayed the macOS 27.3 first-boot Language Chooser; the 7p-grant console log shows level 9 and 10 ok, WindowServer PID 109 and Language Chooser PID 242 with sustained Metal submits, and 1240 half-float swaps/copies in the first 183 s.](https://github.com/PolCPP/unixnu-y700-gen3/blob/265d634c6de8aa8bb0a8d532add8c2372806d8cd/docs/PORT-REFERENCE.md)
   Command: <code>fastboot boot out/7p-grant/boot-7p-grant.img</code>. Revision: `0527653936d218e3ab0f4c6d1b7f860064e5cdaa`.
 
 ## 输入 {#input}
@@ -489,8 +489,8 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [smcCall waits up to 30 s for TrustZone's kScmInterrupted resumes, yielding every 64 resumes, so PAS\_INIT\_IMAGE can finish its zap load instead of failing after 21 resumes.](https://github.com/PolCPP/unixnu-y700-gen3/blob/284b00eb0370ff2813f6793c6548537ae4eaf885/package/gpu/Gpu.cpp)
-- `device`: [On 2026-12-15 level 10 published AGXAccelerator; WindowServer and Language Chooser opened it, issued Metal submits, and rendered the first-boot UI visibly on the TB321FU panel with zero hangs or faults.](https://github.com/PolCPP/unixnu-y700-gen3/blob/284b00eb0370ff2813f6793c6548537ae4eaf885/docs/PORT-REFERENCE.md)
+- `source`: [smcCall waits up to 30 s for TrustZone's kScmInterrupted resumes, yielding every 64 resumes, so PAS\_INIT\_IMAGE can finish its zap load instead of failing after 21 resumes.](https://github.com/PolCPP/unixnu-y700-gen3/blob/265d634c6de8aa8bb0a8d532add8c2372806d8cd/package/gpu/Gpu.cpp)
+- `device`: [On 2026-12-15 level 10 published AGXAccelerator; WindowServer and Language Chooser opened it, issued Metal submits, and rendered the first-boot UI visibly on the TB321FU panel with zero hangs or faults.](https://github.com/PolCPP/unixnu-y700-gen3/blob/265d634c6de8aa8bb0a8d532add8c2372806d8cd/docs/PORT-REFERENCE.md)
   Command: <code>fastboot boot out/7p-grant/boot-7p-grant.img</code>. Revision: `0527653936d218e3ab0f4c6d1b7f860064e5cdaa`.
 
 ## 网络 {#network}
@@ -566,7 +566,7 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#audio-evidence}
 
-- `source`: [Speakers work in the installed version, microphones in the test version.](https://github.com/PolCPP/unixnu-y700-gen3/blob/284b00eb0370ff2813f6793c6548537ae4eaf885/docs/WHAT-WORKS.md)
+- `source`: [Speakers work in the installed version, microphones in the test version.](https://github.com/PolCPP/unixnu-y700-gen3/blob/265d634c6de8aa8bb0a8d532add8c2372806d8cd/docs/WHAT-WORKS.md)
 
 ## 电源 {#power}
 

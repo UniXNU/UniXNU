@@ -196,6 +196,13 @@ revision = "58f8ebb380fc71c1c2833c94a9a616ba10edb5e5"
 command = "python3 scripts/check-gpu-power-host.py && python3 scripts/check-log-formats.py"
 result = "product-soc-name = Snapdragon 8 Gen 2 under adt.product.string. On sheng (12 GiB, macOS 27.3 26C5035r) the same change ran in a local image; this branch itself has not been built into an image. There, machdep.cpu.brand_string and the Chip line of system_profiler SPHardwareDataType read Snapdragon 8 Gen 2."
 
+[[area.evidence]]
+kind = "host"
+reference = "configs/companion-pins.toml"
+revision = "46b3bcfd634b5dfc3276d9299291d51598a9de23"
+command = "python3 scripts/check-companion-pins.py"
+result = "Updated companion-pins.toml for v1.0.1 to UniXNU e839161d2405ef2fcb4bea26ba72e6203aabc1bf (PR #457, including Adreno740 #48, GopFramebuffer #32, and NativeMetal #140) and NativeMetal 6e484f522ef620d1fa93a58a32f3f27ea054b43e (PR #140), keeping uefi-sheng f8cd5789f33614fabee0901fbb512b050efbaa58; check-companion-pins.py PASS."
+
 [[area]]
 id = "firmware"
 status = "implemented"
@@ -691,6 +698,27 @@ revision = "ac7a2c664ec86cf3d4e04985cacd2c992dea6f59"
 command = "python3 scripts/check-sheng-dp-host.py && python3 scripts/check-sheng-dp-pipe-host.py && python3 scripts/check-log-formats.py"
 result = "The DP pipe model passes 753 checks and the DP core 302. The model covers a dock that reports no display or no lock after a change, a pulse between stop and start, a failed training, sleep and a pulled cable during the wait, and another monitor on the same dock. On sheng (12 GiB, macOS 27.3 26C5035r) the same change ran in a local image that also carries two DisplayPort sleep and wake fixes; this branch itself has not been built into an image. There, five changes between 1280x720 and 1920x1080 kept the monitor attached, the first look after each pulse found both lanes locked and aligned (lanes=77), and the picture went out 50 to 53 ms after the request, against about 1.7 s before."
 
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengDp.cpp"
+revision = "e734d6671c2158ed9ca7f818e2cb4431641e7264"
+command = "python3 scripts/check-sheng-dp-host.py && python3 scripts/check-sheng-dp-pipe-host.py && python3 scripts/check-dpu9-backend-host.py && python3 scripts/check-log-formats.py"
+result = "Two-stage CTL_1 stop (DMA/LM detach then CTL_SW_RESET + PERIPH_FLUSH), stop-failure pinning of direct/scratch slots, hotplug event tokens with owner-qualified clear, pixel-clock failure recovery, pending teardown separation from new events, and single-layer owned UBWC companion state registry (UBWP/UBWR/UBWI/UBWQ) with layout-aware slot matching pass ASan/UBSan host tests (DP core 302 C + 302 C++, DP pipe 2054 checks, DPU9 backend, 172 IOLog formats). Not run on hardware from this branch."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/AppleARMBacklight.cpp"
+revision = "7c485ee60c0c84b1e1d18d5a2df44dba04babfef"
+command = "python3 scripts/check-lid-clamshell-host.py && python3 scripts/check-panel-power-host.py && python3 scripts/check-backlight-curve-host.py && python3 scripts/check-log-formats.py"
+result = "Backlight wake timer serialization under BacklightStateGuard, ALS notify ordering, blind-fallback/cycle-scoped wake frame gating (zero swapstat[10] shortcut and zero shared weak sheng_display_standby_mmio_ready symbol), bounded BL_EN/LSB/MSB retries, and abortable panel power with half-rail rollback/completion pass ASan/UBSan host tests (lid/backlight 111+24+19+17, panel power 222 C/C++ + 30 abort checks, 164 IOLog formats). Not run on hardware from this branch."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengDisplayStandby.cpp"
+revision = "a1622b05998251b495c1bd7f4837340d0676bd72"
+command = "python3 scripts/check-display-standby-host.py && python3 scripts/check-sheng-sleep-host.py && python3 scripts/check-log-formats.py"
+result = "Exported lock-free sheng_display_standby_mmio_ready() (gMmioReady + syncMmioReadyLocked checking system sleep, clocksGated, audit.mmio_ready, MDP CBCR running, and standby state) to satisfy GopFramebuffer NativeLegacyDisplay references caught by the v1.0.1 static arm64e.kernel link (CI run 52087865801). Host ASan/UBSan suites (display_standby 223x2, sheng_sleep 498+32, 174 IOLog formats) and real arm64e XNU TU compiles (XNU_TARGET_OS_OSX=1 and 0) pass. Not run on hardware."
+
 [[area]]
 id = "input"
 status = "implemented"
@@ -1011,6 +1039,13 @@ revision = "1b09355ba2d2ddff138573d483cca2ad27b5903f"
 command = "python3 -m py_compile scripts/build-gop-legacy-display-27.py scripts/gen-hid-event-service-abi.py && python3 scripts/check-qsh-als-host.py"
 result = "Compiled and PAC-verified macOS ShengAlsHidService.cpp (-Oz, staged IOHIDEventTypes.h) against hid-event-service-26C5035r.json in build-gop-legacy-display-27.py; keyboard build units unchanged."
 
+[[area.evidence]]
+kind = "host"
+reference = "package/KeyboardProbe.cpp"
+revision = "7c485ee60c0c84b1e1d18d5a2df44dba04babfef"
+command = "python3 scripts/check-lid-clamshell-host.py && python3 scripts/check-keyboard-cover-host.py && python3 scripts/check-keyboard-link-host.py && python3 scripts/check-touch-lid-host.py"
+result = "KeyboardProbe notifies ShengSleep on lid edges, gates kIOPMSetValue on WakeOnClamshell, and defers bare kIOPMClamshellOpened while WakeOnClamshell=0 during sleep; host tests pass (17 publishLid integration checks, keyboard cover 5200/8189, link 25, touch lid 323). Not run on hardware from this branch."
+
 [[area]]
 id = "gpu"
 status = "implemented"
@@ -1195,6 +1230,13 @@ reference = "package/GpuPowerProbe.cpp"
 revision = "58f8ebb380fc71c1c2833c94a9a616ba10edb5e5"
 command = "python3 scripts/check-gpu-power-host.py && python3 scripts/check-log-formats.py"
 result = "The GPU power host tests pass. On sheng (12 GiB, macOS 27.3 26C5035r) the same change ran in a local image; this branch itself has not been built into an image. There, system_profiler SPDisplaysDataType lists Adreno 740 with 6 cores, and the desktop ran 38110 compressed-scanout frames without a decoder error."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/GpuPowerProbe.cpp"
+revision = "e734d6671c2158ed9ca7f818e2cb4431641e7264"
+command = "python3 scripts/check-gpu-power-host.py && python3 scripts/check-log-formats.py"
+result = "Refcounted IFPC OOB hooks with Dekker raw-reader drain, live-GX readiness verification before granting OOB window, late GPU_SET ACK timeout reconciliation, and SFINAE/weak compatibility across 6-field and 9-field Adreno740 headers pass host tests (5 GMU, 16 gated-sequence, gpu_llcc_host, 470 gpu_ifpc_host checks, and extracted production board OOB tests). Not run on hardware from this branch."
 
 [[area]]
 id = "bluetooth"
@@ -2002,6 +2044,20 @@ revision = "58f8ebb380fc71c1c2833c94a9a616ba10edb5e5"
 command = "python3 scripts/check-gpu-power-host.py && python3 scripts/check-log-formats.py"
 result = "Only the registry parent and two properties of the accelerator changed; GPU power, sleep and DCVS paths are untouched and their host tests pass."
 
+[[area.evidence]]
+kind = "host"
+reference = "package/GpuPowerProbe.cpp"
+revision = "e734d6671c2158ed9ca7f818e2cb4431641e7264"
+command = "python3 scripts/check-gpu-power-host.py && python3 scripts/check-log-formats.py"
+result = "Refcounted IFPC OOB acquisition checks live GX power/fence readiness, unwinds only freshly acquired votes on failure, and reconciles late GPU_SET ACK timeouts with GPU_SET_CLR; all GPU power host tests pass. Not run on hardware from this branch."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengSleep.cpp"
+revision = "7c485ee60c0c84b1e1d18d5a2df44dba04babfef"
+command = "python3 scripts/check-sheng-sleep-host.py && python3 scripts/check-panel-power-host.py && python3 scripts/check-power-policy-host.py && python3 scripts/check-sheng-dp-host.py"
+result = "Packed 64-bit generation/lid-intent CAS state, WillSleep gSource reset, post-wake bare lid reconciliation, abortable panel power with SHENG_PANEL_ERR_ABORTED (-1000) and half-rail cleanup, and hidden weak fallbacks placed below sleepWake() pass ASan/UBSan host tests (sleep 498 C + 32 integration, panel power 222 C/C++ + 30 abort checks, power policy 8441/44, DP wiring 302 C/C++). Not run on hardware from this branch."
+
 [[area]]
 id = "packaging"
 status = "implemented"
@@ -2744,6 +2800,27 @@ reference = "package/GpuPowerProbe.cpp"
 revision = "58f8ebb380fc71c1c2833c94a9a616ba10edb5e5"
 command = "python3 scripts/check-gpu-power-host.py && python3 scripts/check-log-formats.py"
 result = "Only the registry parent and two properties of the accelerator changed; the diagnostic rows are untouched."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/check-sheng-dp-pipe-host.py"
+revision = "e734d6671c2158ed9ca7f818e2cb4431641e7264"
+command = "python3 scripts/check-sheng-dp-host.py && python3 scripts/check-sheng-dp-pipe-host.py && python3 scripts/check-gpu-power-host.py && python3 scripts/check-dpu9-backend-host.py && python3 scripts/check-log-formats.py"
+result = "Extended host tests cover two-stage CTL_1 stop, failed-stop slot retention, hotplug tokens, pixel-clock failure recovery, production board OOB/late-ACK/live-GX/SFINAE logic, and distinct-descriptor UBWC PA-collision/capacity/refcount lifecycle; DP core 302 C/C++, DP pipe 2054 checks, GPU IFPC 470 checks, DPU9 backend, and 172 IOLog format checks pass. Not run on hardware from this branch."
+
+[[area.evidence]]
+kind = "host"
+reference = "scripts/check-lid-clamshell-host.py"
+revision = "7c485ee60c0c84b1e1d18d5a2df44dba04babfef"
+command = "python3 scripts/check-lid-clamshell-host.py && python3 scripts/check-sheng-sleep-host.py && python3 scripts/check-panel-power-host.py && python3 scripts/check-display-standby-host.py && python3 scripts/check-log-formats.py"
+result = "Added C++ integration host harnesses covering weak/strong AppleARMBacklight wake gating, KeyboardProbe publishLid deferral, ShengSleep generation/intent reconciliation, and ShengPanelPower half-rail abort handling; all 11 host suites pass under ASan/UBSan with -Werror. Not run on hardware from this branch."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/tests/display_standby_host.c"
+revision = "a1622b05998251b495c1bd7f4837340d0676bd72"
+command = "python3 scripts/check-display-standby-host.py"
+result = "Added 11 sheng_disp_mmio_ready_state() checks across all standby states, in_system_sleep, clocks_gated, and audit_mmio_ready combinations plus lock-free/clearing wiring assertions in scripts/check-display-standby-host.py (223 C + 223 C++ checks pass under ASan/UBSan). Not run on hardware."
 
 [[area]]
 id = "arm64e-os"

@@ -1,0 +1,189 @@
+schema_version = 1
+
+[device]
+name = "jinghu"
+soc = "XRING O1"
+os_profile = "macos-27.3-26C5035r"
+summary = "小米 Pad 7 Ultra 12GB 机型的原生 macOS 离线适配。仅验证主机代码与原厂资料，未启动平板。"
+
+[[area]]
+id = "configuration"
+status = "implemented"
+components = ["XnuPrelink"]
+paths = ["board.toml","configs/*","feeds.toml","sources.json","tools/integration.py","tools/sources.py","tools/stage_os.py","tools/patches.py","patches/*","check.py",".gitignore",".gitattributes","LICENSE","unixnu.lock",".github/*","requirements-full.txt"]
+inputs = ["UniXNU 主仓库与玄戒 O1 公共层的固定提交。"]
+configuration = ["选择 jinghu_macos_defconfig，目标为 16 KiB 页的原生 ARM64e。"]
+procedure = ["按架构、板级和系统顺序解析模块与补丁，再逐一在临时索引验证。"]
+findings = ["确认 5 个组件取自预期源码。处理器使用玄戒实现，子模块提交与组件目录默认值有差异。"]
+completion = ["全部源码入口存在，固定补丁顺序产生相同的源码树。"]
+limits = ["只检查输入文件与部分代码，尚未链接内核。"]
+next_action = ["在具备工具链的环境验证内核和驱动编译。"]
+evidence = [{kind = "source", reference = "tools/integration.py", result = "确认 5 个组件取自预期源码。处理器使用玄戒实现，子模块提交与组件目录默认值有差异。"}]
+
+[[area]]
+id = "firmware"
+status = "implemented"
+components = ["DarwinBoot"]
+paths = ["firmware/*","tools/loader.py","tools/handoff.py","tools/allocation.py","tools/discovery.py","tools/firmware_objects.py","tests/loader_main.c","tests/probe_test.c","tests/volume_test.c","tests/efi_runtime.c","tests/handoff_test.c"]
+inputs = ["Mu-XringO1 的 jinghuPkg、DarwinBoot 和 EDK II 头文件。"]
+configuration = ["诊断程序只用控制台、固件协议、内存描述符与计数器信息。"]
+procedure = ["模拟固件服务，检查视频参数、内存表和设备树配置表，对比内存盘与文件系统两种交接路径。"]
+findings = ["只给设备树表时，内存盘入口未触发发布。在两块模拟文件卷上，原版配置加载程序通过 7 个测试。"]
+completion = ["在目标机取得有效内存表、屏幕参数和可复现的内核入口日志。"]
+limits = ["已编译的诊断程序尚未在目标机执行。"]
+next_action = ["先确认实际固件能否提供只读文件卷和日志出口，再另行决定是否开展实机验证。"]
+evidence = [{kind = "source", reference = "firmware/probe.c", result = "Ultra 固件提供设备树表。仍需对接启动载荷的交接方式。"}]
+
+[[area]]
+id = "cpu"
+status = "implemented"
+components = ["ArmCpu","ArmDTPlatform"]
+paths = ["dts/*","tools/kernel_logic.py","tests/kernel_logic.c"]
+inputs = ["原厂 O80 的十个 CPU 标识、中断控制器和通用计时器。"]
+configuration = ["保留统一处理器调度，暂不对不同性能的核心分组。"]
+procedure = ["将补丁后的核心查找和计时换算函数单独编译，输入十个核心的硬件编号。"]
+findings = ["16 个处理器槽位足够。38.4 MHz 到 24 MHz 的换算比为 5/8。"]
+completion = ["核对实机计数器频率、十核启动、中断和定时精度。"]
+limits = ["当前频率为同型号芯片参考值，未验证大小核调度。"]
+next_action = ["先核对计数器，再分开记录首核和其余九核的启动情况。"]
+evidence = [{kind = "source", reference = "tools/kernel_logic.py", result = "16 个处理器槽位足够。38.4 MHz 到 24 MHz 的换算比为 5/8。"}]
+
+[[area]]
+id = "memory"
+status = "implemented"
+components = []
+paths = ["target.toml","fixtures/o80.json","tools/stock.py","tools/board.py","firmware/window.*","tests/test_safety.py","tests/ram_adapter.c","tools/ram.py"]
+inputs = ["同版出厂设备树、社区固件内存源码及安卓实机记录。"]
+configuration = ["离线内存样本取 3584 MiB，内部测试窗口取 3072 MiB。"]
+procedure = ["检查 26 个固定保留区、边界、固件内存段与对齐规则。"]
+findings = ["Mu 原版解析器回放静态 O80 得到 8 GiB。12 GiB 为目标规格，运行时保留区仍未知。"]
+completion = ["在启动环境复核实际可分配内存与全部保留区。"]
+limits = ["样本地址不会限制 DarwinBoot 真实分配，不能据此规划分区。"]
+next_action = ["读取启动时的内存描述符和最终设备树，结合实际内核偏移复查。"]
+evidence = [{kind = "source", reference = "tools/ram.py", result = "Mu 原版解析器回放静态 O80 得到 8 GiB。12 GiB 为目标规格，运行时保留区仍未知。"}]
+
+[[area]]
+id = "storage"
+status = "planned"
+components = []
+paths = ["dts/*","target.toml"]
+inputs = ["O80 闪存控制器描述与本机槽位记录。"]
+configuration = ["设备树保持 UFS 关闭，不设置分区起止、卷位置或写入目标。"]
+procedure = ["只对比寄存器范围与公共层模拟块设备测试。"]
+findings = ["记录时 B 槽正在使用。分区别名不能给出扇区范围。"]
+completion = ["确认当前划分、恢复路径和只读系统卷挂载。"]
+limits = ["未获得分区边界，也没有进行实机存储操作。"]
+next_action = ["先用独立样本验证只读链路，任何写入另行确认。"]
+evidence = [{kind = "source", reference = "dts/jinghu.dts", result = "记录时 B 槽正在使用。分区别名不能给出扇区范围。"}]
+
+[[area]]
+id = "display"
+status = "implemented"
+components = ["GopFramebuffer"]
+paths = ["tools/display.py","tests/gop_test.c","tests/probe_test.c","firmware/probe.c"]
+inputs = ["四份 O80 命令模式面板描述和 Ultra 固件的图形输出服务。"]
+configuration = ["保留固件图形参数验证，尚未安装内核刷新后端。"]
+procedure = ["把固件的定时刷新回调和退出回调接到模拟寄存器上，检查提交次数。"]
+findings = ["固件退出时取消约 30 Hz 的刷新定时器。正确取得帧缓冲地址也可能只显示静态画面。"]
+completion = ["退出启动服务后连续帧可刷新，退出前后画面方向与行跨度一致。"]
+limits = ["未测目标机面板修订版、实际刷新率或亮度。"]
+next_action = ["在模拟环境先验证新的内核刷新状态处理，再决定硬件接入方案。"]
+evidence = [{kind = "source", reference = "tests/gop_test.c", result = "固件退出时取消约 30 Hz 的刷新定时器。正确取得帧缓冲地址也可能只显示静态画面。"}]
+
+[[area]]
+id = "input"
+status = "implemented"
+components = []
+paths = ["drivers/Goodix/*","tests/touch_test.c","tests/info_test.c","fixtures/goodix.json","tools/goodix.py"]
+inputs = ["O80 汇顶 7997F 文件、安卓触控范围、SPI9 公共代码。"]
+configuration = ["区分坐标模式和原始数据模式。未知模式禁止读取，配置保持只读。"]
+procedure = ["核对文件头，模拟两次读取、切换帧、手指和笔数据。"]
+findings = ["两个配置编号均不同于旧驱动常量。旧驱动对固件总线字段的解释也与设备树冲突。"]
+completion = ["验证实际芯片信息和输入模式，确认按下、移动、抬起及手写笔事件。"]
+limits = ["没有实机数据帧，未把原始感应数据转换为触点，未接入输入服务。"]
+next_action = ["先获得协议版本和经确认的样本，再做系统输入接口。"]
+evidence = [{kind = "source", reference = "drivers/Goodix/jh_info.c", result = "两个配置编号均不同于旧驱动常量。旧驱动对固件总线字段的解释也与设备树冲突。"}]
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = []
+paths = ["fixtures/firmware.json","tools/native.py"]
+inputs = ["Mali G925、同版本厂商固件和 XringMaliCsf 测试。"]
+configuration = ["图形固件只供电脑上的数据解析测试。"]
+procedure = ["比对 7S Pro 哈希，检查固件段和模拟映射。"]
+findings = ["解析到 9 段，模拟映射 240 页，使用 10 张页表。"]
+completion = ["真实队列执行、共享图面、Metal 渲染和桌面合成通过。"]
+limits = ["没有实机命令提交记录，用户态图形插件尚未移植。"]
+next_action = ["核对 macOS 图形接口和内核内存共享要求。"]
+evidence = [{kind = "source", reference = "fixtures/firmware.json", result = "解析到 9 段，模拟映射 240 页，使用 10 张页表。"}]
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["fixtures/firmware.json","tools/native.py"]
+inputs = ["MT6639 的两份无线文件和蓝牙文件。"]
+configuration = ["只使用模拟总线，禁止用另一型号的射频校准参数推断当前设备。"]
+procedure = ["运行 Wi-Fi 固件分段解析和蓝牙传输模拟。"]
+findings = ["三份固件文件都与 7S Pro 清单一致。校准与供电仍属板级工作。"]
+completion = ["完成真实枚举、联网、蓝牙配对、断开和恢复。"]
+limits = ["测试不包含射频发射或真实连接。"]
+next_action = ["核对供电顺序、芯片复位、校准来源和系统网络接口。"]
+evidence = [{kind = "source", reference = "tools/native.py", result = "三份固件文件都与 7S Pro 清单一致。校准与供电仍属板级工作。"}]
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["target.toml"]
+inputs = ["Ultra 音频路由以及板级扬声器和功放型号。"]
+configuration = ["首阶段不选音频组件，保持无音频输出。"]
+procedure = ["比较公开设备树与 7S Pro 功放实现。"]
+findings = ["两者的功放描述存在差异，兼容标识不足以推断焊接型号。"]
+completion = ["确认各通道、保护参数及音量限制后逐一验证。"]
+limits = ["未确认实际功放和电路。"]
+next_action = ["先核对物料、路由与校准数据。"]
+evidence = [{kind = "source", reference = "target.toml", result = "两者的功放描述存在差异，兼容标识不足以推断焊接型号。"}]
+
+[[area]]
+id = "power"
+status = "planned"
+components = []
+paths = ["target.toml","tools/native.py"]
+inputs = ["玄戒公共电源、电池和低电量保护逻辑。"]
+configuration = ["保持原有固件策略，未设置频率、电压、充电或休眠。"]
+procedure = ["只在电脑运行电量与保护状态测试。"]
+findings = ["公共层可以测试边界条件，板级热保护缺少实测。"]
+completion = ["温度、电压和电量可信，过温和低电量时行为符合目标板保护策略。"]
+limits = ["没有平板功耗、续航或睡眠验证。"]
+next_action = ["先核对传感器映射和只读读数。"]
+evidence = [{kind = "source", reference = "tools/native.py", result = "公共层可以测试边界条件，板级热保护缺少实测。"}]
+
+[[area]]
+id = "packaging"
+status = "planned"
+components = []
+paths = ["board.toml","check.py","tools/ota.py","tools/erofs.py","tools/fetch_ota.py","proprietary-files.txt"]
+inputs = ["苹果系统配置、合法取得的系统输入、可用工具链和固件交接。"]
+configuration = ["开启示例板限制，只输出源码和验证结果。"]
+procedure = ["检查上游拒绝生产构建。原厂包只按需读取，镜像与专有文件不随源码分发。"]
+findings = ["可重复生成离线硬件描述与局部目标文件。"]
+completion = ["完成原生内核链接、启动载荷与独立的恢复验证后再评估实机。"]
+limits = ["没有可启动的镜像。"]
+next_action = ["准备对应工具链与系统输入，再复核驱动链接和系统卷匹配。"]
+evidence = [{kind = "source", reference = "board.toml", result = "可重复生成离线硬件描述与局部目标文件。"}]
+
+[[area]]
+id = "diagnostics"
+status = "implemented"
+components = []
+paths = ["check.py","tools/*","tools/cross.py","tools/loader.py","tools/native.py","tests/*","fixtures/*","firmware/*"]
+inputs = ["本地引用源码、模拟服务、编译器与固定测试样本。"]
+configuration = ["默认离线。完整模式额外核对同版本原厂包并交叉编译。"]
+procedure = ["重新编译测试程序，回读设备树并检查错误输入。"]
+findings = ["验证报告明确区分主机测试和实机结果。"]
+completion = ["在新目录重复执行并得到一致的结果。"]
+limits = ["没有设备启动串口或内核运行日志。"]
+next_action = ["保留报告供后续实机结果对照。"]
+evidence = [{kind = "source", reference = "check.py", result = "验证报告明确区分主机测试和实机结果。"}]

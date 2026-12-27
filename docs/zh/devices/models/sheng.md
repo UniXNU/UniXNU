@@ -55,6 +55,7 @@
 | [SunnyHui47/UniXNU-sheng](https://github.com/SunnyHui47/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(SunnyHui47\)](/zh/devices/sheng-sunnyhui47) | 适配记录 | SM8550 |
 | [TheArchitectEngineer/UniXNU-sheng](https://github.com/TheArchitectEngineer/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(TheArchitectEngineer\)](/zh/devices/sheng-thearchitectengineer) | 适配记录 | SM8550 |
 | [tkings4chan/UniXNU-sheng](https://github.com/tkings4chan/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(tkings4chan\)](/zh/devices/sheng-tkings4chan) | 适配记录 | SM8550 |
+| [trfyz7cb6z-cpu/unixnu-sheng-build](https://github.com/trfyz7cb6z-cpu/unixnu-sheng-build) | [Xiaomi Pad 6S Pro \(trfyz7cb6z-cpu\)](/zh/devices/sheng-trfyz7cb6z-cpu) | 适配记录 | SM8550 |
 | [v1-727/UniXNU-sheng](https://github.com/v1-727/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(v1-727\)](/zh/devices/sheng-v1-727) | 适配记录 | SM8550 |
 | [vanzhang13/UniXNU-sheng](https://github.com/vanzhang13/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(vanzhang13\)](/zh/devices/sheng-vanzhang13) | 适配记录 | SM8550 |
 | [vanzhang329/UniXNU-sheng](https://github.com/vanzhang329/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(vanzhang329\)](/zh/devices/sheng-vanzhang329) | 适配记录 | SM8550 |

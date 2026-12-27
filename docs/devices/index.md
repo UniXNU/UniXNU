@@ -132,6 +132,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Xiaomi 13 Ultra](/devices/models/ishtar) | ishtar | SM8550 | 3 |
 | [Lenovo Tab P11 \(TB-J606F\)](/devices/models/j606f) | j606f | SM6115 | 1 |
 | [Lenovo Xiaoxin Pad Pro 2021](/devices/models/j716f) | j716f | SM8250 | 2 |
+| [Xiaomi Pad 7 Ultra O80 12 GiB - host validation only](/devices/models/jinghu) | jinghu | XRING O1 | 1 |
 | [Huawei nova 9 SE \(JLN-AL00, SM6225\)](/devices/models/jln) | jln | SM6225 | 1 |
 | [LG V35 ThinQ](/devices/models/judyp) | judyp | SDM845 | 1 |
 | [OnePlus 8T](/devices/models/kebab) | kebab | SM8250 | 3 |
@@ -157,7 +158,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [LG G8X ThinQ \(LM-G850, mh2lm\)](/devices/models/mh2lm) | mh2lm | SM8150 | 1 |
 | [Xiaomi Redmi Note 9S / 9 Pro / Note 10 Lite / POCO M2 Pro](/devices/models/miatoll) | miatoll | SM7125 | 1 |
 | [Redmi K80 Pro](/devices/models/miro) | miro | SM8750 | 2 |
-| [Redmi K60 \(mondrian/SM8475\): UniXNU UEFI bring-up](/devices/models/mondrian) | mondrian | SM8475 | 6 |
+| [Redmi K60 \(mondrian/SM8475\): UniXNU UEFI bring-up](/devices/models/mondrian) | mondrian | SM8475 | 7 |
 | [Xiaomi Redmi K40S \(munch, 22021211RC\)](/devices/models/munch) | munch | SM8250 | 4 |
 | [Xiaomi Pad 7 Pro](/devices/models/muyu) | muyu | SM8635 | 5 |
 | [Redmi K90 Pro Max / Poco F8 Ultra](/devices/models/myron) | myron | SM8850 | 2 |
@@ -166,7 +167,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [OnePlus 10 Pro 5G](/devices/models/negroni) | negroni | SM8450 | 1 |
 | [Xiaomi 17 Ultra](/devices/models/nezha) | nezha | SM8850 | 1 |
 | [MOTO Edge S \(XT2125-4\) / SM8250-AC UniXNU bring-up](/devices/models/nio) | nio | SM8250 | 1 |
-| [Xiaomi 13 Pro](/devices/models/nuwa) | nuwa | SM8550 | 5 |
+| [Xiaomi 13 Pro](/devices/models/nuwa) | nuwa | SM8550 | 6 |
 | [ZTE Nubia Z60 Ultra](/devices/models/nx721j) | nx721j | Pineapple | 1 |
 | [Nubia RedMagic 8 Pro / 8 Pro+](/devices/models/nx729j) | nx729j | SM8550 | 1 |
 | [nubia RedMagic 9 Pro / 9 Pro+ / 9S Pro / 9S Pro+ \(NX769J\)](/devices/models/nx769j) | nx769j | SM8650 | 3 |
@@ -177,7 +178,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Redmi Turbo 4 Pro](/devices/models/onyx) | onyx | SM8735 | 2 |
 | [OnePlus Pad Pro OPD2404 / OP5D77L1, native 16 KiB macOS port](/devices/models/opd2404) | opd2404 | SM8650 | 3 |
 | [OPPO Pad 5 Pro \(OPD2511, OP6546L1, canoe\): UniXNU bring-up](/devices/models/opd2511) | opd2511 | SM8850P | 1 |
-| [OPPO Pad mini 5G \(OPD2515, SM8845P / Alor\)](/devices/models/opd2515) | opd2515 | SM8845 | 2 |
+| [OPPO Pad mini 5G \(OPD2515, SM8845P / Alor\)](/devices/models/opd2515) | opd2515 | SM8845 | 3 |
 | [Orange Pi 5 Plus \(RK3588, 8 GB, SD only, HDMI only\)](/devices/models/opi5plus) | opi5plus | RK3588 | 1 |
 | [Orange Pi 5 \(Rockchip RK3588S\)](/devices/models/orangepi5) | orangepi5 | RK3588 | 1 |
 | [Xiaomi 17 Pro](/devices/models/pandora) | pandora | SM8850 | 1 |
@@ -220,7 +221,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Xiaomi MIX Flip](/devices/models/ruyi) | ruyi | SM8650 | 4 |
 | [Xiaomi Mi 6](/devices/models/sagit) | sagit | MSM8998 | 3 |
 | [OnePlus 11 5G CPH2451](/devices/models/salami) | salami | SM8550 | 1 |
-| [Xiaomi Pad 6S Pro](/devices/models/sheng) | sheng (community) | SM8550 | 60 |
+| [Xiaomi Pad 6S Pro](/devices/models/sheng) | sheng (community) | SM8550 | 61 |
 | [Xiaomi Pad 6S Pro \(macOS\)](/devices/models/sheng-macos) | sheng-macos | SM8550 | 1 |
 | [Xiaomi 14 Pro 23116PN5BC](/devices/models/shennong) | shennong | SM8650 | 4 |
 | [Xiaomi Mi 8 SE](/devices/models/sirius) | sirius | SDM710 | 4 |
@@ -236,7 +237,8 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Lenovo Legion Tab Y700 Gen 4 \(TB322FC / elden, SM8750P\): clean-room macOS 27.3 bring-up](/devices/models/tb322fc) | tb322fc | SM8750P | 1 |
 | [Lenovo Xiaoxin Pad 12.1 \(2025\), Lenovo TB365FC \(board cava\_prc\_consumer\_wifi\)](/devices/models/tb365fc) | tb365fc | MT6835 | 1 |
 | [Lenovo Xiaoxin Pad Pro 12.7 \(2023\) / TB371FC](/devices/models/tb371fc) | tb371fc | SM8250 | 1 |
-| [Lenovo TB375FC \(MT6897 / MT8792\)](/devices/models/tb375fc) | tb375fc | MT6897, mt6897 | 2 |
+| [Lenovo TB375FC \(MT6897 / MT8792\)](/devices/models/tb375fc) | tb375fc | MT6897, mt6897 | 3 |
+| [Lenovo Xiaoxin Pad Pro 13 \(TB376FC\)](/devices/models/tb376fc) | tb376fc | SM8735P | 1 |
 | [Lenovo Xiaoxin Pad Pro GT \(TB710FU\)](/devices/models/tb710fu) | tb710fu | SM8650, SM8650Q-AB | 3 |
 | [Lenovo Legion Y700 \(TB-9707F\), SM8250-AB, 8.8in 2560x1600 LCD](/devices/models/tb9707f) | tb9707f | SM8250 | 1 |
 | [Xiaomi 12S Ultra \(thor\): UniXNU UEFI bring-up](/devices/models/thor) | thor | SM8475 | 1 |

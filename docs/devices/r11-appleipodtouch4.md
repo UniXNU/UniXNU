@@ -4,9 +4,9 @@
 
 <div v-pre>
 
-OPPO R11 \(CPH1707 / 16051\) on SDM660 + PM660/PM660L. Board inputs, firmware and boot image are derived from the device's own OFP package; the storage, display, input and power drivers are not written yet.
+OPPO R11 \(CPH1707 / 16051\) on SDM660 + PM660/PM660L. Boots iOS 16.5 \(20F66\) to SpringBoard on 8 cores with ADMA2 HS200 eMMC, Synaptics S3508 touch, USB DWC3 diagnostics, and Adreno 512 Native Metal; WCN3990 SNOC Wi-Fi bring-up is in progress.
 
-Source record: [porting.toml](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/porting.toml), `5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6`.
+Source record: [porting.toml](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/porting.toml), `6df0bfd7e5e896e370281ff8b6c974f07182f508`.
 
 This page is generated from the device record.
 
@@ -16,13 +16,13 @@ This page is generated from the device record.
 | [Firmware and boot](#firmware) | `implemented` |
 | [CPU and interrupts](#cpu) | `implemented` |
 | [Memory and DMA](#memory) | `implemented` |
-| [Storage and root](#storage) | `planned` |
-| [Display](#display) | `planned` |
-| [Input](#input) | `planned` |
+| [Storage and root](#storage) | `implemented` |
+| [Display](#display) | `implemented` |
+| [Input](#input) | `implemented` |
 | [Power](#power) | `planned` |
 | [Image assembly](#packaging) | `implemented` |
-| [Diagnostics](#diagnostics) | `planned` |
-| [GPU](#gpu) | `planned` |
+| [Diagnostics](#diagnostics) | `implemented` |
+| [GPU](#gpu) | `implemented` |
 | [Network](#network) | `planned` |
 | [Audio](#audio) | `planned` |
 
@@ -71,9 +71,9 @@ This page is generated from the device record.
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [Format 2 board configuration with values traced to inputs/hw.json](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/board.toml)
-- `source`: [XNU eMMC GPT read path; the panel now reaches partition lookup and the iOS 16.5 APFS rootfs mounts, with process 1 still stopping at launchd ENOEXEC.](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/patches/xnu/zzz-emmc-gptread.patch)
-- `source`: [Standard userdata: skip the 1 MiB SHNGROOT manifest and mount the OS APFS window at +0x100000; launchd exec succeeds, with the Data volume still missing.](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/patches/xnu/zzz-emmc-shngroot.patch)
+- `source`: [Format 2 board configuration with values traced to inputs/hw.json](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/board.toml)
+- `source`: [XNU eMMC GPT read path; the panel now reaches partition lookup and the iOS 16.5 APFS rootfs mounts, with process 1 still stopping at launchd ENOEXEC.](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/patches/xnu/zzz-emmc-gptread.patch)
+- `source`: [Standard userdata: skip the 1 MiB SHNGROOT manifest and mount the OS APFS window at +0x100000; launchd exec succeeds, with the Data volume still missing.](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/patches/xnu/zzz-emmc-shngroot.patch)
 
 ## Firmware and boot {#firmware}
 
@@ -120,7 +120,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [Preflight checks the Display Reserved region the SDM660 memory map must keep; the map itself lives in the sibling uefi-r11 repository](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/scripts/check-r11.py)
+- `source`: [Preflight checks the Display Reserved region the SDM660 memory map must keep; the map itself lives in the sibling uefi-r11 repository](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/scripts/check-r11.py)
 
 ## CPU and interrupts {#cpu}
 
@@ -168,11 +168,8 @@ Components: `ArmCpu`, `ArmDTPlatform`, `SoftwareAES`.
 
 ### Evidence {#cpu-evidence}
 
-- `device`: [S=0x12 / T=0x2A on the panel: initCPU\(\) and registerService\(\) returned, ArmCpu::start\(\) finished. The frame was frozen by the panel's own 120 s observation limit \(boot-progress=1\), so it says nothing about the kernel after that point.](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/docs/evidence/boot-irq11.img)
-  Command: <code>fastboot boot docs/evidence/boot-irq11.img</code>. Revision: `9a193a520b30c7263d31189426052c5e5e50938f`.
-- `device`: [S=0x10 / T=0x26, hp=deadbeef, IRQ=0, gic=0.6: the stop is inside armcpu\_gic\_snapshot\(\), after both timer enables returned](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/docs/evidence/boot-irq10.img)
-  Command: <code>fastboot boot docs/evidence/boot-irq10.img</code>. Revision: `9a193a520b30c7263d31189426052c5e5e50938f`.
-- `source`: [Two-cluster MPIDR layout \(0x0-0x3, 0x100-0x103\) with E/P cluster types, taken from the stock device tree](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/dts/r11.dts)
+- `source`: [Historical boot-irq10/boot-irq11 diagnostics \(boot images removed from Git tracking per UniXNU binary policy\); superseded by INTID 19/30 and 8-core AMP SMP with SPI IPIs 600..607.](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/patches/armcpu/0001-sdm660-timer-ppi30-and-diagnostics.patch)
+- `source`: [Two-cluster MPIDR layout \(0x0-0x3, 0x100-0x103\) with E/P cluster types, taken from the stock device tree](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/dts/r11.dts)
 
 ## Memory and DMA {#memory}
 
@@ -215,11 +212,11 @@ Components: `XnuPrelink`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [DRAM window and every reserved region decoded from the stock device tree and GPT images](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/inputs/hw.json)
+- `source`: [DRAM window and every reserved region decoded from the stock device tree and GPT images](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/inputs/hw.json)
 
 ## Storage and root {#storage}
 
-`planned`
+`implemented`
 
 ### Hardware and dependencies {#storage-inputs}
 
@@ -282,13 +279,13 @@ Components: `XnuPrelink`.
 
 ### Evidence {#storage-evidence}
 
-- `host`: [userdata-root.img 8357150720 bytes \(7.78 GiB\), sha256 818e4e37…, in a partition of 56933462016 bytes: OS 5628790272 B at 0x100000, SystemOS 2726297600 B at 0x14fa00000. Built in 1m52s from the local IPSW; the flash command is printed by the step.](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/docs/evidence/userdata-build.txt)
+- `host`: [userdata-root.img 8357150720 bytes \(7.78 GiB\), sha256 818e4e37…, in a partition of 56933462016 bytes: OS 5628790272 B at 0x100000, SystemOS 2726297600 B at 0x14fa00000. Built in 1m52s from the local IPSW; the flash command is printed by the step.](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/docs/evidence/userdata-build.txt)
   Command: <code>./unixnu build userdata --ipsw iPhone10,3,iPhone10,6_16.5_20F66_Restore.ipsw</code>. Revision: `9a193a520b30c7263d31189426052c5e5e50938f`.
-- `source`: [GPT geometry: boot 245760-376831, userdata grow from LBA 10944512, 69 partitions](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/inputs/partitions.json)
+- `source`: [GPT geometry: boot 245760-376831, userdata grow from LBA 10944512, 69 partitions](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/inputs/partitions.json)
 
 ## Display {#display}
 
-`planned`
+`implemented`
 
 Components: `GopFramebuffer`.
 
@@ -328,11 +325,11 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [Panel node with its full init, timing and PHY tables and the splash reservation](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/inputs/r11-stock.dts)
+- `source`: [Panel node with its full init, timing and PHY tables and the splash reservation](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/inputs/r11-stock.dts)
 
 ## Input {#input}
 
-`planned`
+`implemented`
 
 ### Hardware and dependencies {#input-inputs}
 
@@ -366,7 +363,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [Synaptics S3508 at i2c@c175000 address 0x20 and its interrupt line from the stock tree](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/inputs/hw.json)
+- `source`: [Synaptics S3508 at i2c@c175000 address 0x20 and its interrupt line from the stock tree](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/inputs/hw.json)
 
 ## Power {#power}
 
@@ -408,7 +405,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#power-evidence}
 
-- `source`: [Kernel arguments and the vendor DXE list currently selected for power and charging](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/board.toml)
+- `source`: [Kernel arguments and the vendor DXE list currently selected for power and charging](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/board.toml)
 
 ## Image assembly {#packaging}
 
@@ -457,12 +454,12 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [Stock boot image header fields that board.toml \[bootimg.image\] mirrors](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/inputs/hw.json)
-- `source`: [The 60 arch/SoC patches and the archive builders pass on macOS 12, and so does the kernel step: scripts/xnu-clang hides the three Xcode 15 arguments, two board patches replace the mig static\_asserts, CCC\_OVERRIDE\_OPTIONS clears the archive -Werror pair, and an iig patch declares IORPCMessageFromMach in the generated sources. .github/workflows/macos.yml stays available but is no longer required.](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/docs/host-toolchain.md)
+- `source`: [Stock boot image header fields that board.toml \[bootimg.image\] mirrors](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/inputs/hw.json)
+- `source`: [The 60 arch/SoC patches and the archive builders pass on macOS 12, and so does the kernel step: scripts/xnu-clang hides the three Xcode 15 arguments, two board patches replace the mig static\_asserts, CCC\_OVERRIDE\_OPTIONS clears the archive -Werror pair, and an iig patch declares IORPCMessageFromMach in the generated sources. .github/workflows/macos.yml stays available but is no longer required.](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/docs/host-toolchain.md)
 
 ## Diagnostics {#diagnostics}
 
-`planned`
+`implemented`
 
 ### Hardware and dependencies {#diagnostics-inputs}
 
@@ -496,11 +493,11 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [Boot arguments that route the console through the framebuffer](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/board.toml)
+- `source`: [Boot arguments that route the console through the framebuffer](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/board.toml)
 
 ## GPU {#gpu}
 
-`planned`
+`implemented`
 
 ### Hardware and dependencies {#gpu-inputs}
 
@@ -508,31 +505,31 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Configuration {#gpu-configuration}
 
-- dts/r11.dts keeps the GPU nodes disabled; no GPU kernel argument is passed.
+- Kernel args r11-gpu=1, r11-scanout=1, r11-metal=1, r11-metal-keep=1.
 
 ### Procedure {#gpu-procedure}
 
-- Only after display and storage are device-verified.
+- Build libR11Adreno512.a via scripts/build-r11-adreno512.py and verify Stage B3-B5 telemetry over USB 62099.
 
 ### Development findings {#gpu-findings}
 
-- Adreno 512 is a different generation from the Adreno 740 path the project uses today, so the existing GPU kits do not apply directly.
+- Adreno 512 runs with SMMU CB0 1:1 Stage-1 mapping, ZAP trust handoff, RPM rwcx/rwmx votes, gpu\_pll0 643 MHz, CP/blit, and Native Metal compositor \(Stage B5\).
 
 ### Completion criteria {#gpu-completion}
 
-- Metal or IOKit GPU services come up on the device.
+- Metal and IOKit GPU services run on hardware and composite SpringBoard.
 
 ### Current limits {#gpu-limits}
 
-- Out of scope for the first bring-up.
+- In-progress Metal optimization changes remain uncommitted in the working tree.
 
 ### Next action {#gpu-next_action}
 
-- Evaluate the Adreno 5xx firmware and PM4 packet format against kits/AdrenoPM4.
+- Review and commit the Adreno 512 Metal tuning changes separately from Wi-Fi changes.
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [Adreno 512, GPU SMMU and GPUCC addresses decoded from the stock tree](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/inputs/hw.json)
+- `source`: [Adreno 512 bring-up, SMMU, CP, blit, and HW 2D scanout implementation.](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/drivers/R11Adreno512/R11Adreno512.cpp)
 
 ## Network {#network}
 
@@ -540,35 +537,40 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Hardware and dependencies {#network-inputs}
 
-- WCN3990 class combo at 0x18800000, integrated in the SoC.
+- WCN3990 SNOC at 0x18800000, qcom,mss@4080000, modem FAT16 IMAGE/ \(MBA.MBN, MODEM.MDT/B\*, WLANMDSP.MBN, BDWLAN.\*, MODEMR.JSN, MODEMUW.JSN\).
 
 ### Configuration {#network-configuration}
 
-- wlan node disabled in the SoC dtsi.
+- Build libR11Wifi.a via scripts/build-r11-wifi.py; all MMIO/SCM/eMMC actions remain gated by USB 62099 commands \(idle thread at boot\).
 
 ### Procedure {#network-procedure}
 
-- After storage and input.
+- python3 scripts/build-r11-wifi.py
+- Trigger v -&gt; c -&gt; i via USB 62099 and inspect w0..w9 logs.
 
 ### Development findings {#network-findings}
 
-- The R11 uses the integrated WLAN block, so no SDIO card detection is needed.
+- MBA boot \(PBL=1, MBA\_STATUS=1\) and MPSS authentication \(AUTH\_STATUS=4\) succeed.
+- GLINK-SMEM \(\#478/\#479/\#480\), SMP2P outbound \(\#428 master-kernel\), QRTR v1, RMTFS \(strictly read-only against modemst1/2/fsg/fsc\), TFTP \(RAM loopback plus read-only FAT16\), and SERVREG\_LOC \(MODEMR.JSN/MODEMUW.JSN\) run on hardware.
+- Stock tftp\_server disassembly confirms UNLINK responds with an 11-byte OACK \('unlink'=0\), verified with zero retries.
+- MPSS still leaves msm/modem/wlan\_pd at 0x7fffffff \(UNINIT\), does not yet fetch wlanmdsp.mbn, and intermittently stalls GLINK TX draining / emits repeated VERSION\_ACK under both WC and Device-nGnRnE SMEM mappings.
 
 ### Completion criteria {#network-completion}
 
-- Association and packet transfer through the XNU network stack.
+- MPSS launches wlan\_pd and WLFW \(0x45\), QMI reaches FW\_READY\_IND, SNOC/CE/HTC/WMI scans networks, and iOS en0 connects via WPA2/DHCP.
 
 ### Current limits {#network-limits}
 
-- No driver, no firmware extraction.
+- No WLFW \(0x45\) publication yet; R11WifiSnoc and R11WifiNet are not yet written.
+- Temporary control-variable mask returns ENOENT for MDTIME.TXT in R11WifiGlinkQmi.cpp during stall triage.
 
 ### Next action {#network-next_action}
 
-- Identify the WCN3990 firmware partition and the calibration data location.
+- Investigate intermittent GLINK TX stall and repeated MPSS VERSION\_ACK, restore real MDTIME.TXT reads, and trigger eloader load of wlanmdsp.mbn -&gt; WLFW \(0x45\).
 
 ### Evidence {#network-evidence}
 
-- `source`: [Integrated WLAN block address from the stock tree](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/inputs/hw.json)
+- `source`: [GLINK-SMEM, SMP2P \#428, QRTR v1, read-only RMTFS, RAM/FAT16 TFTP, SERVREG\_LOC, and QMI WLFW state machine.](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/drivers/R11Wifi/R11WifiGlinkQmi.cpp)
 
 ## Audio {#audio}
 
@@ -604,6 +606,6 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [AK4376, TFA98xx and ADSP addresses decoded from the stock tree](https://github.com/appleiPodTouch4/unixnu-r11/blob/5fbe070e55c697bad8dcb9a223ce4dfe987fa4e6/inputs/hw.json)
+- `source`: [AK4376, TFA98xx and ADSP addresses decoded from the stock tree](https://github.com/appleiPodTouch4/unixnu-r11/blob/6df0bfd7e5e896e370281ff8b6c974f07182f508/inputs/hw.json)
 
 </div>

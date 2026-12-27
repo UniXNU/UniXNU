@@ -32,7 +32,7 @@ configuration = ["Firmware paths are passed at build time (PIPA_GMU_FIRMWARE, PI
 procedure = ["python3 scripts/extract-wifi-firmware.py --verify", "python3 scripts/extract-bt-audio-firmware.py --check"]
 findings = ["The audio DSP image is read in place from the device's firmware partition at boot (package/FatVolume.c, read-only, bounds-checked), so it is not embedded."]
 completion = ["Firmware image enters UniXNU and publishes the framebuffer."]
-limits = ["Boot is a RAM boot (fastboot boot); nothing is flashed."]
+limits = ["The camera register lists come from the stock ROM and are not committed; package/PipaCamera.cpp builds without them and stays off."]
 next_action = ["Attach a boot log of this revision."]
 evidence = [
   {kind = "source", reference = "package/FatVolume.c", result = "read-only FAT16/32 reader for the firmware partition"},
@@ -62,9 +62,9 @@ paths = ["dts/**", "package/*Smmu*", "package/AprWindow.h", "package/*Memory*", 
 inputs = ["apps_smmu (SM8250), stream IDs per device; 32-bit DMA limits of the audio DSP."]
 configuration = ["ArmSmmu4K kit; per-stream windows (AprWindow.h gives stream 0x1801 a 256 KB window for the audio sample buffer)."]
 procedure = ["Build and boot; check each DMA user maps its window."]
-findings = ["No memory below 4 GiB was free for the DSP's 32-bit sample buffer; a dedicated SMMU window at 0x40000000 holding only that buffer solved it."]
+findings = ["No memory below 4 GiB was free for the DSP's 32-bit sample buffer; a dedicated SMMU window at 0x40000000 holding only that buffer solved it.", "The firmware leaves the system cache (LLCC) slices of the CPUs, SMMU table walks and write cache off; Linux activates them at start. With them on, random reads over 5-7 MiB take 26-101 ns instead of 92-140 (package/SysCache.h, kern.pipa_llcc; device-measured)."]
 completion = ["Each DMA engine accesses only its allocated range."]
-limits = ["Cache policy per device recorded in code comments only."]
+limits = ["The GPU slice of the system cache is not used."]
 next_action = ["Record a boot log with the SMMU windows."]
 evidence = [
   {kind = "source", reference = "package/AprWindow.h", result = "audio DSP SMMU window"},
@@ -112,7 +112,7 @@ configuration = ["offline-hid-input=2 native touch screen; =3 touch screen and p
 procedure = ["cc -std=c11 -Wall -Wextra -Werror -Ipackage package/TouchScrollTests.c -o /tmp/pipa-TouchScrollTests && /tmp/pipa-TouchScrollTests"]
 findings = ["macOS 27's direct-touch processor takes a Digitizer / Touch Screen with ten contacts; the pen is reported as a Stylus inside the same application so it matches the same service. Touch and pen follow a rotated display without driver changes (owner-observed on the tablet)."]
 completion = ["Finger touch lands on windows; pen contacts arrive as a stylus."]
-limits = ["Dragging a window with the pen needs a short hold."]
+limits = ["Dragging a window with the pen needs a short hold.", "Trackpad scrolling could stop half way; the change for it is not yet judged by a person."]
 next_action = ["Record a device log of this revision."]
 evidence = [
   {kind = "host", reference = "docs/evidence/host-TouchScrollTests.txt", command = "cc -std=c11 -Wall -Wextra -Werror -Ipackage package/TouchScrollTests.c -o /tmp/pipa-TouchScrollTests && /tmp/pipa-TouchScrollTests", revision = "b3e1d25e8a2ec475a9654d1077efe977e5af8733", result = "PASS"},
@@ -161,8 +161,8 @@ configuration = ["adsp=1 survey only; 2 start the DSP and wait for the sound com
 procedure = ["cc -std=c11 -Wall -Wextra -Werror -Ipackage package/AudioTests.c -o /tmp/pipa-AudioTests && /tmp/pipa-AudioTests"]
 findings = ["The DSP's packets use an 8-word header; ADM routing needs mode 1 and topology 0x10312. On the tablet macOS listed Speaker (2 ch, 48 kHz), afplay streamed at exactly 48 kHz with 0 resyncs, and with adsp=4 the alert sound was audible (owner-observed)."]
 completion = ["macOS plays through the speakers."]
-limits = ["One amplifier (sr) often stays locked but not switching; microphones not covered."]
-next_action = ["Find why the sr amplifier stops switching."]
+limits = ["Only one microphone (of the array) is used."]
+next_action = ["Bring up the second microphone."]
 evidence = [
   {kind = "host", reference = "docs/evidence/host-AudioTests.txt", command = "cc -std=c11 -Wall -Wextra -Werror -Ipackage package/AudioTests.c -o /tmp/pipa-AudioTests && /tmp/pipa-AudioTests", revision = "b3e1d25e8a2ec475a9654d1077efe977e5af8733", result = "PASS"},
 ]
@@ -175,7 +175,7 @@ paths = ["package/*Battery*", "package/*Charge*", "package/*Thermal*", "package/
 inputs = ["Battery and charger (fuel gauge, USB-C, fast charge), thermal sensors."]
 configuration = ["NativeBattery, PipaFastCharge, PipaThermal, PipaUsbC in the display build."]
 procedure = ["Build; RAM boot; read the battery and charging state."]
-findings = ["Charging was measured on the tablet in earlier builds (+1.31 A at 2 min)."]
+findings = ["Charging was measured on the tablet in earlier builds (+1.31 A at 2 min).", "The balanced CPU heat curve cut the fast cores from 65 C on, several times a second; full speed to 75 C with a ramp to 92 C, together with the system cache slices, opens applications 11-34 % faster (device-measured, macOS 27.3)."]
 completion = ["macOS reports battery and charging."]
 limits = ["Not re-measured for this revision."]
 next_action = ["Record a battery log of this revision."]
@@ -193,7 +193,7 @@ configuration = ["board.toml [payload] and [runtime] sections."]
 procedure = ["./unixnu build kernel / runtime / payload with --os macos-27"]
 findings = ["No Apple binaries are committed; the IPSW is supplied by the owner."]
 completion = ["The boot image builds from the owner's inputs."]
-limits = ["Images are RAM-booted only."]
+limits = ["Installing needs the image shrunk to the 192 MiB boot partition (docs/INSTALL-PERSISTENT.md)."]
 next_action = ["Publish a CI build artifact."]
 evidence = [
   {kind = "source", reference = "board.toml", result = "payload and runtime configuration"},
