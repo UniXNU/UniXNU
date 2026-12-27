@@ -425,5 +425,30 @@ UniXNUResolveImagePath (
     return NULL;
   }
 
+  if (!UniXNUFileExists (Volume, Path)) {
+    EFI_HANDLE  *Handles;
+    UINTN       Count;
+    UINTN       Index;
+
+    Handles = NULL;
+    Count   = 0;
+    if (!EFI_ERROR (gBS->LocateHandleBuffer (ByProtocol, &gEfiSimpleFileSystemProtocolGuid, NULL, &Count, &Handles))) {
+      EFI_DEVICE_PATH_PROTOCOL  *Found;
+
+      Found = NULL;
+      for (Index = 0; Index < Count; Index++) {
+        if ((Handles[Index] != Volume) && UniXNUFileExists (Handles[Index], Path)) {
+          Found = FileDevicePath (Handles[Index], Path);
+          break;
+        }
+      }
+
+      FreePool (Handles);
+      if (Found != NULL) {
+        return Found;
+      }
+    }
+  }
+
   return FileDevicePath (Volume, Path);
 }
