@@ -990,6 +990,11 @@
     "title_zh": "tundra"
   },
   {
+    "name": "models/turner",
+    "title": "turner",
+    "title_zh": "turner"
+  },
+  {
     "name": "models/udon",
     "title": "udon",
     "title_zh": "udon"
@@ -1093,6 +1098,11 @@
     "name": "models/yunluo",
     "title": "yunluo",
     "title_zh": "yunluo"
+  },
+  {
+    "name": "models/zenbook-a14",
+    "title": "zenbook-a14",
+    "title_zh": "zenbook-a14"
   },
   {
     "name": "models/zeta",

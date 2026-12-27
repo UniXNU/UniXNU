@@ -113,7 +113,7 @@ fastboot flash boot_a boot-8gb.img
 | [三星 Galaxy Tab A7 10.4](/zh/devices/models/gta4l) | gta4l | SM6115 | 3 |
 | [Samsung Galaxy Tab A 10.1 \(2016\) LTE \(SM-T585\)](/zh/devices/models/gtaxllte) | gtaxllte | Exynos 7870 | 1 |
 | [三星 Galaxy Tab S7 FE Wi-Fi（SM-T733）](/zh/devices/models/gts7fewifi) | gts7fewifi | SM7325 | 1 |
-| [Samsung Galaxy Tab S7+ Wi-Fi \(SM-T970, gts7xlwifi\): iPadOS desktop, 8 cores, GPU, touch, USB console, battery](/zh/devices/models/gts7xlwifi) | gts7xlwifi | SM8250 | 1 |
+| [Samsung Galaxy Tab S7+ Wi-Fi \(SM-T970, gts7xlwifi\): iPadOS desktop, 8 cores, GPU, touch, USB console, battery](/zh/devices/models/gts7xlwifi) | gts7xlwifi | SM8250 | 2 |
 | [Samsung Galaxy Tab S8 Wi-Fi \(SM-X700, gts8wifi\)](/zh/devices/models/gts8wifi) | gts8wifi | SM8450 | 1 |
 | [Samsung Galaxy Tab S9 Ultra 5G](/zh/devices/models/gts9u) | gts9u | SM8550 | 1 |
 | [三星 Galaxy Tab S9 Ultra Wi-Fi](/zh/devices/models/gts9uwifi) | gts9uwifi | SM8550 | 1 |
@@ -215,7 +215,7 @@ fastboot flash boot_a boot-8gb.img
 | [realme GT2 Master Explorer \(RMX3551\): UniXNU UEFI bring-up](/zh/devices/models/rmx3551) | rmx3551 | SM8475 | 1 |
 | [realme GT5 240W \(RMX3823\), kalama, 24 GiB, 1240x2772 AMOLED](/zh/devices/models/rmx3823) | rmx3823 | SM8550 | 1 |
 | [Redmi Turbo 4 / POCO X7 Pro \(rodin\): Dimensity 8400-Ultra, 8/12/16 GiB LPDDR5X, 6.67" AMOLED 1220x2712, UFS](/zh/devices/models/rodin) | rodin | MT6899, mt6899 | 2 |
-| [Xiaomi Redmi K70 Ultra \(rothko, MediaTek Dimensity 9300\)](/zh/devices/models/rothko) | rothko | MT6989 | 1 |
+| [Xiaomi Redmi K70 Ultra \(rothko, MediaTek Dimensity 9300\)](/zh/devices/models/rothko) | rothko | MT6989 | 2 |
 | [Xiaomi Redmi Note 12 Pro 5G \(ruby, MediaTek Dimensity 1080 / MT6877\)](/zh/devices/models/ruby) | ruby | MT6877 | 1 |
 | [小米 MIX Flip](/zh/devices/models/ruyi) | ruyi | SM8650 | 4 |
 | [小米 6](/zh/devices/models/sagit) | sagit | MSM8998 | 3 |
@@ -242,6 +242,7 @@ fastboot flash boot_a boot-8gb.img
 | [Xiaomi 12S Ultra \(thor\): UniXNU UEFI bring-up](/zh/devices/models/thor) | thor | SM8475 | 1 |
 | [小米 10S](/zh/devices/models/thyme) | thyme | SM8250 | 2 |
 | [Motorola moto s30 pro](/zh/devices/models/tundra) | tundra | SM8350 | 1 |
+| [REDMI K Pad — single-core XNU early boot](/zh/devices/models/turner) | turner | MT6991 | 1 |
 | [一加 Ace 2 / 11R](/zh/devices/models/udon) | udon | SM8475 | 1 |
 | [小米平板 7 / POCO Pad X1](/zh/devices/models/uke) | uke | SM7675, SM8635 | 8 |
 | [小米 10](/zh/devices/models/umi) | umi | SM8250 | 5 |
@@ -263,6 +264,7 @@ fastboot flash boot_a boot-8gb.img
 | [Lenovo Yoga Slim 7x \(Snapdragon X Elite X1E-78-100, Adreno X1-85\): native EL1 4 KiB macOS 27.3 bring-up via stock ARM64 UEFI](/zh/devices/models/yoga-slim7x) | yoga-slim7x | X1E-78-100 | 1 |
 | [Xiaomi Pad 6 Max 14](/zh/devices/models/yudi) | yudi | SM8475 | 1 |
 | [Redmi Pad format-2 qualification candidate; boot Mu and cust UniXNU must remain separate](/zh/devices/models/yunluo) | yunluo | MT6789 | 1 |
+| [ASUS Zenbook A14 UX3407QA \(Snapdragon X Plus X1P42100, Adreno X1-45\)](/zh/devices/models/zenbook-a14) | zenbook-a14 | X1P42100 | 1 |
 | [Microsoft Surface Duo 2](/zh/devices/models/zeta) | zeta | SM8350 | 1 |
 | [Xiaomi 12 Pro](/zh/devices/models/zeus) | zeus | SM8450 | 1 |
 | [Xiaomi MIX Fold 2 \(zizhan, SM8475\): UniXNU bring-up derived from Pong](/zh/devices/models/zizhan) | zizhan | SM8475 | 1 |
