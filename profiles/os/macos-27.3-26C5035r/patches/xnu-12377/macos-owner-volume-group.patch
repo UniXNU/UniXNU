@@ -1,31 +1,17 @@
-The owner macOS System and Data mounts form one APFS volume group in IORegistry while keeping separate
-VFS inode namespaces for CarbonCore FileIDMap:
-- native_owner_macos_data_prepare marks the Data volume's block device Internal + Virtual Interface before
-  mount, and once firmlinks are in place binds the active System volume (and its covered root volume under
-  the SystemOS union) with Data in IORegistry: shared VolGroupUUID (Data's UUID), RoleValue 1/64, Role
-  System/Data, VolGroupMntFromName, and secondary gIOServicePlane container links so IASFilesystemUtils,
-  DistributionKit, softwareupdated and PackageKit resolve the System/Data pair in both directions while
-  keeping parents[0] unchanged. VFS MNT_EXT_ROOT_DATA_VOL and VOL_CAP_FMT_VOL_GROUPS stay unset because
-  the two volumes come from separate APFS containers with independent overlapping low inode numbers.
-- statfs, getfsstat, sysctl_vfs_ctlbyfsid and getattrlist report Data's shared container capacity and free
-  blocks on "/" while /System/Volumes/Data is live in mountlist, falling back to the root layer's own
-  vfsstat once Data unmounts at shutdown.
-
 diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
-index 51f9cdf..ed7412f 100644
+index 7c95c55..7259918 100644
 --- a/bsd/kern/kern_exec.c
 +++ b/bsd/kern/kern_exec.c
-@@ -9663,6 +9663,9 @@ native_gpu_addon_release(void)
+@@ -9812,6 +9812,8 @@ native_gpu_addon_release(void)
  static int
  native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
  {
 +	extern void native_owner_macos_data_device_internal(const char *data_mntfrom);
-+	extern void native_owner_macos_volume_group(const char *sys_mntfrom,
-+	    const char *base_mntfrom, const char *data_mntfrom);
++	extern volatile int native_owner_data_volfsid;
  	uint64_t base = 0, size = 0;
  	dev_t device = NODEV;
  	int error = EINVAL;
-@@ -9685,6 +9688,7 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+@@ -9834,6 +9836,7 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
  	native_owner_data_seed_size = size;
  	native_owner_data_stage = 1;
  	strlcpy(native_owner_data_device_path, device_path, sizeof(native_owner_data_device_path));
@@ -33,33 +19,45 @@ index 51f9cdf..ed7412f 100644
  	uint8_t payload[0x150] = {0};
  	user64_addr_t spec = scratch + 0x160;
  	uint16_t mode = 1;
-@@ -9722,6 +9726,13 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
+@@ -9871,6 +9874,8 @@ native_owner_macos_data_prepare(proc_t p, user_addr_t scratch)
  		/* The root is the read-only system volume and its Data volume is mounted (kern_newsysctl.c). */
  		extern volatile int native_owner_rosv_state;
  		native_owner_rosv_state = 2;
-+		mount_t sys_mount = rootvnode != NULLVP ? vnode_mount(rootvnode) : NULL;
-+		mount_t base_mount = (sys_mount != NULL && (sys_mount->mnt_flag & MNT_UNION) &&
-+		    sys_mount->mnt_vnodecovered != NULLVP) ? vnode_mount(sys_mount->mnt_vnodecovered) : NULL;
-+		native_owner_macos_volume_group(
-+		    sys_mount != NULL ? vfs_statfs(sys_mount)->f_mntfromname : NULL,
-+		    base_mount != NULL ? vfs_statfs(base_mount)->f_mntfromname : NULL,
-+		    vfs_statfs(data_mount)->f_mntfromname);
++		vfs_setmntsystemdata(data_mount);
++		native_owner_data_volfsid = vfs_statfs(data_mount)->f_fsid.val[0];
  	}
  	if (!error) native_owner_macos_hardware_volume(p, scratch);
  	if (!error) native_owner_macos_vm_volume(p, scratch);
+diff --git a/bsd/miscfs/bindfs/bind_vnops.c b/bsd/miscfs/bindfs/bind_vnops.c
+index 0c659c7..227a2d1 100644
+--- a/bsd/miscfs/bindfs/bind_vnops.c
++++ b/bsd/miscfs/bindfs/bind_vnops.c
+@@ -124,6 +124,10 @@ bindfs_getattr(struct vnop_getattr_args * args)
+ 			struct vnode * parent = vnode_parent(args->a_vp);
+ 			if (vnode_isvroot(args->a_vp)) {
+ 				// We can use the lower answers for most questions about the root vnode but need to fix up a few things
++				if (VATTR_IS_ACTIVE(args->a_vap, va_name)) {
++					/* Report f_mntonname's case (e.g. Preboot, not preboot). */
++					VATTR_CLEAR_SUPPORTED(args->a_vap, va_name);
++				}
+ 				if (VATTR_IS_ACTIVE(args->a_vap, va_fileid)) {
+ 					VATTR_RETURN(args->a_vap, va_fileid, BIND_ROOT_INO);
+ 				}
 diff --git a/bsd/vfs/vfs_attrlist.c b/bsd/vfs/vfs_attrlist.c
-index bf861ec..77f1503 100644
+index ad23b8a..883a891 100644
 --- a/bsd/vfs/vfs_attrlist.c
 +++ b/bsd/vfs/vfs_attrlist.c
-@@ -239,6 +239,7 @@ attrlist_pack_variable(struct _attrlist_buf *ab, const void *source, ssize_t cou
+@@ -253,6 +253,9 @@ native_root_union_covered(mount_t mp)
  
  #if XNU_TARGET_OS_OSX
  extern mount_t native_union_identity(mount_t mp);
++extern uint64_t native_union_export_ino(mount_t mp, uint64_t ino);
++extern uint64_t native_union_export_parent_ino(mount_t mp, vnode_t vp, uint64_t ino);
 +extern void native_owner_root_vfsattr(mount_t mp, vfs_context_t ctx, struct vfs_attr *vap);
  
  /*
   * The union that stands in for the volume of the object being packed (native_union_identity), or NULL: from the mount the file
-@@ -1134,6 +1135,9 @@ getvolattrlist(vfs_context_t ctx, vnode_t vp, struct attrlist *alp,
+@@ -1153,6 +1156,9 @@ getvolattrlist(vfs_context_t ctx, vnode_t vp, struct attrlist *alp,
  			VFS_DEBUG(ctx, vp, "ATTRLIST - ERROR: MAC framework returned %d", error);
  			goto out;
  		}
@@ -69,8 +67,184 @@ index bf861ec..77f1503 100644
  #endif
  		/*
  		 * Did we ask for something the filesystem doesn't support?
+@@ -1663,6 +1669,15 @@ getvolattrlist(vfs_context_t ctx, vnode_t vp, struct attrlist *alp,
+ 		vs.f_capabilities.capabilities[VOL_CAPABILITIES_INTERFACES] |= VOL_CAP_INT_USERACCESS;
+ 		vs.f_capabilities.valid[VOL_CAPABILITIES_INTERFACES] |= VOL_CAP_INT_USERACCESS;
+ 
++#if XNU_TARGET_OS_OSX
++		extern volatile int native_owner_rosv_state;
++		if (native_owner_rosv_state >= 2 &&
++		    ((mnt->mnt_kern_flag & MNTK_SYSTEMDATA) || (mnt->mnt_flag & MNT_ROOTFS) ||
++		    (mnt->mnt_vfsstat.f_mntonname[0] == '/' && mnt->mnt_vfsstat.f_mntonname[1] == '\0'))) {
++			vs.f_capabilities.capabilities[VOL_CAPABILITIES_FORMAT] |= VOL_CAP_FMT_VOL_GROUPS;
++			vs.f_capabilities.valid[VOL_CAPABILITIES_FORMAT] |= VOL_CAP_FMT_VOL_GROUPS;
++		}
++#endif
+ 		ATTR_PACK(&ab, vs.f_capabilities);
+ 		ab.actual.volattr |= ATTR_VOL_CAPABILITIES;
+ 	}
+@@ -1809,6 +1824,7 @@ attr_pack_common(vfs_context_t ctx, mount_t mp, vnode_t vp, struct attrlist *alp
+ #if XNU_TARGET_OS_OSX
+ 	/* A file of the root volume under the union is on the union, in every form of the device id and fsid (also the "real" ones). */
+ 	const mount_t union_top = native_union_pack_top(mp, vp);
++	const mount_t ino_mp = mp != NULL ? mp : (vp != NULL ? vp->v_mount : current_uthread()->uu_native_union_bulk);
+ #endif
+ 	if (alp->commonattr & ATTR_CMN_DEVID) {
+ #if !XNU_TARGET_OS_OSX
+@@ -1899,19 +1915,15 @@ attr_pack_common(vfs_context_t ctx, mount_t mp, vnode_t vp, struct attrlist *alp
+ 		 * source ID as well, and if it gives us one, we use
+ 		 * it instead.
+ 		 */
++		uint64_t obj_id = VATTR_IS_SUPPORTED(vap, va_linkid) ? vap->va_linkid : vap->va_fileid;
++#if XNU_TARGET_OS_OSX
++		obj_id = native_union_export_ino(ino_mp, obj_id);
++#endif
+ 		if (vap->va_vaflags & VA_64BITOBJIDS) {
+-			if (VATTR_IS_SUPPORTED(vap, va_linkid)) {
+-				ATTR_PACK8((*abp), vap->va_linkid);
+-			} else {
+-				ATTR_PACK8((*abp), vap->va_fileid);
+-			}
++			ATTR_PACK8((*abp), obj_id);
+ 		} else {
+ 			fsobj_id_t f;
+-			if (VATTR_IS_SUPPORTED(vap, va_linkid)) {
+-				f.fid_objno = (uint32_t)vap->va_linkid;
+-			} else {
+-				f.fid_objno = (uint32_t)vap->va_fileid;
+-			}
++			f.fid_objno = (uint32_t)obj_id;
+ 			f.fid_generation = 0;
+ 			ATTR_PACK8((*abp), f);
+ 		}
+@@ -1924,30 +1936,30 @@ attr_pack_common(vfs_context_t ctx, mount_t mp, vnode_t vp, struct attrlist *alp
+ 		 * source ID as well, and if it gives us one, we use
+ 		 * it instead.
+ 		 */
++		uint64_t obj_id = VATTR_IS_SUPPORTED(vap, va_linkid) ? vap->va_linkid : vap->va_fileid;
++#if XNU_TARGET_OS_OSX
++		obj_id = native_union_export_ino(ino_mp, obj_id);
++#endif
+ 		if (vap->va_vaflags & VA_64BITOBJIDS) {
+-			if (VATTR_IS_SUPPORTED(vap, va_linkid)) {
+-				ATTR_PACK8((*abp), vap->va_linkid);
+-			} else {
+-				ATTR_PACK8((*abp), vap->va_fileid);
+-			}
++			ATTR_PACK8((*abp), obj_id);
+ 		} else {
+ 			fsobj_id_t f;
+-			if (VATTR_IS_SUPPORTED(vap, va_linkid)) {
+-				f.fid_objno = (uint32_t)vap->va_linkid;
+-			} else {
+-				f.fid_objno = (uint32_t)vap->va_fileid;
+-			}
++			f.fid_objno = (uint32_t)obj_id;
+ 			f.fid_generation = 0;
+ 			ATTR_PACK8((*abp), f);
+ 		}
+ 		abp->actual.commonattr |= ATTR_CMN_OBJPERMANENTID;
+ 	}
+ 	if (alp->commonattr & ATTR_CMN_PAROBJID) {
++		uint64_t par_id = vap->va_parentid;
++#if XNU_TARGET_OS_OSX
++		par_id = native_union_export_parent_ino(ino_mp, vp, par_id);
++#endif
+ 		if (vap->va_vaflags & VA_64BITOBJIDS) {
+-			ATTR_PACK8((*abp), vap->va_parentid);
++			ATTR_PACK8((*abp), par_id);
+ 		} else {
+ 			fsobj_id_t f;
+-			f.fid_objno = (uint32_t)vap->va_parentid;
++			f.fid_objno = (uint32_t)par_id;
+ 			f.fid_generation = 0;
+ 			ATTR_PACK8((*abp), f);
+ 		}
+@@ -2183,11 +2195,19 @@ attr_pack_common(vfs_context_t ctx, mount_t mp, vnode_t vp, struct attrlist *alp
+ 		}
+ 	}
+ 	if (alp->commonattr & ATTR_CMN_FILEID) {
+-		ATTR_PACK8((*abp), vap->va_fileid);
++		uint64_t file_id = vap->va_fileid;
++#if XNU_TARGET_OS_OSX
++		file_id = native_union_export_ino(ino_mp, file_id);
++#endif
++		ATTR_PACK8((*abp), file_id);
+ 		abp->actual.commonattr |= ATTR_CMN_FILEID;
+ 	}
+ 	if (alp->commonattr & ATTR_CMN_PARENTID) {
+-		ATTR_PACK8((*abp), vap->va_parentid);
++		uint64_t parent_id = vap->va_parentid;
++#if XNU_TARGET_OS_OSX
++		parent_id = native_union_export_parent_ino(ino_mp, vp, parent_id);
++#endif
++		ATTR_PACK8((*abp), parent_id);
+ 		abp->actual.commonattr |= ATTR_CMN_PARENTID;
+ 	}
+ 
+@@ -2553,6 +2573,10 @@ attr_pack_common_extended(mount_t mp, struct vnode *vp, struct attrlist *alp,
+ 		} else {
+ 			linkid = vap->va_fileid;
+ 		}
++#if XNU_TARGET_OS_OSX
++		const mount_t link_mp = mp != NULL ? mp : (vp != NULL ? vp->v_mount : current_uthread()->uu_native_union_bulk);
++		linkid = native_union_export_ino(link_mp, linkid);
++#endif
+ 
+ 		ATTR_PACK8((*abp), linkid);
+ 		abp->actual.forkattr |= ATTR_CMNEXT_LINKID;
+diff --git a/bsd/vfs/vfs_lookup.c b/bsd/vfs/vfs_lookup.c
+index 3570c7b..5fd75df 100644
+--- a/bsd/vfs/vfs_lookup.c
++++ b/bsd/vfs/vfs_lookup.c
+@@ -2633,6 +2633,17 @@ vfs_getbyid(fsid_t *fsid, ino64_t ino, vnode_t *vpp, vfs_context_t ctx)
+ 		return EINVAL;
+ 	}
+ 
++#if XNU_TARGET_OS_OSX
++	{
++		extern bool native_union_is_paired_mount(mount_t);
++		extern int vnode_getfromid(int, uint64_t, vfs_context_t, int, vnode_t *);
++		if (native_union_is_paired_mount(mp)) {
++			vfs_unbusy(mp);
++			return vnode_getfromid(fsid->val[0], ino, ctx, 0, vpp);
++		}
++	}
++#endif
++
+ 	/* Get the target vnode. */
+ 	if (ino == 2) {
+ 		error = VFS_ROOT(mp, vpp, ctx);
+@@ -2703,6 +2714,17 @@ vfs_getrealpath_with_vp(const char * path, char * realpath, size_t bufsize, vfs_
+ 	}
+ 
+ 	/* Get the target vnode. */
++#if XNU_TARGET_OS_OSX
++	{
++		extern bool native_union_is_paired_mount(mount_t);
++		extern int vnode_getfromid(int, uint64_t, vfs_context_t, int, vnode_t *);
++		if (native_union_is_paired_mount(mp)) {
++			vfs_unbusy(mp);
++			error = vnode_getfromid((int)id, ino, ctx, 0, &vp);
++			goto paired_got;
++		}
++	}
++#endif
+ 	if (ino == 2) {
+ 		struct vfs_attr vfsattr;
+ 		int use_vfs_root = TRUE;
+@@ -2726,6 +2748,9 @@ vfs_getrealpath_with_vp(const char * path, char * realpath, size_t bufsize, vfs_
+ 		error = VFS_VGET(mp, ino, &vp, ctx);
+ 	}
+ 	vfs_unbusy(mp);
++#if XNU_TARGET_OS_OSX
++paired_got:
++#endif
+ 	if (error) {
+ 		goto out;
+ 	}
 diff --git a/bsd/vfs/vfs_subr.c b/bsd/vfs/vfs_subr.c
-index 56d16c4..c54b8ea 100644
+index 56d16c4..35094e1 100644
 --- a/bsd/vfs/vfs_subr.c
 +++ b/bsd/vfs/vfs_subr.c
 @@ -4933,6 +4933,10 @@ again:
@@ -198,7 +372,7 @@ index 56d16c4..c54b8ea 100644
  	return 0;
  }
  
-@@ -13589,3 +13630,143 @@ native_union_visflags(mount_t mp)
+@@ -13589,3 +13630,259 @@ native_union_visflags(mount_t mp)
  	}
  	return flags;
  }
@@ -341,9 +515,125 @@ index 56d16c4..c54b8ea 100644
 +	}
 +	vfs_unbusy(dmp);
 +}
++
++volatile int native_owner_data_volfsid = 0;
++
++bool
++native_union_is_root_top(mount_t mp)
++{
++	mount_t top = rootvnode != NULLVP ? rootvnode->v_mount : NULL;
++	return mp != NULL && mp == top && (top->mnt_flag & MNT_UNION) &&
++	       top->mnt_vnodecovered != NULLVP &&
++	       top->mnt_vnodecovered->v_mount != NULL &&
++	       (top->mnt_vnodecovered->v_mount->mnt_flag & MNT_ROOTFS);
++}
++
++bool
++native_union_is_paired_mount(mount_t mp)
++{
++	extern volatile int native_owner_data_volfsid;
++	if (native_owner_data_volfsid == 0 || mp == NULL) {
++		return false;
++	}
++	return (mp->mnt_kern_flag & MNTK_SYSTEMDATA) != 0 ||
++	       (mp->mnt_flag & MNT_ROOTFS) != 0 ||
++	       (mp->mnt_vfsstat.f_mntonname[0] == '/' && mp->mnt_vfsstat.f_mntonname[1] == '\0');
++}
++
++uint64_t
++native_union_export_ino(mount_t mp, uint64_t ino)
++{
++	extern volatile int native_owner_rosv_state;
++	if (native_owner_rosv_state < 2 || mp == NULL || ino == 0) {
++		return ino;
++	}
++	if (ino == 2 && (mp->mnt_kern_flag & MNTK_SYSTEMDATA) != 0) {
++		return UINT64_C(0x0fffffff00000002);
++	}
++	if (ino > 2 && (ino & UINT64_C(0x0fffffff00000000)) == 0 &&
++	    native_union_is_root_top(mp)) {
++		return ino | UINT64_C(0x0ffffffe00000000);
++	}
++	return ino;
++}
++
++uint64_t
++native_union_export_parent_ino(mount_t mp, vnode_t vp, uint64_t ino)
++{
++	extern volatile int native_owner_rosv_state;
++	if (native_owner_rosv_state < 2 || mp == NULL || ino == 0) {
++		return ino;
++	}
++	if ((mp->mnt_kern_flag & MNTK_SYSTEMDATA) != 0) {
++		if (vp != NULLVP && (vp->v_flag & VROOT) && (ino == 1 || ino == 2)) {
++			return UINT64_C(0x0fffffff00000002);
++		}
++		return ino;
++	}
++	if (ino > 2 && (ino & UINT64_C(0x0fffffff00000000)) == 0 &&
++	    native_union_is_root_top(mp)) {
++		return ino | UINT64_C(0x0ffffffe00000000);
++	}
++	return ino;
++}
++
++static bool
++native_union_extract_bsd_name(const char *mntfrom, char *out, size_t out_len)
++{
++	if (mntfrom == NULL || out == NULL || out_len < 6) {
++		return false;
++	}
++	const char *slash = strrchr(mntfrom, '/');
++	const char *base = (slash != NULL) ? (slash + 1) : mntfrom;
++	if (strncmp(base, "disk", 4) != 0 || base[4] == '\0') {
++		return false;
++	}
++	return strlcpy(out, base, out_len) < out_len;
++}
++
++bool
++native_union_get_paired_bsd_names(char *sys_buf, size_t sys_len,
++    char *data_buf, size_t data_len)
++{
++	extern volatile int native_owner_rosv_state;
++	extern volatile int native_owner_data_volfsid;
++	char sys_tmp[32];
++	char data_tmp[32];
++
++	if (native_owner_rosv_state < 2 || native_owner_data_volfsid == 0 ||
++	    rootvnode == NULLVP || sys_buf == NULL || data_buf == NULL ||
++	    sys_len == 0 || data_len == 0) {
++		return false;
++	}
++	mount_t sys_mp = rootvnode->v_mount;
++	if (sys_mp == NULL ||
++	    !native_union_extract_bsd_name(vfs_statfs(sys_mp)->f_mntfromname,
++	    sys_tmp, sizeof(sys_tmp))) {
++		return false;
++	}
++	mount_t data_mp = mount_lookupby_volfsid(native_owner_data_volfsid, 1);
++	if (data_mp == NULL) {
++		return false;
++	}
++	bool ok = false;
++	if (data_mp != sys_mp &&
++	    (data_mp->mnt_lflag & (MNT_LDEAD | MNT_LUNMOUNT)) == 0) {
++		ok = native_union_extract_bsd_name(vfs_statfs(data_mp)->f_mntfromname,
++		    data_tmp, sizeof(data_tmp));
++	}
++	vfs_unbusy(data_mp);
++	if (!ok || strcmp(sys_tmp, data_tmp) == 0) {
++		return false;
++	}
++	if (strlcpy(sys_buf, sys_tmp, sys_len) >= sys_len ||
++	    strlcpy(data_buf, data_tmp, data_len) >= data_len) {
++		return false;
++	}
++	return true;
++}
 +#endif /* XNU_TARGET_OS_OSX */
 diff --git a/bsd/vfs/vfs_syscalls.c b/bsd/vfs/vfs_syscalls.c
-index 79947ec..739c08d 100644
+index 12af1a5..e896e5e 100644
 --- a/bsd/vfs/vfs_syscalls.c
 +++ b/bsd/vfs/vfs_syscalls.c
 @@ -3751,6 +3751,7 @@ statfs_internal(proc_t p, struct mount *mp, user_addr_t bufp)
@@ -364,7 +654,129 @@ index 79947ec..739c08d 100644
  	sfs->f_files = vsfs->f_files;
  	sfs->f_ffree = vsfs->f_ffree;
  	sfs->f_fsid = vsfs->f_fsid;
-@@ -14699,6 +14703,13 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+@@ -4313,11 +4317,68 @@ vnode_getfromid(int volfs_id, uint64_t objid, vfs_context_t ctx, int realfsid, v
+ #endif
+ 	vnode_t vp = NULLVP;
+ 	struct mount *mp = NULL;
++#if XNU_TARGET_OS_OSX
++	extern volatile int native_owner_data_volfsid;
++	extern bool native_union_is_paired_mount(mount_t);
++	const uint64_t ino_mask = UINT64_C(0x0fffffff00000000);
++	const uint64_t union_tag = UINT64_C(0x0ffffffe00000000);
++	const uint64_t sys_tag = UINT64_C(0x0fffffff00000000);
++	const uint64_t data_root_ino = UINT64_C(0x0fffffff00000002);
++	bool force_no_union = false;
++#endif
+ 
+ 	if ((mp = mount_lookupby_volfsid(volfs_id, 1)) == NULL) {
+ 		error = ENOTSUP; /* unexpected failure */
+ 		return ENOTSUP;
+ 	}
++#if XNU_TARGET_OS_OSX
++	if (native_union_is_paired_mount(mp)) {
++		bool is_data = (mp->mnt_kern_flag & MNTK_SYSTEMDATA) != 0;
++		if (objid == data_root_ino) {
++			if (!is_data) {
++				struct mount *peer = mount_lookupby_volfsid(native_owner_data_volfsid, 1);
++				vfs_unbusy(mp);
++				if (peer == NULL) {
++					return ENOENT;
++				}
++				mp = peer;
++			}
++			objid = 2;
++		} else if (objid == 2 && is_data && !realfsid && rootvnode != NULLVP) {
++			struct mount *peer = vnode_mount(rootvnode);
++			if (peer != NULL && vfs_busy(peer, LK_NOWAIT) == 0) {
++				vfs_unbusy(mp);
++				mp = peer;
++			}
++		} else if ((objid & ino_mask) == union_tag) {
++			objid &= ~ino_mask;
++			if (is_data && rootvnode != NULLVP) {
++				struct mount *peer = vnode_mount(rootvnode);
++				if (peer == NULL || vfs_busy(peer, LK_NOWAIT) != 0) {
++					vfs_unbusy(mp);
++					return ENOENT;
++				}
++				vfs_unbusy(mp);
++				mp = peer;
++			}
++			force_no_union = true;
++		} else if ((objid & ino_mask) == sys_tag && is_data && rootvnode != NULLVP) {
++			struct mount *peer = vnode_mount(rootvnode);
++			if (peer == NULL || vfs_busy(peer, LK_NOWAIT) != 0) {
++				vfs_unbusy(mp);
++				return ENOENT;
++			}
++			vfs_unbusy(mp);
++			mp = peer;
++		} else if ((objid & ino_mask) == 0 && objid != 2 && !is_data && !realfsid) {
++			struct mount *peer = mount_lookupby_volfsid(native_owner_data_volfsid, 1);
++			if (peer != NULL) {
++				vfs_unbusy(mp);
++				mp = peer;
++			}
++		}
++	}
++#endif
+ 
+ #if CONFIG_UNION_MOUNTS
+ unionget:
+@@ -4347,7 +4408,11 @@ unionget:
+ 	}
+ 
+ #if CONFIG_UNION_MOUNTS
++#if XNU_TARGET_OS_OSX
++	if (error == ENOENT && !force_no_union && (mp->mnt_flag & MNT_UNION)) {
++#else
+ 	if (error == ENOENT && (mp->mnt_flag & MNT_UNION)) {
++#endif
+ 		/*
+ 		 * If the fileid isn't found and we're in a union
+ 		 * mount volume, then see if the fileid is in the
+@@ -11339,12 +11404,38 @@ unionread:
+ 	}
+ #endif /* CONFIG_UNION_MOUNTS */
+ 
++	*bytesread = bufsize - uio_resid(auio);
++#if XNU_TARGET_OS_OSX
++	{
++		extern bool native_union_is_root_top(mount_t);
++		extern uint64_t native_union_export_ino(mount_t, uint64_t);
++		if (*bytesread > 0 && (flags & VNODE_READDIR_EXTENDED) &&
++		    UIO_SEG_IS_USER_SPACE(spacetype) && native_union_is_root_top(vp->v_mount)) {
++			size_t off = 0;
++			size_t total = (size_t)*bytesread;
++			struct {
++				uint64_t d_ino;
++				uint64_t d_seekoff;
++				uint16_t d_reclen;
++			} __attribute__((packed)) hdr;
++			while (off + sizeof(hdr) <= total) {
++				if (copyin(bufp + off, &hdr, sizeof(hdr)) != 0 ||
++				    hdr.d_reclen < 20 || off + hdr.d_reclen > total) {
++					break;
++				}
++				uint64_t mapped = native_union_export_ino(vp->v_mount, hdr.d_ino);
++				if (mapped != hdr.d_ino) {
++					(void)copyout(&mapped, bufp + off, sizeof(mapped));
++				}
++				off += hdr.d_reclen;
++			}
++		}
++	}
++#endif
+ 	vnode_put(vp);
+ 	if (offset) {
+ 		*offset = loff;
+ 	}
+-
+-	*bytesread = bufsize - uio_resid(auio);
+ out:
+ 	vn_offset_unlock(fp->fp_glob);
+ 	file_drop(fd);
+@@ -14730,6 +14821,13 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
  {
  	int             error;
  	int             my_size, copy_size;
@@ -378,7 +790,7 @@ index 79947ec..739c08d 100644
  
  	if (is_64_bit) {
  		struct user64_statfs sfs;
-@@ -14709,9 +14720,9 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+@@ -14740,9 +14838,9 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
  		sfs.f_reserved1 = (short)sfsp->f_fssubtype;
  		sfs.f_bsize = (user64_long_t)sfsp->f_bsize;
  		sfs.f_iosize = (user64_long_t)sfsp->f_iosize;
@@ -391,7 +803,7 @@ index 79947ec..739c08d 100644
  		sfs.f_files = (user64_long_t)sfsp->f_files;
  		sfs.f_ffree = (user64_long_t)sfsp->f_ffree;
  		sfs.f_fsid = sfsp->f_fsid;
-@@ -14739,7 +14750,7 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+@@ -14770,7 +14868,7 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
  		 * have to fudge the numbers here in that case.   We inflate the blocksize in order
  		 * to reflect the filesystem size as best we can.
  		 */
@@ -400,7 +812,7 @@ index 79947ec..739c08d 100644
  		    /* Hack for 4061702 . I think the real fix is for Carbon to
  		     * look for some volume capability and not depend on hidden
  		     * semantics agreed between a FS and carbon.
-@@ -14749,9 +14760,9 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+@@ -14780,9 +14878,9 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
  		     * disk as they look huge. This change should not affect
  		     * XSAN as they should not setting these to -1..
  		     */
@@ -413,7 +825,7 @@ index 79947ec..739c08d 100644
  			int             shift;
  
  			/*
-@@ -14764,7 +14775,7 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+@@ -14795,7 +14893,7 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
  			 * being smaller than f_bsize.
  			 */
  			for (shift = 0; shift < 32; shift++) {
@@ -422,7 +834,7 @@ index 79947ec..739c08d 100644
  					break;
  				}
  				if ((sfsp->f_bsize << (shift + 1)) > INT_MAX) {
-@@ -14772,9 +14783,9 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+@@ -14803,9 +14901,9 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
  				}
  			}
  #define __SHIFT_OR_CLIP(x, s)   ((((x) >> (s)) > INT_MAX) ? INT_MAX : ((x) >> (s)))
@@ -435,7 +847,7 @@ index 79947ec..739c08d 100644
  #undef __SHIFT_OR_CLIP
  			sfs.f_bsize = (user32_long_t)(sfsp->f_bsize << shift);
  			sfs.f_iosize = (int)lmax(sfsp->f_iosize, sfsp->f_bsize);
-@@ -14782,9 +14793,9 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
+@@ -14813,9 +14911,9 @@ munge_statfs(struct mount *mp, struct vfsstatfs *sfsp,
  			/* filesystem is small enough to be reported honestly */
  			sfs.f_bsize = (user32_long_t)sfsp->f_bsize;
  			sfs.f_iosize = (user32_long_t)sfsp->f_iosize;
@@ -448,29 +860,677 @@ index 79947ec..739c08d 100644
  		}
  		sfs.f_files = (user32_long_t)sfsp->f_files;
  		sfs.f_ffree = (user32_long_t)sfsp->f_ffree;
+diff --git a/bsd/vfs/vfs_vnops.c b/bsd/vfs/vfs_vnops.c
+index bc1bb88..042604e 100644
+--- a/bsd/vfs/vfs_vnops.c
++++ b/bsd/vfs/vfs_vnops.c
+@@ -1593,12 +1593,18 @@ vn_stat_noauth(struct vnode *vp, void *sbptr, kauth_filesec_t *xsec, int isstat6
+ 	/*
+ 	 * Copy from vattr table
+ 	 */
++#if XNU_TARGET_OS_OSX
++	extern uint64_t native_union_export_ino(mount_t mp, uint64_t ino);
++	uint64_t exported_ino = native_union_export_ino(vp->v_mount, (uint64_t)va.va_fileid);
++#else
++	uint64_t exported_ino = (uint64_t)va.va_fileid;
++#endif
+ 	if (isstat64 != 0) {
+ 		sb64->st_dev = va.va_fsid;
+-		sb64->st_ino = (ino64_t)va.va_fileid;
++		sb64->st_ino = (ino64_t)exported_ino;
+ 	} else {
+ 		sb->st_dev = va.va_fsid;
+-		sb->st_ino = (ino_t)va.va_fileid;
++		sb->st_ino = (ino_t)exported_ino;
+ 	}
+ #if !XNU_TARGET_OS_OSX
+ 	if (vp->v_mount != NULL && (vp->v_mount->mnt_flag & MNT_UNION) &&
+diff --git a/iokit/Kernel/IORegistryEntry.cpp b/iokit/Kernel/IORegistryEntry.cpp
+index 1d6b3aa..6e69ac9 100644
+--- a/iokit/Kernel/IORegistryEntry.cpp
++++ b/iokit/Kernel/IORegistryEntry.cpp
+@@ -2478,11 +2478,21 @@ IORegistryIterator::free( void )
+ }
+ 
+ 
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++extern "C" OSIterator *native_rosv_wrap_child_iterator(IORegistryEntry *entry,
++    const IORegistryPlane *plane, OSIterator *iter, bool include_self);
++extern "C" bool native_rosv_skip_recursive_enter(IORegistryEntry *root,
++    IORegistryEntry *next);
++#endif
++
+ IORegistryEntry *
+ IORegistryIterator::getNextObjectFlat( void )
+ {
+ 	IORegistryEntry *   next = NULL;
++	IORegistryEntry *   wrapEntry = NULL;
+ 	OSArray *           links = NULL;
++	OSIterator *        wrapIter = NULL;
++	bool                includeSelf = false;
+ 
+ 	RLOCK;
+ 
+@@ -2493,7 +2503,14 @@ IORegistryIterator::getNextObjectFlat( void )
+ 		    && (links = ((options & kIORegistryIterateParents) ?
+ 		    where->current->getParentSetReference( plane ) :
+ 		    where->current->getChildSetReference( plane )))) {
+-			where->iter = OSCollectionIterator::withCollection( links );
++			if (options & kIORegistryIterateParents) {
++				where->iter = OSCollectionIterator::withCollection( links );
++			} else {
++				wrapEntry = where->current;
++				wrapEntry->retain();
++				includeSelf = (wrapEntry == root);
++				links = OSArray::withArray( links, links->getCount());
++			}
+ 		}
+ 	} else
+ 	// next sibling - release current
+@@ -2501,6 +2518,31 @@ IORegistryIterator::getNextObjectFlat( void )
+ 		where->current->release();
+ 	}
+ 
++	UNLOCK;
++
++	if (wrapEntry) {
++		if (links) {
++			wrapIter = OSCollectionIterator::withCollection( links );
++			links->release();
++		}
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++		if (wrapIter) {
++			wrapIter = native_rosv_wrap_child_iterator( wrapEntry, plane,
++			    wrapIter, includeSelf );
++		}
++#endif
++		RLOCK;
++		if (NULL == where->iter) {
++			where->iter = wrapIter;
++		} else if (wrapIter) {
++			wrapIter->release();
++		}
++		UNLOCK;
++		wrapEntry->release();
++	}
++
++	RLOCK;
++
+ 	if (where->iter) {
+ 		next = (IORegistryEntry *) where->iter->getNextObject();
+ 
+@@ -2528,6 +2570,11 @@ IORegistryIterator::getNextObjectRecursive( void )
+ 	} while ((NULL == next) && exitEntry());
+ 
+ 	if (next) {
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++		if (native_rosv_skip_recursive_enter( root, next )) {
++			return next;
++		}
++#endif
+ 		if (NULL == done) {
+ 			done = OSOrderedSet::withCapacity( 10 );
+ 		}
+diff --git a/iokit/Kernel/IOUserClient.cpp b/iokit/Kernel/IOUserClient.cpp
+index 0d9c70a..2853d1e 100644
+--- a/iokit/Kernel/IOUserClient.cpp
++++ b/iokit/Kernel/IOUserClient.cpp
+@@ -2728,6 +2728,66 @@ is_io_service_match_property_table_bin(
+ 	return internal_io_service_match_property_table(service, matching, matchingCnt, matches);
+ }
+ 
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++extern "C" bool native_union_get_paired_bsd_names(char *sys_buf, size_t sys_len,
++    char *data_buf, size_t data_len);
++static bool native_rosv_volgroup_excluded_proc(void);
++
++static const char *
++native_rosv_bsd_slice_suffix(const char *bsd_name)
++{
++	const char *s = (bsd_name != NULL) ? strrchr(bsd_name, 's') : NULL;
++	if (s == NULL || s == bsd_name || s[1] == '\0') {
++		return NULL;
++	}
++	for (const char *p = s + 1; *p != '\0'; p++) {
++		if (*p < '0' || *p > '9') {
++			return NULL;
++		}
++	}
++	return s;
++}
++
++static void
++native_rosv_rewrite_matching_alias(OSDictionary *dict)
++{
++	if (dict == NULL || native_rosv_volgroup_excluded_proc()) {
++		return;
++	}
++	OSObject *bsdObj = dict->getObject(kIOBSDNameKey);
++	OSString *bsdStr = OSDynamicCast(OSString, bsdObj);
++	if (bsdStr == NULL || bsdStr->getCStringNoCopy() == NULL) {
++		return;
++	}
++	const char *requested = bsdStr->getCStringNoCopy();
++	char sys_bsd[32], data_bsd[32], alias[32];
++	if (!native_union_get_paired_bsd_names(sys_bsd, sizeof(sys_bsd),
++	    data_bsd, sizeof(data_bsd)) || strcmp(sys_bsd, data_bsd) == 0) {
++		return;
++	}
++	const char *sys_s = native_rosv_bsd_slice_suffix(sys_bsd);
++	const char *data_s = native_rosv_bsd_slice_suffix(data_bsd);
++	if (sys_s == NULL || data_s == NULL) {
++		return;
++	}
++	size_t prefix_len = (size_t)(sys_s - sys_bsd);
++	if (prefix_len + strlen(data_s) + 1 > sizeof(alias)) {
++		return;
++	}
++	memcpy(alias, sys_bsd, prefix_len);
++	strlcpy(alias + prefix_len, data_s, sizeof(alias) - prefix_len);
++	if (strcmp(alias, sys_bsd) == 0 || strcmp(alias, data_bsd) == 0 ||
++	    strcmp(requested, alias) != 0) {
++		return;
++	}
++	OSString *replacement = OSString::withCString(data_bsd);
++	if (replacement == NULL) {
++		return;
++	}
++	(void)dict->setObject(kIOBSDNameKey, replacement);
++	replacement->release();
++}
++#endif
+ static kern_return_t
+ internal_io_service_get_matching_services(
+ 	mach_port_t main_port,
+@@ -2748,6 +2808,7 @@ internal_io_service_get_matching_services(
+ 
+ 	if ((dict = OSDynamicCast( OSDictionary, obj))) {
+ 		IOTaskRegistryCompatibilityMatching(current_task(), dict);
++		native_rosv_rewrite_matching_alias(dict);
+ 		*existing = IOUserIterator::withIterator(IOService::getMatchingServices( dict ));
+ 		kr = kIOReturnSuccess;
+ 	} else {
+@@ -2831,6 +2892,7 @@ internal_io_service_get_matching_service(
+ 
+ 	if ((dict = OSDynamicCast( OSDictionary, obj))) {
+ 		IOTaskRegistryCompatibilityMatching(current_task(), dict);
++		native_rosv_rewrite_matching_alias(dict);
+ 		*service = IOService::copyMatchingService( dict );
+ 		kr = *service ? kIOReturnSuccess : kIOReturnNotFound;
+ 	} else {
+@@ -3648,6 +3710,378 @@ is_io_registry_entry_get_registry_entry_id(
+ }
+ 
+ 
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++extern "C" bool native_union_get_paired_bsd_names(char *sys_buf, size_t sys_len,
++    char *data_buf, size_t data_len);
++
++static bool
++native_rosv_volgroup_excluded_proc(void)
++{
++	proc_t p = current_proc();
++	if (!p || proc_pid(p) == 0) {
++		return true;
++	}
++	const char *name = proc_best_name(p);
++	if (!name || name[0] == '\0') {
++		return false;
++	}
++	return strcmp(name, "diskutil") == 0 ||
++	       strcmp(name, "storagekitd") == 0 ||
++	       strcmp(name, "diskarbitrationd") == 0 ||
++	       strcmp(name, "apfsd") == 0 ||
++	       strcmp(name, "APFSUserAgent") == 0 ||
++	       strcmp(name, "Disk Utility") == 0;
++}
++
++static bool
++native_rosv_is_empty_whole_io_media(IORegistryEntry *entry)
++{
++	if (!entry || !entry->metaCast("IOMedia")) {
++		return false;
++	}
++	OSObject *wholeObj = entry->copyProperty("Whole");
++	OSObject *contentObj = entry->copyProperty("Content");
++	OSBoolean *wholeBool = OSDynamicCast(OSBoolean, wholeObj);
++	OSString *contentStr = OSDynamicCast(OSString, contentObj);
++	bool whole = (wholeBool != NULL && wholeBool->getValue());
++	bool empty = (contentStr != NULL && contentStr->getCStringNoCopy() != NULL &&
++	    contentStr->getCStringNoCopy()[0] == '\0');
++	if (wholeObj) {
++		wholeObj->release();
++	}
++	if (contentObj) {
++		contentObj->release();
++	}
++	return whole && empty;
++}
++
++static bool
++native_rosv_entry_matches_bsd(IORegistryEntry *entry, const char *bsd_name)
++{
++	OSObject *bsdObj = entry->copyProperty(kIOBSDNameKey);
++	if (!bsdObj) {
++		return false;
++	}
++	bool match = false;
++	OSString *bsdStr = OSDynamicCast(OSString, bsdObj);
++	if (bsdStr && bsdStr->getCStringNoCopy() &&
++	    strcmp(bsdStr->getCStringNoCopy(), bsd_name) == 0) {
++		match = true;
++	}
++	bsdObj->release();
++	return match;
++}
++
++static IORegistryEntry *
++native_rosv_find_volume_by_bsd(const char *bsd_name)
++{
++	if (!bsd_name || bsd_name[0] == '\0') {
++		return NULL;
++	}
++	OSDictionary *matching = IOService::serviceMatching("AppleAPFSVolume");
++	if (!matching) {
++		return NULL;
++	}
++	OSIterator *iter = IOService::getMatchingServices(matching);
++	matching->release();
++	if (!iter) {
++		return NULL;
++	}
++	IORegistryEntry *found = NULL;
++	OSObject *obj;
++	while ((obj = iter->getNextObject()) != NULL) {
++		IORegistryEntry *vol = OSDynamicCast(IORegistryEntry, obj);
++		if (vol && native_rosv_entry_matches_bsd(vol, bsd_name)) {
++			vol->retain();
++			found = vol;
++			break;
++		}
++	}
++	iter->release();
++	return found;
++}
++
++static bool
++native_rosv_entry_is_system_phys_store(IORegistryEntry *entry)
++{
++	if (!entry || !native_rosv_is_empty_whole_io_media(entry)) {
++		return false;
++	}
++	char sys_bsd[32], data_bsd[32];
++	if (!native_union_get_paired_bsd_names(sys_bsd, sizeof(sys_bsd),
++	    data_bsd, sizeof(data_bsd))) {
++		return false;
++	}
++	IORegistryEntry *cur = native_rosv_find_volume_by_bsd(sys_bsd);
++	if (!cur) {
++		return false;
++	}
++	bool found = false;
++	for (int depth = 0; cur != NULL && depth < 16; depth++) {
++		if (cur == entry) {
++			found = true;
++			break;
++		}
++		IORegistryEntry *parent = cur->copyParentEntry(gIOServicePlane);
++		cur->release();
++		cur = parent;
++	}
++	if (cur) {
++		cur->release();
++	}
++	return found;
++}
++
++static bool
++native_rosv_real_volgroup_uuid(IORegistryEntry *entry)
++{
++	OSObject *vgObj = entry->copyProperty("VolGroupUUID");
++	if (!vgObj) {
++		return false;
++	}
++	OSString *str = OSDynamicCast(OSString, vgObj);
++	bool nonzero = false;
++	if (str && str->getCStringNoCopy()) {
++		const char *s = str->getCStringNoCopy();
++		for (size_t i = 0; s[i] != '\0'; i++) {
++			if (s[i] != '0' && s[i] != '-') {
++				nonzero = true;
++				break;
++			}
++		}
++	}
++	vgObj->release();
++	return nonzero;
++}
++
++static bool
++native_rosv_uuid_object_nonzero(OSObject *obj)
++{
++	OSString *str = OSDynamicCast(OSString, obj);
++	if (!str || !str->getCStringNoCopy()) {
++		return false;
++	}
++	const char *s = str->getCStringNoCopy();
++	for (size_t i = 0; s[i] != '\0'; i++) {
++		if (s[i] != '0' && s[i] != '-') {
++			return true;
++		}
++	}
++	return false;
++}
++
++static OSObject *
++native_rosv_copy_volgroup_uuid(const char *data_bsd)
++{
++	IORegistryEntry *data_entry = native_rosv_find_volume_by_bsd(data_bsd);
++	if (!data_entry) {
++		return NULL;
++	}
++	OSObject *vgObj = data_entry->copyProperty("VolGroupUUID");
++	if (!native_rosv_uuid_object_nonzero(vgObj)) {
++		if (vgObj) {
++			vgObj->release();
++		}
++		vgObj = data_entry->copyProperty("UUID");
++	}
++	data_entry->release();
++	return vgObj;
++}
++
++static OSObject *
++native_rosv_copy_property(IORegistryEntry *entry, const char *name)
++{
++	if (!entry || !name) {
++		return NULL;
++	}
++	if (strcmp(name, "Base") == 0) {
++		if (native_rosv_volgroup_excluded_proc() ||
++		    !native_rosv_entry_is_system_phys_store(entry)) {
++			return NULL;
++		}
++		return OSNumber::withNumber(0ULL, 32);
++	}
++	if (name[0] != 'R' && name[0] != 'V') {
++		return NULL;
++	}
++	bool want_role_val = (strcmp(name, "RoleValue") == 0);
++	bool want_role = (!want_role_val && strcmp(name, "Role") == 0);
++	bool want_vg_uuid = (!want_role_val && !want_role && strcmp(name, "VolGroupUUID") == 0);
++	bool want_group_mnt = (!want_role_val && !want_role && !want_vg_uuid &&
++	    strcmp(name, "VolGroupMntFromName") == 0);
++	if (!want_role_val && !want_role && !want_vg_uuid && !want_group_mnt) {
++		return NULL;
++	}
++	if (!entry->metaCast("AppleAPFSVolume") || native_rosv_volgroup_excluded_proc()) {
++		return NULL;
++	}
++	char sys_bsd[32], data_bsd[32];
++	if (!native_union_get_paired_bsd_names(sys_bsd, sizeof(sys_bsd),
++	    data_bsd, sizeof(data_bsd))) {
++		return NULL;
++	}
++	bool is_sys = native_rosv_entry_matches_bsd(entry, sys_bsd);
++	bool is_data = (!is_sys && native_rosv_entry_matches_bsd(entry, data_bsd));
++	if (!is_sys && !is_data) {
++		return NULL;
++	}
++	if (native_rosv_real_volgroup_uuid(entry)) {
++		return NULL;
++	}
++	if (want_group_mnt) {
++		const char *bsd_name = is_sys ? sys_bsd : data_bsd;
++		char dev_path[40] = "/dev/";
++		size_t bsd_len = strlen(bsd_name);
++		if (bsd_len + sizeof("/dev/") > sizeof(dev_path)) {
++			return NULL;
++		}
++		memcpy(dev_path + sizeof("/dev/") - 1, bsd_name, bsd_len + 1);
++		return OSString::withCString(dev_path);
++	}
++	if (want_role_val) {
++		return OSNumber::withNumber(is_sys ? 0x1ULL : 0x40ULL, 16);
++	}
++	if (want_role) {
++		OSArray *arr = OSArray::withCapacity(1);
++		if (!arr) {
++			return NULL;
++		}
++		OSString *label = OSString::withCStringNoCopy(is_sys ? "System" : "Data");
++		if (!label) {
++			arr->release();
++			return NULL;
++		}
++		bool ok = arr->setObject(label);
++		label->release();
++		if (!ok) {
++			arr->release();
++			return NULL;
++		}
++		return arr;
++	}
++	return native_rosv_copy_volgroup_uuid(data_bsd);
++}
++
++static bool
++native_rosv_needs_properties(IORegistryEntry *entry)
++{
++	if (!entry || !entry->metaCast("AppleAPFSVolume") ||
++	    native_rosv_volgroup_excluded_proc()) {
++		return false;
++	}
++	char sys_bsd[32], data_bsd[32];
++	if (!native_union_get_paired_bsd_names(sys_bsd, sizeof(sys_bsd),
++	    data_bsd, sizeof(data_bsd))) {
++		return false;
++	}
++	return (native_rosv_entry_matches_bsd(entry, sys_bsd) ||
++	        native_rosv_entry_matches_bsd(entry, data_bsd)) &&
++	       !native_rosv_real_volgroup_uuid(entry);
++}
++
++static void
++native_rosv_override_properties(IORegistryEntry *entry, OSDictionary *dict)
++{
++	static const char * const names[] = { "RoleValue", "Role", "VolGroupUUID", "VolGroupMntFromName" };
++	if (!entry || !dict || !native_rosv_needs_properties(entry)) {
++		return;
++	}
++	for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
++		OSObject *value = native_rosv_copy_property(entry, names[i]);
++		if (!value) {
++			continue;
++		}
++		(void)dict->setObject(names[i], value);
++		value->release();
++	}
++}
++
++OSIterator *
++native_rosv_wrap_child_iterator(IORegistryEntry *entry,
++    const IORegistryPlane *plane, OSIterator *iter, bool include_self)
++{
++	if (!iter || !entry || plane != gIOServicePlane ||
++	    native_rosv_volgroup_excluded_proc()) {
++		return iter;
++	}
++	bool is_container = (entry->metaCast("AppleAPFSContainer") != NULL);
++	bool is_system_store = (include_self &&
++	    native_rosv_entry_is_system_phys_store(entry));
++	if (!is_container && !is_system_store) {
++		return iter;
++	}
++	char sys_bsd[32], data_bsd[32];
++	if (is_container && !native_union_get_paired_bsd_names(sys_bsd,
++	    sizeof(sys_bsd), data_bsd, sizeof(data_bsd))) {
++		return iter;
++	}
++	OSArray *children = OSArray::withCapacity(4);
++	if (!children) {
++		return iter;
++	}
++	bool has_sys = false;
++	bool has_data = false;
++	bool copy_ok = true;
++	OSObject *obj;
++	while ((obj = iter->getNextObject()) != NULL) {
++		if (!children->setObject(obj)) {
++			copy_ok = false;
++			break;
++		}
++		if (!is_container) {
++			continue;
++		}
++		IORegistryEntry *child = OSDynamicCast(IORegistryEntry, obj);
++		if (!child || !child->metaCast("AppleAPFSVolume")) {
++			continue;
++		}
++		if (!has_sys && native_rosv_entry_matches_bsd(child, sys_bsd)) {
++			has_sys = true;
++		} else if (!has_data && native_rosv_entry_matches_bsd(child, data_bsd)) {
++			has_data = true;
++		}
++	}
++	bool appended = false;
++	if (copy_ok) {
++		if (is_container) {
++			if (has_sys != has_data) {
++				IORegistryEntry *peer = native_rosv_find_volume_by_bsd(
++				    has_sys ? data_bsd : sys_bsd);
++				if (peer) {
++					appended = children->setObject(peer);
++					peer->release();
++				}
++			}
++		} else if (is_system_store) {
++			appended = children->setObject(entry);
++		}
++	}
++	if (!appended) {
++		children->release();
++		iter->reset();
++		return iter;
++	}
++	OSCollectionIterator *wrapped = OSCollectionIterator::withCollection(children);
++	children->release();
++	if (!wrapped) {
++		iter->reset();
++		return iter;
++	}
++	iter->release();
++	return wrapped;
++}
++
++bool
++native_rosv_skip_recursive_enter(IORegistryEntry *root, IORegistryEntry *next)
++{
++	if (!root || !next || root != next ||
++	    native_rosv_volgroup_excluded_proc()) {
++		return false;
++	}
++	return native_rosv_is_empty_whole_io_media(next);
++}
++#endif /* defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX */
++
+ static OSObject *
+ IOCopyPropertyCompatible(IORegistryEntry * regEntry, const char * name)
+ {
+@@ -3655,6 +4089,13 @@ IOCopyPropertyCompatible(IORegistryEntry * regEntry, const char * name)
+ 	OSObject     * compatProperties;
+ 	OSDictionary * props;
+ 
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++	obj = native_rosv_copy_property(regEntry, name);
++	if (obj) {
++		return obj;
++	}
++#endif
++
+ 	obj = regEntry->copyProperty(name);
+ 	if (obj) {
+ 		return obj;
+@@ -3820,6 +4261,10 @@ is_io_registry_entry_get_property_recursively(
+ 	}
+ #endif
+ 
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++	obj = native_rosv_copy_property(entry, property_name);
++	if (!obj)
++#endif
+ 	obj = entry->copyProperty( property_name,
+ 	    IORegistryEntry::getPlane( plane ), options );
+ 	if (!obj) {
+@@ -3940,14 +4385,34 @@ is_io_registry_entry_get_properties_bin_buf(
+ 			dict->removeObject(gIOUserServicePropertiesKey);
+ 			dict->removeObject(gIOCompatibilityPropertiesKey);
+ 			dict->merge(OSDynamicCast(OSDictionary, compatProperties));
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++			native_rosv_override_properties(entry, dict);
++#endif
+ 			if (!dict->serialize(s)) {
+ 				err = kIOReturnUnsupported;
+ 			}
+ 			dict->release();
+ 		}
+ 		compatProperties->release();
+-	} else if (!entry->serializeProperties(s)) {
+-		err = kIOReturnUnsupported;
++	} else {
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++		bool synthetic = native_rosv_needs_properties(entry);
++		if (synthetic) {
++			OSDictionary * dict = entry->dictionaryWithProperties();
++			if (!dict) {
++				err = kIOReturnNoMemory;
++			} else {
++				native_rosv_override_properties(entry, dict);
++				if (!dict->serialize(s)) {
++					err = kIOReturnUnsupported;
++				}
++				dict->release();
++			}
++		} else
++#endif
++		if (!entry->serializeProperties(s)) {
++			err = kIOReturnUnsupported;
++		}
+ 	}
+ 
+ 	if (kIOReturnSuccess == err) {
+@@ -4228,8 +4693,15 @@ is_io_registry_entry_get_child_iterator(
+ {
+ 	CHECK( IORegistryEntry, registry_entry, entry );
+ 
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++	const IORegistryPlane * regPlane = IORegistryEntry::getPlane( plane );
++	OSIterator * iter = entry->getChildIterator( regPlane );
++	iter = native_rosv_wrap_child_iterator( entry, regPlane, iter, false );
++	*iterator = IOUserIterator::withIterator( iter );
++#else
+ 	*iterator = IOUserIterator::withIterator(entry->getChildIterator(
+ 		    IORegistryEntry::getPlane( plane )));
++#endif
+ 
+ 	return kIOReturnSuccess;
+ }
 diff --git a/iokit/bsddev/IOKitBSDInit.cpp b/iokit/bsddev/IOKitBSDInit.cpp
-index 2b49e3c..2ee3c7a 100644
+index 2b49e3c..ba1d2b5 100644
 --- a/iokit/bsddev/IOKitBSDInit.cpp
 +++ b/iokit/bsddev/IOKitBSDInit.cpp
-@@ -1943,3 +1943,165 @@ IOVnodeGetEntitlement(vnode_t vnode, int64_t off, const char *entitlement)
+@@ -1943,3 +1943,85 @@ IOVnodeGetEntitlement(vnode_t vnode, int64_t off, const char *entitlement)
  	}
  	return value;
  }
 +
 +#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
 +/*
-+ * The owner macOS System + Data volume group in IORegistry. On a Mac, System and Data are two
-+ * AppleAPFSVolume entries of one AppleAPFSContainer whose VolGroupUUID equals Data's UUID, with
-+ * RoleValue 1 ("System") and 64 ("Data"), on an internal solid-state block device. Here the
-+ * verified System image(s) and the writable Data volume come from separate containers (for
-+ * instance UFS verified windows and NativeRamBlock). IASFilesystemUtils, DistributionKit,
-+ * softwareupdated and DiskArbitration resolve the pair from statfs + IORegistry without talking
-+ * to apfs.kext: they check "Protocol Characteristics" -> "Physical Interconnect Location" =
-+ * "Internal" on the ancestor IOBlockStorageDevice, read RoleValue and VolGroupUUID on each
-+ * AppleAPFSVolume, and iterate the parent AppleAPFSContainer's gIOServicePlane children to find
-+ * the sibling role volume. Attaching Data to System's container and the active System volume to
-+ * Data's container adds the secondary gIOServicePlane child links while keeping each volume's
-+ * primary parent (parents[0], returned by getParentEntry/copyParentEntry) unchanged.
++ * The owner Data volume is backed by the virtual UFS/NativeRamBlock device.  Mark
++ * that block device Internal and Solid State so DiskArbitration, Disk Utility and
++ * System Settings describe the storage as a built-in disk.  The System/Data volume
++ * group properties are synthesized at the IOKit userland boundary in IOUserClient
++ * so low-level disk daemons still see the real APFS container layout.
 + */
 +static IOService *
 +native_copy_apfs_volume(const char *mntfrom)
@@ -503,30 +1563,7 @@ index 2b49e3c..2ee3c7a 100644
 +	return found;
 +}
 +
-+static void
-+native_set_apfs_volume_group_props(IOService *vol, OSString *group_uuid,
-+    uint16_t role_value, const char *role_name, const char *mntfrom)
-+{
-+	if (vol == NULL || group_uuid == NULL) {
-+		return;
-+	}
-+	vol->setProperty("VolGroupUUID", group_uuid);
-+	vol->setProperty("RoleValue", (unsigned long long)role_value, 16);
-+	OSString *role_str = OSString::withCString(role_name);
-+	OSArray *role_arr = OSArray::withCapacity(1);
-+	if (role_str != NULL && role_arr != NULL && role_arr->setObject(role_str)) {
-+		vol->setProperty("Role", role_arr);
-+	}
-+	OSSafeReleaseNULL(role_arr);
-+	OSSafeReleaseNULL(role_str);
-+	if (mntfrom != NULL && mntfrom[0] != '\0') {
-+		vol->setProperty("VolGroupMntFromName", mntfrom);
-+	}
-+}
-+
 +extern "C" void native_owner_macos_data_device_internal(const char *data_mntfrom);
-+extern "C" void native_owner_macos_volume_group(const char *sys_mntfrom,
-+    const char *base_mntfrom, const char *data_mntfrom);
 +
 +extern "C" void
 +native_owner_macos_data_device_internal(const char *data_mntfrom)
@@ -566,55 +1603,5 @@ index 2b49e3c..2ee3c7a 100644
 +		break;
 +	}
 +	vol->release();
-+}
-+
-+extern "C" void
-+native_owner_macos_volume_group(const char *sys_mntfrom, const char *base_mntfrom,
-+    const char *data_mntfrom)
-+{
-+	IOService *sys_vol = native_copy_apfs_volume(sys_mntfrom);
-+	IOService *data_vol = native_copy_apfs_volume(data_mntfrom);
-+	IOService *base_vol = (base_mntfrom != NULL && sys_mntfrom != NULL &&
-+	    strcmp(base_mntfrom, sys_mntfrom) != 0) ? native_copy_apfs_volume(base_mntfrom) : NULL;
-+
-+	if (sys_vol != NULL && data_vol != NULL) {
-+		OSObject *uuid_obj = data_vol->copyProperty("UUID");
-+		OSString *group_uuid = OSDynamicCast(OSString, uuid_obj);
-+		if (group_uuid != NULL) {
-+			native_set_apfs_volume_group_props(sys_vol, group_uuid, 1, "System", sys_mntfrom);
-+			native_set_apfs_volume_group_props(data_vol, group_uuid, 64, "Data", data_mntfrom);
-+			if (base_vol != NULL && base_vol != sys_vol) {
-+				native_set_apfs_volume_group_props(base_vol, group_uuid, 1, "System", sys_mntfrom);
-+			}
-+			IORegistryEntry *sys_container = sys_vol->copyParentEntry(gIOServicePlane);
-+			IORegistryEntry *data_container = data_vol->copyParentEntry(gIOServicePlane);
-+			if (sys_container != NULL && data_container != NULL && sys_container != data_container &&
-+			    sys_container->metaCast("AppleAPFSContainer") != NULL &&
-+			    data_container->metaCast("AppleAPFSContainer") != NULL) {
-+				data_vol->attachToParent(sys_container, gIOServicePlane);
-+				sys_vol->attachToParent(data_container, gIOServicePlane);
-+			}
-+			if (base_vol != NULL && base_vol != sys_vol) {
-+				IORegistryEntry *base_container = base_vol->copyParentEntry(gIOServicePlane);
-+				if (base_container != NULL && base_container != sys_container &&
-+				    base_container != data_container &&
-+				    base_container->metaCast("AppleAPFSContainer") != NULL) {
-+					data_vol->attachToParent(base_container, gIOServicePlane);
-+				}
-+				OSSafeReleaseNULL(base_container);
-+			}
-+			OSSafeReleaseNULL(data_container);
-+			OSSafeReleaseNULL(sys_container);
-+			IOLog("owner Data: APFS volume group %s (%s System, %s Data)\n",
-+			    group_uuid->getCStringNoCopy(),
-+			    sys_mntfrom != NULL ? sys_mntfrom : "?",
-+			    data_mntfrom != NULL ? data_mntfrom : "?");
-+		}
-+		OSSafeReleaseNULL(uuid_obj);
-+	}
-+
-+	OSSafeReleaseNULL(base_vol);
-+	OSSafeReleaseNULL(data_vol);
-+	OSSafeReleaseNULL(sys_vol);
 +}
 +#endif /* defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX */

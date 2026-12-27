@@ -42,29 +42,49 @@ class Macos27SystemIntegrationTest(unittest.TestCase):
             '--- a/bsd/vfs/vfs_syscalls.c',
             '--- a/bsd/vfs/vfs_attrlist.c',
             'native_owner_macos_data_device_internal',
-            'native_owner_macos_volume_group',
+            'native_owner_data_volfsid',
+            'native_union_export_ino',
+            'native_union_export_parent_ino',
+            'native_union_get_paired_bsd_names',
+            'vfs_setmntsystemdata(data_mount)',
+            'VOL_CAP_FMT_VOL_GROUPS',
+            'native_rosv_copy_property',
+            'native_rosv_needs_properties',
+            'native_rosv_override_properties',
+            'native_rosv_wrap_child_iterator',
+            'native_rosv_is_empty_whole_io_media',
+            'native_rosv_entry_is_system_phys_store',
+            'native_rosv_skip_recursive_enter',
+            'native_rosv_rewrite_matching_alias',
+            'native_rosv_bsd_slice_suffix',
+            'native_rosv_uuid_object_nonzero',
+            'IORegistryIterator::getNextObjectFlat',
             '"VolGroupUUID"',
             '"RoleValue"',
             '"VolGroupMntFromName"',
+            'kIOBSDNameKey',
             '"Physical Interconnect Location"',
             '"Virtual Interface"',
-            'attachToParent',
             'native_is_owner_data_mount',
             'native_owner_root_space',
             'native_owner_root_vfsattr',
         ):
             self.assertIn(marker, text)
 
-        # Separate APFS containers have independent overlapping inode numbers (both start at ino 2);
-        # advertising VFS MNT_EXT_ROOT_DATA_VOL or VOL_CAP_FMT_VOL_GROUPS causes CarbonCore FileIDMap
-        # in coreservicesd to merge their inode namespaces and spin on zero entry refs.
+        # Separate APFS containers have independent overlapping inode numbers (both start at ino 2).
+        # The cross-container volume group advertises translated inode numbers and virtual physical
+        # disks/APFS container volumes, while MNT_DONTBROWSE must not hide the synthesized system volume.
         diff_body = text[text.index('diff --git'):]
-        for forbidden in (
-            'vfs_setmntsystemdata(',
-            'VOL_CAP_FMT_VOL_GROUPS',
-            'MNT_DONTBROWSE',
+        self.assertNotIn('MNT_DONTBROWSE', diff_body)
+        for obsolete in (
+            'native_owner_macos_volume_group',
+            'native_set_apfs_volume_group_props',
+            'attachToParent(gIOServicePlane)',
         ):
-            self.assertNotIn(forbidden, diff_body)
+            self.assertFalse(
+                any(line.startswith('+') and obsolete in line for line in text.splitlines()),
+                obsolete,
+            )
 
     def test_credential_manager_prelink_and_in_kernel_engine_defaults(self):
         profile = tomllib.loads((PROFILE_DIR / 'profile.toml').read_text())
