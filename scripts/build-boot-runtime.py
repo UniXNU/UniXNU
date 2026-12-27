@@ -50,12 +50,23 @@ def os_mount(image, work):
     mount = work / 'os-mount'
     mount.mkdir()
     attached = plistlib.loads(subprocess.check_output(['hdiutil', 'attach', '-readonly', '-nobrowse',
-                                                       '-mountpoint', str(mount), '-plist', str(image)]))
+                                                       '-noverify', '-nomount', '-plist', str(image)]))
+    volume = next((item.get('dev-entry') for item in attached.get('system-entities', [])
+                   if item.get('potentially-mountable') and item.get('dev-entry')), None)
     device = attached['system-entities'][0]['dev-entry']
+    if not volume:
+        subprocess.run(['hdiutil', 'detach', device, '-force'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        raise SystemExit(f'{image}: no mountable APFS volume in OS image')
     try:
+        subprocess.run(['diskutil', 'mount', 'readOnly', '-mountPoint', str(mount), str(volume)],
+                       check=True, stdout=subprocess.DEVNULL)
         yield mount
     finally:
-        run('hdiutil', 'detach', device)
+        subprocess.run(['diskutil', 'unmount', str(mount), 'force'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(['hdiutil', 'detach', device, '-force'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def checkout(path, pin):
