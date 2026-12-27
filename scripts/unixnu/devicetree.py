@@ -211,16 +211,30 @@ REFERENCES = {'interrupt-parent': None, 'iommus': '#iommu-cells', 'clocks': '#cl
 
 def hardware_properties(entry, handles, base=0):
     properties = []
+    board_u32 = set(entry.strings('unixnu,adt-u32'))
+    board_u64 = set(entry.strings('unixnu,adt-u64'))
+    board_arrays = set(entry.strings('unixnu,adt-u32-array'))
+    board_props = board_u32 | board_u64 | board_arrays
+    reserved = STRINGS | U32 | U64 | FLAGS | REFERENCES.keys() | {'name', 'reg', 'interrupts', 'status'}
+    if len(board_props) != len(board_u32) + len(board_u64) + len(board_arrays) or board_props & reserved:
+        raise Error(f'{entry.name}: conflicting ADT property types')
+    if board_props - entry.properties.keys():
+        raise Error(f'{entry.name}: declared ADT property is missing')
     for key, raw in entry.properties.items():
         if key in STRINGS:
             entry.strings(key)
             properties.append((key, raw))
-        elif key in U32:
+        elif key in U32 or key in board_u32:
             properties.append((key, struct.pack('<I', entry.scalar(key))))
-        elif key in U64:
+        elif key in board_arrays:
             cells = entry.cells(key)
-            if len(cells) not in (1, 2):
-                raise Error(f'{entry.name}: {key} requires one or two cells')
+            if not cells:
+                raise Error(f'{entry.name}: {key} requires a nonempty cell array')
+            properties.append((key, struct.pack(f'<{len(cells)}I', *cells)))
+        elif key in U64 or key in board_u64:
+            cells = entry.cells(key)
+            if len(cells) not in ((2,) if key in board_u64 else (1, 2)):
+                raise Error(f'{entry.name}: invalid cell count for {key}')
             properties.append((key, struct.pack('<Q', number(cells))))
         elif key in FLAGS:
             if raw:
