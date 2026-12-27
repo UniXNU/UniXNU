@@ -112,6 +112,23 @@ Kernel arguments that the macOS patch series adds:
 | `timebase-hz=24000000` | Gives user space a 24 MHz timebase when the hardware counter runs at another rate |
 | `gpu-addon=1` | Writes the Metal plugin to `/Library/GPUBundles` |
 
+### Optional fingerprint runtime {#fingerprint}
+
+For a macOS board with a fingerprint driver, set `payload.runtime.fingerprint`
+to `true` in the device profile override. Provide two scripts in the device
+repository. The macOS runtime runs them in this order.
+
+1. `scripts/stage-fingerprint-firmware.py OUTPUT` stages the owner's firmware
+   under `OUTPUT/firmware`. Omit this script from `firmware_tools` to avoid
+   staging it twice.
+2. `scripts/build-fingerprint-app.py OUTPUT` builds the signed service and
+   writes one `org.unixnu.*fingerprint*.plist` in the output directory.
+   If the client lives in another checkout, verify its driver ABI before building.
+
+Check that `fingerprint-addon.bin` includes the service under `fingerprint/`
+and its job under `Library/LaunchDaemons/`. Keep proprietary firmware,
+owner credentials and enrolled templates out of Git.
+
 ## 3. Select the profile {#select}
 
 `--os` applies to one command. Pass it to every command of a macOS build, or
