@@ -17,6 +17,7 @@ import hashlib
 import io
 import json
 import os
+import shlex
 from pathlib import Path
 import plistlib
 import re
@@ -317,6 +318,9 @@ def compiler_flag_sets(sdk: str, debug: bool = False, target: str = DEFAULT_TARG
     """
     triple = TARGET_CONFIG[target]['triple']
     base = ['-target', triple, '-isysroot', sdk]
+    extra_arch = shlex.split(os.environ.get('NM_ARCH_FLAGS', ''))
+    if extra_arch:
+        base.extend(extra_arch)
     if debug:
         dbg = [*base, '-O2', '-g', '-fstack-protector-strong']
         return list(dbg), list(dbg), list(dbg)
@@ -753,7 +757,7 @@ def check_env(mesa_arm64e: Path, mesa_src: Path, target: str = DEFAULT_TARGET):
     # 3. llvm-objcopy + codesign + rust-pac-rewrite.py
     objcopy = find_tool('llvm-objcopy', ('/opt/homebrew/opt/llvm/bin/llvm-objcopy', '/usr/local/opt/llvm/bin/llvm-objcopy'))
     record('llvm_objcopy', bool(objcopy), objcopy or 'missing')
-    codesign = find_tool('codesign', ('/usr/bin/codesign',))
+    codesign = shutil.which('codesign') or find_tool('codesign', ('/usr/bin/codesign',))
     record('codesign', bool(codesign), codesign or 'missing')
     pac_rewriter = ROOT / 'scripts/rust-pac-rewrite.py'
     record('rust_pac_rewrite', pac_rewriter.is_file(), str(pac_rewriter))
