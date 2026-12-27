@@ -73,6 +73,20 @@ def rewrite_sources():
         isa.write_text(text.replace(ISA_APPLE, ISA_ANY))
         info('patched corecrypto/arm64_isa_compatibility.h: standard vector syntax for non-Apple clang')
 
+    # Ubuntu 22.04 ships unifdef 2.10. It loses the next #endif after a bare #error
+    # or a multiline #endif comment. Keep the conditions and the error intact.
+    for header, old, new in (
+        ('bsd/net/pfvar.h', '#if PF_MD5_DIGEST_LENGTH != MD5_DIGEST_LENGTH\n#error\n',
+         '#if PF_MD5_DIGEST_LENGTH != MD5_DIGEST_LENGTH\n#error PF_MD5_DIGEST_LENGTH differs from MD5_DIGEST_LENGTH\n'),
+        ('libkern/libkern/c++/OSEndianTypes.h', '#endif /* __cplusplus\n        */', '#endif /* __cplusplus */'),
+        ('libkern/libkern/c++/OSEndianTypes.h', '#endif /* ! _OS_OSENDIANHELPER_H\n        */',
+         '#endif /* ! _OS_OSENDIANHELPER_H */'),
+    ):
+        path = XNU / header
+        if path.is_file() and old in (text := path.read_text()):
+            path.write_text(text.replace(old, new))
+            info(f'patched {header} for unifdef 2.10')
+
     # SETUP/kextsymboltool's seekFile() treats `offset != lseek()` as a full disk. check_all_exports runs it with
     # `-output /dev/null`, where Linux lseek() returns 0, so the export check failed after the kernel link. make
     # rebuilds the tool when its source changes.
