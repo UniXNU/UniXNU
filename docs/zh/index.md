@@ -1,10 +1,10 @@
 ---
 layout: home
 migration:
-  title: 迁移通知
-  text: 请更新设备仓库，接入共享 SoC 支持并统一组件名称。
-  label: 迁移指南
-  link: /zh/porting/migration
+  title: 项目声明
+  text: UniXNU 不接受任何形式的赞助，与第三方单机整合仓库（monorepo）及外部宣传无关。
+  label: 查看声明
+  link: /zh/notice
 hero:
   text: 在非 Apple ARM64 硬件上运行 iOS 与 macOS
   tagline: 类似 OpenCore 的通用 UEFI 环境和驱动加载系统，配合设备树平台、针对 XNU 的补丁，以及可编译出可启动镜像的构建流程。

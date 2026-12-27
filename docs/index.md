@@ -1,10 +1,10 @@
 ---
 layout: home
 migration:
-  title: Migration notice
-  text: Update your device repository for shared SoC support and canonical component names.
-  label: Migration guide
-  link: /porting/migration
+  title: Project notice
+  text: UniXNU accepts no sponsorships and is not affiliated with third-party single-device monorepos or external promotion.
+  label: Read notice
+  link: /notice
 hero:
   text: Run iOS and macOS on non-Apple ARM64 hardware
   tagline: A general UEFI environment and driver loading system, similar to OpenCore, with a device tree platform, patches for XNU and a build that produces a bootable image.
