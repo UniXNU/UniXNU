@@ -595,3 +595,25 @@ UniXNUSetEntryVariables (
 
   return Result;
 }
+
+VOID
+UniXNUClearVolatileEntryVariables (
+  IN UNIXNU_ENTRY  *Entry
+  )
+{
+  EFI_STATUS       Status;
+  UINTN            Index;
+  UNIXNU_VARIABLE  *Var;
+
+  for (Index = 0; Index < Entry->VariableCount; Index++) {
+    Var = &Entry->Variables[Index];
+    if ((Var->Attributes & EFI_VARIABLE_NON_VOLATILE) != 0) {
+      continue;
+    }
+
+    Status = gRT->SetVariable (Var->Name, &Var->Guid, 0, 0, NULL);
+    if (EFI_ERROR (Status) && (Status != EFI_NOT_FOUND)) {
+      UniXNULog ("variable clear %g:%s: %r", &Var->Guid, Var->Name, Status);
+    }
+  }
+}
