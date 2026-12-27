@@ -1424,9 +1424,11 @@ ApplyRoot (
     Config->Theme = UniXNUThemeDefault;
   } else if (AsciiStriCmp (Theme, "oc-like") == 0) {
     Config->Theme = UniXNUThemeOcLike;
+  } else if (AsciiStriCmp (Theme, "grub") == 0) {
+    Config->Theme = UniXNUThemeGrub;
   } else {
     Config->Theme = UniXNUThemeDefault;
-    ConfigError (Config, "[ui] theme '%a' is not default or oc-like", Theme);
+    ConfigError (Config, "[ui] theme '%a' must be default, oc-like or grub", Theme);
   }
 
   List = TomlGet (Root, "driver");
