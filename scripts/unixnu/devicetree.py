@@ -216,7 +216,10 @@ def hardware_properties(entry, handles, base=0):
             entry.strings(key)
             properties.append((key, raw))
         elif key in U32:
-            properties.append((key, struct.pack('<I', entry.scalar(key))))
+            packed = struct.pack('<I', entry.scalar(key))
+            properties.append((key, packed))
+            if key == 'phandle':
+                properties.append(('AAPL,phandle', packed))
         elif key in U64:
             cells = entry.cells(key)
             if len(cells) not in (1, 2):
@@ -318,8 +321,8 @@ def generate(dtb, config, *, unique_chip_id=None, data=False, trust=False, addon
         raise Error('Pass --unique-chip-id HEX for this board')
     if options.get('owned_memory_size'):
         size = int(str(options['owned_memory_size']), 0)
-        if not 0x10000000 <= size <= 0x200000000 or size % 0x200000:
-            raise Error('Owned memory must be 256 MiB to 8 GiB in 2 MiB steps')
+        if not 0x10000000 <= size <= 0x400000000 or size % 0x200000:
+            raise Error('Owned memory must be 256 MiB to 16 GiB in 2 MiB steps')
         chosen.append(('darwinboot-memory-size', struct.pack('<Q', size)))
     # A table DarwinBoot fills with the ranges of the window the kernel must not use (gaps between DRAM banks, memory the firmware
     # keeps). With it the window may span more than one run of free memory; only an OS profile whose XNU reads the property sets it.

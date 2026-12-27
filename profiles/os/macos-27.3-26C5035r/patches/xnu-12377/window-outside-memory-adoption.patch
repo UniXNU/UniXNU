@@ -411,8 +411,8 @@ diff --color -ruN a/osfmk/arm64/arm_vm_init.c b/osfmk/arm64/arm_vm_init.c
 +	if (high > gPhysBase) {
 +		high = gPhysBase & ~((pmap_paddr_t)ARM_TT_TWIG_OFFMASK);
 +	}
-+	/* The aperture's addresses for the span come out of the kernel's address space: no more than 4 GiB of it. */
-+	if (high <= low || high - low > ((pmap_paddr_t)4 << 30)) {
++	/* The aperture's addresses for the span come out of the kernel's address space below gVirtBase: up to 8 GiB fits easily in the 56 GiB gap. */
++	if (high <= low || high - low > ((pmap_paddr_t)8 << 30)) {
 +		arm_vm_outside_count = 0;
 +		return;
 +	}

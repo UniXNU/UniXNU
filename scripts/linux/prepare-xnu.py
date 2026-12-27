@@ -9,6 +9,7 @@
 Each rewrite checks whether it is still needed, so both modes can run on every build.
 """
 from pathlib import Path
+import os
 import shutil
 import subprocess
 import sys
@@ -87,6 +88,62 @@ def rewrite_sources():
         tool.write_text(text)
         info('patched SETUP/kextsymboltool/kextsymboltool.c: lseek() on /dev/null is not a write error')
 
+    # Upstream LLVM 24 supports 1..3 arguments for __ptrauth; Apple clang's 4th
+    # argument "authenticates-null-values" is not accepted on Linux clang.
+    for rel in ('libkern/os/base.h', 'iokit/IOKit/IOCircularDataQueueImplementation.h'):
+        hdr = XNU / rel
+        if hdr.is_file():
+            htext = hdr.read_text()
+            if ', "authenticates-null-values")' in htext:
+                hdr.write_text(htext.replace(', "authenticates-null-values")', ')'))
+                info(f'patched {rel}: dropped Apple-only 4th __ptrauth arg for upstream clang')
+                for stamp in FAKEROOT.glob('.xnu-*-headers'):
+                    stamp.unlink(missing_ok=True)
+
+    # Upstream clang lacks __builtin_load_member_function_pointer, so iig's fallback
+    # union cast leaks the member-function PAC discriminator instead of cfnty's on arm64e.
+    iig_old = '#define SimpleMemberFunctionCast(cfnty, self, func) ({ union { typeof(func) memfun; cfnty cfun; } pair; pair.memfun = func; pair.cfun; })'
+    iig_new = (
+        '#if __has_feature(ptrauth_calls)\n'
+        '#include <ptrauth.h>\n'
+        '#define SimpleMemberFunctionCast(cfnty, self, func) ({ union { typeof(func) memfun; void *ptr; } _in; '
+        'union { void *ptr; cfnty cfun; } _out; _in.memfun = (func); '
+        '_out.ptr = ptrauth_sign_unauthenticated(ptrauth_strip(_in.ptr, ptrauth_key_function_pointer), '
+        'ptrauth_key_function_pointer, ptrauth_type_discriminator(cfnty)); _out.cfun; })\n'
+        '#else\n'
+        + iig_old + '\n'
+        '#endif'
+    )
+    iig_fix_script = ROOT / '.cache/linux/fix-iig-ptrauth.py'
+    iig_fix_script.parent.mkdir(parents=True, exist_ok=True)
+    iig_fix_script.write_text(
+        'import sys\nfrom pathlib import Path\n'
+        f'OLD = {iig_old!r}\nNEW = {iig_new!r}\n'
+        'p = Path(sys.argv[1])\nt = p.read_text()\n'
+        'if "ptrauth_type_discriminator" not in t and OLD in t:\n'
+        '    p.write_text(t.replace(OLD, NEW))\n'
+    )
+    for rel, needle, out_expr in (
+        ('iokit/DriverKit/Makefile',
+         '$(_v)$(IIG) --def $< --header $@ --impl $(patsubst %.h,%.iig.cpp,$@) --framework-name DriverKit ${OTHER_IIG_FLAGS} -- ${OTHER_IIG_CFLAGS} $(_vstdout)',
+         '$(patsubst %.h,%.iig.cpp,$@)'),
+        ('iokit/Tests/TestServices/Makefile',
+         '$(_v)$(IIG) --def $< --header $@ --impl $(patsubst %.h,%.iig.cpp.tmp,$@) ${OTHER_IIG_FLAGS} -- ${OTHER_IIG_CFLAGS} $(_vstdout)',
+         '$(patsubst %.h,%.iig.cpp.tmp,$@)'),
+    ):
+        mk = XNU / rel
+        if mk.is_file():
+            mtext = mk.read_text()
+            if 'fix-iig-ptrauth.py' not in mtext and needle in mtext:
+                mk.write_text(mtext.replace(needle, f'{needle}\n\t$(_v)python3 {iig_fix_script} {out_expr}', 1))
+                info(f'patched {rel}: fix arm64e SimpleMemberFunctionCast PAC discriminator')
+    if (ROOT / 'build/xnu').is_dir():
+        for generated in (ROOT / 'build/xnu').rglob('*.iig.cpp'):
+            gtext = generated.read_text(errors='ignore')
+            if 'ptrauth_type_discriminator' not in gtext and iig_old in gtext:
+                generated.write_text(gtext.replace(iig_old, iig_new))
+                info(f'patched generated {generated}: arm64e SimpleMemberFunctionCast PAC')
+
     (FAKEROOT / 'usr/include').mkdir(parents=True, exist_ok=True)
     shutil.copyfile(HERE / 'TargetConditionals.h', FAKEROOT / 'usr/include/TargetConditionals.h')
 
@@ -119,8 +176,10 @@ def build_cc_kext():
     objects = src / 'cc_kext'
     objects.mkdir(parents=True, exist_ok=True)
     out.parent.mkdir(parents=True, exist_ok=True)
+    arch = os.environ.get('UNIXNU_XNU_ARCH', 'arm64')
+    ios_ver = os.environ.get('UNIXNU_IOS_VERSION', '17.0')
     for name in PROFILE_SOURCES:
-        subprocess.run(['xcrun', 'clang', '-target', 'arm64-apple-ios17.0', '-arch', 'arm64', '-isysroot', FAKEROOT,
+        subprocess.run(['xcrun', 'clang', '-target', f'{arch}-apple-ios{ios_ver}', '-arch', arch, '-isysroot', FAKEROOT,
                         '-mkernel', '-DKERNEL_USE', '-O3', '-fPIC', '-w',
                         '-I', rt / 'include', '-I', FAKEROOT / 'System/Library/Frameworks/Kernel.framework/Headers',
                         '-idirafter', src / 'Libc/include', '-idirafter', XNU / 'libsyscall/wrappers',

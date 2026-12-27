@@ -129,6 +129,7 @@ def build_boot_shims(work, base=None):
     exe = tree / 'bootshim/apfs_boot_util'
     sdk = subprocess.check_output(['xcrun', '--sdk', 'macosx', '--show-sdk-path'], text=True).strip()
     run('xcrun', '--sdk', 'macosx', 'clang', '-target', 'arm64e-apple-macos27.0', '-isysroot', sdk, '-O2', '-Wall', '-Werror',
+        '-Wl,-segalign,0x4000',
         ROOT / 'scripts/macos-boot-shims/apfs_boot_util.c', '-o', exe)
     run('codesign', '--force', '--sign', '-', '--pagesize', '4096', '--identifier', 'org.unixnu.apfs_boot_util', exe)
     if base is None:

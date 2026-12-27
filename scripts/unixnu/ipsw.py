@@ -338,7 +338,23 @@ def decrypt_aea(path):
                 and data.get('size') == out.stat().st_size:
             return out
     if platform.system() != 'Darwin':
-        raise Error(f'{path.name} is AEA encrypted; decrypting it needs macOS /usr/bin/aea')
+        import shutil, tempfile
+        ipsw_bin = shutil.which('ipsw') or (str(Path.home() / '.local/bin/ipsw') if (Path.home() / '.local/bin/ipsw').is_file() else None)
+        if not ipsw_bin:
+            raise Error(f'{path.name} is AEA encrypted; install blacktop/ipsw on Linux or run on macOS /usr/bin/aea')
+        log(f'ipsw: decrypting {path.name} with Linux pure-Go ipsw fw aea')
+        with tempfile.TemporaryDirectory(prefix='unixnu-aea-') as td:
+            result = subprocess.run([ipsw_bin, 'fw', 'aea', str(path), '-o', td], capture_output=True, text=True)
+            dec = Path(td) / out.name
+            if result.returncode or not dec.is_file():
+                raise Error(f'ipsw fw aea decrypt of {path.name} failed: {result.stderr.strip()[-300:]}')
+            partial = out.with_suffix(out.suffix + '.partial')
+            shutil.copyfile(dec, partial)
+            partial.rename(out)
+        source = json.loads(path.with_suffix(path.suffix + '.json').read_text())
+        record.write_text(json.dumps({'member': source.get('member'), 'aea_sha256': source.get('sha256'),
+                                      'size': out.stat().st_size, 'sha256': sha256_file(out)}, indent=2) + '\n')
+        return out
     tool('aea', 'macOS /usr/bin/aea decrypts AEA disk images')
     ipsw = tool('ipsw', 'the ipsw tool fetches the AEA key (brew install blacktop/tap/ipsw)')
     log(f'ipsw: fetching the AEA key of {path.name}')
