@@ -363,6 +363,36 @@ def spotlight_off_job():
     return dict(Label='org.unixnu.spotlight-off', RunAtLoad=True, ProgramArguments=['/bin/sh', '-c', command])
 
 
+def powerlog_after_unlock_job():
+    """Restart PerfPowerServices once the console login has unlocked the keybag.
+
+    On automatic login PerfPowerServices starts before loginwindow unlocks the
+    keybag, sees KEYBAG: Locked and stays in lite mode without opening the
+    PowerLog database.  Wait for the console session, then restart it if it
+    does not hold the database open so PowerLogCore records battery and
+    screen-on history again.
+    """
+    command = (
+        'while :; do\n'
+        '    /usr/bin/who 2>/dev/null | /usr/bin/grep -q " console" && break\n'
+        '    /bin/sleep 2\n'
+        'done\n'
+        'for attempt in 1 2 3; do\n'
+        '    /bin/sleep 3\n'
+        '    pid=$(/usr/bin/pgrep -x PerfPowerServices)\n'
+        '    if [ -n "$pid" ] && /usr/sbin/lsof -p "$pid" 2>/dev/null | '
+        '/usr/bin/grep -q "CurrentPowerlog.PLSQL"; then\n'
+        '        exit 0\n'
+        '    fi\n'
+        '    [ -n "$pid" ] && /bin/kill "$pid"\n'
+        '    /bin/sleep 5\n'
+        'done\n'
+        'exit 0'
+    )
+    return dict(Label='org.unixnu.powerlog-after-unlock', RunAtLoad=True,
+                ProgramArguments=['/bin/sh', '-c', command])
+
+
 def securetoken_disable_job():
     """Disable SecureToken on existing local macOS users (uid >= 500) via opendirectoryd/dscl.
 
@@ -784,6 +814,8 @@ def main():
             if request.get('spotlight_off', True):
                 (jobs / 'org.unixnu.spotlight-off.plist').write_bytes(
                     plistlib.dumps(spotlight_off_job(), fmt=plistlib.FMT_XML))
+            (jobs / 'org.unixnu.powerlog-after-unlock.plist').write_bytes(
+                plistlib.dumps(powerlog_after_unlock_job(), fmt=plistlib.FMT_XML))
             directories = ['Library/LaunchDaemons', jobs]
             manual = work / 'desktop-share'
             manual.mkdir()
