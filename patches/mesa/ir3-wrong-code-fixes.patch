@@ -1,0 +1,315 @@
+Backport of Mesa 87afb02b, 5a9db0be ((sat) only on float instructions), 175382d0, 71b1ea63
+(conversion folding, 71b1ea63 reproduced on Adreno 740), df84ca3e (array_to_ssa phis), 9b0a38ca
+(1-bit subgroup results), 2755d64a (load_const_ir3 offsets) and 7e40a350 (predicate reloads).
+
+diff --git a/src/freedreno/ir3/instr-a3xx.h b/src/freedreno/ir3/instr-a3xx.h
+index 6f6e6a4..92a39b5 100644
+--- a/src/freedreno/ir3/instr-a3xx.h
++++ b/src/freedreno/ir3/instr-a3xx.h
+@@ -610,29 +610,50 @@ typedef enum {
+ } cat6_desc_mode_t;
+ 
+ static inline bool
+-is_sat_compatible(opc_t opc)
++is_cat2_float(opc_t opc)
+ {
+-   /* On a6xx saturation doesn't work on cat4 */
+-   if (opc_cat(opc) != 2 && opc_cat(opc) != 3)
++   switch (opc) {
++   case OPC_ADD_F:
++   case OPC_MIN_F:
++   case OPC_MAX_F:
++   case OPC_MUL_F:
++   case OPC_SIGN_F:
++   case OPC_CMPS_F:
++   case OPC_ABSNEG_F:
++   case OPC_CMPV_F:
++   case OPC_FLOOR_F:
++   case OPC_CEIL_F:
++   case OPC_RNDNE_F:
++   case OPC_RNDAZ_F:
++   case OPC_TRUNC_F:
++      return true;
++
++   default:
+       return false;
++   }
++}
+ 
++static inline bool
++is_cat3_float(opc_t opc)
++{
+    switch (opc) {
+-   /* On a3xx and a6xx saturation doesn't work on bary.f/flat.b */
+-   case OPC_BARY_F:
+-   case OPC_FLAT_B:
+-   /* On a6xx saturation doesn't work on sel.* */
+-   case OPC_SEL_B16:
+-   case OPC_SEL_B32:
+-   case OPC_SEL_S16:
+-   case OPC_SEL_S32:
++   case OPC_MAD_F16:
++   case OPC_MAD_F32:
+    case OPC_SEL_F16:
+    case OPC_SEL_F32:
+-      return false;
+-   default:
+       return true;
++   default:
++      return false;
+    }
+ }
+ 
++static inline bool
++is_sat_compatible(opc_t opc)
++{
++   /* On a6xx saturation doesn't work on cat4 */
++   return is_cat2_float(opc) || is_cat3_float(opc);
++}
++
+ static inline bool
+ is_mad(opc_t opc)
+ {
+@@ -792,44 +813,6 @@ is_isam(opc_t opc)
+    }
+ }
+ 
+-static inline bool
+-is_cat2_float(opc_t opc)
+-{
+-   switch (opc) {
+-   case OPC_ADD_F:
+-   case OPC_MIN_F:
+-   case OPC_MAX_F:
+-   case OPC_MUL_F:
+-   case OPC_SIGN_F:
+-   case OPC_CMPS_F:
+-   case OPC_ABSNEG_F:
+-   case OPC_CMPV_F:
+-   case OPC_FLOOR_F:
+-   case OPC_CEIL_F:
+-   case OPC_RNDNE_F:
+-   case OPC_RNDAZ_F:
+-   case OPC_TRUNC_F:
+-      return true;
+-
+-   default:
+-      return false;
+-   }
+-}
+-
+-static inline bool
+-is_cat3_float(opc_t opc)
+-{
+-   switch (opc) {
+-   case OPC_MAD_F16:
+-   case OPC_MAD_F32:
+-   case OPC_SEL_F16:
+-   case OPC_SEL_F32:
+-      return true;
+-   default:
+-      return false;
+-   }
+-}
+-
+ static inline bool
+ is_cat3_alt(opc_t opc)
+ {
+diff --git a/src/freedreno/ir3/ir3_array_to_ssa.c b/src/freedreno/ir3/ir3_array_to_ssa.c
+index dacd516..cb69f0d 100644
+--- a/src/freedreno/ir3/ir3_array_to_ssa.c
++++ b/src/freedreno/ir3/ir3_array_to_ssa.c
+@@ -161,10 +161,11 @@ remove_trivial_phi(struct ir3_instruction *phi)
+ static struct ir3_register *
+ lookup_value(struct ir3_register *reg)
+ {
+-   if (!reg)
+-      return NULL;
+-   if (reg->instr->opc == OPC_META_PHI)
+-      return reg->instr->data;
++   /* A removed phi can resolve to another phi that was removed later, so
++    * follow the chain until we reach a definition that is kept.
++    */
++   while (reg && reg->instr->opc == OPC_META_PHI && reg->instr->data != reg)
++      reg = reg->instr->data;
+    return reg;
+ }
+ 
+diff --git a/src/freedreno/ir3/ir3_cf.c b/src/freedreno/ir3/ir3_cf.c
+index 50936fe..72ece22 100644
+--- a/src/freedreno/ir3/ir3_cf.c
++++ b/src/freedreno/ir3/ir3_cf.c
+@@ -9,8 +9,8 @@
+ #include "ir3_shader.h"
+ 
+ static bool
+-is_safe_conv(struct ir3_instruction *instr, type_t src_type, opc_t *src_opc,
+-             struct ir3_instruction *src_instr)
++is_safe_conv(struct ir3_instruction *instr, type_t src_type, type_t dst_type,
++             opc_t *src_opc, struct ir3_instruction *src_instr)
+ {
+    if (instr->opc != OPC_MOV)
+       return false;
+@@ -22,6 +22,12 @@ is_safe_conv(struct ir3_instruction *instr, type_t src_type, opc_t *src_opc,
+        full_type(instr->cat1.src_type) != full_type(instr->cat1.dst_type))
+       return false;
+ 
++   /* All uses are retyped to dst_type, so they must convert to the same size
++    * (u8 is a half type, so u16->u8 and u16->u32 can't both fold).
++    */
++   if (type_size(instr->cat1.dst_type) != type_size(dst_type))
++      return false;
++
+    /* mul.s24/u24 always return 32b result regardless of its sources size,
+     * hence we cannot guarantee the high 16b of dst being zero or sign extended.
+     */
+@@ -80,13 +86,14 @@ is_safe_conv(struct ir3_instruction *instr, type_t src_type, opc_t *src_opc,
+ }
+ 
+ static bool
+-all_uses_safe_conv(struct ir3_instruction *conv_src, type_t src_type)
++all_uses_safe_conv(struct ir3_instruction *conv_src, type_t src_type,
++                   type_t dst_type)
+ {
+    opc_t opc = conv_src->opc;
+    bool first = true;
+    foreach_ssa_use (use, conv_src) {
+-      opc_t new_opc = opc;
+-      if (!is_safe_conv(use, src_type, &new_opc, conv_src))
++      opc_t new_opc = conv_src->opc;
++      if (!is_safe_conv(use, src_type, dst_type, &new_opc, conv_src))
+          return false;
+       /* Check if multiple uses have conflicting requirements on the opcode.
+        */
+@@ -210,7 +217,7 @@ try_conversion_folding(struct ir3_instruction *conv,
+ 
+       src->cat1.src_type = conv->cat1.src_type;
+       src->cat1.dst_type = conv->cat1.dst_type;
+-   } else if (!all_uses_safe_conv(src, src_type)) {
++   } else if (!all_uses_safe_conv(src, src_type, conv->cat1.dst_type)) {
+       return false;
+    }
+ 
+diff --git a/src/freedreno/ir3/ir3_compiler_nir.c b/src/freedreno/ir3/ir3_compiler_nir.c
+index ff075db..0cd9bc1 100644
+--- a/src/freedreno/ir3/ir3_compiler_nir.c
++++ b/src/freedreno/ir3/ir3_compiler_nir.c
+@@ -2598,6 +2598,27 @@ shfl_mode(nir_intrinsic_instr *intr)
+    }
+ }
+ 
++/* shfl and movs leave their dst unchanged when the source invocation is
++ * inactive, same with read_cond.macro when no invocation passes the condition.
++ * The result can be whatever the register held before. For booleans that
++ * breaks the 0/1 invariant, which has to be restored.
++ */
++static struct ir3_instruction *
++renormalize_bool_read(struct ir3_context *ctx, struct ir3_instruction *val)
++{
++   /* With QCTDD06363318_movs_half, val may be a mov with a 32-bit dst,
++    * narrow it back to 16b.
++    */
++   ir3_set_dst_type(val, true);
++   ir3_fixup_src_type(val);
++
++   return ir3_AND_B(
++      &ctx->build, val, 0,
++      create_immed_typed_shared(&ctx->build, 1, TYPE_U16,
++                                ctx->compiler->info->props.has_scalar_alu),
++      0);
++}
++
+ static struct ir3_instruction *
+ emit_shfl(struct ir3_context *ctx, nir_intrinsic_instr *intr)
+ {
+@@ -2610,6 +2631,9 @@ emit_shfl(struct ir3_context *ctx, nir_intrinsic_instr *intr)
+    shfl->cat6.shfl_mode = shfl_mode(intr);
+    shfl->cat6.type = is_half(val) ? TYPE_U16 : TYPE_U32;
+ 
++   if (intr->def.bit_size == 1)
++      return renormalize_bool_read(ctx, shfl);
++
+    return shfl;
+ }
+ 
+@@ -3294,6 +3318,8 @@ emit_intrinsic(struct ir3_context *ctx, nir_intrinsic_instr *intr)
+       dst[0]->dsts[0]->flags |= IR3_REG_SHARED;
+       dst[0]->srcs[0]->flags |= IR3_REG_PREDICATE;
+       dst[0] = apply_mov_half_shared_quirk(ctx, src, dst[0]);
++      if (intr->def.bit_size == 1)
++         dst[0] = renormalize_bool_read(ctx, dst[0]);
+       break;
+    }
+ 
+@@ -3310,6 +3336,8 @@ emit_intrinsic(struct ir3_context *ctx, nir_intrinsic_instr *intr)
+          dst[i] = ir3_MOVS(b, srcs[i], invocation,
+                            type_uint_size(intr->def.bit_size));
+          dst[i] = apply_mov_half_shared_quirk(ctx, srcs[i], dst[i]);
++         if (intr->def.bit_size == 1)
++            dst[i] = renormalize_bool_read(ctx, dst[i]);
+       }
+ 
+       create_rpt = true;
+diff --git a/src/freedreno/ir3/ir3_nir_analyze_ubo_ranges.c b/src/freedreno/ir3/ir3_nir_analyze_ubo_ranges.c
+index aa6b046..0730ab0 100644
+--- a/src/freedreno/ir3/ir3_nir_analyze_ubo_ranges.c
++++ b/src/freedreno/ir3/ir3_nir_analyze_ubo_ranges.c
+@@ -747,8 +747,9 @@ fixup_load_const_ir3_instr(struct nir_builder *b, nir_instr *instr, void *arg)
+    const unsigned base_offset_limit = (1 << 9); /* 9 bits */
+    unsigned base_offset = nir_intrinsic_base(intr);
+ 
+-   /* Or cases were base offset is lower than the hw limit: */
+-   if (base_offset < base_offset_limit)
++   /* Or cases where base offset for each component (because we scalarize the
++    * intrinsic when emitting ir3) fits in the hw limit: */
++   if (base_offset <= base_offset_limit - intr->num_components)
+       return NULL;
+ 
+    b->cursor = nir_before_instr(instr);
+@@ -775,6 +776,28 @@ fixup_load_const_ir3_instr(struct nir_builder *b, nir_instr *instr, void *arg)
+     */
+    unsigned new_base_offset = base_offset % base_offset_limit;
+ 
++   /* If the vector components straddle the hardware limit, we scalarize the
++    * intrinsic so that nir_opt_offsets is able to see which offset additions
++    * for individual components are safe to fold back into the base offset.
++    */
++   if (new_base_offset > base_offset_limit - intr->num_components) {
++      nir_def *results[NIR_MAX_VEC_COMPONENTS];
++      for (unsigned i = 0; i < intr->def.num_components; i++) {
++         unsigned component_base_offset = base_offset + i;
++         new_base_offset = component_base_offset % base_offset_limit;
++
++         results[i] = nir_load_const_ir3(
++            b, 1, intr->def.bit_size,
++            nir_iadd_imm(b, offset, component_base_offset - new_base_offset),
++            .base = new_base_offset);
++      }
++
++      nir_def *result = nir_vec(b, results, intr->def.num_components);
++
++      return result;
++   }
++
++   /* All components fit, just update the existing intrinsic: */
+    nir_intrinsic_set_base(intr, new_base_offset);
+    offset = nir_iadd_imm(b, offset, base_offset - new_base_offset);
+ 
+diff --git a/src/freedreno/ir3/ir3_ra_predicates.c b/src/freedreno/ir3/ir3_ra_predicates.c
+index e61803f..b1c510a 100644
+--- a/src/freedreno/ir3/ir3_ra_predicates.c
++++ b/src/freedreno/ir3/ir3_ra_predicates.c
+@@ -469,9 +469,10 @@ init_block_liveness(struct ra_predicates_ctx *ctx, struct ir3_block *block)
+              */
+             if (BITSET_TEST(live_in, pred_def->def->name))
+                *cur_def = *pred_def;
+-         } else if (cur_def->def != pred_def->def) {
+-            /* Different predecessors have different live-out defs in reg so we
+-             * cannot use it as live-in.
++         } else if (cur_def->def != pred_def->def ||
++                    cur_def->reloaded_def != pred_def->reloaded_def) {
++            /* Different predecessors have different live-out defs or reloaded
++             * defs in reg so we cannot use it as live-in.
+              */
+             cur_def->def = NULL;
+             cur_def->reloaded_def = NULL;

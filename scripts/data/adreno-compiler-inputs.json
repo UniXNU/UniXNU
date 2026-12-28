@@ -85,7 +85,8 @@
     "patches/mesa/ir3-opt-hoist-simplify-imul.patch",
     "patches/mesa/ir3-dedup-preamble-slots.patch",
     "patches/mesa/ir3-a7xx-hw-errata.patch",
-    "patches/mesa/ir3-lost-sync-flags.patch"
+    "patches/mesa/ir3-lost-sync-flags.patch",
+    "patches/mesa/ir3-wrong-code-fixes.patch"
   ],
   "integer_fma_reference": {
     "repository": "https://github.com/ucb-bar/berkeley-softfloat-3",
