@@ -170,7 +170,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [MOTO Edge S \(XT2125-4\) / SM8250-AC UniXNU bring-up](/devices/models/nio) | nio | SM8250 | 1 |
 | [Xiaomi 13 Pro](/devices/models/nuwa) | nuwa | SM8550 | 6 |
 | [ZTE Nubia Z60 Ultra](/devices/models/nx721j) | nx721j | Pineapple | 1 |
-| [Nubia RedMagic 8 Pro / 8 Pro+](/devices/models/nx729j) | nx729j | SM8550 | 1 |
+| [Nubia RedMagic 8 Pro / 8 Pro+](/devices/models/nx729j) | nx729j | SM8550 | 2 |
 | [nubia RedMagic 9 Pro / 9 Pro+ / 9S Pro / 9S Pro+ \(NX769J\)](/devices/models/nx769j) | nx769j | SM8650 | 3 |
 | [Xiaomi Mi MIX 4 \(odin, Snapdragon 888+ / SM8350\)](/devices/models/odin) | odin | SM8350 | 3 |
 | [AYN Odin 3 \(Dragonwing Q8, SM8750\), 16 GiB](/devices/models/odin3) | odin3 | SM8750 | 1 |

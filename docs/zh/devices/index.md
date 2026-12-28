@@ -170,7 +170,7 @@ fastboot flash boot_a boot-8gb.img
 | [MOTO Edge S \(XT2125-4\) / SM8250-AC UniXNU bring-up](/zh/devices/models/nio) | nio | SM8250 | 1 |
 | [小米 13 Pro](/zh/devices/models/nuwa) | nuwa | SM8550 | 6 |
 | [中兴努比亚 Z60 Ultra](/zh/devices/models/nx721j) | nx721j | Pineapple | 1 |
-| [努比亚红魔 8 Pro / 8 Pro+](/zh/devices/models/nx729j) | nx729j | SM8550 | 1 |
+| [努比亚红魔 8 Pro / 8 Pro+](/zh/devices/models/nx729j) | nx729j | SM8550 | 2 |
 | [nubia RedMagic 9 Pro / 9 Pro+ / 9S Pro / 9S Pro+ \(NX769J\)](/zh/devices/models/nx769j) | nx769j | SM8650 | 3 |
 | [Xiaomi Mi MIX 4 \(odin, Snapdragon 888+ / SM8350\)](/zh/devices/models/odin) | odin | SM8350 | 3 |
 | [AYN Odin 3 \(Dragonwing Q8, SM8750\), 16 GiB](/zh/devices/models/odin3) | odin3 | SM8750 | 1 |

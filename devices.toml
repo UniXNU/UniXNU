@@ -3852,6 +3852,21 @@ revision = "46add97ddd70ed9e758204880a7674c8f1654590"
 board = "nx729j"
 
 [[device]]
+name = "nx729j-celebrative"
+repository = "Celebrative/NX729J"
+title = "RedMagic 8 Pro (NX729J) (Celebrative)"
+title_zh = "RedMagic 8 Pro (NX729J) (Celebrative)"
+format = 2
+legacy_page = "link"
+repository_id = 1515154328
+revision = "751b09eee016f78727c6b42d0ab3757344d1ccb3"
+board = "nx729j"
+soc = "SM8550"
+os_profile = "ios-27.0.1-24A446-iphone16pro"
+components = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "ShengPreflight", "ShengUfs", "VerifiedRoot", "RamBlock", "GopFramebuffer", "AppleKeyStoreState", "Adreno740", "NativeMetal", "NativeIOA2Audio", "QcomIris", "QcaBluetooth", "Ath12kWifi", "QcomDwc3", "QcomGeniSpi", "ShengHidInput", "ShengNovatekTouch"]
+record_state = "available"
+
+[[device]]
 name = "nx769j"
 repository = "Asultop/UniXNU-NX769J"
 title = "nubia RedMagic 9 Pro / 9 Pro+ / 9S Pro / 9S Pro+ (NX769J)"
