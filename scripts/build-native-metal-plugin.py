@@ -54,6 +54,8 @@ DEFAULT_MESA_SRC = ROOT / '.cache/mesa-work'
 DEFAULT_WORK = ROOT / 'build/native-metal-v2-work'
 DEFAULT_SEED_CACHE_DIR = ROOT / 'build/native-metal-air-seed-macos27'
 DEFAULT_IOS_SEED_CACHE_DIR = ROOT / 'build/native-metal-air-seed-ios27'
+# Specialized compiles recorded on a device with NM_AIR_HARVEST_FC_LOG, one JSON object per line.
+IOS_FC_MANIFEST = ROOT / 'scripts/data/ios-air-fc-manifest.jsonl'
 MACOS27_PROFILE = ROOT / 'profiles/os/macos-27.3-26C5035r/profile.toml'
 EXPECTED_MESA_COMMIT = '85fda3b36405bcaea8bffc64aa4f2651dc90770d'
 TRIPLE = 'arm64e-apple-macos27.0'
@@ -138,6 +140,16 @@ CORE_IOS_FRAMEWORK_RELPATHS = (
     'System/Library/PrivateFrameworks/PhotosUICore.framework',
     'System/Library/Frameworks/PhotosUI.framework',
     'System/Library/PrivateFrameworks/CameraUI.framework',
+    # Everything cameracaptured compiles in FigCaptureShaderPreloader before the camera can start.
+    'System/Library/PrivateFrameworks/CMCapture.framework',
+    'System/Library/PrivateFrameworks/CMImaging.framework',
+    'System/Library/PrivateFrameworks/CameraColorProcessing.framework',
+    'System/Library/PrivateFrameworks/AppleCVAPhoto.framework',
+    'System/Library/PrivateFrameworks/CinematicCommunication.framework',
+    'System/Library/PrivateFrameworks/CinematicFraming.framework',
+    'System/Library/PrivateFrameworks/CinematicUtil.framework',
+    'System/Library/PrivateFrameworks/Portrait.framework',
+    'System/Library/VideoProcessors',
     'System/Library/Frameworks/VideoToolbox.framework',
     'System/Library/Frameworks/CoreMedia.framework',
 )
@@ -592,8 +604,10 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
         return None
 
     build_id = air_compiler_build_id(source)
+    fc_manifests = [IOS_FC_MANIFEST] if require_explicit_os_root and IOS_FC_MANIFEST.is_file() else []
     compiler_hash = hashlib.sha256(build_id.encode())
-    compiler_hash.update(precomp_cpp.read_bytes())
+    for p in [precomp_cpp, *fc_manifests]:
+        compiler_hash.update(p.read_bytes())
 
     with resolve_macos27_os_root(explicit_os_root) as os_root:
         if os_root is None:
@@ -680,7 +694,8 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
             def _compile_slice(item):
                 rel_path, sp = item
                 out = subprocess.check_output(
-                    [str(worker), str(sp), '--cache-dir', str(out_cache), '--fs-desc-set-1'],
+                    [str(worker), str(sp), '--cache-dir', str(out_cache), '--fs-desc-set-1',
+                     *[a for m in fc_manifests for a in ('--fc-manifest', str(m))]],
                     text=True, env=clean_env,
                 )
                 lines = [ln for ln in out.strip().splitlines() if ln.strip().startswith('{')]
