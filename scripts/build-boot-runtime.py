@@ -478,15 +478,19 @@ def build_fingerprint_runtime(request, addon, work, out):
     firmware = work / 'fingerprint-firmware'
     run(sys.executable, Path(request['device']) / 'scripts/stage-fingerprint-firmware.py', firmware)
     run(sys.executable, builder, fingerprint)
-    jobs = work / 'fingerprint-jobs'
-    jobs.mkdir()
-    plist_candidates = sorted(fingerprint.glob('org.unixnu.*fingerprint*.plist'))
-    if not plist_candidates:
-        raise ValueError('fingerprint runtime builder produced no LaunchDaemon plist')
-    shutil.copy2(plist_candidates[0], jobs)
+    # sheng Touch ID only: keep the BiometricKit daemon and its /usr/libexec
+    # union-mount copy plus the FPC TA firmware. The legacy Finger ID/Xiaomi
+    # Fingerprint app, helper, PAM/SecurityAgent plugins and the
+    # org.unixnu.sheng-fingerprint LaunchDaemon bootstrap stay out of boot.
+    touchid = work / 'fingerprint-touchid'
+    touchid.mkdir()
+    shutil.copy2(fingerprint / 'sheng-biometricd', touchid / 'sheng-biometricd')
+    libexec = work / 'fingerprint-libexec'
+    libexec.mkdir()
+    shutil.copy2(fingerprint / 'sheng-biometricd', libexec / 'biometrickitd')
     candidate = work / 'fingerprint-addon.bin'
-    script('addon-add-dir.py', addon, candidate, 'fingerprint', fingerprint,
-           'Library/LaunchDaemons', jobs, 'firmware', firmware / 'firmware')
+    script('addon-add-dir.py', addon, candidate, 'fingerprint', touchid,
+           'libexec', libexec, 'firmware', firmware / 'firmware')
     addon = out / 'fingerprint-addon.bin'
     candidate.replace(addon)
     return addon
