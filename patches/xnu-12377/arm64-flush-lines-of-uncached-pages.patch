@@ -1,0 +1,24 @@
+Flush the lines of every page that leaves the cacheable type. Apple's caches still hit on a dirty line after the change, a Cortex core
+writes it back later, over what the GPU or a write-combined mapping stored. The single page path flushes already; the batched one
+cleaned only for VM_WIMG_RT.
+
+--- a/osfmk/arm/pmap/pmap.c
++++ b/osfmk/arm/pmap/pmap.c
+@@ -11090,7 +11090,7 @@ pmap_batch_set_cache_attributes_internal(
+ 				pmap_update_pp_attr_wimg_bits_locked(pai, cacheattr);
+ 			}
+ 
+-			if (wimg_bits_new == VM_WIMG_RT && wimg_bits_prev != VM_WIMG_RT) {
++			if (wimg_bits_new != VM_WIMG_DEFAULT && wimg_bits_prev == VM_WIMG_DEFAULT) {
+ 				rt_cache_flush_pass_needed = true;
+ 			}
+ 
+@@ -11218,7 +11218,7 @@ pmap_batch_set_cache_attributes_internal(
+ 				panic("%s: page is not managed; addr: 0x%016llx", __func__, paddr);
+ 			}
+ 
+-			CleanPoC_DcacheRegion_Force_nopreempt_nohid(phystokv(paddr), PAGE_SIZE);
++			FlushPoC_DcacheRegion(phystokv(paddr), PAGE_SIZE);
+ 
+ 			page_index++;
+ 
