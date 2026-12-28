@@ -19,11 +19,18 @@ findings = [
   "2026-12-06: Bound dedicated non-overlapping 300.000 GiB sda16 unixnu partition (LBA 45801216..124444415), added dyld text_fixups for 8-bit BGRA WindowServer scanout, reserved Low-DDR DMA arenas (0xac000000 Audio + 0xb0000000 Wi-Fi), and set product-soc-name to Qualcomm Snapdragon 8 Elite Gen 5.",
   "2026-12-07: Removed machine-specific absolute paths from board.toml and Python build helpers via portable scripts/ wrappers and environment-overridable relative paths, and hardened .gitignore to exclude all binary/firmware artifacts.",
   "2026-12-27: Updated configs/iceland_macos_defconfig (CONFIG_XNU_ARM64_16K_PAGES=n, CONFIG_XNU_NATIVE_CS_HASH_CACHE=n, -DICELAND_VM16K=1) with iceland-vm16k.patch for ~15 GiB usable RAM alongside full 16 GB UEFI memory map; added pure-source companion tools under tools/.",
+  "2026-12-28: Added tools/PadUpdater/ (Info.plist, build.py, main.m), a standalone GitHub HTTPS staging updater (safe mode: validates 96 MiB AVB 1.0 header/footer/size/SHA-256 into private 0700 staging dir without writing partitions directly, and supports whitelisted .prev app rollback).",
+  "2026-12-28: Added .github/workflows/cloud-build.yml (workflow_dispatch on macos-26) to build and ad-hoc sign pure-source companion apps into a 7-day GitHub Actions artifact (opd2513-companion-apps) with ota-manifest.json and SHA-256 checksums, keeping the public repository free of proprietary firmware or boot images.",
+  "2026-12-28: Extended tools/PadUpdater with Keychain-stored Fine-Grained PAT, cloud-build.yml workflow_dispatch trigger, and Actions Artifact query/download (strips Authorization header on off-host redirects; saves into private 0700 artifacts/ dir).",
+  "2026-12-28: Redesigned tools/PadUpdater/main.m with an 860x640 NSVisualEffectView HUD frosted-glass 4-card UI and an auto-fetched GitHub changelog card (latest 8 commits on main plus Release notes if present).",
+  "2026-12-28: Added CHANGELOG.zh-CN.md and updated tools/PadUpdater/main.m to prefer Chinese changelog entries via GitHub Contents API with fallback to commit messages.",
+  "2026-12-28: Added UniXNU BSD-2-Clause-Patent LICENSE (preserved line breaks), converted CHANGELOG.zh-CN.md timestamps to CST (UTC+8), hid commit hashes in PadUpdater UI, and converted fallback API commit dates to local timezone.",
 ]
 completion = ["All source pins resolve; every selected component has a record; status shows the intended overrides and patch order; repository stays strictly source-only."]
 limits = ["SoC feed currently points to local ../UniXNU-sm8850-common until published."]
 next_action = ["Pin UniXNU-sm8850-common to a remote git commit in feeds.toml once published."]
 evidence = [
+  { kind = "source", reference = "LICENSE", result = "UniXNU BSD-2-Clause-Patent license text (51 lines, matching UniXNU/UniXNU)." },
   { kind = "source", reference = "board.toml", result = "Format 2 board configuration targeting macos-27.3-26C5035r with portable archive wrappers, 300 GiB userdata LBAs, and Low-DDR DMA reservations." },
   { kind = "source", reference = ".github/workflows/porting-record.yml", result = "Official UniXNU/UniXNU porting-record reusable CI workflow." },
   { kind = "source", reference = ".gitignore", result = "Strict no-binaries ignore rules covering firmware, object, archive, image, and cache artifacts." },

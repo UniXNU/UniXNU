@@ -2,6 +2,657 @@
 
 [wh1stl3/UniXNU-enuma](https://github.com/wh1stl3/UniXNU-enuma)
 
-在设备仓库补齐并校验 [porting.toml](/zh/porting/records)，随后生成各部分的适配记录。
+<div v-pre>
 
-Unterminated string \(at end of document\)
+Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11 \(21H461, arm64, 4 KiB page\) with persistent UFS 3.1 root, 120 Hz DPU+UBWC4, NativeMetal Adreno 650, QCA6390 Wi-Fi/BT, 8x CS35L41 audio, NT36523 touch, SLPI sensors, Venus HW decode, App Store/iCloud, and Camera Phase 1/2 capture.
+
+源记录: [porting.toml](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/porting.toml), `62fd2a6652eda42ac10b6b94d1cf05dcadecb417`.
+
+本页按设备记录自动生成。
+
+| 部分 | 状态 |
+| --- | --- |
+| [配置](#configuration) | `device-verified` |
+| [固件与启动](#firmware) | `device-verified` |
+| [CPU 与中断](#cpu) | `device-verified` |
+| [内存与 DMA](#memory) | `device-verified` |
+| [存储与根卷](#storage) | `device-verified` |
+| [显示](#display) | `device-verified` |
+| [输入](#input) | `device-verified` |
+| [GPU](#gpu) | `device-verified` |
+| [网络](#network) | `device-verified` |
+| [音频](#audio) | `device-verified` |
+| [电源](#power) | `device-verified` |
+| [镜像组装](#packaging) | `device-verified` |
+| [诊断](#diagnostics) | `device-verified` |
+| [cellular](#cellular) | `host-verified` |
+
+## 配置 {#configuration}
+
+`device-verified`
+
+组件: `XnuPrelink`.
+
+### 硬件与依赖 {#configuration-inputs}
+
+- board.toml
+- configs/enuma\_ufs\_boot.toml
+- dts/enuma.dts
+- UniXNU-sm8250-common@166235ec
+
+### 配置 {#configuration-configuration}
+
+- schema\_version = 2
+- os\_profile = ipados-17.7.11-21H461
+- size\_mib = 172
+- enuma-camera=2
+- vt-direct=1
+
+### 操作步骤 {#configuration-procedure}
+
+- Validate format-2 board metadata, DTB inputs, and component dependency coverage via porting-record.py and bk check inputs.
+
+### 开发经验 {#configuration-findings}
+
+- Board configuration, SM8250-AC DTS overlays, and iPad7,1 \(21H461\) identity parameters boot stably to persistent desktop.
+
+### 完成条件 {#configuration-completion}
+
+- Board boots reproducibly to SpringBoard with full hardware identity and zero prelink errors.
+
+### 当前范围 {#configuration-limits}
+
+- Some legacy ramdisk fields remain in board.toml for compatibility with the upstream template; active UFS builds use configs/enuma\_ufs\_boot.toml and profiles/enuma/profile.json.
+
+### 下一步 {#configuration-next_action}
+
+- Align board.toml relative unixnu path and consolidate legacy ramdisk defaults once Layer 2 CI packaging is wired.
+
+### 证据 {#configuration-evidence}
+
+- `device`: [Current 21H461 UFS boot image \(174.09 MiB\) verified end-to-end on enuma hardware.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+  Command: <code>python3 scripts/porting-record.py check --device /mnt/d/Code/PortingiOS/enuma/UniXNU-enuma</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+
+## 固件与启动 {#firmware}
+
+`device-verified`
+
+组件: `DarwinBoot`.
+
+### 硬件与依赖 {#firmware-inputs}
+
+- wh1stl3/uefi-enuma
+- proprietary-files.txt
+
+### 配置 {#firmware-configuration}
+
+- Platforms/Xiaomi/enumaPkg/enuma.dsc
+- SILICIUM\_UEFI.fd
+- RamoopsLogLib 0xB03F0000 ULOG v1
+
+### 操作步骤 {#firmware-procedure}
+
+- Build Mu-Silicium enumaPkg UEFI firmware and chainload XNU payload via DarwinBoot using fastboot boot.
+
+### 开发经验 {#firmware-findings}
+
+- UEFI boots consistently into DarwinBoot, exposes GOP framebuffer, and preserves ULOG v1 crash snapshots.
+
+### 完成条件 {#firmware-completion}
+
+- UEFI initializes SM8250-AC, passes device tree and memory map to XNU, and boots cleanly via fastboot boot.
+
+### 当前范围 {#firmware-limits}
+
+- Formal boot\_a flashing is deferred pending explicit authorization; daily testing uses fastboot boot.
+
+### 下一步 {#firmware-next_action}
+
+- Recompile SILICIUM\_UEFI.fd with RamoopsLogLib ULOG snapshot support for rare early-boot fastboot fallback forensics.
+
+### 证据 {#firmware-evidence}
+
+- `device`: [Booted cleanly via DarwinBoot into iPadOS 17.7.11 desktop with zero firmware faults.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
+  Command: <code>fastboot -s &lt;serial&gt; boot out/current/bootimg-0.bin</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+
+## CPU 与中断 {#cpu}
+
+`device-verified`
+
+组件: `ArmCpu`, `ArmDTPlatform`.
+
+### 硬件与依赖 {#cpu-inputs}
+
+- UniXNU-sm8250-common@166235ec
+- docs/sm8250-ac-opp-thermal-diff.md
+
+### 配置 {#cpu-configuration}
+
+- 8-core Kryo 585 SMP
+- GICv3
+- PSCI idle/sleep
+- 52/1 mach\_timebase\_info compatibility
+
+### 操作步骤 {#cpu-procedure}
+
+- Bring up all 8 CPU cores with GICv3 interrupts, dynamic CPUfreq governor, and PSCI idle states.
+
+### 开发经验 {#cpu-findings}
+
+- All 8 cores online with responsive DVFS ramp and screen-off power floor reduction; 2-strike BG CPUMON curbs runaway background daemons.
+
+### 完成条件 {#cpu-completion}
+
+- 8-core SMP boots stably, handles interrupts, scales frequencies, and wakes reliably from screen-off sleep.
+
+### 当前范围 {#cpu-limits}
+
+- Full SoC-level deep CX/MX collapse below PSCI standby remains future optimization.
+
+### 下一步 {#cpu-next_action}
+
+- Continue profiling screen-off idle current against OEM Android baseline.
+
+### 证据 {#cpu-evidence}
+
+- `device`: [Stable 8-core execution over 34-minute run \(7,724 flips, 2 expected boot crashes, 0 runtime crashes\).](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
+  Command: <code>python scripts/enuma_autotest.py</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+
+## 内存与 DMA {#memory}
+
+`device-verified`
+
+组件: `ArmDTPlatform`, `SoftwareAES`.
+
+### 硬件与依赖 {#memory-inputs}
+
+- 8 GiB LPDDR5
+- 4 KiB XNU page configuration
+- docs/goal-bili-4k-camera-20261228-observation.md
+
+### 配置 {#memory-configuration}
+
+- dram\_size = 0x200000000
+- vm\_compressor = 2
+- validation\_disables = 0x11060
+- 4K compressor pool tuning
+
+### 操作步骤 {#memory-procedure}
+
+- Adopt full 8 GiB LPDDR5 map, enable VM compressor with 4 KiB page thresholds, and protect core daemons \(amfid\) from Jetsam.
+
+### 开发经验 {#memory-findings}
+
+- COM4 vm reports pg=4096, comp\_pool=7511998464, thr=200/80, free\_tgt=8000; sustained Bilibili HD + Douyin runs stay at avail=5.04-5.12 GiB, wire=0.87-0.88 GiB.
+
+### 完成条件 {#memory-completion}
+
+- 4 KiB kernel memory watermarks and compressor pool operate cleanly under multi-app video workloads.
+
+### 当前范围 {#memory-limits}
+
+- Isolated historical wire spike was not reproduced; COM4 gpu keeps live BO\_OWN/BO\_MEM/IMP\_MEM diagnostics.
+
+### 下一步 {#memory-next_action}
+
+- Monitor memory watermarks during Camera Phase 3 streaming.
+
+### 证据 {#memory-evidence}
+
+- `device`: [pg=4096 comp\_pool=7511998464 thr=200/80 free\_tgt=8000; avail=5.04-5.12 GiB during video stress.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+  Command: <code>COM4 vm</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+
+## 存储与根卷 {#storage}
+
+`device-verified`
+
+组件: `ShengUfs`, `RamBlock`, `VirtioMmioBlock`, `VerifiedRoot`.
+
+### 硬件与依赖 {#storage-inputs}
+
+- SM8250-AC UFS 3.1
+- docs/persistent-boot-slot-plan.md
+
+### 配置 {#storage-configuration}
+
+- 31-slot zero-copy concurrent queue
+- 768 KiB bounce cap
+- persistent userdata APFS root
+
+### 操作步骤 {#storage-procedure}
+
+- Mount verified persistent OS root and writable Data overlay directly on internal UFS 3.1 with 31-slot zero-copy transfers.
+
+### 开发经验 {#storage-findings}
+
+- Verified zero-copy UFS operation \(zc=1383/31, pk=8, sense=0x0\) across cold boots, app launches, and video playback.
+- Wave 2 \(\#39\) upgraded to cross-thread 31-slot async pool + GICv3 SPI 297 level-high IRQ completion + concurrent write path \(zero-copy 54,172 ops, 51,845 IRQs, 13,783 ZC writes, pkb=7, slp=5,820, bnc=1, sense=0x0\).
+
+### 完成条件 {#storage-completion}
+
+- Persistent UFS root and writable Data overlay survive reboots with zero SCSI sense errors.
+
+### 当前范围 {#storage-limits}
+
+- Cross-boot LaunchServices .csstore persistence over /Applications bindfs remains open under ISSUES.md \#7.
+
+### 下一步 {#storage-next_action}
+
+- Keep ls\_opt=1 safe default until lsd recognizes /Applications bindfs volume across boots.
+
+### 证据 {#storage-evidence}
+
+- `device`: [UFS zc=1383/31 sense=0x0 with zero I/O errors across multi-app playback.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+  Command: <code>COM4 ufs</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+- `device`: [UFS hci=0x300 hw=0x40020000 fua=0 s35=389/0 sense=0x0 rv=1180/550 zc=54172/31 pk=4 irq=1/51845 slp=5820 pkb=7 wzc=13783 bnc=1.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/wave2-ufs-async-20261228-observation.md)
+  Command: <code>COM4 status</code>. Revision: `b26a3189c84889f71f940f800835900fa0c064a5`.
+
+## 显示 {#display}
+
+`device-verified`
+
+组件: `ArmDTPlatform`.
+
+### 硬件与依赖 {#display-inputs}
+
+- MDSS DPU 6.0
+- KTZ8866 backlight
+- Venus 5.x HW decode
+- PM8008 + OV8856/OV50C40
+
+### 配置 {#display-configuration}
+
+- 1600x2560 @ 120 Hz
+- UBWC 4.0 direct scan
+- adaptive 60/30 Hz idle drop
+- vt-direct=1
+- enuma-camera=2
+
+### 操作步骤 {#display-procedure}
+
+- Drive DPU 6.0 zero-copy direct scan with UBWC 4.0, KTZ8866 PWM/I2C backlight, Venus WC/NC HFI queues with broadcast dc civac, and Camera Phase 1/2 RAW10 capture.
+
+### 开发经验 {#display-findings}
+
+- Zero DPU misses \(mfail=0, fmt0/fmt1=0xfa0000\); cold-start Bilibili HD plays 900/900 frames at 30 fps with zero green frames; Camera Phase 2 captures real OV8856 RAW10 frames \(pkts=1234, ecc=0, crc=0, bytes=2467008, fsr=0x0\); Camera C5 EnumaCamera IOUserClient and C6 enuma-camerad CMIOExtension are connected by mediaserverd on device \(r0=0x1f\).
+- Wave 3 C7 enuma\_cam\_hook.dylib verified on unlocked device: CAM\_C5 svc=1 ops=0x01020002 st=0 seq=0 r0..3=0x1f,0x0,0x0,0x0 r4..7=0x23,0x0,0x0,0x1 \(IOServiceOpen rc=0, BWFigCaptureDeviceVendor loaded, \_handleCMIOExtensionDevicesChangedNotification: hooked\).
+
+### 完成条件 {#display-completion}
+
+- 120 Hz display, backlight sleep/wake, H.264/HEVC HW decode, Camera Phase 1/2 capture, and C5/C6 CMIOExtension registration all verified on device.
+
+### 当前范围 {#display-limits}
+
+- C7 Camera.app built-in device binding/photo save and 60fps/4K60 user video acceptance remain open in ISSUES.md.
+
+### 下一步 {#display-next_action}
+
+- Investigate \_updateCMIOExtensionDevices and cs\_getBackingsForBuiltInAndExternalCameras on 21H461 for Camera.app built-in front camera binding \(\#22\).
+
+### 证据 {#display-evidence}
+
+- `device`: [CAM st=6 front=0x885a rear=0x565043 bytes=2465856 fsr=0x0; CAM\_C5 svc=1 r0..3=0x1f,0x0,0x0,0x0 r4..7=0x23,0x0,0x0,0x1.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/wave3-thermal-sched-cam-c7-20261228-observation.md)
+  Command: <code>COM4 cam</code>. Revision: `c774355d81bf920243c8b6de24cc5e3618cd81b1`.
+- `device`: [Zero green frames \(900/900\), DISP\_SWAP dir9=2034 sw=2035, CAM\_CAP st=7 pkts=1234 ecc=0 crc=0 bytes=2466624 fsr=0x0.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+  Command: <code>COM4 cam &amp;&amp; COM4 dpu</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+
+## 输入 {#input}
+
+`device-verified`
+
+组件: `ArmDTPlatform`.
+
+### 硬件与依赖 {#input-inputs}
+
+- Novatek NT36523
+- SPMI v5 PIC buttons
+- SLPI/SSC
+- AMS TCS3701
+- docs/nt36523-touch-survey.md
+
+### 配置 {#input-configuration}
+
+- PDC pin 73 INTID 585
+- SPMI v5 INTID 513
+- SLPI IPCC INTID 261
+- ashd orientation client
+
+### 操作步骤 {#input-procedure}
+
+- Deliver interrupt-driven multi-touch, hardware power/volume keys, SLPI accel/gyro orientation, and TCS3701 proximity/ALS to iPadOS HID.
+
+### 开发经验 {#input-findings}
+
+- SENSOR st=11 PROX hid=1/0 mode=0, accurate 4-way orientation via ashd seqlock cache, and zero polling during screen-off sleep.
+
+### 完成条件 {#input-completion}
+
+- Touch, physical buttons, auto-rotation, ALS, and proximity sensor are all interrupt-driven and device-verified.
+
+### 当前范围 {#input-limits}
+
+- Portrait 800pt 4-row standard iPad keyboard is device-verified; landscape 1280pt and .?123/Emoji switching re-check remain noted in ISSUES.md \#38.
+
+### 下一步 {#input-next_action}
+
+- Confirm landscape 1280pt and .?123/Emoji switching on device, then close ISSUES.md \#38.
+
+### 证据 {#input-evidence}
+
+- `device`: [SENSOR st=11 PROX hid=1/0 mode=0; ORIENT\_OK 1/3/auto rc=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
+  Command: <code>COM4 sensor &amp;&amp; COM4 orient 1</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+
+## GPU {#gpu}
+
+`device-verified`
+
+组件: `ArmDTPlatform`.
+
+### 硬件与依赖 {#gpu-inputs}
+
+- Adreno 650
+- wh1stl3/NativeMetal feat/enuma-a650 @ aebaa40
+- 7,642 precompiled air-cache.nmpack entries \(fmt\_ver=13, cabi\_ver=6, chip\_id=0x06050002\)
+
+### 配置 {#gpu-configuration}
+
+- GPU LLCC mode=2
+- GPU IFPC en=0 fto=0
+- gpu-owned-coherent=1
+- gpu-bo-contig=64
+- UBWC 4.0 rotated logical twin
+- BO\_MEM ledger
+
+### 操作步骤 {#gpu-procedure}
+
+- Initialize Adreno 650 via ZAP/GMU, run zero-Vulkan NativeMetal frontend with UBWC 4.0 scanout twins and precompiled shader cache.
+
+### 开发经验 {#gpu-findings}
+
+- Unlocked 2560x1600 home/CC hits 119.9 fps \(p50=8.33 ms, j16=0, j33=0\) landscape and 118.3 fps portrait; GPU\_REC=0, fsr=0x400, idle drops to lvl=1, BO\_MEM live=38M.
+- NativeMetal 6fef6f2 restores TPL1 &\#123;Z,X,Y,ONE&\#125; swizzle for 2-plane YCbCr 420v/420f/P010 \(MTLPixelFormat 540/543\), eliminating App Store screenshot magenta/green cast \(user-confirmed\).
+- Wave 2 \(\#47\) bisected upstream 4c7f132 A650 hang to PR \#137 pso-v1 warm reload and gated it off for A650 \(0x0605xxxx\) in wh1stl3/NativeMetal aebaa40 \(2/2 gate boots, GPU\_REC n=0, CRASH=2, 118.0/114.2 fps\). Combined with \#40 \(DEVELOPMENT strip + ARMv8.2-A LSE\), Settings transition improved p99 75.00-&gt;25.23 ms \(&gt;33.3ms 13-&gt;2\).
+
+### 完成条件 {#gpu-completion}
+
+- Full 120 Hz Metal UI acceleration verified across portrait and landscape with zero GPU recovery faults.
+
+### 当前范围 {#gpu-limits}
+
+- NativeMetal is maintained in wh1stl3/NativeMetal \(feat/enuma-a650\) and staged locally as an addon bundle.
+
+### 下一步 {#gpu-next_action}
+
+- Verify 4K/60fps video playback color/perf and continue monitoring GPU BO ledger during Camera Phase 3.
+
+### 证据 {#gpu-evidence}
+
+- `device`: [L1\_1st 119.9 fps p50=8.33ms j16=0 j33=0; GPU\_REC=0 fsr=0x400 GPU\_MEM credit\_ok=2156 err=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
+  Command: <code>python scripts/enuma_autotest.py</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+- `device`: [enuma-ufs-ia=0 irq/op=0.94 \(zc=30589/irq=28870\); UFS\_BENCH ok=1 seq1=520.1MB/s seq8=678.0MB/s r4k1=12380IOPS\(80us\) r4k16=70495IOPS\(275.3MB/s\); boot COM4\_READY=22.6-29.8s FLIP\_4=72.9s.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/wave1-3-20261228-observation.md)
+  Command: <code>COM4 ufs-bench &amp;&amp; COM4 boot-timing</code>. Revision: `1326afaa8b95544e80293d94dbf4f7ecebad520b`.
+- `device`: [NativeMetal 6fef6f2 pm4\_a650\_test PASS; App Store static screenshot colors restored \(user-confirmed\); GPU err=0 rc=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/wave1-ycbcr-swizzle-20261228-observation.md)
+  Command: <code>fastboot boot out/current/bootimg-0.bin</code>. Revision: `53b3d64fdd64e035920cda2949bf5ed437bef645`.
+
+## 网络 {#network}
+
+`device-verified`
+
+组件: `ArmDTPlatform`.
+
+### 硬件与依赖 {#network-inputs}
+
+- QCA6390 Wi-Fi/BT
+- 40 MiB COH\_WB O\(1\) slab
+- proprietary-files.txt
+
+### 配置 {#network-configuration}
+
+- QCA6390 PCIe0
+- 40 MiB slab pool
+- BT UART + AirPods audio support
+
+### 操作步骤 {#network-procedure}
+
+- Bring up QCA6390 Wi-Fi over PCIe with O\(1\) slab DMA buffers and QCA6390 Bluetooth HCI stack for audio/AirPods.
+
+### 开发经验 {#network-findings}
+
+- Wi-Fi delivers \~350-410 Mbps TCP throughput with zero txdrop/cb6\_fsr faults; BT st=2 lext=501 drop=0 verified with audio routing.
+
+### 完成条件 {#network-completion}
+
+- Wi-Fi association, sustained TCP throughput, App Store/iCloud networking, and Bluetooth audio all verified on device.
+
+### 当前范围 {#network-limits}
+
+- AirDrop/AWDL remain future ecosystem enhancements \(ISSUES.md \#34\).
+
+### 下一步 {#network-next_action}
+
+- Maintain zero-regression monitoring during ongoing Wave 2/3 testing.
+
+### 证据 {#network-evidence}
+
+- `device`: [BT st=2 drop=0; Wi-Fi active with cb6\_fsr=0x400 and zero packet drops.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+  Command: <code>COM4 bt &amp;&amp; COM4 wifi</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+
+## 音频 {#audio}
+
+`device-verified`
+
+组件: `ArmDTPlatform`.
+
+### 硬件与依赖 {#audio-inputs}
+
+- 8x Cirrus Logic CS35L41
+- Halo DSP
+- Bolero TX Macro DMIC
+
+### 配置 {#audio-configuration}
+
+- Q30/Q12 120/200 Hz HPF
+- -6 dBFS soft limiter
+- TDM 4-way audio\_spin rotation
+
+### 操作步骤 {#audio-procedure}
+
+- Drive 8x CS35L41 smart amps with Halo DSP firmware, HPF/DRC excursion guard, 4-way channel rotation, and DMIC capture.
+
+### 开发经验 {#audio-findings}
+
+- AUDIO 8/8 HALO active on device; EnumaAudioGuard and EnumaAudioSpin pass 18/18 ASan+UBSan host tests and follow orientation commands accurately.
+
+### 完成条件 {#audio-completion}
+
+- 8-speaker output and DMIC input operate reliably on device with zero DSP faults.
+
+### 当前范围 {#audio-limits}
+
+- Final subjective ear verification for resonant distortion \(\#4\) and stereo rotation direction \(\#17\) remain open in ISSUES.md.
+
+### 下一步 {#audio-next_action}
+
+- Collect user ear-check feedback on HPF cutoff and audio\_spin polarity.
+
+### 证据 {#audio-evidence}
+
+- `device`: [AUDIO 8/8 HALO active with zero amp faults during multi-app video playback.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+  Command: <code>COM4 audio</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+
+## 电源 {#power}
+
+`device-verified`
+
+组件: `ArmDTPlatform`.
+
+### 硬件与依赖 {#power-inputs}
+
+- PM8150B PD PHY
+- BQ25970 charge pump
+- AppleSmartBattery
+- PerfPowerServices
+
+### 配置 {#power-configuration}
+
+- Battery safety cutoff 25%
+- SPMI v5 INTID 513
+- Auto-lock/wake
+- PD PHY INT\_EN\_SET
+
+### 操作步骤 {#power-procedure}
+
+- Expose native AppleSmartBattery telemetry, handle PM8150B USB-C/PD interrupts, auto-lock screen timeout, and power-button wake.
+
+### 开发经验 {#power-findings}
+
+- Device reports accurate SOC/voltage/current/temperature \(BATT 100% 4463 mV\), charges steadily while sleeping \(+280 mA avg\), and wakes reliably.
+- Wave 3 \(\#40\) adds 6-tier smooth thermal with 500ms +/-1 OPP GPU glider, EnumaSchedPolicy.h, and EnumaCpuFreq heavy\_framing; idle Prime drops from 3187 MHz to 844..960 MHz \(CPU \~12C cooler, GPU \~8C cooler, 25/25 TSENS valid\).
+
+### 完成条件 {#power-completion}
+
+- Battery telemetry, auto-lock/wake, charging safety gates, and thermal monitoring are verified on device.
+
+### 当前范围 {#power-limits}
+
+- Physical PPS/Xiaomi proprietary fast-charge adapter verification remains open in ISSUES.md \#20.
+
+### 下一步 {#power-next_action}
+
+- Collect user AnTuTu/Geekbench/3DMark baseline and wire tg-iso/sched-prim leaf objects if needed.
+
+### 证据 {#power-evidence}
+
+- `device`: [BATT 100% 4463 mV with stable thermal reading and zero unexpected discharge.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+  Command: <code>COM4 batt</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+- `device`: [TEMP active=1 th=0 v0=0xffff v1=0x1ff; idle CPU=1075/710..1056/844..960 L3=1017 T=36/32/26; BATT 100% 0 mA.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/wave3-thermal-sched-cam-c7-20261228-observation.md)
+  Command: <code>COM4 temp</code>. Revision: `3b3f0fb957020e7591bc7f657067292f7247a879`.
+
+## 镜像组装 {#packaging}
+
+`device-verified`
+
+组件: `XnuPrelink`, `DarwinBoot`.
+
+### 硬件与依赖 {#packaging-inputs}
+
+- profiles/enuma/profile.json
+- profiles/enuma/overlay-manifest.json
+- scripts/assemble\_rootfs\_overlay.py
+
+### 配置 {#packaging-configuration}
+
+- payload size\_mib = 172
+- bootimg-0.bin &lt;= 176 MiB
+- 4 KiB Mach-O signing
+- owner-trust-nativemetal.bundle
+
+### 操作步骤 {#packaging-procedure}
+
+- Assemble kernel, NGPUADD2 userland addon, 7,645-entry shader cache, and owner trustcache via buildkit into out/current/bootimg-0.bin.
+
+### 开发经验 {#packaging-findings}
+
+- Clean repeatable image is 174.09 MiB &lt;= 176 MiB soft cap with 14.01 MiB free inside the FAT32 payload volume.
+
+### 完成条件 {#packaging-completion}
+
+- Reproducible buildkit pipeline outputs verified bootimg-0.bin with Layer 1 zero-proprietary CI gate.
+
+### 当前范围 {#packaging-limits}
+
+- Layer 2 GitHub Actions package.yml still needs alignment with buildkit and external IPSW/OTA inputs \(tracked in D14\).
+
+### 下一步 {#packaging-next_action}
+
+- Verify zero-growth packaging when adding Camera Phase 3 C5/C6/C7 binaries.
+
+### 证据 {#packaging-evidence}
+
+- `device`: [out/current/bootimg-0.bin = 174.09 MiB \(&lt;= 176 MiB\) booted cleanly to desktop.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+  Command: <code>ls -lh out/current/bootimg-0.bin</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+- `host`: [23/23 host C11 ASan+UBSan unit tests pass with -Wall -Wextra -Werror \(incl. test\_wechat\_tramp4k, test\_sched\_policy, test\_thermal\).](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/scripts/run_host_c_tests.sh)
+  Command: <code>bash scripts/run_host_c_tests.sh</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+
+## 诊断 {#diagnostics}
+
+`device-verified`
+
+组件: `ArmDTPlatform`.
+
+### 硬件与依赖 {#diagnostics-inputs}
+
+- USB CDC COM4
+- RamoopsLogLib 0xB03F0000
+- EnumaFrameTrace
+
+### 配置 {#diagnostics-configuration}
+
+- COM4 autotest + BIN1 CRC32
+- COM4 cam/gpu/vm/ufs/batt/orient/snap/uefi-log
+
+### 操作步骤 {#diagnostics-procedure}
+
+- Expose non-blocking USB CDC control plane for telemetry, screenshots, orientation overrides, automated swipe benchmarks, and crash recovery snapshots.
+
+### 开发经验 {#diagnostics-findings}
+
+- All telemetry, screenshot capture, orientation switches, and 4-track frame tracing work reliably across long soak runs.
+
+### 完成条件 {#diagnostics-completion}
+
+- Full headless on-device verification and regression tracking operate over COM4.
+
+### 当前范围 {#diagnostics-limits}
+
+- COM4 uefi-log requires updated SILICIUM\_UEFI.fd to populate live early-boot snapshots \(ISSUES.md \#21\).
+
+### 下一步 {#diagnostics-next_action}
+
+- Extend COM4 cam telemetry to report C5 stream seq, AE exposure/gain, and C6 daemon status in Wave 3.
+
+### 证据 {#diagnostics-evidence}
+
+- `device`: [All read-only diagnostic commands responsive with zero crashes.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+  Command: <code>COM4 gpu &amp;&amp; COM4 vm &amp;&amp; COM4 cam</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+
+## cellular {#cellular}
+
+`host-verified`
+
+### 硬件与依赖 {#cellular-inputs}
+
+- SDX55M PCIe2
+- Sdx55Mhi.c
+- Sdx55Rmtfs.c
+
+### 配置 {#cellular-configuration}
+
+- enuma-baseband=0 \(opt-in disabled by default\)
+
+### 操作步骤 {#cellular-procedure}
+
+- Compile and run host C11 ASan+UBSan unit tests for PCIe2 modem, MHI, and RMTFS state machines.
+
+### 开发经验 {#cellular-findings}
+
+- Core SDX55M PCIe2/MHI/RMTFS state machines pass host ASan+UBSan verification; default boot keeps modem disabled to save power.
+
+### 完成条件 {#cellular-completion}
+
+- Host-verified scaffold ready for future opt-in bring-up.
+
+### 当前范围 {#cellular-limits}
+
+- On-device cellular bring-up and CommCenter integration are deferred \(ISSUES.md \#23\).
+
+### 下一步 {#cellular-next_action}
+
+- Keep enuma-baseband=0 until Camera and keyboard waves close.
+
+### 证据 {#cellular-evidence}
+
+- `host`: [test\_baseband passes with -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/package/baseband/test_baseband.c)
+  Command: <code>bash scripts/run_host_c_tests.sh</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
+
+</div>

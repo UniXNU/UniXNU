@@ -4,12 +4,12 @@ schema_version = 1
 name = "kebab"
 soc = "SM8250"
 os_profile = "ipados-17.7.11-21H461"
-summary = "OnePlus 8T (KB2000). Firmware, boot menu, payload and DarwinBoot are verified on hardware. The format-2 boot image uses the handset live firmware FDT and the Android-ramdisk payload (UniXNURamDiskDxe); the current firmware fork is 236f272 (Mu-Silicium afbb34f merged; f3411f3 first re-enabled vendor UFSDxe and 236f272 adds the dump-only mode), and the kernel kebab_ufs.c driver owns UFS. The 2026-12-25 sync merges upstream UniXNU ccd2dc1 (GopFramebuffer c24022f) into the fork (df9d72e) and upstream Mu-Silicium afbb34f into uefi-kebab (236f272), with the iPadOS 17 device configuration unchanged. The UFSDxe-only firmware reaches the kernel, while TzDxeLA/PILDxe plus UFSDxe black-screened before the menu. The kernel installs both UTRLBA/UTMRLBA, clears the AH8 idle timer, and has boot-arg switches for the kernel SMMU bypass mapping, the CFG2/clk_req writes and NOP-first; the Experiment C arguments enable the kernel SMMU mapping (kebabsmmu=1), keep CFG2/clk_req writes off and leave BCM off. SMMU IDR2=0x5111 reports 36-bit widths and no fault; the first doorbell store retires, but the controller still leaves UTRLDBR set (DBR=0x1) with no NOP_DONE or timeout. All eight RPMh TCS1 BCM votes completed when enabled. kerneltest14 (kernel 45ada596, boot 51c9a076, FD 9cee0e4d) still stops at NOP_WR; kerneltest15 is skipped because KebabUfsClockDxe already overwrites UFSDxe's SMMU mapping; kerneltest16 remains unflashed. Experiment A (TUR-first + I bit) still ends at DBR 0x1 with no TUR return, so NOP-first/bit-24 I is excluded. Experiment B high (dump-only firmware) preserved UFSDxe-native UTRLBA 0x9a12f000/UTMRLBA 0x9a130000 and scr0 0x2d0406 (USFCFG=1), and showed no valid SMR for 0x0e0/0x4e0 (native UFS streams detached), but the diagnostic kernel panicked in a 16 MiB frame-buffer ml_io_map before the watcher threads started; no bar or doorbell/DBR data was collected and B low was not run. Experiment C reuses the dump-only firmware with kebabsmmu=1 and a fixed diagnostic kernel (boot framebuffer mapping; TLBIALLNSNH 0x68/TLBGSYNC 0x70/TLBGSTATUS 0x74 with one map call; full CB_FAR; 3 s heartbeat). Its high/low images are prepared but unflashed; the old B low is DO NOT FLASH. The last flashed image is analysis/expB-fwdump-high-b5cd8ebc-boot.img (Experiment B high; now at its diagnostic panic); Experiment A was flashed immediately before it. Safe fallback remains analysis/fallback-new-upstream-f42cf528-boot.img. Display, touch, GPU and Wi-Fi are not started."
+summary = "OnePlus 8T (KB2000). Firmware, boot menu, payload, DarwinBoot and UFS are verified on hardware. The kernel is native 16 KiB XNU; SMP=1 starts seven CPUs; Data/SystemOS, AppleKeyStore, PlugInKitDaemon, Cryptex, watchdog and skip-setup services work, and the CPU GOP display reaches the lock screen. ADT home-button-type=2 plus the synthetic HID edge swipe unlocks to SpringBoard (last confirmed image analysis/16k-unlock2-34b2ad12-boot.img, 2026-12-28). The open blocker is an automatic reset to fastboot after about 3m37s with SMP=1 and 6m51s with SMP=0, with no panic; disabling the software IOWatchdog makes watchdogd exit with SIGTRAP after about a minute. GPU/Metal, physical touch, Wi-Fi, audio and cellular remain missing. The 2026-12-28 framework sync merges upstream UniXNU 45d3308 and fork 9b2aa09 into local a85ca9c; uefi-kebab remains 236f272 with Mu-Silicium afbb34f. Hardware images predate the sync."
 
 [[area]]
 id = "configuration"
 status = "implemented"
-components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot"]
+components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "AppleKeyStoreState", "ShengUfs", "RamBlock", "GopFramebuffer", "XnuPrelink", "DarwinBoot"]
 paths = ["board.toml", "feeds.toml", "porting.toml", "proprietary-files.txt", "local.toml.example", "AGENTS.md", ".github/**", "README.md", "configs/**", "dts/**", "docs/**", ".gitmodules", ".gitignore", ".gitattributes", "unixnu.lock"]
 inputs = ["UniXNU format 2 device repository (main)", "UniXNU-sm8250-common SoC feed pinned in feeds.toml", "iPad7,1 17.7.11 21H461 donor IPSW"]
 configuration = [
@@ -47,16 +47,18 @@ findings = [
   "2026-12-23 host-state experiment: board.toml and package/unixnu.toml use `kebabsmmu=0 kebabclkreq=0` with no `kebabbcm`; the kernel always installs UTRLBA and UTMRLBA, clears the AH8 idle timer (0x18=0) and exposes `kebabsmmu`, `kebabclkreq` and `kebabnonop`. kerneltest14 (kernel 45ada596, boot 51c9a076, FD 9cee0e4d) read back both list bases as 0x206f30000/0x206f33000, showed ah8timer 0, kept the SMMU bypass mapping on with CFG2/BCM off, and still ended at NOP_WR DBR 0x1. The 2026-12-23 firmware fork f3411f3 re-enables the vendor UFSDxe; TzDxeLA/PILDxe stay unbuilt after the kerneltest12 black screen.",
   "2026-12-23 upstream sync: merged upstream UniXNU 6a8a363 (optional extra ADT nodes, device: script paths, strictly opt-in device hooks, ArmDTPlatform 8491e98, XnuPrelink 0ac4483) into the fork 2bcdaf2. The device configuration is unchanged; the package workflow pins upstream 6a8a363 and the bootimg dtb patch is rebased to it for header version 2 with append_dtb.",
   "2026-12-24 upstream sync: merged upstream UniXNU 0c125dc (GopFramebuffer 06b3fbf for the 4-layer DPU frontend and ABI v2) into the fork 46537e3. The device configuration is unchanged; docs/patches/unixnu-bootimg-dtb.patch still applies unchanged because scripts/unixnu/bootimg.py did not move.",
+  "2026-12-28 native 16K: CONFIG_XNU_ARM64_16K_PAGES=y in kebab_defconfig and .config, prelink --page-size 16384, kernel.json page_size 16384, boot log vm_page_bootstrap 191827 free pages. The source build reaches Data/SystemOS and SpringBoard. SMP=1 reports running=7 started=7/7.",
+  "2026-12-28 upstream sync: local UniXNU main a85ca9c merges fork/main 9b2aa09 and upstream origin/main 45d3308; submodules ArmCpu 3c8744fc, ArmDTPlatform 8491e986, DarwinBoot e27fa7b0, GopFramebuffer 9c23b508, NativeMetal 19d7e705 and AppleKeyStoreState 25b0619f were updated. uefi-kebab 236f272 already contains Mu-Silicium afbb34f and had no newer upstream. The hardware images were built before this sync.",
+  "The board now has 42 active XNU patches covering native 16K, display/GOP, watchdog/bootstatus, Cryptex/PlugInKit, skip-setup, HID unlock and the earlier UFS/USB work. New board sources include GopFramebufferR20, NativeLegacyDisplay, AppleKeyStoreState/key-events, SmGopDisplay, NativeHidInput/Sm8250TouchHid, SmUfsBootStatus and SmUfsWatchdog.",
 ]
 completion = ["Every source pin resolves and the selected components have records; unixnu status reports the intended overrides."]
 limits = [
-  "The latest hardware image is kerneltest11 (boot 3f8643a7, kernel 3efcc244, FD c482a4ca); all eight BCM votes complete but NOP_WR still reads DBR 0x1 with no NOP_DONE/timeout. The next test targets host/request-list state; the f42cf528 fallback remains available.",
-  "Latest flashed: kerneltest14 (boot 51c9a076, kernel 45ada596, FD 9cee0e4d); prepared: kerneltest15/16. The kernel still stops at NOP_WR DBR 0x1; the safe fallback is f42cf528.",
+  "The last hardware images were built before the 2026-12-28 framework sync and were not rebuilt after it.",
+  "The earlier host/UFS pin diagnostics are historical; the current blocker is the delayed automatic reset recorded in the power and diagnostics areas.",
 ]
 next_action = [
-  "Test the host/request-list shape from the working reference production path: both UTRLBA/UTMRLBA, AH8 idle timer cleared, CFG2/clk_req and BCM toggled, and TUR-first as a separate variant.",
-  "Keep the f42cf528 fallback recoverable and record each hardware result.",
-  "Flash kerneltest15 first; if it still stops at NOP_WR, flash kerneltest16. Record the result and update the build pins after the framework sync.",
+  "Rebuild a 16K kernel after the 2026-12-28 sync and confirm the lock-screen/SpringBoard path still works.",
+  "Address the delayed automatic reset with new information; keep the known-good unlock image analysis/16k-unlock2-34b2ad12-boot.img available.",
 ]
 [[area.evidence]]
 kind = "source"
@@ -184,8 +186,8 @@ result = "DarwinBoot reports the kernel at physical 0xC007C000 inside the 3 GiB 
 
 [[area]]
 id = "storage"
-status = "implemented"
-components = []
+status = "device-verified"
+components = ["VerifiedRoot", "VirtioMmioBlock"]
 paths = ["docs/bring-up.md", "scripts/ufs-ci-pre-build.sh", "docs/patches/xnu-history/kebab-ufs-10063.patch", "docs/patches/xnu-history/10063-kebab-gic-vtimer.patch"]
 inputs = ["UFS host controller 0x1D84000", "root /kebab-ufs ADT node reg <0x01d84000 0x30000>", "userdata GPT partition on LUN 0"]
 configuration = ["BSD bdevsw driver bsd/dev/kebab_ufs.c added through bsd/conf/files; no IOKit IOBlockStorageDevice or VerifiedRoot", "boot args rd=ufsroot0 ufsroot=userdata rootrw=0", "read-only unless ufsrw=1", "polled UFSHCI legacy transfer list, one physically contiguous DMA allocation, 512-byte BSD sectors over 4 KiB device blocks"]
@@ -218,18 +220,19 @@ findings = [
   "2026-12-24 re-read: K14 DMA is 34-bit 0x206f30000; the task base is 0x206f33000; SMMU IDR0 is 0x4c017e57; CFG2 is 0x3f011300. The AMFI allow3rdParty=false line shows other CPUs/console alive, so this is a single-CPU MMIO/poll wedge rather than a whole-NoC deadlock. KebabUfsClockDxe runs after UFSDxe and already writes the bypass bank mapping, so kebabsmmu=0/K15 is nearly a no-op.",
   "2026-12-24 Experiment A (image analysis/expA-tur-bit24-84e62e74-boot.img sha256 84e62e7487d43cb9277f4e9d5c1a355429cb3028a952ac8a74844631c7504e1a; kernel 45ada596...; firmware FD 9cee0e4d...; boot args kebabsmmu=0 kebabclkreq=0 kebab224mode=2 kebab225mode=2): photo wifi_drop/17981236766546824430739674749958.jpg shows HCE 0x1, HCS 0x10f, UTRLBA/UTMRBA 0x206f30000/0x206f33000 readback, TUR 225 req=2 act=2 DW0 0x11000000, and after the doorbell MARK_WR, MARK_DBR read DBR 0x1, MARK_B read IS 0x0, MARK_C barrier done DBR 0x1 IS 0x0, and smmu fault scr0 0x2d0406 gfsr 0x0 syn0 0x0 syn1 0x0 all returned; no MARK_224_TUR_RETURN/timeout. The wedge is after MARK_C in the while (ufs_rd(REG_UTRLDBR) & 1) loop, with AMFI allow3rdParty=false printed afterwards. Hypothesis #5 (NOP-first / I bit) is excluded.",
   "2026-12-24 Experiment B high (image analysis/expB-fwdump-high-b5cd8ebc-boot.img sha256 b5cd8ebc0bc7856693d734a57e2731d605a9d641e60f7639a3ca5eaedcdda9bc; dump-only firmware FD 1540999748f6717d32fc432e95ba65d25859f687179dc327d0ae62642032feed; kernel 5ecf4bac1ee3fd2ca06204e9e83c3dabac405c3eacd3738b1a9b89bd5106224c; boot args kebabsmmu=0 kebabclkreq=0 kebabwatch=1): pre-takeover native UTRLBA 0x9a12f000/UTMRLBA 0x9a130000 (high words 0), HCE 0x1/HCS 0x10f, SMMU scr0 0x2d0406 (CLIENTPD=0, GFRE=1, GFIE=1, USFCFG=1), IDR0 0x4c017e57 IDR1 0x6000004a IDR2 0x5111, gfsr/gsyn0/gsyn1 0x0; no valid SMR matches 0x0e0 or 0x4e0 (UFSDxe left the streams detached). The kernel installed UTRLBA 0x206f30000/UTMRLBA 0x206f33000, then panicked before kernel_thread_start: kmem_alloc(..., 16777216, ...): failed with 3 from the 16 MiB ml_io_map(kebab_fb_pa, 0x1000000) in kebab_watch_fb_init. Ring/Watch-SMMU/Watch-UFS bar states and doorbell/DBR data were not reached; B low was not run. Photos: wifi_drop/17981238213361459056645202364321.jpg and wifi_drop/17981238503648922021813281595110.jpg.",
-  "2026-12-24 Experiment C images prepared (0 firmware rebuild, 1 kernel rebuild): kernel sha256 57833ba046e02d334474e7639d427bdc384f8894bac5deaeb1d68c3433dd4a74; high image analysis/expC-dumpfw-smmu1-high-9c94b4e6-boot.img sha256 9c94b4e6a683d1c754777cb265b27ce89d2dd6306e8a579226e0df2aff8b536b (kebabsmmu=1 kebabclkreq=0 kebabwatch=1); low image analysis/expC-dumpfw-smmu1-low-2d420371-boot.img sha256 2d42037114f31dd3960431ea2c562a80f78eb9a9b4eb3406ff7ed03b5ad0b5f7 (same plus kebablowwin=1). Both embed dump-only firmware FD 1540999748f6717d32fc432e95ba65d25859f687179dc327d0ae62642032feed (extracted firmware volume SHA-256 matches). Not flashed. analysis/expB-fwdump-low-256dba11-boot.img is DO NOT FLASH.",
+  "2026-12-24 Experiment C images prepared (0 firmware rebuild, 1 kernel rebuild): kernel sha256 57833ba046e02d334474e7639d427bdc384f8894bac5deaeb1d68c3433dd4a74; high image analysis/expC-dumpfw-smmu1-high-9c94b4e6-boot.img sha256 9c94b4e6a683d1c754777cb265b27ce89d2dd6306e8a579226e0df2aff8b536b (kebabsmmu=1 kebabclkreq=0 kebabwatch=1); low image analysis/expC-dumpfw-smmu1-low-2d420371-boot.img sha256 2d42037114f31dd3960431ea2c562a80f78eb9a9b4eb3406ff7ed03b5ad0b5f7 (same plus kebablowwin=1). Both embed dump-only firmware FD 1540999748f6717d32fc432e95ba65d25859f687179dc327d0ae62642032feed (extracted firmware volume SHA-256 matches). High was later flashed; see the next finding; low remains unflashed. analysis/expB-fwdump-low-256dba11-boot.img is DO NOT FLASH.",
+  "2026-12-25 Experiment C high test: image analysis/expC-dumpfw-smmu1-high-9c94b4e6-boot.img (sha256 9c94b4e6a683d1c754777cb265b27ce89d2dd6306e8a579226e0df2aff8b536b) was flashed. It printed KEBAB WATCH: fb map and smmu banks 1/73 1/72 pages 128 with the kernel SMMU mapping active and no panic, but no observers started, heartbeat, DBR/IS or CB FSR/FAR followed and the visible bars did not move. The bounded wait loop would have printed observers started even with both start flags zero, so the main path stopped before that print; the result is outside the Experiment C decision matrix. The phone remains at this screen; expC low is unflashed.",
+  "2026-12-25 USB log path: added patches/xnu/10063-kebab-usb-prepare.patch (four-patch XNU series), built kernel sha256 47470102904a8bb7f717aecfe1b68014aeda04d1025e9952c96a842a393e6aa4 (build log analysis/build-usbprepare-kernel-20261225.log, exit 0), then packed boot image analysis/usbprepare-high-f3253c54-boot.img (image sha256 f3253c543cbdb850290f94c3d23082ef08df1d78c627f7fb5d2cd3bb17930740, kernel args include kebabusb=1, FD 154099...; build log analysis/build-usbprepare-bootimg-20261225.log). QcomUsbPrepare runs the SM8250 GDSC/USB-clock/reset/Femto-HS-PHY/device-mode sequence before kebab_usb_start touches DWC3/QSCRATCH when kebabusb=1. Nothing was flashed; hardware validation is pending.",
   "2026-12-25 sync: the local UniXNU fork merged upstream ccd2dc1 (GopFramebuffer c24022f) and is at df9d72e; uefi-kebab merged Mu-Silicium afbb34f and is at 236f272. The Experiment C images were built before this sync (local fork 46537e3, kernel 57833ba0, FD 154099) and were not rebuilt; the bootimg patch still applies to upstream ccd2dc1.",
+  "2026-12-28: the source-built 16K kernel reaches userland; Data and SystemOS mount, and SpringBoard runs. The early Experiment A/B/C first-doorbell history and the UFS stream/BCM measurements remain above as chronology; they are no longer the active blocker.",
 ]
 completion = ["IOFindBSDRoot selects ufsroot0 and the root APFS volume mounts read-only from the userdata partition."]
 limits = [
-  "The host, PHY and link are up; SMMU IDR2=0x5111 (36-bit) and bypass context banks, CFG2/clk_req, GCC and ICE read as expected. All eight RPMh BCM votes complete (cmdst 0x10101, status 1), but the first NOP still ends at DBR 0x1 and the controller's next read/fetch does not return. The next test sets both list bases, disarms the AH8 timer and isolates the extra CFG2/BCM writes and TUR-first order. Last flashed image: kerneltest11; fallback: f42cf528.",
-  "UFSDxe-enabled firmware reaches the kernel; the first UTRL fetch still wedges under the normal KebabUfsClockDxe bypass mapping or without it. Experiment A (TUR+I) ended at DBR 0x1; Experiment B high (dump-only) showed detached native SMMU streams but panicked in the 16 MiB framebuffer map before the watcher threads. Experiment B low remains unflashed.",
+  "UFS root/Data/SystemOS now work on hardware. The old first-doorbell and Experiment A/B/C limits above are historical.",
+  "The current open blocker is the automatic reset to fastboot after the desktop, tracked in the power and diagnostics areas.",
 ]
 next_action = [
-  "Flash analysis/expC-dumpfw-smmu1-high-9c94b4e6-boot.img (sha256 9c94b4e6a683d1c754777cb265b27ce89d2dd6306e8a579226e0df2aff8b536b) after confirmation; record video/photos through about 10 s after KEBAB WATCH. Do not flash analysis/expB-fwdump-low-256dba11-boot.img (DO NOT FLASH).",
-  "Interpret expC high: DBR==0 -> check utrd dw2/ocs/resp0; Watch-SMMU bar runs and Watch-UFS freezes -> UFS MMIO bridge wedged on 0x58/0x20; gfsr!=0 or cb0/cb1 FSR!=0 -> SMMU fault with full 64-bit FAR; both bars run, DBR==1 for >5 s, no fault -> flash analysis/expC-dumpfw-smmu1-low-2d420371-boot.img (sha256 2d42037114f31dd3960431ea2c562a80f78eb9a9b4eb3406ff7ed03b5ad0b5f7).",
-  "Experiment C kernel carries the boot framebuffer mapping fix, TLBIALLNSNH=0x68/TLBGSYNC=0x70/TLBGSTATUS=0x74 with the duplicate post-takeover map call removed, CB_FAR_HI=0x64, and a 3 s heartbeat; firmware stays FD 154099...",
+  "Do not retry the retired UFS experiments; use the chronology above if the storage path regresses.",
 ]
 [[area.evidence]]
 kind = "source"
@@ -263,10 +266,15 @@ paths = ["dts/kebab.dts", "scripts/patch-func-ret.py", "docs/bring-up.md"]
 inputs = ["Samsung AMB655X panel oplus20828samsung_amb655x_1080_2400_cmd", "Framebuffer base 0x9C000000, 1080x2400, row 4320 bytes, 32 bpp"]
 configuration = ["PcdFrameBufferWidth 1080, PcdFrameBufferHeight 2400, PcdFrameBufferColorDepth 32", "DarwinEnter paints the hand-off band from the GOP base and flushes it from the data cache"]
 procedure = ["Read the DarwinBoot video line, then confirm the panel shows text at the expected coordinates"]
-findings = ["The stride used while drawing a glyph row must remain (FB_WIDTH - FONT_WIDTH * FontScale) * FB_BPP; using a full scanline there shears every glyph.", "The framebuffer is a DSC command-mode panel; the firmware console renders correctly with the inherited GOP.", "PE_create_console blocks in ml_io_map_wcomb while it maps the framebuffer, so the bring-up kernel replaces it with a ret; vcattach and vc_progress_initialize block on the same mapping and are patched the same way.", "initialize_screen is the next call after PE_init_iokit in kernel_bootstrap_thread; it reaches the same framebuffer mapping that blocks PE_create_console, so it is the next checkpoint."]
+findings = ["The stride used while drawing a glyph row must remain (FB_WIDTH - FONT_WIDTH * FontScale) * FB_BPP; using a full scanline there shears every glyph.", "The framebuffer is a DSC command-mode panel; the firmware console renders correctly with the inherited GOP.", "PE_create_console blocks in ml_io_map_wcomb while it maps the framebuffer, so the bring-up kernel replaces it with a ret; vcattach and vc_progress_initialize block on the same mapping and are patched the same way.", "initialize_screen is the next call after PE_init_iokit in kernel_bootstrap_thread; it reaches the same framebuffer mapping that blocks PE_create_console, so it is the next checkpoint.","2026-12-28: the native 16K source build presents the Apple logo, lock screen and SpringBoard desktop through the CPU GOP path (GopFramebufferR20/NativeLegacyDisplay). Clearing video-base bit 0 in 10063-kebab-align-video-base.patch made the GOP surfaces valid; frames copy and retire at 1080x2400. The Adreno/Metal GPU path is still not implemented.", ]
 completion = ["The kernel presents the boot logo and later the SpringBoard frame through the controller or GOP."]
-limits = ["Only the firmware text console is verified; the kernel has no display driver, so kernel output is limited to the entry probe bands."]
-next_action = ["Add a kernel-side framebuffer console or the native display driver once _machine_conf completes."]
+limits = [
+  "Only the CPU GOP path is verified; there is no Adreno/Metal renderer, so frame responsiveness is limited.",
+  "The delayed automatic reset to fastboot is independent of the display path.",
+]
+next_action = [
+  "Implement the Adreno/Metal path for GPU rendering while keeping the CPU GOP path as the known-good display fallback.",
+]
 [[area.evidence]]
 kind = "device"
 reference = "docs/bring-up.md"
@@ -282,10 +290,15 @@ paths = ["docs/bring-up.md"]
 inputs = ["Synaptics S3908 touch controller on i2c 0xa94000, address 0x4B, reset GPIO 38, IRQ GPIO 39", "Power and volume keys"]
 configuration = ["Volume and power keys drive the UniXNU menu"]
 procedure = ["Move the selection with the volume keys and confirm with the power key"]
-findings = ["The keys navigate the menu and start the payload, which is enough to drive the bring-up without touch."]
+findings = ["The keys navigate the menu and start the payload, which is enough to drive the bring-up without touch.","2026-12-28: ADT home-button-type=2 makes SpringBoard use the swipe lockscreen. IOHIDFamily plus NativeHidInput/Sm8250TouchHid start, and the synthetic edge swipe produces reports and unlocks; the operator confirmed the desktop. A synthetic Home report alone was accepted by HID but did not unlock the original lockscreen.", "The synthetic swipe is not hardware touch: the Synaptics S3908 driver is still absent.", ]
 completion = ["Touch reports contacts under the kernel and the menu is usable without the physical keys."]
-limits = ["Only the UEFI key path is verified; touch has no driver in firmware or kernel."]
-next_action = ["Port the S3908 driver once the kernel reaches the driver-matching stage."]
+limits = [
+  "Only the UEFI keys and the synthetic HID swipe are verified; physical touch has no driver in firmware or kernel.",
+  "The unlock path is ADT home-button-type=2 plus Sm8250TouchHid; do not rely on a synthetic Home button for the current iPadOS identity.",
+]
+next_action = [
+  "Port the S3908 touch driver for real touch; keep the synthetic HID swipe as the bring-up unlock path.",
+]
 [[area.evidence]]
 kind = "device"
 reference = "docs/bring-up.md"
@@ -337,17 +350,31 @@ evidence = []
 
 [[area]]
 id = "power"
-status = "planned"
+status = "implemented"
 components = []
 paths = ["docs/bring-up.md"]
 inputs = ["PM8150 and PM8150B PMICs", "APSS watchdog at 0x17C10008"]
-configuration = ["SEC disables the APSS watchdog so a fault leaves the panel readable"]
+configuration = [
+  "SEC disables the APSS watchdog so a fault leaves the panel readable",
+]
 procedure = ["Not started beyond the watchdog disable"]
-findings = ["Without the watchdog disable a fault reboots the phone before the log can be read."]
+findings = [
+  "IOPMUPrimary boot-status and the software IOWatchdog deadline backend are registered after Data mount; RAM_WATCHDOG logs original IOWatchdog/client and software deadline backend. Independent Qualcomm hardware WDT is not implemented.",
+  "2026-12-28 observation: the image reaches SpringBoard then returns to fastboot after about 3m37s with SMP=1 and 6m51s with SMP=0, without a panic line. kebabfastboot=1 arms the PON reason at boot, so any reset lands in fastboot; no host FASTBOOT! command was active. Disabling IOWatchdog makes watchdogd exit with SIGTRAP (crit=0x1) and coredump fail after about a minute, so the service cannot be removed as a workaround.",
+]
 completion = ["Regulators, clocks and battery reporting match the board."]
-limits = ["No PMIC driver; only the watchdog is handled."]
-next_action = ["Defer until the kernel reaches the platform driver stage."]
-evidence = []
+limits = [
+  "The delayed automatic reset after desktop is unresolved. IOWatchdog is required for watchdogd to stay alive; disabling it causes an earlier critical reset.",
+  "Only the APSS watchdog disable and software watchdog/boot-status services exist; PMIC regulators, battery reporting and an independent hardware WDT are not implemented.",
+]
+next_action = [
+  "Identify what watchdogd resets after the desktop (userspace watchdog monitor, missing critical service, or unfed hardware WDT) without removing IOWatchdog.",
+  "Compare with the reference 8 Pro watchdogd heartbeat/status and the backboardd startup; test disabling the watchdogd launch job while keeping the service if that is reversible.",
+]
+[[area.evidence]]
+kind = "source"
+reference = "docs/bring-up.md"
+result = "IOPMUPrimary and the software IOWatchdog backend are registered; the 2026-12-28 timed-reset and watchdogd SIGTRAP observations are recorded in the chronology."
 
 [[area]]
 id = "packaging"
@@ -500,15 +527,16 @@ findings = [
   "2026-12-23 photos: kerneltest12 black-screened before the menu; kerneltest13 shows the UFSDxe state but the kernel's UTMRLBA readback is 0x9a126000; kerneltest14 shows both bases read back as 0x206f30000/0x206f33000, ah8timer 0, and NOP_WR DBR 0x1. kerneltest15/16 are prepared.",
   "2026-12-23 sync: the bootimg patch rebase is build-only; no new hardware measurement. kerneltest15/16 remain prepared and unflashed.",
   "2026-12-24 photo re-read: the kerneltest14 console prints `[Di]sabling local signing due to allow3rdParty = false` after NOP_WR, so other CPUs and the framebuffer console are alive; the UFS polling context may be the only wedged CPU. Correct K14 values: DMA PA 0x206f30000, UTRLBA 0x206f30000, UTMRBA/readback 0x206f33000, SMMU IDR0 0x4c017e57, CFG2 0x3f011300.",
+  "2026-12-28: the USB CDC-ACM console is hardware-validated and carried all 2026-12-27/28 runs, including panic lines. kebabfastboot=1 arms the PM8150 PON FASTBOOT reason at boot and the console FASTBOOT! command maps to panic(\"KEBAB FASTBOOT!\"); a real panic, userland reset or watchdog reset therefore lands in fastboot.",
+  "The delayed reset capture ends with normal APFS/display lines and no panic line; IOWatchdog disable captures watchdogd SIGTRAP crit=0x1 and a failed coredump write.",
 ]
 completion = ["A failed boot leaves enough on the panel or over a transport to identify the failed stage."]
 limits = [
-  "The panel and firmware ring are the only transports; USB only reports 05c6:900e. All eight BCM votes complete and log armed/triggering/triggered/done; the first UFS command still ends at NOP_WR DBR 0x1 with no later line.",
-  "The panel is the only transport for the UFS log; USB stays absent. The latest photos show both bases read back correctly but no NOP completion.",
+  "The panel, firmware log ring and USB CDC-ACM console are the verified transports; USB CDC-ACM is now the primary channel.",
+  "The delayed reset cause is not yet identified; the console shows no panic before it.",
 ]
 next_action = [
-  "Instrument the host/list state (UTMRLBA readback, AH8 timer, CFG2/clk_req values, first register read after the doorbell) to locate the post-ring hang.",
-  "Capture the kerneltest15/16 screen and UFS log; if the NOP still hangs, add the preexisting SMMU context-bank CBAR/SCTLR readback and investigate the UFS master's XPU/memory access.",
+  "Capture the watchdogd/client heartbeat state and the last userspace logs at the delayed reset; use the kebabfastboot arm/reset behavior to distinguish panic from reset.",
 ]
 [[area.evidence]]
 kind = "device"

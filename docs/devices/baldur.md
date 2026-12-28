@@ -6,7 +6,7 @@
 
 Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P, 16 GiB, 512 GB UFS\). The default build profile targets iPadOS 27.0.1. The tested macOS 27.3 profile has landscape multitouch, 8 CPUs, about 13 GiB usable RAM and a persistent 430 GiB Data volume. R57 unified touch and hotplug. R60 confirmed NativeMetal desktop operation in a one-boot trial, including 3840x2160 120 Hz extended desktop at 2x. Fast window motion still misses frames. Keep the fallback driver available.
 
-Source record: [porting.toml](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/porting.toml), `b357d0a7d3419227daa4d2b30288b80629f413e0`.
+Source record: [porting.toml](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/porting.toml), `1e6e12ea9a7d23b1be211c584243c379f7227b6f`.
 
 This page is generated from the device record.
 
@@ -55,6 +55,40 @@ Components: `SoftwareAES`, `XnuPrelink`, `AppleKeyStoreState`.
 
 ### Development findings {#configuration-findings}
 
+- R177p \(records/2026-12-28-r177p.md\) 保留 R177o1 无线、内屏模式 3 和试验内核 12 秒唤醒。新增 baldur-a840-cx-init，位 0 配五路 AHB 超时，位 1 校准 CX 初值，实测策略 3。首页按功能列出验收版本和未覆盖范围。
+- R177o1 \(records/2026-12-28-r177o1.md\) 只更新 Wi-Fi 驱动。保留原有自动加入设置、亮屏不启用省电、息屏动态省电 100 ms、内屏模式 3 和 12 秒定时唤醒。GPU 仍用 R177n。
+- R177n \(records/2026-12-28-r177n.md\) Gen8.2 非上下文初始化 51 项，按管线展开 68 次写入。保留 PERF\_SET、SS3 0x0200c354、500 ms 轮询、12 秒定时唤醒和内屏模式 3。
+- R177m \(records/2026-12-28-r177m.md\) A840 启动和恢复共用保护槽 0 至 52 和 63，恢复表改为 71/48/65，1748 字节。保留 PERF\_SET、SS3 0x0200c354、500 ms 轮询和 12 秒唤醒。
+- R177l \(records/2026-12-28-r177l.md\) 默认在 ADSP 接管后撤掉独立 LP0 启动请求，baldur-adsp-lp0-release=0 可回退。SS3 0x0200c354、500 ms 轮询、12 秒唤醒与自动供电保持。
+- R177k \(records/2026-12-28-r177k.md\) 保持 SS3 0x0200c354、500 ms 轮询和 12 秒定时唤醒。内屏 165 Hz 档、模式 3、空闲调频和自动供电开启。XNU 0027 仅清理普通应用注销后留下的本次待应答项。
+- R177j \(records/2026-12-28-r177j.md\) 睡眠通知改为内核优先级，移除结构地址作为异步应答的误用。仍启用 SS3 0x0200c354、500 ms 轮询、12 秒唤醒。内屏 165 Hz 档、模式 3，空闲调频开启。
+- R177i \(records/2026-12-28-r177i.md\) 内屏 165 Hz、模式 3。新增 hw.baldur\_gpu\_idle\_filter 默认 1，0 恢复原策略。交互和内存自动调频保持 1，睡眠恢复 SS3 0x0200c354、500 ms 轮询。
+- R177h2 \(records/2026-12-28-r177h2.md\) 内屏模式 3，165 Hz，CPU 调频模式 3。SS3 0x0200c354 与 500 ms 轮询不变。息屏时为视频初始化短暂申请 CPU 下限。
+- R177g \(records/2026-12-28-r177g.md\) 启动时置 LPASS sleepstate 第 12 位，系统休眠清位、恢复置位。保持内屏模式 3、SS3 0x0200c354 和 500 毫秒轮询。
+- R177f \(records/2026-12-28-r177f.md\) A840 最低带宽继承 gmu-init 策略，可用 baldur-a840-minbw=0 关闭。保持平台睡眠 0x0200c354、500 毫秒轮询和内屏模式 3。
+- R177e \(records/2026-12-28-r177e.md\) 内屏模式 3，平台休眠默认 0x0200c354、500 毫秒输入轮询和 12 秒定时唤醒。2000 毫秒对照后恢复默认。
+- R177d \(records/2026-12-28-r177d.md\) R177d 启动镜像配合 R177c 已安装应用，默认内屏模式 3，休眠 0x0200c354、500 毫秒轮询、12 秒唤醒。
+- R177c \(records/2026-12-28-r177c.md\) 安装 Baldur AV1.app 和 baldur-av1-deps，应用注册为 MP4 备选播放器，未改默认。沿用 R177b 内核。
+- R177b \(records/2026-12-28-r177b.md\) 新增 hw.baldur\_sleep\_proxy 和 hw.baldur\_sleep\_poll\_ms，范围 50 至 2000 毫秒。复测恢复 500 毫秒、12 秒定时、0x0200c354。
+- R177a \(records/2026-12-28-r177a.md\) 新增只读 hw.baldur\_sleep\_subsystems 和 hw.baldur\_sleep\_votes。测试后恢复 0x0200c354、12 秒和自动管理。
+- R177 \(records/2026-12-28-r177.md\) 新增只读 hw.baldur\_sleep\_residency。开机使用 0x0200c354 和 12 秒定时，测试后已还原。
+- R176z \(records/2026-12-28-r176z.md\) GMU 初始化策略 1 与固件 0x50030021 启用共享寄存器页，开机仍用 200 MHz。
+- R176y \(records/2026-12-28-r176y.md\) hw.baldur\_gpu\_ifpc 的 11、12、13 分别用于持续 475 MHz、恢复 200 MHz、测试 HFI 和 PERF。开机保留 200 MHz。
+- R176x \(records/2026-12-28-r176x.md\) hw.baldur\_gpu\_ifpc 增加单次测频、PLL0 锁定和 475 MHz 切换三种操作，保留开机 200 MHz 配置。
+- R176w1 \(records/2026-12-28-r176w1.md\) 开启 hw.baldur\_vm\_wake\_irq，允许独立关闭唤醒中断。--poll 也停用管理队列中断。BusyBox 默认 HIGH\_RES\_TIMERS=1，普通 Linux.Image 默认配置不变。
+- R176v2 \(records/2026-12-28-r176v2.md\) 新增 S5KJNS 13 至 21 分阶段测试与 baldur-cam --rear，保留两种前摄请求格式。不开启自动采集。
+- R176u1 \(records/2026-12-28-r176u1.md\) 对齐高通 Gen8 非零 GX 行的依赖保留位。新增 HFI 启动表和 TCS 槽回读。维持原有持电策略，不改变 PLL 和运行时限频。
+- R176t \(records/2026-12-27-r176t.md\) 原厂 Gunyah Linux 来宾增加可选 --smp，默认单核。物理 EL2 仍属 Gunyah。平板装入配套 baldur-vm，保留原镜像。
+- R176s \(records/2026-12-27-r176s.md\) 可选 baldur-av1-deps 已装到 /Library/UniXNU，单参数仅检查。未改系统默认处理方式，继续用 R176r 内核。
+- R176r \(records/2026-12-27-r176r.md\) 解码顺序 AV1 完成请求允许帧自然返回 80 ms，保留参考帧至空闲一秒或显式关闭、资源回收。新增 av1fin 统计。
+- R176q1 \(records/2026-12-27-r176q1.md\) 新增 hw.baldur\_vm\_pool，默认 1，写 0 释放并禁用。baldur-vm --linux-cmd 通过可选 BusyBox 镜像执行来宾任务。
+- R176p1 \(records/2026-12-27-r176p1.md\) 新增 hw.baldur\_vm\_linux 与 baldur-vm --linux，单核共享来宾，从 0x80200000 进入 arm64 Image。保持既有任务接口。
+- R176o \(records/2026-12-27-r176o.md\) baldur-a840-gmu-init=1 在启用硬件门控时使用 Gen8.2 常开域模式 02220000。默认 IFPC 保持供电。
+- R176n \(records/2026-12-27-r176n.md\) GPUCC 初始化独立请求八路 bit 0。hw.baldur\_gpu\_ifpc\_diag 分别报告启动前、启动后和运行时使能与 CLK\_OFF。日用 GPU 保持供电。
+- R176m \(records/2026-12-27-r176m.md\) FreeRTOS 构建支持 flat 或 cached、1 至 128 块。平板安装 8 块 cached。沿用原 XNU 和启动器，未修改启动参数。
+- R176l \(records/2026-12-27-r176l.md\) 沿用 R176k 和 R176k1，未改变启动或视频开关。baldur-av1-probe 强制硬解，按格式查询结果复用或重建会话。
+- R176k1 \(records/2026-12-27-r176k1.md\) hw.baldur\_gpu\_ifpc=7 仅在息屏空闲且持有 PERF 时对照恢复表。hw.baldur\_ifpc\_trace 分别展示前次与当前窗口。日用仍为 0。
+- R176j \(records/2026-12-27-r176j.md\) baldur-vm --rtos 选择带 BRT1 标记的可信 EL1 来宾系统，与普通 EL0 和 --paged 分开。默认程序入口和内核启动参数不变。
 - R176i \(records/2026-12-27-r176i.md\) 试验内核启用 baldur-a840-gmu-init=1，保留 IFPC 持电默认值。前摄新增可选 --frames 2..900，原接口仍为 32 帧。
 - R176h \(records/2026-12-27-r176h.md\) 息屏调用期间提高 CPU 最低请求档，--no-floor 可做对照。hw.baldur\_cam\_yuy2 由用户程序显式启动，只产生 GC08A8 内部彩条。
 - R176g \(records/2026-12-27-r176g.md\) 休眠试验内核默认 baldur-a840-sleep-bw0=1。CLI 识别固定两段 ELF，自动打开来宾分页。
@@ -132,12 +166,12 @@ Components: `SoftwareAES`, `XnuPrelink`, `AppleKeyStoreState`.
 
 ### Evidence {#configuration-evidence}
 
-- `host`: [Resolved macOS 26C5035r with the standalone userdata layout and 21 kernel archive entries.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/records/2026-12-23-host.md)
+- `host`: [Resolved macOS 26C5035r with the standalone userdata layout and 21 kernel archive entries.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/records/2026-12-23-host.md)
   Command: <code>python -B unixnu status --json --os macos-27.3-26C5035r -D ../UniXNU-baldur</code>. Revision: `4d5d1c84eede23c2b9b778871a1766c41430d6fb`.
-- `host`: [Resolved iPadOS 24A446 with the unixnu partition and 13 kernel archive entries.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/records/2026-12-23-host.md)
+- `host`: [Resolved iPadOS 24A446 with the unixnu partition and 13 kernel archive entries.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/records/2026-12-23-host.md)
   Command: <code>python -B unixnu status --json --os ipados-27.0.1-24A446 -D ../UniXNU-baldur</code>. Revision: `4d5d1c84eede23c2b9b778871a1766c41430d6fb`.
-- `source`: [Selects profile-specific patch series, archive plans and storage layouts.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/board.toml)
-- `source`: [Matches the macOS library materialization call before the board-specific code.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/patches/xnu/core/0013-baldur-source-storage-and-services-hooks.patch)
+- `source`: [Selects profile-specific patch series, archive plans and storage layouts.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/board.toml)
+- `source`: [Matches the macOS library materialization call before the board-specific code.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/patches/xnu/core/0013-baldur-source-storage-and-services-hooks.patch)
 - `source`: [Upstream P0 and P1 build history, including the earlier iPadOS archive and display fixture changes.](https://github.com/buhuisi/UniXNU-baldur/blob/79c035eeaf789785fc4566c6850cba1ce188f8ed/porting.toml)
 
 ## Firmware and boot {#firmware}
@@ -163,6 +197,32 @@ Components: `DarwinBoot`.
 
 ### Development findings {#firmware-findings}
 
+- R177n \(records/2026-12-28-r177n.md\) 在本地核对本机原厂 Gen8.2 模块的初始化值、管线、掩码与顺序，未更换固件。临时模块读取接口在实机上不存在。
+- R177m \(records/2026-12-28-r177m.md\) 本地核对同机 vendor\_dlkm 中 Gen8.2 模块，54 条保护范围与属性一致。正式镜像未含临时读取接口，实机复查接口不存在。
+- R177l \(records/2026-12-28-r177l.md\) 本机 qcom\_q6v5、qnoc-canoe、qnoc-alor 和 icc-bcm-voter 核对 LP0 无 keepalive，零带宽提交 0x40000000。实机命令地址 0x50050。
+- R177k \(records/2026-12-28-r177k.md\) 常规三轮 SS3 内核区间 APSS 99.2612%，ADSP、CDSP、SOCCP 各 100%，DRV2 t3 至 t6 未使能。
+- R177j \(records/2026-12-28-r177j.md\) 常规三轮 SS3 的 APSS、ADSP、CDSP、SOCCP 驻留为 99.2599%、99.9602%、100%、99.6677%。DRV2 t3 至 t6 无使能。
+- R177i \(records/2026-12-28-r177i.md\) AOP freqsync 读取 DDR 频率行。四轮休眠的 16 组 SMEM 驻留记录有效。DRV2 休眠与唤醒槽仍无命令。
+- R177h2 \(records/2026-12-28-r177h2.md\) 核对原厂 adsp\_sleepmon 和 qcom\_stats 统计方法，按需发送 AOP freqsync，读取 19 行 DDR 状态和频率记录。
+- R177g \(records/2026-12-28-r177g.md\) LPASS 采用原厂 SMP2P 第 12 位和 IPCC 3/2，出站项 429，入站 443。未分配可选全局项 512。
+- R177f \(records/2026-12-28-r177f.md\) GEN8.2.0 硬件调度路径顺序，IFPC 0x1680 后发 MINBW 0x11e00。两条命令各 4 字，回执与消费一致。
+- R177e \(records/2026-12-28-r177e.md\) 原厂 APPS RSC 的活动组为 0 至 2，休眠组 3、4，唤醒组 5、6。未配置 CONTROL\_TCS，不写唤醒时间和共享资源。
+- R177d \(records/2026-12-28-r177d.md\) Iris 解码器在 CAPTURE 启流、输入提交完成后才开始等待。保留无进展 2 秒的完成超时。
+- R177b \(records/2026-12-28-r177b.md\) 六次 AOP 启动查询分别围绕 ADSP、CDSP 的代理请求与交接，时间段不重叠。
+- R177a \(records/2026-12-28-r177a.md\) 按原厂 qcom\_stats 协议读取 SMEM 全局及私有记录，AOP DDR 与 CX 应答共用 0x1f0 位置，79 次查询均成功。
+- R177 \(records/2026-12-28-r177.md\) CPUCP 协议 0x80 GET 0x11 返回 62 项遥测表，校验 SS3 名称。读取 RPMh v4 的 aosd、cxsd 和 ddr 记录。
+- R176z \(records/2026-12-28-r176z.md\) Gen8 GENERAL\_11、DTCM+4 及共享页第 18 项一致，HFI 两表确认与 TCS1 档位均匹配。
+- R176y \(records/2026-12-28-r176y.md\) 重发已接受的 level=1 和 bw=0，核对应答原头。两档混合负载各 55 次取样，TCS1 与请求一致。
+- R176x \(records/2026-12-28-r176x.md\) 核对原厂 canoep 设备树和 gpucc-canoe、debugcc-canoe、clk-qcom 时钟路径。原厂最低 GMU 档使用 PLL0 even 与 0x201，HUB 150 MHz。
+- R176w1 \(records/2026-12-28-r176w1.md\) 按原厂 Gunyah 返回的资源索引与绝对中断号分配独占 SPI。已处理状态 8 的 x4 截止时间，实机主要出现状态 1，未见状态 8。
+- R176v2 \(records/2026-12-28-r176v2.md\) 对照原厂 camcc-canoe 与 pinctrl-canoe 模块，核对 CCI0、CSIPHY3 时钟及 GPIO109/110 复用。325 项后摄初始化表与同机 Linux 驱动逐项相符，未修改固件。
+- R176u1 \(records/2026-12-28-r176u1.md\) 本机 GMU 0x50030021 的 0x16bd4 路径提取三组六位依赖，0x14f68 路径设置 TCS 槽。未改固件。
+- R176t \(records/2026-12-27-r176t.md\) 原厂 Gunyah RM 给出两个不同的代理 vCPU 句柄，按标签 0/1 匹配。Linux 6.12.41 两核均为 EL1。未接入 Apple Hypervisor.framework。
+- R176r \(records/2026-12-27-r176r.md\) AV1 仅在 CAPTURE 启动后请求 STOP。原机完成请求 293 次，排空尝试 0 次，空闲关闭前续帧 117 次。
+- R176q1 \(records/2026-12-27-r176q1.md\) 原厂 RM 实机支持四包请求，796 B 载荷，单一共享句柄。各次 x0=80100000，PSCI 关机退出类型 1。
+- R176p1 \(records/2026-12-27-r176p1.md\) 原厂 Gunyah RM 在首版 VM\_START 返回 3。修订版采用 FDT 头部保留表、分段 SHARE，实机原始 x0=80100000，PSCI 1.1，GICv3。
+- R176o \(records/2026-12-27-r176o.md\) 按原厂 Canoe 顺序请求六处 GPUCC bit 0。93a4 和 90cc 的使能在写入前已置位。
+- R176n \(records/2026-12-27-r176n.md\) 原机两份 vendor\_boot 中 gpucc-canoe.ko 完全相同。反汇编确认 PLL 配置后六处 bit 0 请求，其中三处在本轮执行。
 - R176i \(records/2026-12-27-r176i.md\) 在释放 CM3 前按 Gen8 顺序初始化 RPMh 状态和 GBIF，固件启动后只读观测 TCS、RSCC 和上电状态。固件未改动。
 - R176g \(records/2026-12-27-r176g.md\) 使用原厂 Gunyah RM，未变更固件。物理 EL2 仍由 Gunyah 持有。
 - R158 adds vpu40\_2v.mbn as optional 7th firmware slot in scripts/inject-baldur-firmware.py and BaldurAddonFw.cpp while loading stock vendor\_a:/firmware/vpu40\_2v.mbn read-only from LUN 0 super at runtime. See records/2026-12-25-r158.md.
@@ -184,9 +244,9 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [Defines the board-specific UEFI modules.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/firmware/Platforms/Lenovo/baldurPkg/baldur.dsc)
-- `source`: [Stages the overlay in the Mu-Silicium checkout.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/scripts/sync-uefi-baldur.py)
-- `source`: [Names the additional local touchscreen and audio firmware inputs.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/scripts/inject-baldur-firmware.py)
+- `source`: [Defines the board-specific UEFI modules.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/firmware/Platforms/Lenovo/baldurPkg/baldur.dsc)
+- `source`: [Stages the overlay in the Mu-Silicium checkout.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/scripts/sync-uefi-baldur.py)
+- `source`: [Names the additional local touchscreen and audio firmware inputs.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/scripts/inject-baldur-firmware.py)
 
 ## CPU and interrupts {#cpu}
 
@@ -207,9 +267,41 @@ Components: `ArmDTPlatform`, `ArmCpu`.
 ### Procedure {#cpu-procedure}
 
 - Compile the board DTS and check each affinity against the MPIDR map. Record per-core scheduler, timer and IPI events during boot.
+- Build the flat and cached FreeRTOS examples per package/BaldurArmCpu/README.md. Check guest SCTLR, compare counter ticks against accepted timer interrupts, verify output and confirm VMID and memory reclamation.
 
 ### Development findings {#cpu-findings}
 
+- R177p \(records/2026-12-28-r177p.md\) 八核在线。Linux 混合负载 16 次、睡后命令 14 次、FreeRTOS 20 次与 EL0 任务 7 次通过。
+- R177o1 \(records/2026-12-28-r177o1.md\) 八核在线。Gunyah 混合负载 Linux 16 次、唤醒后命令 14 次、FreeRTOS 20 次和 EL0 任务 7 次通过。
+- R177n \(records/2026-12-28-r177n.md\) 八核在线。Gunyah 混合负载 Linux 16 次、唤醒后命令 14 次、FreeRTOS 20 次和 EL0 任务 7 次通过。
+- R177m \(records/2026-12-28-r177m.md\) 八核在线。Gunyah 混合负载 Linux 16 次、唤醒后命令 14 次、FreeRTOS 20 次和 EL0 任务 7 次通过。
+- R177l \(records/2026-12-28-r177l.md\) 七轮恢复八核，PSCI 返回 150 次，错误和短返回均为 0。满电 36 秒 SS3 内核窗口 APSS 99.0155%。Gunyah Linux 16 加 14 次、FreeRTOS 20 次、EL0 七次。
+- R177k \(records/2026-12-28-r177k.md\) 常规四轮恢复八核。Gunyah Linux 并发 16 次、另 14 次，FreeRTOS 20 次、EL0 7 次。
+- R177j \(records/2026-12-28-r177j.md\) 八次休眠均恢复八核。Gunyah Linux 并发 16 次、另 14 次，FreeRTOS 20 次、EL0 7 次。
+- R177i \(records/2026-12-28-r177i.md\) 四轮睡后八核在线。Gunyah Linux 并发 16 次、另 14 次，FreeRTOS 20 次、EL0 7 次。
+- R177h2 \(records/2026-12-28-r177h2.md\) 息屏视频初始化按引用计数短时提高 OPP 下限，遵守电池和温控限制。四次恢复八核，Linux 62 次、FreeRTOS 20 次、EL0 7 次。
+- R177g \(records/2026-12-28-r177g.md\) 四次定时唤醒均恢复八核。Gunyah Linux 30、FreeRTOS 20、EL0 7 次验证。
+- R177f \(records/2026-12-28-r177f.md\) 四轮唤醒恢复八核。Gunyah Linux 30、FreeRTOS 20、EL0 7 次验证。
+- R177e \(records/2026-12-28-r177e.md\) 四轮唤醒恢复八核，SS3 的 CPUCP 与 APSS 次数对齐。
+- R177d \(records/2026-12-28-r177d.md\) 接电三轮 8 核恢复，PSCI、CPUCP 和 APSS 次数一致。Linux 30 次、FreeRTOS 20 次和 EL0 7 次通过。
+- R177b \(records/2026-12-28-r177b.md\) PSCI、CPUCP 和 APSS 三路次数一致，七轮均恢复 8 核。Linux 30 次、FreeRTOS 20 次和 EL0 7 次通过。
+- R177a \(records/2026-12-28-r177a.md\) APSS 全局 631 记录增加 456366084 ticks。每轮恢复 8 核。Linux 30、FreeRTOS 20、EL0 7 次均回收。
+- R177 \(records/2026-12-28-r177.md\) v6 计数器 60/61 为 ss3ent\_0 与 ss3tnr\_0。五轮均恢复 8 核。Linux 30 次、FreeRTOS 20 次与 EL0 7 次全部回收。
+- R176z \(records/2026-12-28-r176z.md\) Linux 46 次全部回收，单核 16 次、双核 30 次。FreeRTOS 20 次和 EL0 任务 7 次均通过。
+- R176y \(records/2026-12-28-r176y.md\) Linux 单核 16 次、双核 30 次。SS3 后双核 14 例。FreeRTOS 20 次和 EL0 任务 7 次均通过。
+- R176x \(records/2026-12-28-r176x.md\) Linux 单核 8 次、双核 22 次，FreeRTOS 20 次和 EL0 任务 7 次。唤醒后双核 14 例正常退出。
+- R176w1 \(records/2026-12-28-r176w1.md\) 从 RM 获取主次核代理中断 995 和 996。高精度内核下 63/64 对中断快于轮询。双核 24 次 125 微秒等待的完整请求中位数从 92323.5 降至 32763.5 微秒。物理 EL2 仍由 Gunyah 管理。
+- R176v2 \(records/2026-12-28-r176v2.md\) Linux 单核 8 次、双核 22 次，FreeRTOS 20 次，EL0 任务 7 次均退出并回收。SS3 后双核命令 14 例通过。
+- R176u1 \(records/2026-12-28-r176u1.md\) 原厂 Gunyah 单核 Linux 8 次、双核 22 次，FreeRTOS 20 次、EL0 7 次全部退出并回收。
+- R176t \(records/2026-12-27-r176t.md\) Linux 双核 101 次、单核 57 次全部关机并释放。PSCI 启动次核，taskset 实测两核分别执行。双进程计算 42 组中双核更快 41 组。
+- R176r \(records/2026-12-27-r176r.md\) 14 次 BusyBox、20 次 FreeRTOS、7 次分页 EL0 通过。物理 EL2 由原厂 Gunyah 管理。
+- R176q1 \(records/2026-12-27-r176q1.md\) 原厂 Gunyah EL1 运行 112 次 Linux 命令与 22 次原 CRC 任务，系统休眠前后正常。另有 20 FreeRTOS 和 7 EL0 任务通过。
+- R176p1 \(records/2026-12-27-r176p1.md\) Linux 6.12.41 在 EL1 实跑 100 次，PID 1 创建子进程并验证输入，往返中位数 34828.5 µs。FreeRTOS 20 次及分页 EL0 7 次回归通过。
+- R176o \(records/2026-12-27-r176o.md\) 20 次 FreeRTOS 和 7 次分页 EL0 任务全部通过，160 次有效节拍和 160 次唤醒。
+- R176n \(records/2026-12-27-r176n.md\) 20 次 FreeRTOS 共 160 个有效节拍、160 次唤醒，均满足时间下限。7 次 EL0 来宾回归通过。
+- R176m \(records/2026-12-27-r176m.md\) 实测 PPI 27 到达时距到期还差 18866 个计数，改用状态和截止时刻共同判断。880 次验收中 9848 个有效节拍均满足总时长下限。息屏主机往返中位 21894 降至 13018 µs。
+- R176k1 \(records/2026-12-27-r176k1.md\) 20 次 FreeRTOS 与 7 次普通来宾输出一致并退出。亮屏空输入一轮在 8.504 ms 内收到 9 次 PPI 27，计时不符合预期，需核对到期状态。
+- R176j \(records/2026-12-27-r176j.md\) FreeRTOS V11.2.0 在原厂 Gunyah 单 vCPU 来宾内独立调度。100/100 次共 934 次 PPI 27 中断与 934 次抢占唤醒，主机往返中位 11603 µs。物理 EL2 由 Gunyah 管理。
 - R176i \(records/2026-12-27-r176i.md\) Gunyah 分页 ELF 运行 10 次，主机往返中位 2792 µs，另做回传和滤波各 1 次，12 次均正常退出。
 - R176h \(records/2026-12-27-r176h.md\) 息屏 50 对灰度任务主机往返中位数 17748.5→7064.5 µs，45 对更快。1 秒间隔的 25 对为 17123→6313 µs。亮屏不请求下限。
 - R176g \(records/2026-12-27-r176g.md\) 运行 50 次带可写数据的 AArch64 ELF，每次重新初始化。灰度均衡结果合计 409770 B 逐字节相符。
@@ -252,17 +344,17 @@ Components: `ArmDTPlatform`, `ArmCpu`.
 ### Current limits {#cpu-limits}
 
 - No complete per-core interrupt and timer log is available for either profile.
-- Stock Gunyah owns physical EL2. The host runs at EL1. The guest interface runs one trusted AArch64 task per VM. Apple Hypervisor.framework and booting a full guest OS remain unverified.
+- Stock Gunyah owns physical EL2. Trusted Linux guests run with one or two proxy vCPUs. FreeRTOS is single-core. No nested EL2 or Apple Hypervisor.framework support. A single guest run call has no independent preemption.
 
 ### Next action {#cpu-next_action}
 
-- Reduce per-run allocation and RM overhead without delaying resource release. Extend supported guest programs.
+- Measure scheduling overhead and wake latency for a sleeping vCPU under contention.
 - Compare the observed affinity and timer rate for CPUs 6 and 7 with the low cluster, then check IPI delivery on all cores.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [Provides the board CPU implementation.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurArmCpu/ArmCpu.cpp)
-- `source`: [Lists the two SoC patches in the iPadOS chain.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/soc/sm8850/patches/xnu-12377/series)
+- `source`: [Provides the board CPU implementation.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurArmCpu/ArmCpu.cpp)
+- `source`: [Lists the two SoC patches in the iPadOS chain.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/soc/sm8850/patches/xnu-12377/series)
 
 ## Memory and DMA {#memory}
 
@@ -288,6 +380,37 @@ Components: `ArmSmmu4K`.
 
 ### Development findings {#memory-findings}
 
+- R177p \(records/2026-12-28-r177p.md\) 三轮 SS3 的准备、休眠与恢复窗口中 DDR 547 MHz 档合计 56.312720/59.493307 秒，约 94.6539%。
+- R177o1 \(records/2026-12-28-r177o1.md\) 三轮 SS3 含准备和恢复时，DDR 在 547 MHz 驻留 46.815280/58.134400 秒，约 80.5294%。
+- R177n \(records/2026-12-28-r177n.md\) 三轮 SS3 含准备和恢复时，DDR 在 547 MHz 驻留 52.408320/61.358613 秒，约 85.4131%。
+- R177m \(records/2026-12-28-r177m.md\) 三轮 SS3 含准备和恢复期间，DDR 在 547 MHz 驻留 53.061307/58.039147 秒，91.4233%。
+- R177l \(records/2026-12-28-r177l.md\) DDR 第 2 项交接后仍为 0x21000400。三轮常规 SS3 中 547 MHz 占 71.8609%，满电复测两轮 89.6471%，包含准备与恢复，条件不同。
+- R177k \(records/2026-12-28-r177k.md\) 三轮 SS3 包含准备和恢复的 DDR 547 MHz 驻留 61.359493/69.312827 秒，占 88.5255%。整机离电功耗未测。
+- R177j \(records/2026-12-28-r177j.md\) 三轮 SS3 包含准备和恢复的 DDR 547 MHz 驻留 56.073920/59.017813 秒。接电，未测离电功耗。
+- R177i \(records/2026-12-28-r177i.md\) 解锁且无提交与交换的独立四段复测，DDR 加权频率从 5299.65 降至 1620.98 MHz，最高频驻留从 99.1172% 降至 0.1992%。接电测试。
+- R177h2 \(records/2026-12-28-r177h2.md\) Iris 从 1 MiB 起用 IOKit 可分页映射，prepare 锁页后检查 40 位物理段并建立 SMMU 映射。三轮并发未复现分配失败。
+- R177g \(records/2026-12-28-r177g.md\) 新建出站表时核对大小，已启动对端只复用有效项。同字其他位及 master-kernel 内容保留。
+- R177f \(records/2026-12-28-r177f.md\) 在既有 GMU 映射和固件版本检查内读取功能字和计时关联字。保留原性能、带宽表和活动投票。
+- R177e \(records/2026-12-28-r177e.md\) DRV2 只读观察复用 16 KiB 映射范围。两类 DSP 的共享资源请求未修改。
+- R177d \(records/2026-12-28-r177d.md\) AV1 冷启动组驱动输入与输出各 6394 帧，全部会话释放。原文件哈希不变。
+- R177c \(records/2026-12-28-r177c.md\) 私有文件映射修正两条原片的各 90 个依赖字节，按区间最多 512 KiB 分次应答。原片哈希未变。
+- R177b \(records/2026-12-28-r177b.md\) 87 次运行期采样 DDR\[2\] 均为 0x21000400。48 次 GPU 与 MEMLAT 交叉试验通过。
+- R177a \(records/2026-12-28-r177a.md\) 48 次交叉试验中高下限对应 DDR\[1\]=0x20003ee3 共 24 次。DDR\[2\] 在 79 次采样中均为 0x21000400，来源待核对。
+- R177 \(records/2026-12-28-r177.md\) MEMLAT 与遥测复用通道锁和序号，五轮 11 个监控器均有效。Linux 内存池复用 29 次。
+- R176z \(records/2026-12-28-r176z.md\) 在 GMU 的 0x6000c000 映射独立 4 KiB 页，长度 1024 个字。Linux 内存池复用 45 次。
+- R176y \(records/2026-12-28-r176y.md\) Linux 46 次退出回收，内存池复用 45 次。Metal 每轮比较 2064384 个字和 20611584 个像素。
+- R176x \(records/2026-12-28-r176x.md\) 30 次 Linux 来宾均完成内存回收，Metal 每轮比较 2064384 个字和 20611584 个像素。
+- R176w1 \(records/2026-12-28-r176w1.md\) 等待事件使用静态序列，次核退出后屏蔽中断再回收。86 次 Linux 回归复用 24 MiB 池，另有 20 次 FreeRTOS 和 7 次 EL0 任务，均无残留。
+- R176v2 \(records/2026-12-28-r176v2.md\) 后摄每行 5100 字节按 16 字节对齐为 5104。两槽各留 16 KiB 检查尾部，SMMU bank 73、slot 113，末尾无改写，退出未持有映射。
+- R176t \(records/2026-12-27-r176t.md\) 两核共享 24 MiB 来宾 RAM，48 段各 512 KiB，主线程确认次线程退出才回收。158 次中复用 142 次，未遗留固定页。
+- R176r \(records/2026-12-27-r176r.md\) Linux 用例复用 24 MiB 来宾内存 13 次，全数回收。FreeRTOS 比对 156222 字节。
+- R176q1 \(records/2026-12-27-r176q1.md\) 首版 2 MiB 连续分配再次 ENOMEM。改为 48 段各 512 KiB，四包一次 SHARE。134 次全部回收，104 次复用，准备时间中位数 7589.5 降至 619 µs。
+- R176p1 \(records/2026-12-27-r176p1.md\) 首次 32 MiB 连续分配重试失败。改为 12 段各 2 MiB 一次 SHARE，实机 100 次全部回收。单次内存准备最长 49921 µs。
+- R176o \(records/2026-12-27-r176o.md\) 27 次虚拟机运行均释放 VMID 并回收共享区，FreeRTOS 输出 156222 字节一致。
+- R176n \(records/2026-12-27-r176n.md\) 27 个 2 MiB 来宾内存区全部回收，未增加心跳预留空间。
+- R176m \(records/2026-12-27-r176m.md\) 来宾 EL1 自建 4 张 4 KiB 页表，指令和数据缓存启用，退出清理输出与邮箱。3589244 字节一致，880 次回收通过。
+- R176k1 \(records/2026-12-27-r176k1.md\) 在三个原有记录槽中错位保存共 27 份阶段数据，未扩大预留内存。27 次虚拟机内存全部回收。
+- R176j \(records/2026-12-27-r176j.md\) 每次独立申请 2 MiB，明确回收后读取结果。100 次来宾 OS 与 12 次普通任务全部退出、重置、释放 VMID，无待回收内存。
 - R176i \(records/2026-12-27-r176i.md\) 12 次来宾均收回 2 MiB 共享区和 VMID。相机四槽队列满时先停流再解除 DMA 映射，阻塞和正常会话均无留存。
 - R176h \(records/2026-12-27-r176h.md\) 112 次虚机运行后全部收回内存和 VMID。前摄四槽队列拷贝转换结果，消费者不持有 DMA 页面。
 - R176g \(records/2026-12-27-r176g.md\) 来宾 24 KiB RX 与 40 KiB 可写非执行段分开。含四次旧程序共 54 次收回全部内存并释放 VMID。
@@ -325,14 +448,16 @@ Components: `ArmSmmu4K`.
 ### Current limits {#memory-limits}
 
 - Per-master DMA translation and isolation have yet to be measured. A successful root mount cannot validate the Wi-Fi, GPU or USB mappings.
+- A trusted Linux guest uses 48 x 512 KiB. The default pool retains 24 MiB of host memory after the first successful run until explicitly disabled or rebooted.
 
 ### Next action {#memory-next_action}
 
+- Check allocation and reuse during longer sessions and under competing graphics and decoder loads.
 - Compare the UEFI map and ADT reservations for the exact image, then check each stream ID against observed DMA addresses.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [Allows XNU to adopt up to 5 GiB outside the bootstrap range on this 4 KiB page layout.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/patches/xnu/core/0017-baldur-outside-bank.patch)
+- `source`: [Allows XNU to adopt up to 5 GiB outside the bootstrap range on this 4 KiB page layout.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/patches/xnu/core/0017-baldur-outside-bank.patch)
 
 ## Storage and root {#storage}
 
@@ -376,9 +501,9 @@ Components: `VerifiedRoot`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [Defines separate target partitions for the default and override profiles.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/board.toml)
-- `source`: [Implements UFS access.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurUfs/NativeUfs.cpp)
-- `source`: [Provides the macOS storage startup path.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurSourceStorage/SourceStorage.cpp)
+- `source`: [Defines separate target partitions for the default and override profiles.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/board.toml)
+- `source`: [Implements UFS access.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurUfs/NativeUfs.cpp)
+- `source`: [Provides the macOS storage startup path.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurSourceStorage/SourceStorage.cpp)
 
 ## Display {#display}
 
@@ -400,6 +525,39 @@ Components: `GopFramebuffer`.
 
 ### Development findings {#display-findings}
 
+- R177p \(records/2026-12-28-r177p.md\) 内屏模式 3 息屏和恢复各 9 次，clean=2、post=8/8、bad=0，165 Hz 档实测 163.922 Hz，ur=0/0。未做光学验证。
+- R177o1 \(records/2026-12-28-r177o1.md\) 内屏模式 3 息屏与恢复各 9 次，clean=2、post=8/8、bad=0，165 Hz 档实测 163.665 Hz，ur=0/0。光学未测。
+- R177n \(records/2026-12-28-r177n.md\) 内屏模式 3 息屏和恢复各 13 次，含手动唤醒。clean=2、post=8/8、bad=0，165 Hz 档实测 163.844 Hz，ur=0/0。光学未测。
+- R177m \(records/2026-12-28-r177m.md\) 内屏模式 3 息屏和恢复各 8 次，clean=2、post=8/8、bad=0，165 Hz 档实测 163.667 Hz，ur=0/0。光学未测。
+- R177l \(records/2026-12-28-r177l.md\) 内屏模式 3、165 Hz 档实测 163.664 Hz，七轮恢复 ur=0/0。未测光学。
+- R177k \(records/2026-12-28-r177k.md\) 内屏 165 Hz 档实测 163.954 Hz，模式 3、ur=0/0，光学未测。
+- R177j \(records/2026-12-28-r177j.md\) 八次恢复均为模式 3、ur=0/0，165 Hz 档实测 163.834 Hz。光学未测。
+- R177i \(records/2026-12-28-r177i.md\) 已解锁桌面移动窗口每秒交换从 165.026 到 165.006 次，40 组各 120 帧的旋转记录最大耗时 1.985 ms。睡后 165 Hz 档实测 163.665 Hz，ur=0/0。未测触控和光学闪屏。
+- R177h2 \(records/2026-12-28-r177h2.md\) 四轮唤醒后内屏模式 3，165 Hz 档实测 163.666 Hz，clean=2、post=8/8、ur=0/0。光学未测。
+- R177g \(records/2026-12-28-r177g.md\) 四轮定时唤醒后内屏 165 Hz 档实测 163.685 Hz，clean=2，post=8/8，ur=0/0。光学未测。
+- R177f \(records/2026-12-28-r177f.md\) 四轮定时唤醒后内屏 165 Hz 档实测 163.666 Hz，ur=0/0。光学未测。
+- R177e \(records/2026-12-28-r177e.md\) 四轮内屏 165 Hz 自动恢复，clean=2，post=8/8，ur=0/0。光学闪屏未测。
+- R177d \(records/2026-12-28-r177d.md\) 三轮定时唤醒后内屏 165 Hz 档实测 163.858 Hz，clean=2，post=8/8，ur=0/0。播放器上屏帧率未测。
+- R177c \(records/2026-12-28-r177c.md\) 内屏打开两条影片，同一个应用进程的驱动输入输出各增 721。上屏帧率未测。
+- R177b \(records/2026-12-28-r177b.md\) 七轮唤醒内屏 165 Hz 档实测 163.778 Hz，clean=2、post=8/8、ur=0/0。
+- R177a \(records/2026-12-28-r177a.md\) 三轮唤醒 165 Hz 档实测均为 163.666 Hz，ur=0/0。未测光学闪屏。
+- R177 \(records/2026-12-28-r177.md\) 五轮唤醒内屏 165 Hz 档均为 163.666 Hz，模式 3、clean=2、post=8/8、bad=0、ur=0/0。
+- R176z \(records/2026-12-28-r176z.md\) 内屏 165 Hz 档实测 163.971 Hz，模式 3 记录 9/9，clean=2、post=8/8、bad=0、ur=0/0。
+- R176y \(records/2026-12-28-r176y.md\) 内屏 165 Hz 档读数 163.862 Hz，模式 3 唤醒 clean=2、post=8/8、bad=0、ur=0/0。
+- R176x \(records/2026-12-28-r176x.md\) SS3 后内屏 165 Hz 档读数 163.665 Hz，模式 3 唤醒 clean=2、post=8/8、bad=0、ur=0/0。
+- R176w1 \(records/2026-12-28-r176w1.md\) 165 Hz 档实测 163.709 Hz，模式 3 唤醒 clean=2、post=8/8、bad=0、ur=0/0。未测光学闪烁。
+- R176v2 \(records/2026-12-28-r176v2.md\) 内屏 165 Hz 档读数 163.666 Hz，模式 3 唤醒 clean=2、post=8/8、bad=0、ur=0/0，未测光学闪烁。
+- R176u1 \(records/2026-12-28-r176u1.md\) 接电唤醒 clean=2、post=8/8、bad=0，内屏 165 Hz 档实测 163.765 Hz，ur=0/0。
+- R176t \(records/2026-12-27-r176t.md\) 待机模式 3，门控 8ff，唤醒 clean=2、post=8/8、ur=0/0，165 Hz 档实测 163.666 Hz。
+- R176r \(records/2026-12-27-r176r.md\) SS3 后 165 Hz 档测得 163.664 Hz，模式 3，clean=2、post=8/8、ur=0/0。
+- R176q1 \(records/2026-12-27-r176q1.md\) SS3 后 165 Hz 档测得 163.761 Hz，clean=2、post=8/8、ur=0/0。
+- R176p1 \(records/2026-12-27-r176p1.md\) 唤醒后 165 Hz 档测得 163.961 Hz，clean=2，post=8/8，ur=0/0。
+- R176o \(records/2026-12-27-r176o.md\) 三轮均恢复 165 Hz 档，采样 163.665 Hz、clean=2、post=8/8、ur=0/0。光学未测。
+- R176n \(records/2026-12-27-r176n.md\) 待机模式 3，接电 SS3 后 165 Hz 档采样 163.789 Hz，clean=2、post=8/8、bad=0、ur=0/0。光学未测。
+- R176m \(records/2026-12-27-r176m.md\) SS3 后 165 Hz 档，采样 163.884 Hz，ur=0/0。
+- R176l \(records/2026-12-27-r176l.md\) 两次 AV1 验收后内屏均为 165 Hz 档，采样 163.667 和 163.884 Hz，ur=0/0。
+- R176k1 \(records/2026-12-27-r176k1.md\) 内屏模式 3，接电 SS3 后 165 Hz 档采样 163.796 Hz，ur=0/0。未测光学闪屏。
+- R176j \(records/2026-12-27-r176j.md\) SS3 后内屏模式 3、165 Hz 档、采样 163.872 Hz、ur=0/0。光学未测。
 - R176i \(records/2026-12-27-r176i.md\) 唤醒后内屏模式 3、165 Hz 档，采样 163.666 Hz，clean=2、post=8/8、bad=0、ur=0/0。光学闪屏未测。
 - R176h \(records/2026-12-27-r176h.md\) 内屏 165 Hz 档恢复，ur=0/0。光学闪屏未测。
 - R176g \(records/2026-12-27-r176g.md\) SS3 前后各 5 次 mode=3 唤醒，clean=2、post=8/8、ur=0/0，十个旋转窗口中位数 1718 至 1827 µs。光学闪屏未测。
@@ -481,11 +639,11 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [R46 full-rate timings, HBR2 pair TU values and mirror layouts.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurUsbDp/BaldurDpVideo.h)
-- `source`: [Implements the board DPU path.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurDpuDisplay/BaldurDpu13.cpp)
-- `source`: [Builds the GOP archive and validates the display interface against the OS fixture.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/scripts/build-baldur-gop-display.py)
-- `source`: [Provides the early and late legacy display probes.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurGopDisplay/GopDisplayProbe.cpp)
-- `source`: [Defines the launchd job for the separately installed GPU rotation client.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/scripts/org.unixnu.baldur-rotate.plist)
+- `source`: [R46 full-rate timings, HBR2 pair TU values and mirror layouts.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurUsbDp/BaldurDpVideo.h)
+- `source`: [Implements the board DPU path.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurDpuDisplay/BaldurDpu13.cpp)
+- `source`: [Builds the GOP archive and validates the display interface against the OS fixture.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/scripts/build-baldur-gop-display.py)
+- `source`: [Provides the early and late legacy display probes.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurGopDisplay/GopDisplayProbe.cpp)
+- `source`: [Defines the launchd job for the separately installed GPU rotation client.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/scripts/org.unixnu.baldur-rotate.plist)
 
 ## Input {#input}
 
@@ -514,6 +672,8 @@ Components: `QcomGeniSpi`.
 
 ### Development findings {#input-findings}
 
+- R177e \(records/2026-12-28-r177e.md\) PON\_HLOS 电源键在电平和锁存均低后接受新的第 7 位锁存，过滤旧锁存。四轮定时唤醒读数正常，未测实按。
+- R177b \(records/2026-12-28-r177b.md\) PON 和霍尔采样周期可调。七轮均由定时器唤醒。较长间隔可能漏掉短按，尚未实测按键。
 - R168b / R169 adds manual-summon BaldurTouchKeyboard.app \(floating 96x40 pill, full macOS layout, resizable, zero auto-popup\) and fixes senseReq latch re-entry + pen proximity-exit coordinate preservation in BaldurTouch.cpp / BaldurHidInput.cpp. See records/2026-12-27-r168b.md and records/2026-12-27-r169.md.
 - R167 adds TouchBurst post-lift peak telemetry \(last\_hz / peak\_hz / last\_edge\_hz / last\_move\_hz / last\_avg\_dt\_us / last\_max\_dt\_us\) to hw.baldur\_touch\_status in BaldurTouch.cpp while retaining 330 Hz TLMM GPIO 158 rising-edge RAW latch default. See records/2026-12-26-r167.md.
 - R166 cures 41.67 Hz single-finger drag stutter on the 165 Hz panel by implementing SM8850P TLMM GPIO 158 rising-edge RAW hardware latch \(INTR\_ENABLE=0, preserving \[31:5\], orig\_cfg=0x00000742-&gt;int\_cfg=0x00000756\), ACK-before-SPI 19.2 MHz GENI SE-DMA reads, 250 us active deadline wakeup at BASEPRI\_KERNEL+2, exact multi-contact deduplication, timed lift debounce, BatchInterval=0 / ReportInterval=4000, sleep restore / wake re-arm, and hw.baldur\_touch\_status + hw.baldur\_touch\_sense \(default 2, rollback touch-sense=0/3 or touch-raw-poll=1\) across BaldurNt36536.&\#123;h,c&\#125;, BaldurTouch.&\#123;h,cpp&\#125;, and BaldurHidInput.cpp. Live TB323FU user dragging proved 91.2% of real NT36536 pulses had already returned low before level polling \(edge\_cnt=3493, edge\_low=3185\), delivered hid=3192 / unique=3178 \(99.6%\) at spi\_us=91-100 / hid\_us=29 with 0 errors \(spi\_err=0, hid\_err=0, wdt=0, latch\_fb=0\), verified sleep restore / wake re-arm and runtime 2-&gt;3-&gt;0-&gt;2 mode switching, and was confirmed smooth by the user. See records/2026-12-26-r166.md.
@@ -543,10 +703,10 @@ Components: `QcomGeniSpi`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [Configures SPI19 and starts touch and button processing.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurTouch/BaldurTouch.cpp)
-- `source`: [Publishes board input to HID.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurTouch/BaldurHidInput.cpp)
-- `source`: [Encodes ten contact slots, contact count and scan time in a 64-byte report.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurTouch/BaldurNt36536.c)
-- `source`: [SPI19 startup stops before SE access if any requested clock is off. Firmware loading has a separate progress message.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurTouch/BaldurTouch.cpp)
+- `source`: [Configures SPI19 and starts touch and button processing.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurTouch/BaldurTouch.cpp)
+- `source`: [Publishes board input to HID.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurTouch/BaldurHidInput.cpp)
+- `source`: [Encodes ten contact slots, contact count and scan time in a 64-byte report.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurTouch/BaldurNt36536.c)
+- `source`: [SPI19 startup stops before SE access if any requested clock is off. Firmware loading has a separate progress message.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurTouch/BaldurTouch.cpp)
 
 ## GPU {#gpu}
 
@@ -569,6 +729,37 @@ Components: `ArmSmmu4K`, `AdrenoPM4`, `AdrenoMetal`, `Adreno740`, `AdrenoFirmwar
 
 ### Development findings {#gpu-findings}
 
+- R177p \(records/2026-12-28-r177p.md\) 五路 AHB 均回读 0x1b11，CX 初值 724567694，73 个样本均一致。GMU 减 CPU 首读中位数 74 个计数。2208 个恢复表值零差异，四次停流和八轮 Metal 通过。仍保留 PERF\_SET，未验证 GX 断电。
+- R177o1 \(records/2026-12-28-r177o1.md\) 保持 R177n 的初始化和持电策略。2208 个恢复表值零差异，四次停流正常，八轮 Metal 共享读写正确。CX\_MISC 73 次读零，GX 断电未测。
+- R177n \(records/2026-12-28-r177n.md\) SP 与两条管线 RB 的 12 次回读符合初始化值。恢复表 2208 个值零差异，四次 GX 停流正常。混合负载八轮 Metal 共享读写零差异。未撤最后一路持电请求。
+- R177m \(records/2026-12-28-r177m.md\) 首读表头 00413047、protect63=80027c06。休眠前后 12 次分区核对共 2208 个值无差异，四次 GX 停流应答正确。末路持电未撤，未验证断电恢复。
+- R177l \(records/2026-12-28-r177l.md\) 保留 GPU PERF\_SET 和共享内存带宽请求。8 次并发 Metal 每次核对 20611584 像素零差异，GX 实际断电未证实。
+- R177k \(records/2026-12-28-r177k.md\) 常驻 PERF\_SET 保持。并发 8 次 Metal 每次 20611584 像素零差异。GX 断电未验证。
+- R177j \(records/2026-12-28-r177j.md\) 板级休眠时仅释放负载请求，常驻 PERF 保持。并发 8 次 Metal 每次 20611584 像素零差异。GX 断电未验证。
+- R177i \(records/2026-12-28-r177i.md\) 内屏零散更新保留 32 ms 唤醒加速，连续更新和触控仍走原响应。亮屏锁屏平均 GPU 请求从 1000.08 降到 725.28 MHz。启动后一次等待 56.415 ms，八轮 Metal 复测未复现，像素零差异。GX 仍持电。
+- R177h2 \(records/2026-12-28-r177h2.md\) 三轮并发的 24 次 Metal 共享像素检查零差异。首轮 55 份 GMU 功能字均为 04500200。GX 断电待验证。
+- R177g \(records/2026-12-28-r177g.md\) 混合负载下 55 份 GMU 采样均保留 04500200。桌面持有 PERF\_SET，完整 GX 断电待验证。
+- R177f \(records/2026-12-28-r177f.md\) GMU 功能位在混合负载 55 次和四轮唤醒后均为 04500200。桌面保持 PERF\_SET，模式 3 临时使用 GPU\_SET，GX 断电未证实。
+- R177e \(records/2026-12-28-r177e.md\) 64 次 VRB 和 TCS1 观测通过，Metal 共享读写未见差异。日常持有 PERF\_SET，模式 3 临时取得 GPU\_SET。
+- R177d \(records/2026-12-28-r177d.md\) 64 次 VRB 和 TCS1 诊断、10 轮 Metal 共享读写通过，保留 GPU\_SET。
+- R177b \(records/2026-12-28-r177b.md\) 112 次 VRB 及 TCS1 核对与 10 轮 Metal 共享回读通过，仍保留 GPU\_SET。
+- R177a \(records/2026-12-28-r177a.md\) 息屏 BW0 和 BW1 各 24 次分别对应 DDR\[9\]=0 和 0x2000064c。112 次 VRB 和 TCS1 检查与 10 轮 Metal 共享回读通过。
+- R177 \(records/2026-12-28-r177.md\) 64 次 VRB、TCS1 读取正常，10 轮 Metal 共享回读零差异。保留 GPU\_SET。
+- R176z \(records/2026-12-28-r176z.md\) 两档和 SS3 前后 140 次读取均确认固件回写。27 轮 Metal 共享读写均通过。完整 GX 断电待验证。
+- R176y \(records/2026-12-28-r176y.md\) 两档各 128 次 HFI 和 PERF。475 MHz 的组中位数分别快 13/16 和 15/16 对，Metal 耗时 P50 只快 7/16 对。总计 50 轮共享读写零差异。未验证完整 GX 断电。
+- R176x \(records/2026-12-28-r176x.md\) GMU 首次实测 200007 → 475009 → 200004 kHz，32 次短时切换均恢复原配置。全程保留电源请求，未测完整 GX 断电。10 轮 Metal 共享读写零差异。
+- R176w1 \(records/2026-12-28-r176w1.md\) 保持 GPU\_SET，55 次 TCS1 读数与请求相符。四次 GX 停流握手通过，Metal 十轮共享读写零差异。
+- R176v2 \(records/2026-12-28-r176v2.md\) 保持 GPU\_SET。恢复表 2904 项、四次 GX 停流握手和 55 次 TCS1 档位取样通过。Metal 十轮共享读写零差异。尚未验证完整 GX 断电。
+- R176u1 \(records/2026-12-28-r176u1.md\) HFI 档位和带宽表分别为 74 与 160 字，应答、排空与命令回读均通过。85 次 TCS1 GX 档位编码均匹配，恢复表 2904 项一致。尚未验证 GX 断电。
+- R176t \(records/2026-12-27-r176t.md\) A840 持电核对恢复表 2904 项、GX 停止握手 4 次。混合负载 8 轮 Metal 共享读写无差异，未验 GX 完整断电。
+- R176r \(records/2026-12-27-r176r.md\) A840 恢复值 2904 项、停流 4 次、两轮系统 Metal 及共享读写通过，保持供电。
+- R176q1 \(records/2026-12-27-r176q1.md\) 2904 项恢复值和两轮系统 Metal 共享读写未见差异，停流确认 4/4。未测 GX 完整断电。
+- R176p1 \(records/2026-12-27-r176p1.md\) 保留 GPU\_SET，2904 项恢复值及两轮 Metal 共享读写一致，停流确认 4/4。GX 完整断电待验。
+- R176o \(records/2026-12-27-r176o.md\) 22 份快照的 AO 模式、延迟及滞回均为 02220000/00110111/00055555。2904 项恢复值和 14 轮 Metal 共享读写一致。9008、90bc、8060 使能仍为 0。
+- R176n \(records/2026-12-27-r176n.md\) 两次启动均为 cc\_vote=3e/be/be、cc\_off=80/00/00。CXO\_AON 与 AHB 使能读回为 0，GX 断电仍待验。2904 项恢复值、四次停流和三轮系统 Metal 通过。
+- R176m \(records/2026-12-27-r176m.md\) SS3 后系统 Metal 基础及共享读写无差异。
+- R176k1 \(records/2026-12-27-r176k1.md\) 三个分区、每次 242 项，SS3 前后各两轮共 2904 个值无差异，GX 停流四次通过。三轮系统 Metal 读回正确，未受控完成 GX 断电。
+- R176j \(records/2026-12-27-r176j.md\) 休眠前后系统 Metal 基础和共享读写各通过两轮，零差异。保留 PERF 请求。
 - R176i \(records/2026-12-27-r176i.md\) RPMh 启动序列 f/f/f/0，GBIF 0/8/8，十路 TCS 就绪。8 次局部 GX 握手和 GPU\_SET 对照通过。SS3 前后两轮系统 Metal 零差异。未测完整断电。
 - R176h \(records/2026-12-27-r176h.md\) SS3 后四次持电 GX 停流握手通过，系统 Metal 两轮零差异。未释放 PERF。
 - R176g \(records/2026-12-27-r176g.md\) 内屏空闲且所有命令已退休才撤销带宽。十轮息屏为零，唤醒回到档 11。息屏三轮和恢复后一轮共享缓冲 Metal 零差异。GX 仍持电。
@@ -721,21 +912,21 @@ Components: `ArmSmmu4K`, `AdrenoPM4`, `AdrenoMetal`, `Adreno740`, `AdrenoFirmwar
 
 ### Current limits {#gpu-limits}
 
-- R176i observed all ten TCS ready. The local GX traffic handshake and GPU\_SET control pass. R175t3 reset after PERF\_CLR without a GPU\_SET hold. Full GX collapse and recovery remain unresolved.
+- R176o applied the six stock GPUCC requests. Bit 0 remained clear at 9008, 90bc and 8060. R175t3 reset after PERF\_CLR. Checks with GX held cannot establish power-off or CP recovery.
 - R8 through R11 had a 32-client limit. The tb-gpu=2 setting now allows 48. The R13 test reached 36. A client count is not a performance measurement.
 
 ### Next action {#gpu-next_action}
 
-- Check retained interconnect acknowledgements and compare the GMU save and restore path with stock before another power-off test.
+- Check clock readback semantics, interconnect and concurrent accesses at the GMU fence boundary. Keep PERF held until controlled collapse and recovery are verified.
 - Correlate matching write candidates with the actual rotation submission, completion and both link latches. Page samples alone cannot authorize early reuse. Confirm rollback and retention before rotating into alternate surfaces. Preserve single-layer fallback for unsupported formats.
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [Provides A840 hardware setup and GPU clock requests.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurA840/BaldurA840Core.c)
-- `source`: [Validates the legacy access manifest when writer observation is enabled.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurA840/BaldurA840Uc.cpp)
-- `source`: [Maps the catalog archive to the A840 builder.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/board.toml)
-- `source`: [Records the TB323FU firmware source and four SHA-256 digests.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/proprietary-files.txt)
-- `source`: [Stages Turnip inputs for m2v.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/scripts/stage-baldur-a840-mesa.py)
+- `source`: [Provides A840 hardware setup and GPU clock requests.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurA840/BaldurA840Core.c)
+- `source`: [Validates the legacy access manifest when writer observation is enabled.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurA840/BaldurA840Uc.cpp)
+- `source`: [Maps the catalog archive to the A840 builder.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/board.toml)
+- `source`: [Records the TB323FU firmware source and four SHA-256 digests.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/proprietary-files.txt)
+- `source`: [Stages Turnip inputs for m2v.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/scripts/stage-baldur-a840-mesa.py)
 
 ## Network {#network}
 
@@ -758,6 +949,15 @@ Components: `QcaBluetooth`.
 
 ### Development findings {#network-findings}
 
+- R177p \(records/2026-12-28-r177p.md\) 前三轮唤醒网关与构建机 12/12。第四轮首次查路由失败，自动恢复后另测 4/4。三轮出现 reason=6，发送错误 3→28。额外重复开启六次保持连接，错误不增。蓝牙睡眠应答 1512–1515 ms。
+- R177o1 \(records/2026-12-28-r177o1.md\) 四轮休眠后 SSH 均可用，16 次网关及构建机回包检查通过。后三轮曾断链后自动重新加入，发送错误增加 24。另做六次重复开启，均保留关联且收到回包。蓝牙应答 1513 至 1516 毫秒。
+- R177n \(records/2026-12-28-r177n.md\) 休眠后出现 SSH 不可达，后三轮唤醒后 en0 都报告 active，仍需手动重连。Wi-Fi 自动恢复未通过。蓝牙应答 1511 至 1513 毫秒。
+- R177m \(records/2026-12-28-r177m.md\) 四次接电定时休眠后 SSH 均可用，蓝牙睡眠应答 1512 至 1514 毫秒。
+- R177l \(records/2026-12-28-r177l.md\) 常规四次蓝牙应答为 1512 至 1515 ms。36 秒休眠后 SSH 重连，原内核和本地命令退出码已核对。
+- R177k \(records/2026-12-28-r177k.md\) 蓝牙键盘已连接。BTLEServer 约 1 秒，另有 bluetooth.sleep 1513 至 1516 ms，观察到 HIDProfile 等待超时和蓝牙输入唤醒。未禁用服务。
+- R177j \(records/2026-12-28-r177j.md\) 第八轮系统记录 netbiosd 正常退出后仍等待其应答。常规四轮蓝牙每次耗时 1512 至 1514 ms，分开追踪。
+- R177i \(records/2026-12-28-r177i.md\) 四轮蓝牙休眠通知耗时 1512 至 1515 ms，第二轮 HID 模式等待超时发生在 30 秒等待之后，分开追踪。
+- R177 \(records/2026-12-28-r177.md\) 60 秒 SS3 期间原 SSH 断开。本地脚本完成，恢复后重新连上，设备启动时间未变。
 - R175s \(records/2026-12-27-r175s.md\) During 28 s Bluetooth sleep timeouts, bluetoothd was waiting for Wi-Fi and airportd for location services. After restoring CoreTime scalar and paired clock reads and the per-boot offset, locationd kept one PID and sleep acknowledgements took 1512 to 1516 ms in four trials. Accessory reconnect remains open.
 - R164 adds R11 Wi-Fi RX bpf\_tap\_in in wuji\_wifi\_net.cpp \(live TB323FU tcpdump -i en0 -Q in -y EN10MB -nne -c 4 icmp captured 4/4 inbound ICMP replies with 0 kernel drops\) and R09 Bluetooth per-handle connection accounting in wuji\_bt\_proto.&\#123;h,c&\#125; + wuji\_bt.cpp \(backed by expanded check-baldur-bt.py, live State: On over UART\). See records/2026-12-26-r164.md.
 - R163 fixes MiWiFi IPv4 ARP expiry blackout \(removes gLastTxMs GARP suppression + adds 25 s DHCP Option-3 gateway ARP probe in wuji\_wifi\_net.cpp\), removes duplicate macOS bpf\_tap\_out, restores IFCAP\_SKYWALK en0 Ipkts counters and upgrades to ifnet\_input\_extended, fixes -14 B byte accounting + 15-frame bulk-refill backoff + pDmaSync/dmaReady/workerSleepMs races in wuji\_wifi\_stage2.cpp + dma=used/arena peak telemetry in wuji\_wifi\_dma.h, and hardens wuji\_bt.cpp. Live TB323FU verified 90/90 \(0.0% loss, 6.168 ms avg\) gateway ping under full CPU+GPU load, 180 s router/WAN soak with Bilibili HTTP 200 in 0.14-0.17 s, single TX per packet in tcpdump, en0 Ipkts=10998 Ierrs=0, dma=50520/131072KiB peak=50520KiB oom=0, and Bluetooth State: On discovering 3 BLE devices. See records/2026-12-26-r163.md.
@@ -787,9 +987,9 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#network-evidence}
 
-- `source`: [Connects the Wi-Fi and Bluetooth startup calls to the board and exports LUN 4 reads.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurWireless/BaldurWirelessGlue.cpp)
-- `source`: [Selects the modem slot and reads the firmware store.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurWireless/wuji_wifi_stage2.cpp)
-- `source`: [Derives en0 hardware address before the parent starts, using the wireless board helper.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurMacos27Services/BaldurEthernet.cpp)
+- `source`: [Connects the Wi-Fi and Bluetooth startup calls to the board and exports LUN 4 reads.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurWireless/BaldurWirelessGlue.cpp)
+- `source`: [Selects the modem slot and reads the firmware store.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurWireless/wuji_wifi_stage2.cpp)
+- `source`: [Derives en0 hardware address before the parent starts, using the wireless board helper.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurMacos27Services/BaldurEthernet.cpp)
 
 ## Audio {#audio}
 
@@ -810,6 +1010,17 @@ Components: `QcaBluetooth`.
 
 ### Development findings {#audio-findings}
 
+- R177p \(records/2026-12-28-r177p.md\) 睡前和睡后 48 kHz 双声道静音样本播放成功。
+- R177o1 \(records/2026-12-28-r177o1.md\) 睡前和唤醒后 48 kHz 双声道静音样本均播放成功。
+- R177n \(records/2026-12-28-r177n.md\) 睡前和唤醒后 48 kHz 双声道静音样本均播放成功。
+- R177m \(records/2026-12-28-r177m.md\) 睡前和唤醒后 48 kHz 双声道静音样本均播放成功。
+- R177l \(records/2026-12-28-r177l.md\) LP0 只在冷启动投票成功且无致命状态的首次交接时撤销。静音样本旧版、冷启动、睡后分别完成 257、254、243 个周期，DSP 状态 0，无丢弃，out\_late 均增加 4。
+- R177k \(records/2026-12-28-r177k.md\) 常规四轮 ADSP 入睡和恢复各四次通知完成。前后 48 kHz 双声道静音样本播放成功。
+- R177j \(records/2026-12-28-r177j.md\) 改为应用完成清理后再通知 ADSP。常规四轮入睡和恢复各四次发送完成。前后 48 kHz 双声道静音样本播放成功。
+- R177i \(records/2026-12-28-r177i.md\) 四轮休眠后恢复，前后 48 kHz 双声道静音播放通过，三轮 SS3 内核窗口内 ADSP 全程休眠。
+- R177h2 \(records/2026-12-28-r177h2.md\) 四次入睡和恢复均完成 ADSP 本地通知。内核区间 ADSP 休眠占三轮 SS3 的 99.9604%。前后 48 kHz 双声道静音播放成功。
+- R177g \(records/2026-12-28-r177g.md\) 四次入睡和四次恢复完成本地 ADSP 通知。前后 48 kHz 双声道静音样本 afplay 均返回 0。未测扬声器听感。
+- R177b \(records/2026-12-28-r177b.md\) ADSP 请求前后 DDR\[2\] 从 0x2119e3b3 变为 0x21000400，交接后保持该值。未改音频路径。
 - R175s \(records/2026-12-27-r175s.md\) ShengAudio was active at 48 kHz with one input and two outputs before and after four timed sleeps. A one-second silent PCM playback returned success on both sides. Physical output and microphone capture were not measured.
 - R173 migrates ADSP PAS IPCC signaling and IRQ delivery in wuji\_adsp\_pas.cpp / BaldurAudioGlue.cpp onto the shared BaldurIpcc SPI 246 hub so ADSP AudioReach and CDSP Hexagon HTP v81 NPU coexist cleanly on the single hardware IPCC interrupt line \(live-verified on TB323FU R173k: hub=148/0/0\). See records/2026-12-27-r173.md.
 - R164 applies R10 hardening across BaldurMicHw.cpp, wuji\_audio.cpp \(linkEpoch / stream lifecycle\), and wuji\_aw88480\_proto.c \(ACF validation bounds\), live-verified on TB323FU. See records/2026-12-26-r164.md.
@@ -837,8 +1048,8 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [Orders codec reset, audio worker startup and ADSP startup.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurAudio/BaldurAudioGlue.cpp)
-- `source`: [Builds the CoreAudio plug-in from hal/.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/scripts/build-baldur-audio-hal.py)
+- `source`: [Orders codec reset, audio worker startup and ADSP startup.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurAudio/BaldurAudioGlue.cpp)
+- `source`: [Builds the CoreAudio plug-in from hal/.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/scripts/build-baldur-audio-hal.py)
 
 ## Power {#power}
 
@@ -861,6 +1072,37 @@ Components: `QcaBluetooth`.
 
 ### Development findings {#power-findings}
 
+- R177p \(records/2026-12-28-r177p.md\) 四次定时唤醒成功。三次 SS3 内核窗口 APSS 合计 99.2601%，WFI 对照 0%。唤醒后离电混合测试 57 秒读 12 次，电池端折算 1.794–8.475 W，含重复值。待机功耗和续航未测。
+- R177o1 \(records/2026-12-28-r177o1.md\) 四轮定时唤醒均恢复。三轮 SS3 内核窗口 APSS 合计 99.2809%，WFI 对照为 0%。ADSP、CDSP 100%，SoCCP 85.4831%。离电功耗未测。
+- R177n \(records/2026-12-28-r177n.md\) 四次休眠均唤醒，三轮 SS3 内核窗口内 APSS 合计 99.2604%，WFI 为 0%，ADSP、CDSP、SoCCP 均为 100%。接电，离电功耗未测。
+- R177m \(records/2026-12-28-r177m.md\) 四次定时休眠均恢复。三轮 SS3 内核窗口 APSS 合计 99.2607%，WFI 对照为 0%，音频与计算 DSP 均为 100%。接电，未测离电功耗。
+- R177l \(records/2026-12-28-r177l.md\) 常规四轮和满电三轮均恢复。充电收尾四轮 SoCCP 每轮重新进入 7 次，满电后为 2、0、2 次。未测离电功耗或整机深睡。
+- R177k \(records/2026-12-28-r177k.md\) 双进程提前注销试验 f 到 9 从 R177j 的 30005.260 ms 降至 1102.039 ms。最后注销 1714.662 ms，正常慢应答保留至 1660.380 ms，无缩短系统等待时限。 快速四轮恢复。实机 netbiosd 注销 2.328 ms 后完成本阶段，累计 13 次睡眠恢复，2 次在此之前取消。
+- R177j \(records/2026-12-28-r177j.md\) 四轮常规、四轮快速均恢复。常规 f 到 9 耗时 7.059 至 20.224 ms。第八轮 30005.011 ms，等待已退出的 netbiosd。保持应用原有等待时限。
+- R177i \(records/2026-12-28-r177i.md\) 三轮 SS3 共 54 次，APSS 休眠占内核区间 99.2766%，WFI 对照为零。四轮均恢复，第二轮入睡前 f 到 9 耗时 30.004672 秒。整机深睡和离电功耗未验证。
+- R177h2 \(records/2026-12-28-r177h2.md\) 三轮 SS3 合计 54 次，APSS 休眠 35.728515 秒，占内核测量区间 99.2653%。普通等待对照为零。含准备恢复的 DDR 547 MHz 占 95.7563%。aosd、cxsd、ddr 未增长，离电功耗未测。
+- R177g \(records/2026-12-28-r177g.md\) 接电四轮定时唤醒后 adsp\_sleep=1/0/4，adsp\_wake=1/1000/4。ADSP 次数 78 至 95，aosd、cxsd、ddr 仍未增长。
+- R177f \(records/2026-12-28-r177f.md\) 接电四轮定时唤醒，SS3 返回 24、6、24 次，WFI 0 次。aosd、cxsd、ddr 无增长。
+- R177e \(records/2026-12-28-r177e.md\) 接电四轮，SS3 24、6、24 次，WFI 对照 0 次。休眠和唤醒组使能均为 0，aosd、cxsd、ddr 无增长。
+- R177d \(records/2026-12-28-r177d.md\) 接电三轮 12 秒定时唤醒，两轮 SS3 共 48 次，WFI 对照 0 次。aosd、cxsd、ddr 无增长。
+- R177b \(records/2026-12-28-r177b.md\) SS3 六轮 84 次，WFI 对照零次。500、1000、2000 毫秒检查周期下 APSS 休眠占比 98.9472%、99.4316%、99.6762%。RPMh 三域无增长。未测离电功耗。
+- R177a \(records/2026-12-28-r177a.md\) 接电 SS3、WFI、SS3 三轮各 12 秒，APSS 与 CPUCP 的计数增量都为 24、0、24。RPMh 三域均无增长，未测离电功耗。
+- R177 \(records/2026-12-28-r177.md\) 接电 SS3 三轮 5007、12007、60007 毫秒，CPUCP 实际进入 10、24、120 次。WFI 两轮均为零，RPMh 三项均无新增。未测离电功耗。
+- R176z \(records/2026-12-28-r176z.md\) 接电 SS3 12007 毫秒，24 次正常返回。保留 GPU\_SET 测 PERF。未量到实际低功耗驻留。
+- R176y \(records/2026-12-28-r176y.md\) 保持 GPU\_SET 测 PERF。恢复 200 MHz 后接电 SS3 实睡 12007 毫秒，24 次正常返回。未测两档功耗。
+- R176x \(records/2026-12-28-r176x.md\) 避开 CDSP 临时升档，APPS 对 CX、MX 的电源请求均为索引 6、档位 256，未改写。SS3 12007 毫秒，24 次返回，唤醒后 16 次计频切换正常。
+- R176w1 \(records/2026-12-28-r176w1.md\) 接电 SS3 实睡 12007 毫秒，24 次正常返回。双核 Linux 在息屏和唤醒后各通过 14 例。
+- R176v2 \(records/2026-12-28-r176v2.md\) 保持内屏共用 L11B，按顺序申请并逆序释放后摄 L10B/L7B/L6B。接电 SS3 实睡 12007 ms，24 次返回，唤醒后两路彩条通过。
+- R176u1 \(records/2026-12-28-r176u1.md\) 模式 3 三轮息屏 15 次采样均为 GX 1、带宽 0，唤醒 15 次均为 15/11。接电 SS3 12007 ms、24 次返回。未测整机功耗。
+- R176t \(records/2026-12-27-r176t.md\) 接电 SS3 实睡 12007 ms，24/24 次返回。息屏计算 10 组单核与双核往返中位数 935.022 和 510.154 ms。未测功耗。
+- R176r \(records/2026-12-27-r176r.md\) 接电 SS3 12007 ms，24 次底层返回，零错误和短返回。唤醒后两种位深播放均正常。
+- R176q1 \(records/2026-12-27-r176q1.md\) 接电 SS3 12007 ms，24 次底层返回，零错误及短返回。池中内存跨睡眠复用成功。
+- R176p1 \(records/2026-12-27-r176p1.md\) 接电 SS3 12007 ms，进入和唤醒各一次，24 次底层返回，零错误及短返回。
+- R176o \(records/2026-12-27-r176o.md\) 接电 SS3 连续三进三出，累计 72 次底层返回，零错误、零短返回。未测离电和实际节电量。
+- R176n \(records/2026-12-27-r176n.md\) 接电 SS3 进出各一次，24 次返回无错误，独立时钟差增加 12007164.62 µs。两次正常启动恢复前次心跳。
+- R176m \(records/2026-12-27-r176m.md\) 接电 SS3 返回 24 次无错误，补时 12.007178 秒，安装版前后各 10 次通过。
+- R176k1 \(records/2026-12-27-r176k1.md\) 接电 SS3 进出各一次，24 次底层返回零错误，补时 12.007172 秒。普通心跳头多位损坏尚未恢复。
+- R176j \(records/2026-12-27-r176j.md\) 接电零带宽档进入 SS3，24 次返回无错误，补时约 12.007175 秒。40 次息屏 VM 请求 CPU 下限，退出后撤销。
 - R176i \(records/2026-12-27-r176i.md\) 零带宽档接电 SS3 定时唤醒 1 次，24 次返回无错误，时钟补偿约 12.007145 秒。
 - R176h \(records/2026-12-27-r176h.md\) 临时 CPU 频率请求退出时撤销，保留电池和温度限制。零带宽档请求 SS3，接电补时约 12.007179 秒，24 次正常返回。
 - R176g \(records/2026-12-27-r176g.md\) 零带宽投票状态请求接电 SS3，24 次正常返回，补时约 12.007405 秒。实际节电量未测。
@@ -930,15 +1172,15 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#power-evidence}
 
-- `source`: [Starts platform IPC and schedules CPU frequency control.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurPlatformIpc/BaldurPowerMgr.cpp)
-- `source`: [Publishes battery capacity, voltage, current and charger state through IOPMPowerSource.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurUsbDp/BaldurBattery.cpp)
-- `source`: [Parses the board governor mode and accesses SCMI performance domains.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurPlatformIpc/BaldurScmiCpufreq.cpp)
-- `source`: [Defines the first-tier setting range and the fixed upper CPU governor thresholds.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurPlatformIpc/BaldurScmiCpufreqProto.h)
-- `source`: [Publishes the thermal control version and reports CPU and GPU sensor and governor values.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurDpuDisplay/BaldurAw99706Backlight.cpp)
-- `source`: [Checks the service version and compares returned settings with the requested values.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/scripts/HephaestusThermal.mm)
-- `source`: [Builds the arm64 AppKit client and verifies its ad hoc signature.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/scripts/build-hephaestus-thermal.sh)
-- `source`: [SPMI v8 matches 13-bit PPIDs and checks a single bus-local owner before writing.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurPlatformIpc/BaldurPowerMgr.cpp)
-- `source`: [Direct PMIH0108 access is opt-in and stops on the first transaction failure.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurUsbDp/BaldurUsb.cpp)
+- `source`: [Starts platform IPC and schedules CPU frequency control.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurPlatformIpc/BaldurPowerMgr.cpp)
+- `source`: [Publishes battery capacity, voltage, current and charger state through IOPMPowerSource.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurUsbDp/BaldurBattery.cpp)
+- `source`: [Parses the board governor mode and accesses SCMI performance domains.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurPlatformIpc/BaldurScmiCpufreq.cpp)
+- `source`: [Defines the first-tier setting range and the fixed upper CPU governor thresholds.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurPlatformIpc/BaldurScmiCpufreqProto.h)
+- `source`: [Publishes the thermal control version and reports CPU and GPU sensor and governor values.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurDpuDisplay/BaldurAw99706Backlight.cpp)
+- `source`: [Checks the service version and compares returned settings with the requested values.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/scripts/HephaestusThermal.mm)
+- `source`: [Builds the arm64 AppKit client and verifies its ad hoc signature.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/scripts/build-hephaestus-thermal.sh)
+- `source`: [SPMI v8 matches 13-bit PPIDs and checks a single bus-local owner before writing.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurPlatformIpc/BaldurPowerMgr.cpp)
+- `source`: [Direct PMIH0108 access is opt-in and stops on the first transaction failure.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurUsbDp/BaldurUsb.cpp)
 
 ## usb {#usb}
 
@@ -1012,10 +1254,10 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#usb-evidence}
 
-- `source`: [Controls DWC3 roles and provides a separate clock and GPIO 30 setup path for dedicated CDC without starting the host worker.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurUsbDp/BaldurUsb.cpp)
-- `source`: [Implements DisplayPort startup and link handling.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurUsbDp/BaldurDp.cpp)
-- `source`: [Buffers early output, reports enumeration state on the console and polls during the final panic drain.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurUsbCdc/baldur_usb_cdc.c)
-- `source`: [Exposes a single CDC ACM function, arms the control data stage after SETUP and waits for DTR before bulk output.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurUsbCdc/Dwc3.c)
+- `source`: [Controls DWC3 roles and provides a separate clock and GPIO 30 setup path for dedicated CDC without starting the host worker.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurUsbDp/BaldurUsb.cpp)
+- `source`: [Implements DisplayPort startup and link handling.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurUsbDp/BaldurDp.cpp)
+- `source`: [Buffers early output, reports enumeration state on the console and polls during the final panic drain.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurUsbCdc/baldur_usb_cdc.c)
+- `source`: [Exposes a single CDC ACM function, arms the control data stage after SETUP and waits for DTR before bulk output.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurUsbCdc/Dwc3.c)
 
 ## camera {#camera}
 
@@ -1035,6 +1277,36 @@ Components: `QcaBluetooth`.
 
 ### Development findings {#camera-findings}
 
+- R177p \(records/2026-12-28-r177p.md\) 睡后前后摄内部彩条各 64 帧，前摄 30.266、后摄 30.063 帧/秒。
+- R177o1 \(records/2026-12-28-r177o1.md\) 唤醒后前后摄内部彩条各 64 帧，前摄 30.251、后摄 30.069 帧/秒。
+- R177n \(records/2026-12-28-r177n.md\) 唤醒后前后摄内部彩条各 64 帧，前摄 30.269、后摄 30.059 帧/秒。
+- R177m \(records/2026-12-28-r177m.md\) 唤醒后前后摄内部彩条各 64 帧，前摄 30.260、后摄 30.060 帧/秒。
+- R177l \(records/2026-12-28-r177l.md\) 后摄和前摄内部彩条各 64 帧，分别 30.065、30.263 帧/秒。未测实景。
+- R177k \(records/2026-12-28-r177k.md\) 后摄与前摄内部彩条各 64 帧，分别 30.056、30.256 帧/秒。实景未测。
+- R177j \(records/2026-12-28-r177j.md\) 后摄与前摄内部彩条各 64 帧，分别 30.057、30.270 帧/秒。实景未测。
+- R177i \(records/2026-12-28-r177i.md\) 睡后前后摄内部彩条各 64 帧，后摄 30.061、前摄 30.270 帧/秒，未测实景。
+- R177h2 \(records/2026-12-28-r177h2.md\) 唤醒后后摄、前摄各 64 帧内部彩条，分别为 30.066、30.253 帧/秒。未测实景。
+- R177g \(records/2026-12-28-r177g.md\) 唤醒后后摄和前摄各 64 帧内部彩条，30.068 和 30.257 帧/秒。实景未测。
+- R177f \(records/2026-12-28-r177f.md\) 休眠后前摄和后摄内部彩条各 64 帧，30.254 和 30.056 帧/秒。未测实景。
+- R177e \(records/2026-12-28-r177e.md\) 唤醒后后摄与前摄内部彩条各 64 帧，30.063 和 30.270 帧/秒。实景未测。
+- R177d \(records/2026-12-28-r177d.md\) 休眠后后摄和前摄各 64 帧内部彩条，30.069 与 30.254 帧/秒，未测实景。
+- R177b \(records/2026-12-28-r177b.md\) 七轮休眠后前后摄内部彩条各 64 帧，30.249 与 30.063 帧/秒。
+- R177a \(records/2026-12-28-r177a.md\) 三轮后前后摄内部彩条各 64 帧，前摄 30.248、后摄 30.068 帧/秒。
+- R177 \(records/2026-12-28-r177.md\) 60 秒 SS3 后前后摄内部彩条各 64 帧，前摄 30.264、后摄 30.064 帧/秒。
+- R176z \(records/2026-12-28-r176z.md\) SS3 后前摄和后摄内部彩条各 64 帧，分别为 30.257 和 30.060 帧/秒。另一次前摄 64 帧为 30.271 帧/秒。
+- R176y \(records/2026-12-28-r176y.md\) 唤醒后两路彩条各 64 帧，后摄 30.064、前摄 30.261 帧/秒。
+- R176x \(records/2026-12-28-r176x.md\) SS3 唤醒后两路内部彩条各 64 帧，后摄 30.063 帧/秒、前摄 30.257 帧/秒。未测实景。
+- R176w1 \(records/2026-12-28-r176w1.md\) SS3 后 S5KJNS 和 GC08A8 内部彩条各 64 帧，分别为 30.061 与 30.262 帧/秒。
+- R176v2 \(records/2026-12-28-r176v2.md\) S5KJNS 两种复位 ID 均可识别。后摄 4080×3072 RAW10 经 PHY3 转 640×480 YUY2，10 组 1734 帧合计 30.060 帧/秒，单次最长 900 帧。前摄 7 组 738 帧合计 30.260 帧/秒。均为内部彩条，未接入 AVFoundation。
+- R176u1 \(records/2026-12-28-r176u1.md\) SS3 后前摄 GC08A8 彩条 64 帧经 CoreMedia 通过，30.272 fps。
+- R176t \(records/2026-12-27-r176t.md\) SS3 唤醒后 GC08A8 测试图通过 64 帧 CoreMedia，30.264 fps。
+- R176r \(records/2026-12-27-r176r.md\) 唤醒后 GC08A8 内置彩条 64 帧 30.248 帧/秒，实景未测。
+- R176q1 \(records/2026-12-27-r176q1.md\) 前摄内置彩条 64 帧 30.273 帧/秒，未测实景。
+- R176p1 \(records/2026-12-27-r176p1.md\) 前摄传感器内置彩条 64 帧经 Core Media 交付，30.260 帧/秒。
+- R176o \(records/2026-12-27-r176o.md\) 前摄 64 帧内置彩条经 Core Media 交付，30.250 帧/秒。
+- R176n \(records/2026-12-27-r176n.md\) 前摄内置彩条经 Core Media 交付 64 帧，30.252 帧/秒。
+- R176k1 \(records/2026-12-27-r176k1.md\) 前摄 GC08A8 内置彩条经 Core Media 交付 64 帧，30.252 帧/秒。
+- R176j \(records/2026-12-27-r176j.md\) 唤醒后 GC08A8 内置彩条 64 帧交付 Core Media，30.265 帧/秒，held=0。
 - R176i \(records/2026-12-27-r176i.md\) 7 组内置彩条 2507 帧共 1540300800 B，单次最多 900 帧，合计 30.262 帧/秒。第 6 帧触发阻塞收尾后立即重开 33 帧通过。
 - R176h \(records/2026-12-27-r176h.md\) 16 组共 512 帧内置彩条经 Core Video 进入 Core Media，逐行核对 314572800 B，496 个完成间隔折算 30.253 fps。未测实景或系统相机。
 - R176g \(records/2026-12-27-r176g.md\) SS3 后息屏两次共 64 帧内置彩条转 YUY2，未取实景。
@@ -1066,8 +1338,8 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#camera-evidence}
 
-- `source`: [Handles sensor startup and RAW10 to YUY2 conversion.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurCamera/BaldurCamss.cpp)
-- `source`: [Defines the virtual UVC interface for macOS.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurCamera/BaldurVirtualUvc.cpp)
+- `source`: [Handles sensor startup and RAW10 to YUY2 conversion.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurCamera/BaldurCamss.cpp)
+- `source`: [Defines the virtual UVC interface for macOS.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurCamera/BaldurVirtualUvc.cpp)
 
 ## video {#video}
 
@@ -1084,9 +1356,37 @@ Components: `QcaBluetooth`.
 ### Procedure {#video-procedure}
 
 - Verify boot-time kern.vt\_paravirt=2 and sysctl hw.baldur\_video\_status / IOResources.BaldurVideoStatus, run video-probe across H.264/HEVC-8/HEVC-10 streams, and confirm concurrent hw.baldur\_video\_probe=2 returns EBUSY while active and READY+DEC\_EXACT while idle.
+- For AV1, follow records/2026-12-27-r176l.md. Compare all visible rows of both planes with the independent reference. Check PTS, hardware status, errors, drops, decoder session changes and release.
 
 ### Development findings {#video-findings}
 
+- R177p \(records/2026-12-28-r177p.md\) 混合负载 4K AV1 交付 360/360 帧，29.835 帧/秒。8 位与 10 位息屏 535/535、亮屏 533/533，48 次定位与 24 次取消通过。
+- R177o1 \(records/2026-12-28-r177o1.md\) 混合负载 4K AV1 交付 360/360 帧，29.843 帧/秒。8 位及 10 位息屏 535/535、亮屏 533/533，定位 48 次、取消 24 次通过。
+- R177n \(records/2026-12-28-r177n.md\) 混合负载 4K AV1 交付 360/360 帧，29.842 帧/秒。8 位及 10 位息屏 534/534、亮屏 532/532，定位 48 次、取消 24 次通过。
+- R177m \(records/2026-12-28-r177m.md\) 混合负载 4K AV1 交付 360/360 帧，29.842 帧/秒。8 位及 10 位息屏 534/534、亮屏 532/532，定位 48 次、取消 24 次通过。
+- R177l \(records/2026-12-28-r177l.md\) 并发 AV1 360/360，29.842 帧/秒。睡后息屏和亮屏各 532/532，48 次定位、24 次取消通过。
+- R177k \(records/2026-12-28-r177k.md\) 并发 AV1 360/360，29.840 帧/秒。睡后息屏与亮屏各 533/533，定位 48 次与取消 24 次通过。
+- R177j \(records/2026-12-28-r177j.md\) 混合负载 AV1 360/360，29.834 帧/秒。睡后息屏 533/533、亮屏 532/532，定位 48 次与取消 24 次通过。
+- R177i \(records/2026-12-28-r177i.md\) 解锁前台 10 位 AV1 四次交付 1444/1444 帧，混合负载交付 360/360 帧。睡后四次息屏与亮屏交付 1066/1066 帧，48 次定位与 24 次取消通过。
+- R177h2 \(records/2026-12-28-r177h2.md\) 采集队列启动后为等待中的 AV1 首帧完成请求重设一次期限。六次息屏和四次亮屏交付 2664/2664 帧，120 次定位和 60 次取消通过，三轮并发 1080/1080 帧。
+- R177g \(records/2026-12-28-r177g.md\) AV1 混合负载 360/360，29.850 帧/秒。息屏和亮屏各两次冷启动合计定位 48/48、取消 24/24。
+- R177f \(records/2026-12-28-r177f.md\) 混合负载 360/360 帧。亮屏准备一次未在 4 秒内完成，补测后 8/10 位亮暗屏定位共 48/48、取消 24/24。
+- R177e \(records/2026-12-28-r177e.md\) 息屏和亮屏四次 AV1 冷启动，定位 48/48、取消 24/24，驱动各收发 1066 帧，无错误和强制排空。
+- R177d \(records/2026-12-28-r177d.md\) AV1 冷启动 24/24，另测原片 708 个非关键帧、取消 354 次均通过。应用切换两条原片同一进程，均释放解码会话。
+- R177c \(records/2026-12-28-r177c.md\) 原片亮屏 708 次定位及 354 次取消均通过，8/10 位各播放 360 帧。另四次预加载超时，每次硬件排空一次，输入共 57，输出 4。
+- R177b \(records/2026-12-28-r177b.md\) 混合负载下 4K AV1 P010 离屏 360/360 帧，29.844 帧/秒。
+- R177a \(records/2026-12-28-r177a.md\) 混合负载下 4K AV1 P010 离屏 360/360 帧，29.817 帧/秒。
+- R177 \(records/2026-12-28-r177.md\) 亮屏并发 Linux、Metal 和 4K AV1 P010 离屏播放，360/360 帧，29.839 帧/秒。
+- R176z \(records/2026-12-28-r176z.md\) 两档混合负载各通过 360/360 帧 4K AV1 P010 离屏播放，分别 29.847 与 29.833 帧/秒。
+- R176y \(records/2026-12-28-r176y.md\) 亮屏混合负载两档各 360/360 帧，4K AV1 P010 离屏分别 29.841 与 29.844 帧/秒。
+- R176x \(records/2026-12-28-r176x.md\) 4K AV1 P010 离屏播放 360/360，29.841 帧/秒，最大间隔 96.504 毫秒。
+- R176w1 \(records/2026-12-28-r176w1.md\) 4K AV1 P010 离屏 360/360，29.842 帧/秒，最大间隔 96.565 毫秒，与 Metal 和 Linux 共同运行 0.867374 秒。
+- R176v2 \(records/2026-12-28-r176v2.md\) 4K AV1 P010 离屏 360/360，抽验 3 帧，29.842 帧/秒，最大间隔 96.474 ms，与 Metal 和 Linux 共同运行 0.853925 秒。
+- R176u1 \(records/2026-12-28-r176u1.md\) 混合负载中 4K AV1 P010 离屏 360/360，29.844 fps，抽验 3 帧。与 Metal 和 Linux 同时运行 1.178282 s。
+- R176t \(records/2026-12-27-r176t.md\) 运行 Linux 和 Metal 期间另跑 4K AV1 P010 离屏播放，观察到 360/360 帧，29.847 fps。三项同时重叠 0.992587 s。
+- R176s \(records/2026-12-27-r176s.md\) 两条 4K 8/10 位 AV1 MP4 各修正 90 处 sdtp 多帧样本依赖标志，码流不变。修正副本直接定位 708/708、取消 354/354，原片仍失败。
+- R176r \(records/2026-12-27-r176r.md\) 4K 8/10 位播放两轮 1440 帧，29.843–29.859 帧/秒。48 次从关键帧顺放到目标、24 次取消、另 1200 帧逐帧比对通过。直接定位第 17 帧仍失败。
+- R176l \(records/2026-12-27-r176l.md\) Y700 两轮 AV1 8/10 位共 2400 帧，4K 关键帧前后跳转均复用会话，12 次 1080p 和 4K 互切均重建。逐帧 PTS、Y 和 UV CRC 正确。带校验的 360 帧跳转均超过 12 秒，实际播放节奏未测。
 - R175z1 \(records/2026-12-27-r175z1.md\) 4K AV1 在 PSC 后复用 96288768 B 规格一致的工作缓冲。8 位、10 位均通过 360 和 1800 帧强制硬解，1080p 对照各 60 帧，合计 4440/4440，零丢帧和错误。
 - R175u \(records/2026-12-27-r175u.md\) Iris hardware decode passed 9 x 60 frames of 1080p AV1, VP9, HEVC and AVC, followed by 60 more 10-bit AV1 frames after sleep. No drops or errors. No AV1 quirks or video driver changes.
 - R173 hardens BaldurIrisPhase0.cpp SMMU/MMIO accessors \(rd32/wr32\) to explicit non-writeback ARM64 inline asm ldr/str \(W01 gate, zero writeback instructions in BaldurIrisPhase0.o\) and extends shared BaldurUfsSuperExt4.c to read-only LUN 4 dsp\_a/b ext4 partitions for CDSP shell loading, verified by check-baldur-r158.py ASan/UBSan and deployed live on TB323FU R173k. See records/2026-12-27-r173.md.
@@ -1098,20 +1398,20 @@ Components: `QcaBluetooth`.
 
 ### Completion criteria {#video-completion}
 
-- Phase-0 bring-up, Phase-1 bit-exact H.264 decode, and Phase-2 macOS 27.3 VideoToolbox zero-copy multi-session hardware decode \(240/240 frames across H.264, HEVC 8-bit NV12, and HEVC 10-bit P010, 0 errors/drops\) are device-verified on TB323FU; Safari/Bilibili browser soak, default boot enablement, and VP9/AV1 hardware sessions remain.
+- Boot-time Iris and VideoToolbox are enabled. R164 verified H.264 and HEVC. R167 covered VP9. R175z1 verified sustained 4K AV1 decoding and R176l checked keyframe seeks and resolution switches with session recreation.
 
 ### Current limits {#video-limits}
 
-- H.264, HEVC 8-bit NV12, and HEVC 10-bit P010 VideoToolbox hardware decode are device-verified via opt-in hw.baldur\_video\_probe=2 + kern.vt\_paravirt=1; browser playback soak, boot-time auto-enable, and VP9/AV1 sessions remain to be verified.
+- H.264, HEVC, VP9 and AV1 have hardware decode results on the Y700. Direct AV1 seeks in the two original MP4s still fail at frame 17. R176s corrects separate copies only. Resolution changes require session recreation.
 
 ### Next action {#video-next_action}
 
-- Verify Safari/Bilibili real browser VideoToolbox hardware playback, add VP9/AV1 hardware decode verification, and promote opt-out boot-time Iris VPU + VtParavirt bring-up.
+- Check browser playback, display pacing, additional MP4 layouts and a wider range of content.
 
 ### Evidence {#video-evidence}
 
-- `source`: [SM8850P Iris VPU 4.0 Phase-0 bring-up, SMMU Stage-1, PAS ID 9, GIC SPI 174, and clean teardown.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurVideo/BaldurIrisPhase0.cpp)
-- `source`: [Strictly read-only allowlisted Android super \(liblp v10\) + ext4 vendor firmware reader.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurPlatformIpc/BaldurUfsSuperExt4.c)
+- `source`: [SM8850P Iris VPU 4.0 Phase-0 bring-up, SMMU Stage-1, PAS ID 9, GIC SPI 174, and clean teardown.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurVideo/BaldurIrisPhase0.cpp)
+- `source`: [Strictly read-only allowlisted Android super \(liblp v10\) + ext4 vendor firmware reader.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurPlatformIpc/BaldurUfsSuperExt4.c)
 
 ## npu {#npu}
 
@@ -1134,6 +1434,21 @@ Components: `QcaBluetooth`.
 
 ### Development findings {#npu-findings}
 
+- R177p \(records/2026-12-28-r177p.md\) 保留 R175r 服务。六轮 ANE、5 秒空闲释放与独立 HTP 交替，close=13/0、maps=0、held=0、poison=0。
+- R177o1 \(records/2026-12-28-r177o1.md\) 睡前后合计 6 轮 ANE、5 秒空闲释放及独立 HTP，close=13/0、maps=0、held=0、poison=0。
+- R177n \(records/2026-12-28-r177n.md\) 睡前后合计 6 轮 ANE、5 秒空闲释放及独立 HTP，close=13/0、maps=0、held=0、poison=0。
+- R177m \(records/2026-12-28-r177m.md\) 睡前后合计 6 轮 ANE、5 秒空闲释放及独立 HTP，close=13/0、maps=0、held=0、poison=0。
+- R177l \(records/2026-12-28-r177l.md\) 六轮 ANE、空闲释放与独立 HTP 后 close=13/0、maps=0、held=0、poison=0。七轮 CDSP 内核区间休眠占比均为 100%。
+- R177k \(records/2026-12-28-r177k.md\) 六轮 ANE、5 秒空闲释放和独立 HTP 后 close=13/0、maps=0、held=0、poison=0。三轮 SS3 内核区间 CDSP 全程休眠。
+- R177j \(records/2026-12-28-r177j.md\) 六轮 ANE、5 秒空闲释放和独立 HTP 后 close=13/0、maps=0、held=0、poison=0。三轮 SS3 内核区间 CDSP 全程休眠。
+- R177i \(records/2026-12-28-r177i.md\) 六轮 ANE、5 秒空闲释放和独立 HTP 后 close=13/0、maps=0、held=0、poison=0。三轮 SS3 内核区间 CDSP 全程休眠。
+- R177h2 \(records/2026-12-28-r177h2.md\) 三轮 SS3 测得 CDSP 全区间休眠。六轮 ANE、5 秒空闲释放及独立 HTP，close=13/0、maps=0、held=0。
+- R177g \(records/2026-12-28-r177g.md\) 六轮 ANE、5 秒空闲释放与八线程独立 HTP，close=13/0、maps=0。
+- R177f \(records/2026-12-28-r177f.md\) 六轮 ANE、5 秒空闲释放和八线程 HTP，close=13/0、maps=0。
+- R177e \(records/2026-12-28-r177e.md\) 休眠前后六轮 ANE、5 秒释放和八线程 HTP 回归，CDSP close=13/0、maps=0。
+- R177d \(records/2026-12-28-r177d.md\) 六轮 ANE、5 秒空闲释放与独立八线程 HTP 回归。CDSP close=13/0，maps=0。
+- R177b \(records/2026-12-28-r177b.md\) CDSP 启动前、请求后及交接后 DDR\[2\] 均为 0x21000400。六次 ANE、5 秒空闲释放和独立 HTP 通过，关闭计数 13/0。
+- R177a \(records/2026-12-28-r177a.md\) 休眠前后共 6 轮 ANE 计算、5 秒空闲释放与独立八线程 HTP 通过。映射均从 3 归零，关闭计数从 1/0 到 13/0。
 - R176f \(records/2026-12-27-r176f.md\) 校正旧待办，沿用 R175r 的八线程和 5 秒空闲释放。短提示独立 llama.cpp 仍慢于 CPU，本轮未重测速度。
 - R175r \(records/2026-12-27-r175r.md\) The 28-layer CoreML model used 196 mapped LUT4 projections and matched the nine-token reference. Eight decode steps ran at 2.01 tok/s and sixteen at 1.92. Default MLModel won 24/24 MLP and 6/6 LM-head pairs. Separate short GGUF decode still trails CPU.
 - R175q \(records/2026-12-27-r175q.md\) New method 8 streams Q4\_TILE vectors through shared input and output buffers. Four-thread ggml-hexagon tg16 averaged 17.686 tok/s versus 7.569 per-call and 12.130 on CPU. Nine tokens matched CPU, but the short decode remained slower at 13.96 versus 17.04 tok/s.
@@ -1169,11 +1484,11 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#npu-evidence}
 
-- `source`: [SM8850P CDSP PAS 37/18 cold-boot, shared IPCC, SMP2P, SMMU compute-cb@1, GLINK, and FastRPC UserPD / reverse listener.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurCdsp/BaldurCdspPas.cpp)
-- `source`: [Freestanding Hexagon v81 HVX-128B FP16 GEMM \(Q6\_Wqf32\_vmpy\_VhfVhf\) and smoke kernels.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurHTP/kernels.c)
-- `source`: [Deferred AppleVirtIONeuralEngineDevice IOKit bridge and OOL-safe userclient relay.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurANE/BaldurVirtAne.cpp)
-- `source`: [Userspace MIL parser/lowering/cache daemon translating AppleNeuralEngine calls onto Hexagon HTP v81.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurANE/baldur_aned.mm)
-- `source`: [Dual-track Qualcomm FastRPC userspace library preserving direct LLM/ggml-hexagon/QNN NPU access.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/scripts/libcdsprpc.c)
+- `source`: [SM8850P CDSP PAS 37/18 cold-boot, shared IPCC, SMP2P, SMMU compute-cb@1, GLINK, and FastRPC UserPD / reverse listener.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurCdsp/BaldurCdspPas.cpp)
+- `source`: [Freestanding Hexagon v81 HVX-128B FP16 GEMM \(Q6\_Wqf32\_vmpy\_VhfVhf\) and smoke kernels.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurHTP/kernels.c)
+- `source`: [Deferred AppleVirtIONeuralEngineDevice IOKit bridge and OOL-safe userclient relay.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurANE/BaldurVirtAne.cpp)
+- `source`: [Userspace MIL parser/lowering/cache daemon translating AppleNeuralEngine calls onto Hexagon HTP v81.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurANE/baldur_aned.mm)
+- `source`: [Dual-track Qualcomm FastRPC userspace library preserving direct LLM/ggml-hexagon/QNN NPU access.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/scripts/libcdsprpc.c)
 
 ## Image assembly {#packaging}
 
@@ -1195,6 +1510,38 @@ Components: `QcaBluetooth`.
 
 ### Development findings {#packaging-findings}
 
+- R177p \(records/2026-12-28-r177p.md\) 12 组主机测试、独立 CDSP、无线回放、W01、W04、VM16K、三属性 AVB2 和 2368 字节 VBMeta 通过。boot\_b 刷前刷后各两次独立读回，打包余量 203234 字节。
+- R177o1 \(records/2026-12-28-r177o1.md\) 12 组主机测试、独立 CDSP、无线回放、W01、W04、VM16K、三属性 AVB2 和 2368 字节 VBMeta 通过。boot\_b 刷前刷后各双回读，压缩余量 199671 字节。
+- R177n \(records/2026-12-28-r177n.md\) 主机套件、独立 CDSP、W01、W04、VM16K、三属性 AVB2、2368 字节 VBMeta 及 boot\_b 刷前刷后双回读通过。镜像压缩余量 200208 字节。
+- R177m \(records/2026-12-28-r177m.md\) 临时版与正式版均通过主机套件、独立 CDSP、W01、W04、VM16K、三属性 AVB2、2368 字节 VBMeta 及 boot\_b 刷前刷后双回读。正式镜像余量 203359 字节。
+- R177l \(records/2026-12-28-r177l.md\) W01 新增音频协议对象共十五项、A840 MMIO 500 读 263 写、W04、12 组主机和独立 CDSP、VM16K、AVB2 三属性 2368 字节、双备份和双读回均通过。
+- R177k \(records/2026-12-28-r177k.md\) W01 十四对象、A840 MMIO 500 读 263 写、W04、12 组主机和独立 CDSP、VM16K、AVB2 三属性 2368 字节及双备份双读回通过。
+- R177j \(records/2026-12-28-r177j.md\) W01 十四对象、A840 MMIO 500 读 263 写、W04、12 组主机和独立 CDSP、VM16K、AVB2 三属性 2368 字节及双备份双读回通过。
+- R177i \(records/2026-12-28-r177i.md\) W01 十四对象、A840 MMIO 500 读 263 写、W04、12 组主机和独立 CDSP、VM16K、AVB2 三属性 2368 字节及双备份双读回通过。
+- R177h2 \(records/2026-12-28-r177h2.md\) W01 十四对象、A840 MMIO 500 读 263 写、W04、12 组主机和独立 CDSP、VM16K、AVB2 三属性 2368 字节及双备份双读回通过。
+- R177g \(records/2026-12-28-r177g.md\) W01 扩展到十二对象，覆盖 ADSP PAS 和 SMP2P。A840 MMIO 500 读 263 写、W04、主机 12 组及 CDSP、VM16K、三属性 AVB2 2368 字节与双备份双回读通过。
+- R177f \(records/2026-12-28-r177f.md\) A840 MMIO 指令核验 500 读 263 写。12 组主机与 CDSP、W01 十对象、W04、VM16K、三属性 AVB2 2368 字节与双备份双读回通过。
+- R177e \(records/2026-12-28-r177e.md\) 主机 12 组及独立 CDSP、W01 十对象、W04、VM16K、三属性 AVB2 2368 字节与双备份双回读通过。
+- R177d \(records/2026-12-28-r177d.md\) VtHost 编译约束与两处读取拆分后消除 W01 四条带回写读取。主机 12 组与 CDSP、W01 十对象、W04、VM16K、三属性 AVB2 2368 字节和双备份双回读通过。
+- R177c \(records/2026-12-28-r177c.md\) build-baldur-av1.sh 构建 ARM64 应用、探针和检查程序。签名、读取路径 ASan/UBSan、12 组主机检查和独立 CDSP 通过。
+- R177b \(records/2026-12-28-r177b.md\) W01 首次拦截格式化循环的后索引读，拆分后重编。主机 12 组及 CDSP、W01 九对象、W04、VM16K、三属性 AVB2 2368 字节及双备份双回读均通过。
+- R177a \(records/2026-12-28-r177a.md\) PON 套件增加分区、短记录与 DDR 表边界检查。主机 12 组及 CDSP、W01 九对象及 A840 497 读 263 写、W04、VM16K、AVB2 2368 字节与双备份双回读通过。
+- R177 \(records/2026-12-28-r177.md\) 补查三个休眠与 CPUCP 对象，修正邮箱写回指令。主机 12 组及 CDSP、W01 九对象及 A840 497 读 263 写、W04、VM16K、AVB2 2368 字节与双备份双回读通过。
+- R176z \(records/2026-12-28-r176z.md\) 12 组与独立 CDSP、W01 六对象及 A840 497 读 263 写、W04、VM16K、三属性 AVB2 2368 字节、双备份与双回读通过。
+- R176y \(records/2026-12-28-r176y.md\) 主机 12 组及 CDSP、W01 六对象和 A840 491 读 262 写、W04、VM16K、三属性 AVB2 2368 字节及 boot\_b 双备份与双回读均通过。
+- R176x \(records/2026-12-28-r176x.md\) 主机 12 组、单独 CDSP、W01 六对象与 A840 482 读 259 写、W04、VM16K、AVB2 三属性 2368 字节、boot\_b 双备份和双读回均通过。
+- R176w1 \(records/2026-12-28-r176w1.md\) R176w 和 R176w1 均通过 12 组主机测试、独立 CDSP、W01/W04、VM16K、三属性 AVB2 2368 字节及 boot\_b 双备份与双回读。空目录重编高精度来宾与测试镜像一致。
+- R176v2 \(records/2026-12-28-r176v2.md\) R176v、R176v1、R176v2 均通过主机 12 组、单独 CDSP、W01/W04、VM16K、AVB2 三属性 2368 字节以及 boot\_b 双备份和双读回。
+- R176u1 \(records/2026-12-28-r176u1.md\) R176u、R176u1 均通过 12 组主机及 R173 CDSP、W01/W04、VM16K、AVB2 三属性 2368 B、boot\_b 双备份和双读回。
+- R176t \(records/2026-12-27-r176t.md\) 12 组主机与 R173 CDSP、W01/W04、VM16K、AVB2 三属性 2368 B 通过。boot\_b 两份旧备份与两次新镜像读回均匹配。
+- R176s \(records/2026-12-27-r176s.md\) 新增用户态 AV1 MP4 依赖检查和副本修正工具，M4 及平板产物一致。工具 ASan/UBSan、12 套主机及 R173 CDSP 通过。内核未变，无刷写。
+- R176r \(records/2026-12-27-r176r.md\) 12 套主机及 R173 CDSP、W01/W04、VM16K、AVB2 三属性 2368 B、boot\_b 刷前后各两次 96 MiB 回读通过。
+- R176q1 \(records/2026-12-27-r176q1.md\) 可选构建静态 BusyBox 来宾。12 套主机及 CDSP、W01/W04、VM16K、AVB2 三属性 2368 B、boot\_b 刷前后各两次回读均通过。
+- R176p1 \(records/2026-12-27-r176p1.md\) 首版和修订版分别验证 12 套主机及 CDSP、W01/W04、VM16K、AVB2 三属性 2368 B。两次仅写 boot\_b，刷前后各两次全量回读。
+- R176o \(records/2026-12-27-r176o.md\) 12 组主机及 CDSP 专项、W01/W04、A840 415 读和 226 写、VM16K、AVB2 三属性 2368 B 均通过，boot\_b 刷前后各两次完整回读。
+- R176n \(records/2026-12-27-r176n.md\) 12 组主机测试、CDSP 专项、W01/W04、A840 416 读和 226 写、VM16K、AVB2 三属性 2368 B 通过。仅写 boot\_b，前后各两次回读。
+- R176k1 \(records/2026-12-27-r176k1.md\) 两版均在 M4 完成 12 组主机套件、R173 CDSP、W01/W04、A840 406 读和 226 写、VM16K、AVB2 三属性 2368 B，刷前刷后各双读回。
+- R176j \(records/2026-12-27-r176j.md\) M4 12 组主机套件、CDSP、W01/W04、VM16K、AVB2 三属性 2368 B 及前后双读回通过。安装新版启动器和独立来宾示例，未发布依赖或二进制。
 - R176i \(records/2026-12-27-r176i.md\) A840 额外检查 400 处读和 226 处写。12 组主机套件、CDSP、W01/W04、16 KiB 页、三属性 AVB2 2368 B 和前后双读回通过。
 - R176h \(records/2026-12-27-r176h.md\) 12 组主机套件、CDSP、W01/W04、VM16K、三属性 AVB2 2368 B 和刷前刷后双读回通过。安装新版 baldur-vm 与 baldur-cam。
 - R176g \(records/2026-12-27-r176g.md\) 主机 12 组、R173 CDSP、W01/W04、VM16K、AVB2 三属性 2368 B 和刷前刷后双份全读回通过。平板安装 CLI 和 ELF 示例。
@@ -1255,11 +1602,11 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#packaging-evidence}
 
-- `host`: [Preview selected macos-27 and m2v. No image was built.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/records/2026-12-23-host.md)
+- `host`: [Preview selected macos-27 and m2v. No image was built.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/records/2026-12-23-host.md)
   Command: <code>bash scripts/package.sh --dry-run --os macos --gpu-backend m2v --unixnu ../UniXNU --uefi ../uefi-baldur</code>. Revision: `4d5d1c84eede23c2b9b778871a1766c41430d6fb`.
-- `source`: [Specifies the firmware checkout, staging and package arguments.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/.github/workflows/package.yml)
-- `source`: [Resolves the profile and invokes unixnu release.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/scripts/package.sh)
-- `source`: [Stages the Core Image header, cache, asynchronous compilation and reflection patches.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/scripts/build-baldur-adreno-metal.py)
+- `source`: [Specifies the firmware checkout, staging and package arguments.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/.github/workflows/package.yml)
+- `source`: [Resolves the profile and invokes unixnu release.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/scripts/package.sh)
+- `source`: [Stages the Core Image header, cache, asynchronous compilation and reflection patches.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/scripts/build-baldur-adreno-metal.py)
 
 ## Diagnostics {#diagnostics}
 
@@ -1282,6 +1629,40 @@ Components: `QcaBluetooth`.
 
 ### Development findings {#diagnostics-findings}
 
+- R177p \(records/2026-12-28-r177p.md\) 分别记录 CX 初值、校准补偿、回读、五路掩码与运行时计数。对照 CPU 和 GMU 的时钟增量，初值寄存器不用于统计驻留。
+- R177o1 \(records/2026-12-28-r177o1.md\) 在 M4 上回放重复开无线导致的丢包，修复后两包入队。电源管理失败分支十例的错误数从八降为零。实机记录保留连接的状态码。
+- R177n \(records/2026-12-28-r177n.md\) 73 份 GPU 时钟采样中 CX\_MISC 全为 0，GMU 相对首个 CPU 读数多 14646 至 14952 个计数。首读五个 AHB 配置为 0。
+- R177m \(records/2026-12-28-r177m.md\) 只读 GPU 诊断增加 protect63。混合负载采样 55 次与四轮唤醒后均为 80027c06，ifpc\_xo4 为 0。
+- R177l \(records/2026-12-28-r177l.md\) hw.baldur\_sleep\_proxy 增加 lp0=00050050/0/0，分别表示地址、启动请求和撤销返回值。通过原有 TCS 1 轮询核对完成位。
+- R177k \(records/2026-12-28-r177k.md\) PM 回复队列按保留的订阅对象匹配本轮未应答项。实机验证 sleep detach 的 done=0、done=1 和正常应答不重复处理。
+- R177j \(records/2026-12-28-r177j.md\) 新增 pm\_priority、pm\_us、pm\_cancel。0026 在超时边界核对原始通知表，定位序号 127、槽 49 的未应答订阅。取消路径只有主机状态测试。
+- R177i \(records/2026-12-28-r177i.md\) hw.baldur\_dvfs 增加 ui\_kicks、app\_batches 和 ml\_requests。分开记录锁屏、已解锁桌面、前台视频和窗口移动，按驻留时间加权。
+- R177h2 \(records/2026-12-28-r177h2.md\) hw.baldur\_sleep\_window 按唤醒代次报告四个子系统驻留，hw.baldur\_sleep\_ddr 取原始 DDR 计数。检查四对 ISB 和 MRS，增加视频准备请求数、耗时及丢帧计数。
+- R177g \(records/2026-12-28-r177g.md\) hw.baldur\_sleep\_stats 增加两方向返回码、写后读取值和发送计数，发送成功只代表本端结果。
+- R177f \(records/2026-12-28-r177f.md\) hw.baldur\_gpu\_ifpc\_diag 增加 ifpc\_ack、minbw、fw\_features、idle\_word。早期功能位为 0，此后读到位 9 和 20。时序及缓存可见性需区分。
+- R177e \(records/2026-12-28-r177e.md\) hw.baldur\_sleep\_rsc 记录三个采样点的活动状态、四组命令、PON 实时和锁存读数。DRV2 版本 00040300，配置 800c8104，每组 16 条。
+- R177d \(records/2026-12-28-r177d.md\) av1wait 分别统计启动、已达原截止时间和出帧重计。24 次冷启动的三个增量为 317、14、359。
+- R177c \(records/2026-12-28-r177c.md\) baldur-av1-probe 新增 --original，核对目标帧 PTS 及两平面 CRC，单列失败样本。
+- R177b \(records/2026-12-28-r177b.md\) 四个超范围值被拒绝。每次启动仅保留六个 DSP 阶段的首份记录，读取接口不会重发 AOP 请求。
+- R177a \(records/2026-12-28-r177a.md\) 七项 SMEM 独立返回状态。六项可读，modem 返回 -7。区分未闭合区间和累计值。
+- R177 \(records/2026-12-28-r177.md\) 按需查询，不在休眠中发送 SCMI。五轮 15 次采样均成功，CPU0 的 C4 计数偶有延迟，使用 2 秒复查。
+- R176z \(records/2026-12-28-r176z.md\) vrb 六项区分发布、寄存器、固件指针、长度、回写及联合验证。一次带宽条件变化中止配对，恢复后四对完整。
+- R176y \(records/2026-12-28-r176y.md\) 使用 19.2 MHz CNTVCT 计时。HFI 中位数 62.474 至 49.115 微秒，PERF 64.375 至 13.490 微秒，含主机轮询。解锁后 15/32 次带宽读数已变为 1。
+- R176x \(records/2026-12-28-r176x.md\) 新增两种门宽的硬件计频，恢复时比较选择器、分频、门控和 PLL0 配置。读数以 kHz 记录。163 次计频均恢复，1 组起始读数因日志滚动缺失。
+- R176w1 \(records/2026-12-28-r176w1.md\) 按核输出边沿、唤醒、登记竞争和超时。纯轮询 14 例确认管理与两条代理中断均关闭。普通与高精度来宾共 512 次定时对照。
+- R176v2 \(records/2026-12-28-r176v2.md\) 后摄保留复位 ID、GT9764 控制读数、剩余电源请求、行步幅与尾部检查。实机定位 0xee38 和 5100 字节行长问题。未移动镜头。
+- R176u1 \(records/2026-12-28-r176u1.md\) 增加 dcvs\_checked、hfi\_perf、hfi\_bw、vote 和 TCS1/3/5/9 的数据。实机 GMU 表回读行数为零，禁用差异结论。
+- R176t \(records/2026-12-27-r176t.md\) 新增 vcpus、cpu1\_runs、cpu1\_active、cpu1\_state、cpu1\_rc 和 joined。70 次命令覆盖轮询和中断，验证输出边界及退出码。
+- R176s \(records/2026-12-27-r176s.md\) 播放器探针增加 direct 与 all，逐个核对实际 PTS 及 Y、UV CRC。两种位深全部非关键帧耗时中位数 162.9275 和 166.6335 ms。
+- R176r \(records/2026-12-27-r176r.md\) 新增 AVPlayer 输出时钟、定位、取消与双平面 CRC 检查。四轮播放最大间隔 89.703–96.290 ms，驱动 4392 帧进出相等，err=0。未测上屏帧率。
+- R176q1 \(records/2026-12-27-r176q1.md\) 新增 reused、pool\_bytes。实机 11280 B 命令输入，33824 B 逐字节一致。退出码及超长拒绝通过，M4 ASan/UBSan 回放通过。
+- R176p1 \(records/2026-12-27-r176p1.md\) 通过 ramoops 回收来宾控制台。实机 34503 B 输入逐项匹配。1415 次接收等待中有 446 次触发 1 ms 重查，无整笔事务超时。
+- R176o \(records/2026-12-27-r176o.md\) 主标记 004c4652，恢复心跳序号 87 和九个阶段时间戳。GPUCC 五处原值按请求前后及运行期分别回读。
+- R176n \(records/2026-12-27-r176n.md\) 冗余心跳恢复保留 panic 优先级。实测主记录标志 000c4650 丢四位，仍恢复序号 103。两次重启九阶段各 9/9 一致。
+- R176m \(records/2026-12-27-r176m.md\) QEMU 常规 12/12，提前置位 PPI 27 的 5 次都只忽略一次。实机 320+320 次空输入、200 次配对、20 次 128 块和 20 次安装版通过。
+- R176l \(records/2026-12-27-r176l.md\) 以独立 libdav1d 解码结果核对每个 IOSurface 有效行。M4 1200 帧全部通过，修改首帧 UV 参考值后正确报错。
+- R176k1 \(records/2026-12-27-r176k1.md\) 首版正常重启后恢复 6/9 个阶段，修订版 9/9 时间戳一致，旧互补对均无效。心跳头仍可能显示错误的 cold，不能单独据此识别复位原因。
+- R176j \(records/2026-12-27-r176j.md\) 实测 IAR1 后运行优先级偶读 0xff，入口增加 dsb sy 与 isb 后保留断言通过。区分 EL1 异常和完成，报告中断、唤醒和工作块数。
 - R176i \(records/2026-12-27-r176i.md\) hw.baldur\_gpu\_ifpc\_diag 增加冷启动序列、GBIF 实时应答、RSC 忙状态和 TCS 位图。前摄队列溢出通过 reader-overrun 单独报告。
 - R176h \(records/2026-12-27-r176h.md\) 新增 11 个阶段的主机微秒计时、vm\_active 和 vm\_floor。息屏对照与默认各 550 次中断，定时回退分别为 396 与 172 次。
 - R176g \(records/2026-12-27-r176g.md\) 50 次 ELF 往返中位 2897.5 µs，最大 38763 µs，最初五次共 83 次 RX 定时回退。
@@ -1351,9 +1732,9 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [Provides the board early console.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/package/BaldurEarlyConsole/baldur_early_console.c)
-- `source`: [Collects baseline Android device information.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/scripts/probe-device.sh)
-- `source`: [Reports saved PC and LR alongside ESR and FAR in the macOS platform error handler.](https://github.com/PiPiGaui/UniXNU-baldur/blob/b357d0a7d3419227daa4d2b30288b80629f413e0/patches/xnu/core/0016-baldur-platform-abort-pc.patch)
+- `source`: [Provides the board early console.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/package/BaldurEarlyConsole/baldur_early_console.c)
+- `source`: [Collects baseline Android device information.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/scripts/probe-device.sh)
+- `source`: [Reports saved PC and LR alongside ESR and FAR in the macOS platform error handler.](https://github.com/PiPiGaui/UniXNU-baldur/blob/1e6e12ea9a7d23b1be211c584243c379f7227b6f/patches/xnu/core/0016-baldur-platform-abort-pc.patch)
 
 ## cellular {#cellular}
 

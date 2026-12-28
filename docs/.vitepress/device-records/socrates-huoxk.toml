@@ -150,6 +150,16 @@ paths = [
   "development/socrates-ui/check-ui.sh",
   "development/socrates-ui/Settings.inc",
   "development/socrates-ui/Slider.inc",
+  "development/socrates-ui/Proximity.h",
+  "development/socrates-ui/Proximity.inc",
+  "development/socrates-ui/Rotation.h",
+  "development/socrates-ui/Rotation.inc",
+  "development/socrates-ui/Lift.inc",
+  "development/socrates-ui/stage-display.py",
+  "development/socrates-ui/lift-test.c",
+  "development/socrates-ui/proximity-test.c",
+  "development/socrates-ui/rotation-test.c",
+  "scripts/check-qsh-als-host.py",
   "patches/xnu-12377/socrates-brightness-ready.patch",
   "package/AppleARMBacklight.cpp",
   "package/DisplayGate.h",
@@ -162,7 +172,10 @@ inputs = ["socrates M11 OLED，OS3.0.304.0.WMKCNXM 传感器配置与本机 pers
 configuration = ["backlight=1，als=2，log=1，vsync=120。手动调节 DBV 40 至 2047。保留灵动岛上移 8.83 pt、状态栏边距 18 pt 和键盘通知节流。"]
 procedure = ["按 BUILDING.md 采集并验证传感器缓存，构建两个界面库，接入附加包与内核。"]
 findings = ["工作区实机已验证 M11 OLED 背光、120 Hz、灵动岛位置和键盘输入。环境光可驱动调光，E16IR 切换自动亮度后可以手动调节。",
-  "E16IR 通过 QRTR、TFTP 和 FastRPC 加载本机光感注册表。主机测试覆盖开关切换、滑块回跳、息屏恢复、环境光防抖和传感器服务发布。"]
+  "E16IR 通过 QRTR、TFTP 和 FastRPC 加载本机光感注册表。主机测试覆盖开关切换、滑块回跳、息屏恢复、环境光防抖和传感器服务发布。",
+  "E16JD 实机确认屏幕旋转，E16JF 实机确认听筒通话遮挡熄屏、移开亮屏。SpringBoard 读取 SocAccelerometer 和 SocCallProximity。免提和蓝牙仅验证主机判断逻辑。",
+  "E16JO 测试镜像在 SSC 确认 pickup 订阅后停止熄屏连续加速度采样。三次拿起均在 DSP 事件后通过姿态判断，静置时采样计数保持不变。当时开关同步返回 0xe00002e2。",
+  "E16JQ-L10n 实机确认显示与亮度页面有抬起唤醒开关，中文显示恢复。关闭后的底层订阅、重启保持和待机功耗尚未实测。"]
 completion = ["主机检查亮度映射、自动调光、滑块回跳及息屏恢复。"]
 limits = ["仓库整合版尚未完整构建或刷机。冷启动首次打开应用瞬间变亮的问题尚未确认解决。"]
 next_action = ["从本仓库干净构建并复测开关、滑块、满亮度重启与应用首次启动。"]
@@ -284,7 +297,8 @@ findings = ["AudioProbe 启动参数对齐为 audio=1 和 adsp-fw=modem:。早�
   "E16IA 基于 E16NY 的 16 KiB 开发镜像。触感驱动按硬件配置换算 1400 mV 上限，保留 5714 µs 周期，短脉冲保持 40 ms。仅在停止状态清除单独的 AUTO_RES 锁存，启动识别最多进行 8 次只读尝试。",
   "E16IA 实机 244 秒内记录 164 次启动和 164 次停止。109 次轻触和 11 次长按的驱动码共回读匹配 120 次，读写错误为零。实机硬件配置为 0x03，首次探测即成功。",
   "E16IA 开发工作区使用 UniXNU-sheng 7ef60815836d540da312697b89712956094d2a77、UniXNU 6a8a3639b16b2bae452034e3701b03d8d9a4b111、SM8550 common 69cbd21c3b1172c7f5263ac5720302331170791c 和 NativeIOA2Audio b96ef3d69b65cd8a63dbb682481dc4711539c235，含本地修改。移植前公开设备基线为 7fcb5833dc8fba6b7b93cda0fae2b276124d6d5d。",
-  "MPSS 服务定位表新增 avs/audio 和 avtimer/avtimer。SocratesVoiceReach.h 提供 VCPM 双向语音图构建代码，双向通话出声与录音仍需单独验证。"]
+  "MPSS 服务定位表新增 avs/audio 和 avtimer/avtimer。SocratesVoiceReach.h 提供 VCPM 双向语音图构建代码，双向通话出声与录音仍需单独验证。",
+  "E16JF 的 AdspProbe 在 GLINK 轮询后处理传感器订阅。显示状态变化通过工作线程更新订阅，通话时保留距离事件。未改变通话音频路径。"]
 completion = ["正式构建后复测主屏长按、开关、播放与录音。"]
 limits = ["启动重试和配置 0x10 的增强路径在本轮仅经主机模拟验证。E16IA 的实测结果仅对应开发镜像。"]
 next_action = ["标准构建后复测触感、播放和录音，并核对多次冷启动的探测计数。"]
@@ -371,7 +385,8 @@ findings = ["移除继承的平板测试报告，设备日志留在 Git 之外�
   "保留持久日志和诊断源码。",
   "BootLog 新增 MPSS、TFTP、IPA RX/TX 与 CommCenter 基带桥接状态行。",
   "E16IA 的 [haptics] 增加探测次数、失败阶段、配置采样、轻触与长按计数，以及驱动码回读匹配次数。",
-  "BootLog 增加 [brightness] 的手动亮度、自动模式与校验字段，并记录光感启动条件、传感器服务和 M11 刷新状态。"]
+  "BootLog 增加 [brightness] 的手动亮度、自动模式与校验字段，并记录光感启动条件、传感器服务和 M11 刷新状态。",
+  "E16JF 的 BootLog 增加 [sensors] prox1031 原始事件与各辅助传感器的启停、拒收和采样计数。可结合 SpringBoard 的 [SocProx] 区分距离变化和听筒路由判断。"]
 completion = ["核对新镜像的启动号和日志字段。"]
 limits = ["本仓库整理后尚未重新构建或实测。"]
 next_action = ["核对新镜像的启动号和日志字段。"]
@@ -391,7 +406,8 @@ configuration = ["保留原厂 MPSS、modem DTB、IPA、GSI 和 DSM 内存区域
 procedure = ["核对内存交接，接入 QcomSdx70Baseband，并分阶段验证 QMI、SIM、数据、IMS、短信和通话。"]
 findings = ["预检核对基带相关的五个 no-map 节点，蜂窝实验代码保留在设备仓库。",
   "E16MG–E16NY 开发版已完成 MPSS/IPA v5.5 冷启动、只读 RMTFS/TFTP 服务、QcomSdx70Baseband CommCenter 桥接、双卡 5G/4G 注册与信号格显示，以及 4 字节 QMAPv1 IPA WAN 数据面（含 31 ms HOLB 定时器与持续无线电状态轮询），实测可通过蜂窝网络浏览网页与加载视频。",
-  "基带桥接接入 IMS DCM（QMI 0x302，双卡分别使用 QMAP mux 5 和 6），初始化两路 VOICE 状态。构建时 QcomImsBearer.inc 来自共享的 QcomSdx70Baseband 驱动。"]
+  "基带桥接接入 IMS DCM（QMI 0x302，双卡分别使用 QMAP mux 5 和 6），初始化两路 VOICE 状态。构建时 QcomImsBearer.inc 来自共享的 QcomSdx70Baseband 驱动。",
+  "E16JF 通话版通过 VoiceLease.inc 只读查询通话授权，在系统未识别听筒时参考 DSP 阶段和免提标记。基础音频源码缺少所需通话接口，单独构建时不发布 SocCallProximity。"]
 completion = ["补齐 SMS-over-IMS 短信、IMS 注册、VoLTE/VoNR 电话拨接及双向通话音频。"]
 limits = ["短信、IMS 注册与语音通话尚未完成；目前实机结果来自本地 16K 开发版构建。"]
 next_action = ["实机核对双卡 IMS 承载、注册与呼叫状态，再分别验证 SMS-over-IMS 和 VoLTE/VoNR 的双向音频。"]

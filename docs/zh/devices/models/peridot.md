@@ -4,6 +4,7 @@
 
 | 仓库 | 设备页面 | 文档 | SoC |
 | --- | --- | --- | --- |
+| [CheeseMashiro/UniXNU-peridot](https://github.com/CheeseMashiro/UniXNU-peridot) | [Xiaomi Poco F6 / Redmi Turbo 3 \(CheeseMashiro\)](/zh/devices/peridot-cheesemashiro) | 适配记录 | SM8635 |
 | [hoshikv/UniXNU-peridot](https://github.com/hoshikv/UniXNU-peridot) | [Xiaomi Poco F6 / Redmi Turbo 3 \(hoshikv\)](/zh/devices/peridot-hoshikv) | 记录待补齐 | SM8635 |
 | [kvfsrl/UniXNU-peridot](https://github.com/kvfsrl/UniXNU-peridot) | [Redmi Turbo 3 / Poco F6（peridot）](/zh/devices/peridot) | 设备说明 | SM8635 |
 | [sypw233/UniXNU-peridot](https://github.com/sypw233/UniXNU-peridot) | [Xiaomi Poco F6 / Redmi Turbo 3 \(sypw233\)](/zh/devices/peridot-sypw233) | 记录待补齐 | SM8635 |

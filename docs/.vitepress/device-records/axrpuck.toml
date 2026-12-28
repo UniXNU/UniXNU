@@ -28,6 +28,7 @@ evidence = [
   { kind = "source", reference = "board.toml", result = "Component, archive, prelink and identity selection." },
   { kind = "source", reference = "scripts/patch-sandbox-collections.py", result = "Replaces the sandbox profile collections with 24N124's." },
   { kind = "source", reference = "configs/axrpuck_defconfig", result = "A kernel build from an empty output tree passed under visionos-27.2.1-24N124 on 2026-12-22, without warnings in the kernel passes' output." },
+  { kind = "source", reference = "patches/xnu-12377/niobe-arkitd.patch", result = "com.apple.fairplayd.H2 is switched off beside arkitd: it cannot start here, and callers waited for it without end. On 2026-12-28 Freeform and the App Store opened with it off (v577)." },
 ]
 
 [[area]]
@@ -64,6 +65,8 @@ evidence = [
   { kind = "source", reference = "package/AxrpuckCpuFreq.cpp", result = "CPU, L3 and memory votes with a temperature limit." },
   { kind = "source", reference = "package/AxrpuckLlcc.cpp", result = "System cache slices, set up as the vendor's driver does." },
   { kind = "source", reference = "CLOCK.md", result = "The libraries with a 24 MHz clock, the table of changed words and the kernel patch that applies it." },
+  { kind = "source", reference = "scripts/add-clock-fixups.py", result = "The table also takes single words that are not about the clock. The first lets a recentre go on without ARKit's tracking service: on 2026-12-28 holding the Crown left an empty picture on v577 and brought the windows back on v578." },
+  { kind = "source", reference = "package/AxrpuckCpuFreq.cpp", result = "While the display is black for want of use, the cores stay at 1.1 GHz and the memory votes are given back; on 2026-12-28 they went from 2707 to 1094 MHz and came back at the first movement." },
 ]
 
 [[area]]
@@ -116,6 +119,7 @@ evidence = [
   { kind = "source", reference = "patches/xnu-12377/niobe-usb-block-start.patch", result = "Starts the USB block bridge before root matching." },
   { kind = "source", reference = "patches/xnu-12377/niobe-apps-trust.patch", result = "Trust modules at run time with apps=1. On 2026-12-25 an ad-hoc signed app sent over the link was installed and ran, also after a restart." },
   { kind = "source", reference = "patches/xnu-12377/niobe-necp-signing-identifier.patch", result = "2026-12-25: with an outside app installed, visionOS 27 adds a network rule that has a signing identifier and no program UUID. XNU read the identifier only beside a UUID, so the rule cut every program off the local network, the glasses' USB network link too. Fixed: the app stays refused, other programs get through (seen on the device with 111 rules loaded)." },
+  { kind = "source", reference = "scripts/storage/grow.py", result = "Data made larger, 16 to 64 GiB (2026-12-28): resized in a copy on a Mac by macOS itself, the 932 changed blocks written from Android with area grow and read back. v587 starts from it, 5760 MiB written and read by a program without a wrong word, where 3.2 GB were free before; the partition table and the blocks beside the area unchanged." },
 ]
 
 [[area]]
@@ -149,6 +153,11 @@ evidence = [
   { kind = "source", reference = "xr/AxrpuckOrigin.h", result = "Reads where visionOS puts an app's space, for the service that gives apps their hands; joints were in place with the head more than a metre away and turned by 40 degrees, and on real hands on 2026-12-26." },
   { kind = "source", reference = "xr/AxrpuckOrigins.h", result = "The memory those places are shared in." },
   { kind = "source", reference = "xr/AxrpuckFrames.h", result = "Compositor frames counted from the panel's refreshes; checked on the host by test_frames in xr/tests, and worn on 2026-12-24 at 90 Hz: 90 composites a second in the Home View." },
+  { kind = "source", reference = "xr/AxrpuckCursor.h", result = "The gaze's and the pointer's rings in half transparent white. Seen on the puck on 2026-12-28 (v578): both light, the window shows through; they were black before, for want of a light source." },
+  { kind = "source", reference = "package/AxrpuckDp.cpp", result = "Black for want of use, visionOS is told a sixth of the refreshes, 12 a second." },
+  { kind = "source", reference = "xr/AxrpuckXr.c", result = "Says every ten seconds how many pictures of a layer had no known head pose, if there were any." },
+  { kind = "source", reference = "xr/AxrpuckMove.h", result = "Screenshots and recordings have the drawn hands too, and what is black in them lets the room's picture through. Seen on 2026-12-28 with a made-up hand in a screenshot, in the same shape as on the display; xr/tests/HandsPicture.m checks it on the Mac." },
+  { kind = "source", reference = "package/AxrpuckDp.cpp", result = "wb-sweep=1 tries 5 to 13 ms. On 2026-12-28 a film in full screen with an environment around it reached 57 of 72 pictures a second at 8 to 12 ms alike, the same film in its window up to 72: the compositor waits for the long passes of backboardd, which drew about 21 pictures a second." },
 ]
 
 [[area]]
@@ -175,6 +184,7 @@ evidence = [
   { kind = "source", reference = "package/tests/video_host.c", result = "Not input: the host test of area video, kept with the other tests." },
   { kind = "source", reference = "package/tests/smmu_host.cpp", result = "Not input: the host test of the translation bank of area video." },
   { kind = "source", reference = "package/tests/wireless_host.c", result = "Not input: the host test of area wireless, kept with the other tests." },
+  { kind = "source", reference = "package/AxrpuckHeadTrack.h", result = "While the camera tracker holds the upright, the accelerometer no longer tilts the head; the tracker's own lean is corrected by at most 1.5 degrees a second. Checked on the host by headtrack_host.c and headplace_host.c and by a replay of recorded turns; not yet judged by a wearer." },
 ]
 
 [[area]]
@@ -284,6 +294,7 @@ evidence = [
   { kind = "source", reference = "package/AxrpuckBattery.cpp", result = "Level, state, voltage, current, temperature and capacity as an IOPMPowerSource. On 2026-12-26 IOPSCopyPowerSourcesInfo gave visionOS programs 100 of 100, charging, AC Power." },
   { kind = "source", reference = "package/AxrpuckThermal.cpp", result = "Temperature sensors and fan control; its 30 s line also carries the GPU's start failure." },
   { kind = "source", reference = "package/AxrpuckAdsp.cpp", result = "ADSP start and the RPMh votes for rails, bandwidth and memory speed. Also loads the video processor's firmware (PAS 9) and makes its memory votes; one SCM call at a time. In use together with the ADSP, the display and USB on 2026-12-26." },
+  { kind = "source", reference = "package/AxrpuckFanCurve.h", result = "Starts at 42 C and reaches full speed at 66 C (was 48 and 78), at the user's wish: the case got very warm. Curve checked on the host by package/tests/fan_host.c; on the puck on 2026-12-28 it ran at full speed at 66 C and at 188 of 255 at 57 C." },
 ]
 
 [[area]]
@@ -302,6 +313,10 @@ evidence = [
   { kind = "source", reference = "userspace/apps/installer.m", result = "Without a host (ENOTCONN) the installer keeps its rounds of two seconds: recording rate, Control Center and battery no longer wait for one." },
   { kind = "source", reference = "userspace/glassesd/lens.h", result = "The formula of distortion_fisheye_spline3, checked on 2026-12-27 against a point that the factory file gives for each of two cameras (within 0.005 pixels), and the four Kannala-Brandt terms closest to it (0.12 pixels at most, 0.03 within 60 degrees). The four used before were up to 1.6 pixels off at the edge. tests/calibration_test.cpp checks lens, file reader and broken files." },
   { kind = "source", reference = "userspace/glassesd/tests/handworld_test.c", result = "Taps on an arc stay taps, a 60 mm drag arrives as 58 mm, pinches with room between the fingers count." },
+  { kind = "source", reference = "userspace/apps/installer.m", result = "Copies files both ways: on 2026-12-28 200 MB went to Downloads and back unchanged at 35 MB/s, names with spaces and accents too; an existing file is refused, and an app's Documents folder is reached with the entitlement for app containers." },
+  { kind = "source", reference = "userspace/apps/installer.m", result = "A pushed file is moved from its end and cut off the received copy as it goes, so that it needs its room only once: 200 MB came back unchanged on 2026-12-28, at 58 MB/s." },
+  { kind = "source", reference = "userspace/glassesd/slamalign.h", result = "The lean between the tracker's upright and the kernel's, for the kernel to follow; tests/align_test.c. The tracker rests after 30 s off the head: on 2026-12-28 the load without a wearer fell from 39 to 14 percent, together with the lower clocks." },
+  { kind = "source", reference = "userspace/hands/main.cpp", result = "The four threads of the hand tracker have a fixed priority above ordinary programs, and a hand that is missed for up to 150 ms stays (handworld.h, tests/handworld_test.c). The log says 4 of 4 threads; the rate under load is not measured yet." },
 ]
 
 [[area]]

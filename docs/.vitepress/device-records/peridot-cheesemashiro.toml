@@ -1,0 +1,573 @@
+schema_version = 1
+
+[device]
+name = "peridot"
+soc = "SM8635"
+os_profile = "ios-27.0.1-24A446-v57ap"
+summary = "Unified Xiaomi Poco F6 / Redmi Turbo 3 (peridot, SM8635) UniXNU repository supporting iOS 27.0.1 (24A446) V57AP native 16 KiB mainline plus D17AP 16 KiB and 4 KiB legacy targets."
+
+[[area]]
+id = "configuration"
+status = "host-verified"
+components = []
+paths = [
+  "board.toml",
+  "feeds.toml",
+  "components.toml",
+  "devices.toml",
+  "local.toml.example",
+  "proprietary-files.txt",
+  "configs/peridot_defconfig",
+  "configs/peridot_d17ap_16k_defconfig",
+  "configs/peridot_d17ap_4k_defconfig",
+  "configs/peridot-gpu_defconfig",
+  "profiles/os/ios-27.0.1-24A446/*",
+  "profiles/os/ios-27.0.1-24A446-v57ap/*",
+]
+inputs = [
+  "Schema v2 board.toml with default os_profile = ios-27.0.1-24A446-v57ap and [arch].page_size = 16384.",
+  "SoC feed UniXNU-sm8550-common pinned in feeds.toml and external Apple OSS references.",
+  "Three target defconfigs on a single main branch: V57AP 16 KiB, D17AP 16 KiB, and D17AP 4 KiB.",
+]
+configuration = [
+  "board.toml sets [package].unixnu = '.' and [package].boot_partition_bytes = 100663296 (96 MiB).",
+  "board.toml [payload].kernel_args stays within 904/1000 bytes with peridot-island-top=0, peridot-corner-r=0, sheng-vsync=120, peridot-panel-hz=120, peridot-audio=1, and peridot-bt-hal=0.",
+  "CONFIG_XNU_ARM64_16K_PAGES and CONFIG_XNU_NATIVE_CS_HASH_CACHE are declared explicitly in each target defconfig.",
+]
+procedure = [
+  "Copy local.toml.example to gitignored local.toml and set local Mu-Silicium and IPSW paths.",
+  "Run python3 -B scripts/pre-push-check.py to validate TOML profiles, defconfigs, patch series, DTS, hygiene, and porting.toml.",
+  "Select targets via scripts/package.sh --os <profile> --page-size <16k|4k> --dry-run.",
+]
+findings = [
+  "ios-27.0.1-24A446 uses configs/ipados.config while ios-27.0.1-24A446-v57ap uses configs/ios.config with differing CONFIG_XNU_NATIVE_CS_HASH_CACHE settings; removing os:configs/ipados.config from shared config_fragments and declaring flags per defconfig avoids cross-profile conflicts.",
+  "scripts/unixnu/config.py honors UNIXNU_DEFCONFIG so scripts/package.sh can cleanly select peridot_d17ap_4k_defconfig under ios-27.0.1-24A446.",
+]
+completion = [
+  "All TOML manifests, both OS profiles, and all three target defconfigs parse cleanly under pre-push-check.py.",
+  "Zero proprietary binaries, build_f*.py scripts, or .f*bak files exist in git history.",
+]
+limits = [
+  "External Apple IPSW and Qualcomm firmware inputs remain out-of-tree and are listed in proprietary-files.txt.",
+  "Full end-to-end release packaging requires a local Mu-Silicium checkout and decrypted IPSW images.",
+]
+next_action = ["Keep board.toml, configs/*, and profiles/os/* synchronized as Phase 3B-3D fixes land."]
+evidence = [
+  { kind = "host", reference = "evidence/host-verification.json", command = "python3 -B scripts/pre-push-check.py", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "board.toml (904/1000 B, 14 text_fixups), 2 OS profiles, 3 defconfigs, and hygiene passed." },
+]
+
+[[area]]
+id = "firmware"
+status = "device-verified"
+components = ["DarwinBoot"]
+paths = [
+  "scripts/apply-peridot-firmware.py",
+  "scripts/firmware/*",
+  "package/*",
+  "drivers/DarwinBoot/*",
+  "firmware/*",
+]
+inputs = [
+  "External Project-Silicium/Mu-Silicium checkout (30cadfb) for SM8635 peridot UEFI firmware.",
+  "DarwinBootPkg payload loader aligned to 16 KiB boundaries with BLOCK_SIZE = SIZE_32MB.",
+]
+configuration = [
+  "boot_a/boot_b hardware partition limit is 96.00 MiB (100663296 bytes); >96 MiB bring-up images are restricted to fastboot boot.",
+  "bootimg.image uses header_version=0, pagesize=4096, base=0x80000000, ramdisk_offset=0x28000000, initrd 0xA8000000-0xAF000000.",
+]
+procedure = [
+  "Build or supply Mu-Silicium UEFI FD and pack FAT payload image containing kernel.macho, ADT, trustcache, VROOT, and GPU addon.",
+  "Boot bring-up images temporarily via fastboot boot after sliding to power off inside iOS.",
+]
+findings = [
+  "Aligning DarwinBoot TreeAddress/RamdiskAddress/RamdiskBytes to SIZE_16KB and raising BLOCK_SIZE to SIZE_32MB supports both native 4 KiB and native 16 KiB kernels cleanly.",
+  "Precompiled UEFI DXE archives (peridot.tar.gz) were removed from Git and documented in proprietary-files.txt to keep the repository binary-free.",
+]
+completion = [
+  "DarwinBoot loads and hands off the V57AP 16 KiB kernel, ADT, trustcache, VROOT, and NGPU addon into XNU on real hardware.",
+]
+limits = [
+  "Current V57AP bring-up image (114.25 MiB) exceeds the 96 MiB boot_a limit and is temporary fastboot boot only.",
+]
+next_action = ["Shrink and validate a <=96 MiB flashable V57AP boot_a image once Phase 3B-3D hardware checks pass."]
+evidence = [
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "fastboot boot f531-16k-v57ap-bringup.img (capture 172011-959)", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "V57AP 16 KiB kernel, ADT, trustcache, VROOT, and NGPU handed off cleanly on peridot hardware." },
+]
+
+[[area]]
+id = "cpu"
+status = "device-verified"
+components = ["ArmDTPlatform", "ArmCpu"]
+paths = [
+  "dts/peridot.dts",
+  "profiles/arch/arm64e/*",
+  "patches/xnu-12377/*",
+  "patches/xnu/peridot-arm64-16k-pages.patch",
+]
+inputs = [
+  "Qualcomm SM8635 (Cliffs) 8-core ARMv9 CPU topology via ArmDTPlatform and ArmCpu.",
+  "SM8550/SM8635 shared device tree include sm8550.dtsi from UniXNU-sm8550-common.",
+]
+configuration = [
+  "kernel_args enables sheng-smp=1, armcpu-spi-ipi=1, and armcpu-self-ipi=1.",
+  "patches/xnu/peridot-arm64-16k-pages.patch toggles pexpert/pexpert/arm64/BCM2837.h between 16 KiB (__ARM_16K_PG__=1) and 4 KiB (__ARM64_PMAP_SUBPAGE_L1__=1) via XNU_ARM64_16K_PAGES.",
+]
+procedure = [
+  "Compile dts/peridot.dts with dtc -@ -i <sm8550/dts>.",
+  "Apply arch + soc + os + device XNU patch series on xnu-12377.121.6 (ac9718fb1af6).",
+  "Verify all 8 cores and translation granule via PROBE16K-f528 over USB serial.",
+]
+findings = [
+  "47-bit VA (T0SZ=17, T1SZ=17) with __ARM_16K_PG__=1 avoids arm64e PAC bit collisions and brings up 8/8 cores natively at 16 KiB.",
+  "Capture 181037-812 observed psciOff=0 with CPU cores remaining at elevated frequencies alongside background daemon crash loops.",
+]
+completion = [
+  "All 8 cores online with curTG0=16K curTG1=16K and zero SMP panics.",
+]
+limits = [
+  "Idle PSCI CPU-off (psciOff=0) and sustained CPU frequency/temperature tuning remain open for Phase 3C.",
+]
+next_action = ["After stopping bluetoothd/widget crash storms in Phase 3C, re-measure idle power and evaluate UniXNU-fuxi fuxi-psci-idle.patch."]
+evidence = [
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "PROBE16K-f528 USB serial probe (capture 172011-959)", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "PROBE16K-f528: cores=8/8 curTG0=16K curTG1=16K PASS." },
+  { kind = "host", reference = "evidence/host-verification.json", command = "dtc -@ -I dts -O dtb dts/peridot.dts", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "dts/peridot.dts compiled cleanly with UniXNU-sm8550-common sm8550.dtsi." },
+]
+
+[[area]]
+id = "memory"
+status = "device-verified"
+components = ["SoftwareAES"]
+paths = [
+  "dts/peridot.dts",
+  "board.toml",
+  "scripts/build-software-aes-bindings.py",
+  "patches/xnu/peridot-v57ap-shared-region-8g.patch",
+  "patches/xnu/peridot-v57ap-vm-fault-text-fixup.patch",
+]
+inputs = [
+  "V57AP (24A446) dyld shared cache requiring an 8 GiB ARM64 shared region window.",
+  "14 /chosen/text-fixups entries declared in board.toml [payload].text_fixups.",
+]
+configuration = [
+  "patches/xnu/peridot-v57ap-shared-region-8g.patch sets SHARED_REGION_SIZE_ARM64 = 0x200000000ULL inside ios-27.0.1-24A446-v57ap only (D17AP stays 6 GiB).",
+  "board.toml sets owned_memory_size = '0x180000000' and use_contiguous_hint=0.",
+]
+procedure = [
+  "Apply peridot-v57ap-shared-region-8g.patch from the V57AP OS profile series.",
+  "Apply peridot-v57ap-vm-fault-text-fixup.patch after peridot-f225-f528-bringup.patch in patches/xnu/series.",
+]
+findings = [
+  "In Phase 2H, calling cs_text_fixup_page() on the f75 vm_fault CS-bypass early-return path enabled all 14 /chosen/text-fixups (tf_parsed=14, total=11 applied), eliminating the SpringBoard CASecureIndicatorLayerInvalidName crash with 0 CS_KILLED.",
+  "Clean-clone XNU patch round-trip reproduced 14 key V57AP files byte-for-byte identically to the live V57AP tree.",
+]
+completion = [
+  "V57AP dyld shared cache maps without overlap, SpringBoard runs with 0 CS_KILLED crashes, and 0 panics occur.",
+]
+limits = [
+  "Shared region expansion is scoped strictly to ios-27.0.1-24A446-v57ap; D17AP retains the original 6 GiB window.",
+]
+next_action = ["Evaluate fuxi-dataprotect-create.patch and fuxi-ios27-bringup.patch for widget sig=5 traps in Phase 3C."]
+evidence = [
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 2H boot & serial log (capture 172011-959)", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "tf_parsed=14 total=11 fixups applied; SpringBoard crashes=0, CS_KILLED=0, panic=0." },
+  { kind = "host", reference = "evidence/host-verification.json", command = "git apply <85 V57AP patches> on xnu-12377.121.6", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "85/85 patches applied cleanly; 14 key XNU files match live V57AP tree byte-for-byte." },
+]
+
+[[area]]
+id = "storage"
+status = "device-verified"
+components = ["ShengUfs", "VirtioMmioBlock", "RamBlock", "VerifiedRoot"]
+paths = [
+  "scripts/build-sheng-source-storage.py",
+  "scripts/macho_late_init.py",
+  "scripts/policies/ios-27.0.1-24A446/*",
+  "scripts/policies/ios-27.0.1-24A446-v57ap/*",
+  "patches/xnu/source-storage-runtime.patch",
+]
+inputs = [
+  "Signed OS (043-70219-666.dmg) and SystemOS (043-69319-711.dmg) root policy metadata for 24A446 V57AP and D17AP.",
+  "128 GiB persistent OwnerData store backed by SM8635 UFS userdata via ShengUfs.",
+]
+configuration = [
+  "kernel_args enables native-source-storage=1, native-ufs-root=1, sheng-data-persist=2, sheng-staged-apps=1, owner-staged-apps=1, and -apfs_shared_datavolume.",
+  "build-fileset-release-reference.py resolves XNU_OWNER_ROOT_VOLUME_UUID and XNU_OWNER_CACHE_VOLUME_UUID per active OS profile.",
+]
+procedure = [
+  "Authenticate Rave24A446.V57OS and V57SystemCryptex via VerifiedRoot using scripts/policies/ios-27.0.1-24A446-v57ap/.",
+  "Mount persistent 128 GiB Data partition without re-flashing userdata across kernel iterations.",
+]
+findings = [
+  "Only tiny manifest.header.bin (544 B) and trusted-key.bin (395 B) policy metadata files are tracked in scripts/policies/*; no DMG or userdata images are stored in Git.",
+  "Peridot userdata holds initialized V57AP OwnerData and must not be overwritten during routine boot iterations.",
+]
+completion = [
+  "V57AP OS + SystemOS cryptex authenticate cleanly and mount persistent Data to reach SpringBoard.",
+]
+limits = [
+  "Automated clean-checkout userdata image generation still requires external decrypted IPSW DMGs.",
+]
+next_action = ["Preserve initialized V57AP userdata throughout Phase 3B-3D testing."]
+evidence = [
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 1-3A persistent boot (captures 172011-959, 181037-812)", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "Rave24A446.V57OS + V57SystemCryptex authenticated; 128 GiB OwnerData mounted to desktop." },
+]
+
+[[area]]
+id = "display"
+status = "device-verified"
+components = ["GopFramebuffer"]
+paths = [
+  "kits/peridot/LegacyDisplayProbe.cpp",
+  "kits/peridot/LegacyDisplaySupport27.cpp",
+  "scripts/build-gop-legacy-display.py",
+  "drivers/GopFramebuffer/*",
+]
+inputs = [
+  "Xiaomi N16T 1220x2712 AMOLED DSC video-mode panel with hardware DFPS support.",
+  "NativeLegacyDisplay GOP framebuffer bridge with triple-buffer / 3-core copy path.",
+]
+configuration = [
+  "kernel_args configures offline-legacy-register=1, offline-legacy-gop=1, offline-legacy-unit-scale=3, sheng-vsync=120, sheng-vsync-fixed=1, peridot-panel-hz=120, peridot-island-top=0, peridot-corner-r=0, and peridot-fb-wc=1.",
+]
+procedure = [
+  "Boot with V57AP native Dynamic Island ADT (artwork-device-subtype=2622, no D17AP notch property).",
+  "Confirm hardware DFPS lock and copy latency in display telemetry.",
+]
+findings = [
+  "Hardware DFPS locks cleanly at 120 Hz on V57AP (vt=5568->2784, hz=59.9->117.5, err=0x0).",
+  "class NativeLegacyDisplay layout/vtable and non-zero static initializers must not be altered to prevent prelink DATA overlap errors.",
+]
+completion = [
+  "Stable 120 Hz output with zero black-screen regressions and native Dynamic Island layout.",
+]
+limits = [
+  "Screen rotation briefly renders half-screen before completing, and web video shows a grey first frame before playing normally (Phase 3D).",
+]
+next_action = ["Diagnose rotation half-frame timing and web video grey first frame in Phase 3D without altering NativeLegacyDisplay ABI layout."]
+evidence = [
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 2H/3A display telemetry (capture 172011-959)", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "DISP_DFPS: st=4 panel=1 vt=5568->2784 hz=59.9->117.5 err=0x0." },
+]
+
+[[area]]
+id = "input"
+status = "device-verified"
+components = ["QcomGeniSpi"]
+paths = [
+  "kits/peridot/GoodixBerlin.c",
+  "kits/peridot/GoodixBerlin.h",
+  "kits/peridot/TouchBoard.h",
+  "kits/peridot/TouchKernelLibc.h",
+  "kits/peridot/TouchProbe.cpp",
+  "kits/peridot/PeridotHidInput.cpp",
+  "scripts/build-peridot-touch.py",
+  "patches/xnu/device/peridot-touch-probe.patch",
+]
+inputs = [
+  "Goodix Berlin SPI touch controller behind QcomGeniSpi and HID input bridge.",
+]
+configuration = [
+  "kernel_args sets peridot-touch=4, offline-hid-input=1, offline-hid-home=1, and offline-key-events=1.",
+]
+procedure = [
+  "Build GoodixBerlin touch probe and PeridotHidInput driver into the kernel archive.",
+  "Verify touch gestures, home gesture, Settings navigation, and keyboard input on hardware.",
+]
+findings = [
+  "Multi-touch, home bar, keyboard typing (with click audio in Phase 3A), and Settings navigation all operate normally on V57AP 16 KiB.",
+]
+completion = [
+  "Responsive touch and hardware key input across SpringBoard, Settings, and Safari.",
+]
+limits = [
+  "None blocking bring-up.",
+]
+next_action = ["Keep touch input regression-checked after Phase 3C power/thermal changes."]
+evidence = [
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3A interactive touch/keyboard test (capture 181037-812)", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "Touch navigation, Settings open, and keyboard key clicks verified on device." },
+]
+
+[[area]]
+id = "gpu"
+status = "device-verified"
+components = ["AirNir"]
+paths = [
+  "configs/peridot-gpu_defconfig",
+  "kits/peridot/ShengGmu*",
+  "kits/peridot/ShengGpuSmmu*",
+  "kits/peridot/PeridotGpuProbe.cpp",
+  "kits/peridot/PeridotIris*",
+  "drivers/Adreno740/*",
+  "drivers/AdrenoMetal/*",
+  "kits/AdrenoFirmware/*",
+  "kits/AdrenoPM4/*",
+  "kits/AirNir/*",
+  "kits/ArmSmmu4K/*",
+  "scripts/prepare-peridot-gmu.py",
+  "scripts/data/peridot-gpu-inputs.json",
+]
+inputs = [
+  "Adreno 735 (SM8635 Cliffs, 0x43030B00, gen7_11_0) with 4 KiB SMMU mappings under 16 KiB CPU kernel.",
+  "NativeAdrenoMetal userland plugin delivered via runtime NGPU addon.",
+]
+configuration = [
+  "kernel_args sets peridot-gpu=8, peridot-gpu-agx=1, sheng-gpu-addon=1, sheng-fb-bgra=1, and offline-mobile-graphics-load=1.",
+  "NativeAdrenoCpu accepts both native 4 KiB (TG0=0, TG1=2) and native 16 KiB (TG0=2, TG1=1) page granules.",
+]
+procedure = [
+  "Stage V57AP NGPU addon with f530 NativeAdrenoMetal (36/36) and native 16 KiB PeridotAudio.driver (excluding legacy D17AP xpc/launchd.plist*).",
+  "Run Metal 36-case validation suite on hardware.",
+]
+findings = [
+  "V57AP NGPU must stay free of legacy D17AP xpc/launchd.plist* entries so Settings opens without a white screen.",
+  "Future V57AP NGPU iterations must rebase on the f530 Metal payload rather than older D17AP f528 addons.",
+]
+completion = [
+  "36/36 Metal suite passes on real Adreno 735 hardware under native 16 KiB XNU.",
+]
+limits = [
+  "HEVC (H.265) hardware decode, grey first web video frame, and GMEM tile rendering A/B tuning remain open (Phase 3C/3D).",
+]
+next_action = ["Evaluate Adreno 735 GMEM A/B performance after Phase 3C crash/thermal fixes, then complete HEVC decode in Phase 3D."]
+evidence = [
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "ruanyoutech.com Metal 36/36 suite (capture 172011-959)", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "Metal suite 36/36 PASS on V57AP native 16 KiB kernel." },
+]
+
+[[area]]
+id = "network"
+status = "device-verified"
+components = []
+paths = [
+  "kits/peridot/WifiNet.cpp",
+  "kits/peridot/WifiScan*",
+  "kits/peridot/PeridotBt*",
+  "kits/peridot/PeridotWpssProbe.cpp",
+]
+inputs = [
+  "SM8635 WPSS Wi-Fi and Bluetooth subsystem.",
+]
+configuration = [
+  "kernel_args sets peridot-wpss=3 and peridot-bt-hal=0; legacy D17AP bt-transport-override=7/6 flags are removed.",
+]
+procedure = [
+  "Boot V57AP 16 KiB with clean NGPU (no legacy D17AP xpc/launchd.plist*) and test Wi-Fi web browsing.",
+  "Monitor bluetoothd crash frequency during 60s captures.",
+]
+findings = [
+  "Wi-Fi connects and browses websites reliably on V57AP 16 KiB (captures 172011-959 and 181037-812).",
+  "Bluetooth daemon currently crash-loops (bluetoothd sig=11, far=0x350, 7 crashes in 60s) with peridot-bt-hal=0.",
+]
+completion = [
+  "Wi-Fi web access verified; Bluetooth pairing and zero bluetoothd crash loops required to close Phase 3C.",
+]
+limits = [
+  "Bluetooth is not yet functional on V57AP pending QcaBluetooth/runtime adaptation from UniXNU-fuxi.",
+]
+next_action = ["Adapt UniXNU-fuxi QcaBluetooth / fuxi-bluetooth-runtime.patch to resolve bluetoothd sig=11 and enable Bluetooth in Phase 3C."]
+evidence = [
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 1-3A Wi-Fi browsing test (captures 172011-959, 181037-812)", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "Wi-Fi connects and browses normally on V57AP 16 KiB." },
+]
+
+[[area]]
+id = "cellular"
+status = "host-verified"
+components = []
+paths = [
+  "kits/peridot/PeridotBaseband.cpp",
+  "kits/peridot/PeridotBaseband.h",
+  "kits/peridot/PeridotCellNet*",
+  "kits/peridot/PeridotMpss*",
+  "kits/peridot/PeridotIpa*",
+  "kits/peridot/tools/peridot_ims_apmedia_helper.c",
+  "scripts/test-peridot-cell.py",
+]
+inputs = [
+  "V57AP (24A446) mav25 dual-SIM modem contract (chip-id=2044129, imeisv=13, num-sim-slots=2, /chosen/coachz-baseband=1).",
+  "D17AP (24A446) mav21 fallback for legacy 16 KiB/4 KiB targets.",
+]
+configuration = [
+  "PeridotBaseband.cpp detects /product/unique-model at runtime to publish mav25 properties on V57AP and mav21 properties on D17AP.",
+  "PeridotBaseband.o must keep (__DATA, __data) == 0 B.",
+]
+procedure = [
+  "Capture earlyCcPid when armCommCenterFakeBootForTask() runs before F429 latePublished==1.",
+  "After F429 publishes ApplePPM + AppleBasebandPCIControl + qmux1/qmux2, verify process name 'CommCenter' and send SIGTERM so launchd respawns it with F427/F444 armed.",
+  "Cross-compile PeridotBaseband.cpp and verify __DATA,__data == 0 B.",
+]
+findings = [
+  "Capture 181037-812 showed V57AP CommCenter[89] attaches before F429 and does not auto-restart like D17AP, leaving F455 SIM present=0 and qmux=0/0/0/0.",
+  "Static inspection of V57AP libTelephonyCapabilities.dylib confirmed needsBoot() and getAutoSyncInterval() match F427/F444 byte-for-byte.",
+  "Unified runtime mav25/mav21 PeridotBaseband.cpp compiles cleanly with (__DATA, __data) == 0 B.",
+]
+completion = [
+  "Phase 3B hardware capture confirms F429 SIGTERM nudge, F427/F444 armed, qmux1/2 open, F455 SIM present=3, F467 SYSINFO, and dual-SIM signal bars.",
+]
+limits = [
+  "Phase 3B build is verified on host only; on-device dual-SIM registration capture is pending.",
+]
+next_action = ["Boot Phase 3B image and capture 95s serial + os_log window to verify dual-SIM registration and VoNR/IMS."]
+evidence = [
+  { kind = "host", reference = "evidence/host-verification.json", command = "cross-clang PeridotBaseband.cpp && size -m PeridotBaseband.o", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "PASS: 718,864 B, (__DATA, __data) == 0 B, runtime V57AP mav25 + D17AP mav21 + F429 SIGTERM nudge." },
+]
+
+[[area]]
+id = "audio"
+status = "device-verified"
+components = []
+paths = [
+  "kits/peridot/PeridotAudio*",
+  "kits/peridot/PeridotAdsp*",
+  "kits/peridot/PeridotFastrpc*",
+  "kits/peridot/hal/Info.plist",
+  "kits/peridot/hal/PeridotAudioPlugIn.c",
+]
+inputs = [
+  "SM8635 ADSP AudioReach stack with AW88261 speaker amplifiers and V57AP AID8023 AcousticID.",
+  "Native 16 KiB PeridotAudio.driver built from kits/peridot/hal/PeridotAudioPlugIn.c (no compiled Mach-O committed).",
+]
+configuration = [
+  "kernel_args sets peridot-adsp=2 and peridot-audio=1.",
+  "PeridotAudio.cpp computes sharedPageBytes / vm_map_page_size dynamically to support both 4 KiB and 16 KiB page sizes.",
+]
+procedure = [
+  "Bundle freshly compiled native 16 KiB PeridotAudio.driver into the clean V57AP NGPU addon.",
+  "Verify speaker playback and keyboard click audio on hardware.",
+]
+findings = [
+  "Phase 3A capture 181037-812 confirmed working speaker audio and keyboard clicks (PeridotAudio:HAL-f282).",
+  "194 historical Mach-O binaries and extracted BTAudioHALPlugin.driver were removed from kits/peridot/hal/, retaining only source files.",
+]
+completion = [
+  "Speaker output and keyboard click sounds operate cleanly on V57AP native 16 KiB.",
+]
+limits = [
+  "Microphone capture and Bluetooth audio routing depend on upcoming Phase 3C Bluetooth bring-up.",
+]
+next_action = ["Verify audio stability after Phase 3C crash/thermal fixes."]
+evidence = [
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3A audio test (capture 181037-812)", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "Speaker and keyboard click audio PASS (PeridotAudio:HAL-f282)." },
+]
+
+[[area]]
+id = "power"
+status = "device-verified"
+components = ["AppleKeyStoreState"]
+paths = [
+  "kits/peridot/PeridotBattery*",
+  "kits/peridot/PeridotBattmgr*",
+  "kits/peridot/PeridotBacklight*",
+  "kits/peridot/PeridotThermal*",
+  "kits/peridot/PeridotSensor*",
+  "kits/peridot/BoardClock.h",
+  "kits/peridot/PeridotBoardClock.cpp",
+  "drivers/AppleKeyStoreState/*",
+]
+inputs = [
+  "SM8635 battery manager, TSENS thermal sensors (35/35), backlight, QSH sensors, and AppleKeyStoreState.",
+]
+configuration = [
+  "kernel_args sets peridot-battery=1, peridot-backlight=1, sheng-aks=1, sheng-no-lc=1, and sheng-disable-watchdogd=1.",
+]
+procedure = [
+  "Verify battery/power/thermal telemetry during V57AP boot captures and keybag persistence via AppleKeyStoreState.",
+]
+findings = [
+  "TSENS 35/35, BATT_PWR, backlight, and AKS state all operate on V57AP 16 KiB.",
+  "Capture 181037-812 recorded elevated thermals and power draw (pk=87.6C@cpuss-1, soc=73.2C, -5600mW) alongside bluetoothd/nearbyd/widget crash storms.",
+]
+completion = [
+  "Battery reporting, backlight control, sensors, and AKS persistence active on device.",
+]
+limits = [
+  "Idle power/thermal convergence and animation smoothness remain open for Phase 3C.",
+]
+next_action = ["Eliminate bluetoothd/nearbyd/widget crash loops and re-benchmark idle thermals before evaluating fuxi-psci-idle.patch."]
+evidence = [
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3A power & thermal snapshot (capture 181037-812)", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "TSENS 35/35, BATT_PWR, backlight, and AKS active; elevated thermal draw documented for Phase 3C." },
+]
+
+[[area]]
+id = "packaging"
+status = "host-verified"
+components = ["XnuPrelink"]
+paths = [
+  "unixnu",
+  "scripts/package.sh",
+  "scripts/pre-push-check.py",
+  "scripts/unixnu/*",
+  "scripts/build-fileset-release-reference.py",
+  "scripts/make-peridot-adt.py",
+  "kits/XnuPrelink/*",
+  ".github/workflows/*",
+  ".gitignore",
+  ".gitattributes",
+  "templates/*",
+  "drivers/*",
+  "kits/peridot/qcom/*",
+  "kits/peridot/BootResetCore.h",
+  "kits/peridot/KeyStoreProbe.cpp",
+  "kits/peridot/PeridotQcomBus.h",
+  "kits/peridot/UnixnuPages.c",
+  "scripts/*",
+]
+inputs = [
+  "Self-contained UniXNU CLI (unixnu + scripts/unixnu/*) and XnuPrelink with both V57AP and D17AP symbol fixtures.",
+  "Official reusable GitHub Actions workflow UniXNU/UniXNU/.github/workflows/porting-record.yml@main.",
+]
+configuration = [
+  "scripts/package.sh resolves V57AP 16K -> peridot_defconfig, D17AP 16K -> peridot_d17ap_16k_defconfig, D17AP 4K -> peridot_d17ap_4k_defconfig, and rejects V57AP 4K.",
+  "scripts/pre-push-check.py enforces config/defconfig checks, patch syntax, script compilation, 3-target dry-run, DTC, LF endings, magic-byte zero-binary hygiene, and porting-record validation.",
+]
+procedure = [
+  "Run python3 -B scripts/pre-push-check.py before every commit/push.",
+  "Run scripts/package.sh --os <profile> --page-size <16k|4k> [--dry-run] to invoke unixnu release.",
+]
+findings = [
+  "Official reusable workflow UniXNU/UniXNU/.github/workflows/porting-record.yml@main validates porting.toml and changed-area ownership on every push and PR.",
+  "Zero compiled/precompiled executable binaries, images, or archives remain in the working tree or Git object store.",
+]
+completion = [
+  "pre-push-check.py, all 3 package.sh dry-run targets, and GitHub Actions Porting record workflow pass cleanly.",
+]
+limits = [
+  "CI runs validation/preflight only because Apple IPSW and proprietary firmware cannot be redistributed in GitHub.",
+]
+next_action = ["Confirm GitHub Actions Device documentation and CI workflows pass on main, and wait for UniXNU catalog sync (00:00 / 12:00 UTC)."]
+evidence = [
+  { kind = "host", reference = "evidence/host-verification.json", command = "python3 -B scripts/pre-push-check.py", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "ALL PRE-PUSH CHECKS PASSED including 3-target package.sh dry-run and magic-byte zero-binary scan." },
+]
+
+[[area]]
+id = "diagnostics"
+status = "device-verified"
+components = []
+paths = [
+  "kits/peridot/PeridotUsbSerial.cpp",
+  "patches/xnu/loader-return.patch",
+  "patches/xnu/*",
+  "scripts/check-unixnu.py",
+  "scripts/porting-record.py",
+  "evidence/*",
+]
+inputs = [
+  "PeridotUsbSerial USB CDC console with status, power, audio, BLE, sensor, os_log, and PROBE16K-f528 commands.",
+  "Structured milestone and host verification evidence under evidence/.",
+]
+configuration = [
+  "kernel_args sets peridot-usb=2 and boot-progress=2; PeridotUsbSerial.o must keep (__DATA, __data) <= 8 B.",
+]
+procedure = [
+  "Capture serial diagnostics and os_log windows over USB CDC during bring-up boots.",
+  "Record concise summaries in evidence/ without committing multi-megabyte raw logs.",
+]
+findings = [
+  "USB serial diagnostics reliably capture PROBE16K-f528, DISP_DFPS, AUDIO, TSENS, BATT_PWR, and cellular counters on V57AP 16 KiB.",
+  "scripts/porting-record.py is synchronized directly with upstream UniXNU/UniXNU.",
+]
+completion = [
+  "Reproducible serial telemetry and structured evidence files committed under evidence/.",
+]
+limits = [
+  "Raw os_log dumps remain local and are decoded against the decrypted V57AP SystemOS DMG.",
+]
+next_action = ["Record Phase 3B dual-SIM capture summary into evidence/peridot-milestones.json once hardware testing completes."]
+evidence = [
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "USB CDC serial capture (172011-959, 181037-812)", revision = "b1abd5b1165c5e2a13aba9e4d6282dec00ccf6d3", result = "PROBE16K-f528, DISP_DFPS, AUDIO, TSENS, BATT_PWR, and cellular status captured reliably." },
+]

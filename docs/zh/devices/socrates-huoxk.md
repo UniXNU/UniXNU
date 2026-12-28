@@ -6,7 +6,7 @@
 
 Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
-源记录: [porting.toml](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/porting.toml), `f8491261c70e4d1364de6b80f522142908b210a5`.
+源记录: [porting.toml](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/porting.toml), `7a40e89e5dbc7ae654c90c39afc8f2e05cff0433`.
 
 本页按设备记录自动生成。
 
@@ -66,7 +66,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Socrates 设备配置已解析为 iOS 27.0.1（24A446）、arm64e、16 KiB。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/board.toml)
+- `source`: [Socrates 设备配置已解析为 iOS 27.0.1（24A446）、arm64e、16 KiB。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/board.toml)
 
 ## 固件与启动 {#firmware}
 
@@ -107,7 +107,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [保留板级固件取材清单。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/proprietary-files.txt)
+- `source`: [保留板级固件取材清单。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/proprietary-files.txt)
 - `source`: [发布的 Socrates 板级 DSC、FDF、内存映射与固件配置。配套 DTB 校验通过，完整固件构建和实机复测待完成。](https://github.com/huoxk/uefi-socrates/tree/f4c67d3fe15f61e00888e546769baff7b56d90a3)
 
 ## CPU 与中断 {#cpu}
@@ -146,7 +146,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [保留本地 Socrates CPU 配置。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/configs/socrates_ios27_defconfig)
+- `source`: [保留本地 Socrates CPU 配置。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/configs/socrates_ios27_defconfig)
 
 ## 内存与 DMA {#memory}
 
@@ -185,7 +185,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#memory-evidence}
 
-- `source`: [保留板级设备树及内存描述。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/dts/socrates.dts)
+- `source`: [保留板级设备树及内存描述。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/dts/socrates.dts)
 
 ## 存储与根卷 {#storage}
 
@@ -224,7 +224,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#storage-evidence}
 
-- `source`: [固定基线上的六个补丁文件与日常版驱动源码一致。主机模型测试通过，存储归档和驱动编译检查均使用同一份补丁后源码。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/patches/ShengUfs/socrates.patch)
+- `source`: [固定基线上的六个补丁文件与日常版驱动源码一致。主机模型测试通过，存储归档和驱动编译检查均使用同一份补丁后源码。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/patches/ShengUfs/socrates.patch)
 
 ## 显示 {#display}
 
@@ -248,6 +248,9 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 - 工作区实机已验证 M11 OLED 背光、120 Hz、灵动岛位置和键盘输入。环境光可驱动调光，E16IR 切换自动亮度后可以手动调节。
 - E16IR 通过 QRTR、TFTP 和 FastRPC 加载本机光感注册表。主机测试覆盖开关切换、滑块回跳、息屏恢复、环境光防抖和传感器服务发布。
+- E16JD 实机确认屏幕旋转，E16JF 实机确认听筒通话遮挡熄屏、移开亮屏。SpringBoard 读取 SocAccelerometer 和 SocCallProximity。免提和蓝牙仅验证主机判断逻辑。
+- E16JO 测试镜像在 SSC 确认 pickup 订阅后停止熄屏连续加速度采样。三次拿起均在 DSP 事件后通过姿态判断，静置时采样计数保持不变。当时开关同步返回 0xe00002e2。
+- E16JQ-L10n 实机确认显示与亮度页面有抬起唤醒开关，中文显示恢复。关闭后的底层订阅、重启保持和待机功耗尚未实测。
 
 ### 完成条件 {#display-completion}
 
@@ -263,7 +266,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#display-evidence}
 
-- `source`: [保存 M11 OLED 背光驱动、最低亮度下限与唤醒重同步逻辑，配套 UniXNUBacklight.dylib 挂载与 CoreBrightness 息屏防置零补丁。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/package/AppleARMBacklight.cpp)
+- `source`: [保存 M11 OLED 背光驱动、最低亮度下限与唤醒重同步逻辑，配套 UniXNUBacklight.dylib 挂载与 CoreBrightness 息屏防置零补丁。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/package/AppleARMBacklight.cpp)
 
 ## 输入 {#input}
 
@@ -303,7 +306,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#input-evidence}
 
-- `source`: [Goodix 在更新触点数前记录单指持续时间，单独触摸不启动马达。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/package/GoodixTouchProbe.cpp)
+- `source`: [Goodix 在更新触点数前记录单指持续时间，单独触摸不启动马达。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/package/GoodixTouchProbe.cpp)
 
 ## GPU {#gpu}
 
@@ -343,7 +346,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [保存本机 GPU 构建配置改动。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/scripts/build-adreno740-kits.py)
+- `source`: [保存本机 GPU 构建配置改动。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/scripts/build-adreno740-kits.py)
 
 ## 网络 {#network}
 
@@ -385,8 +388,8 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#network-evidence}
 
-- `source`: [USB 编译步骤仅选择板级源码，缺少源码或共享头文件时停止。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/scripts/build-gop-legacy-display-27.py)
-- `source`: [保留 WCN7850 PMIC、电源轨电压与 PCIe0 PHY 电源轨适配。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/package/WifiProbe.cpp)
+- `source`: [USB 编译步骤仅选择板级源码，缺少源码或共享头文件时停止。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/scripts/build-gop-legacy-display-27.py)
+- `source`: [保留 WCN7850 PMIC、电源轨电压与 PCIe0 PHY 电源轨适配。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/package/WifiProbe.cpp)
 
 ## 音频 {#audio}
 
@@ -419,6 +422,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 - E16IA 实机 244 秒内记录 164 次启动和 164 次停止。109 次轻触和 11 次长按的驱动码共回读匹配 120 次，读写错误为零。实机硬件配置为 0x03，首次探测即成功。
 - E16IA 开发工作区使用 UniXNU-sheng 7ef60815836d540da312697b89712956094d2a77、UniXNU 6a8a3639b16b2bae452034e3701b03d8d9a4b111、SM8550 common 69cbd21c3b1172c7f5263ac5720302331170791c 和 NativeIOA2Audio b96ef3d69b65cd8a63dbb682481dc4711539c235，含本地修改。移植前公开设备基线为 7fcb5833dc8fba6b7b93cda0fae2b276124d6d5d。
 - MPSS 服务定位表新增 avs/audio 和 avtimer/avtimer。SocratesVoiceReach.h 提供 VCPM 双向语音图构建代码，双向通话出声与录音仍需单独验证。
+- E16JF 的 AdspProbe 在 GLINK 轮询后处理传感器订阅。显示状态变化通过工作线程更新订阅，通话时保留距离事件。未改变通话音频路径。
 
 ### 完成条件 {#audio-completion}
 
@@ -434,9 +438,9 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#audio-evidence}
 
-- `source`: [主机测试覆盖 5904 组 IOA2 环形缓冲区时序、90 组探测场景及故障保护。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/package/tests/socrates_haptics_host.py)
-- `source`: [校验 Mach 时基换算、48 kHz 帧间隔、24 小时累计值和定时器取整与饱和。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/development/haptics/test_clock.py)
-- `source`: [E16G 历史实机已确认播放与录音。整理后的标准打包尚未验证。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/development/e16g/README.md)
+- `source`: [主机测试覆盖 5904 组 IOA2 环形缓冲区时序、90 组探测场景及故障保护。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/package/tests/socrates_haptics_host.py)
+- `source`: [校验 Mach 时基换算、48 kHz 帧间隔、24 小时累计值和定时器取整与饱和。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/development/haptics/test_clock.py)
+- `source`: [E16G 历史实机已确认播放与录音。整理后的标准打包尚未验证。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/development/e16g/README.md)
 
 ## 电源 {#power}
 
@@ -475,7 +479,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#power-evidence}
 
-- `source`: [保留已有板级配置，电源适配结果待重新归档。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/board.toml)
+- `source`: [保留已有板级配置，电源适配结果待重新归档。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/board.toml)
 
 ## 镜像组装 {#packaging}
 
@@ -512,7 +516,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [采用主仓库的通用 package.sh，单一 iOS 目标通过 board.toml 选择。手动工作流只检查构建计划。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/scripts/package.sh)
+- `source`: [采用主仓库的通用 package.sh，单一 iOS 目标通过 board.toml 选择。手动工作流只检查构建计划。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/scripts/package.sh)
 
 ## 诊断 {#diagnostics}
 
@@ -539,6 +543,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 - BootLog 新增 MPSS、TFTP、IPA RX/TX 与 CommCenter 基带桥接状态行。
 - E16IA 的 \[haptics\] 增加探测次数、失败阶段、配置采样、轻触与长按计数，以及驱动码回读匹配次数。
 - BootLog 增加 \[brightness\] 的手动亮度、自动模式与校验字段，并记录光感启动条件、传感器服务和 M11 刷新状态。
+- E16JF 的 BootLog 增加 \[sensors\] prox1031 原始事件与各辅助传感器的启停、拒收和采样计数。可结合 SpringBoard 的 \[SocProx\] 区分距离变化和听筒路由判断。
 
 ### 完成条件 {#diagnostics-completion}
 
@@ -554,7 +559,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [保留持久日志和诊断源码。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/package/BootLog.c)
+- `source`: [保留持久日志和诊断源码。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/package/BootLog.c)
 
 ## cellular {#cellular}
 
@@ -577,6 +582,7 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 - 预检核对基带相关的五个 no-map 节点，蜂窝实验代码保留在设备仓库。
 - E16MG–E16NY 开发版已完成 MPSS/IPA v5.5 冷启动、只读 RMTFS/TFTP 服务、QcomSdx70Baseband CommCenter 桥接、双卡 5G/4G 注册与信号格显示，以及 4 字节 QMAPv1 IPA WAN 数据面（含 31 ms HOLB 定时器与持续无线电状态轮询），实测可通过蜂窝网络浏览网页与加载视频。
 - 基带桥接接入 IMS DCM（QMI 0x302，双卡分别使用 QMAP mux 5 和 6），初始化两路 VOICE 状态。构建时 QcomImsBearer.inc 来自共享的 QcomSdx70Baseband 驱动。
+- E16JF 通话版通过 VoiceLease.inc 只读查询通话授权，在系统未识别听筒时参考 DSP 阶段和免提标记。基础音频源码缺少所需通话接口，单独构建时不发布 SocCallProximity。
 
 ### 完成条件 {#cellular-completion}
 
@@ -592,6 +598,6 @@ Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
 ### 证据 {#cellular-evidence}
 
-- `source`: [记录同板基带保留区和移动数据、通话的独立验收路径。](https://github.com/huoxk/UniXNU-socrates/blob/f8491261c70e4d1364de6b80f522142908b210a5/development/baseband/README.md)
+- `source`: [记录同板基带保留区和移动数据、通话的独立验收路径。](https://github.com/huoxk/UniXNU-socrates/blob/7a40e89e5dbc7ae654c90c39afc8f2e05cff0433/development/baseband/README.md)
 
 </div>

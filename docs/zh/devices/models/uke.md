@@ -12,3 +12,4 @@
 | [SuRanHF/UniXNU-muyu](https://github.com/SuRanHF/UniXNU-muyu) | [Xiaomi Pad 7 Pro \(muyu\) \(SuRanHF\)](/zh/devices/uke-suranhf) | 记录待补齐 | SM8635 |
 | [TongHuaQWQ/UniXNU-uke](https://github.com/TongHuaQWQ/UniXNU-uke) | [Xiaomi Pad 7 \(TongHuaQWQ\)](/zh/devices/uke-tonghuaqwq) | 适配记录 | SM7675 |
 | [wuhaoran956-cyber/UniXNU-uke](https://github.com/wuhaoran956-cyber/UniXNU-uke) | [Xiaomi Pad 7 \(wuhaoran956-cyber\)](/zh/devices/uke-wuhaoran956-cyber) | 仓库链接 | SM7675 |
+| [zz324/UniXNU-uke-clean-16k](https://github.com/zz324/UniXNU-uke-clean-16k) | [Xiaomi Pad 7 \(zz324\)](/zh/devices/uke-zz324) | 适配记录 | SM7675 |
