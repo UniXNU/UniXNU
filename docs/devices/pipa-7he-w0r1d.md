@@ -4,9 +4,9 @@
 
 <div v-pre>
 
-Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3 \(26C5035r\). macOS 27.3 RAM-boots to the desktop with Wi-Fi, Bluetooth, speakers, touch and pen; research use \(software PAC\).
+Xiaomi Pad 6 \(pipa, SM8250-AC\): UniXNU board for iPadOS 17.7.11 and macOS 27.3 \(26C5035r\). macOS 27.3 starts from boot\_b and is in daily use with Wi-Fi, Bluetooth, speakers, touch, trackpad and pen; research use \(software PAC\).
 
-Source record: [porting.toml](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/porting.toml), `a46c08e43b042ccc7841f643ca3b9522c71855ef`.
+Source record: [porting.toml](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/porting.toml), `de805df2780dd0924fc9b055582ff31e22623b6a`.
 
 This page is generated from the device record.
 
@@ -19,8 +19,9 @@ This page is generated from the device record.
 | [Storage and root](#storage) | `implemented` |
 | [Display](#display) | `implemented` |
 | [Input](#input) | `host-verified` |
-| [GPU](#gpu) | `implemented` |
+| [GPU](#gpu) | `host-verified` |
 | [Network](#network) | `host-verified` |
+| [cellular](#cellular) | `not-applicable` |
 | [Audio](#audio) | `host-verified` |
 | [Power](#power) | `implemented` |
 | [Image assembly](#packaging) | `implemented` |
@@ -48,6 +49,8 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Development findings {#configuration-findings}
 
+- CI pins UniXNU and Ath12kWifi: the board structures of the Wi-Fi driver match Ath12kWifi 7a7ea62, later revisions changed them.
+- The macOS 27.3 profile starts from boot\_b on a tablet and is in daily use \(2026-12-27\); the porting-record workflow checks this file on every push.
 - With Xcode 26 clang, the IOEthernetController binding check must accept &lt;symbol&gt;.ptrauth references whose plain symbol is bound; otherwise the macOS 27 build stops.
 - The 26C5035r display bindings need collection slide 0x1f000000000 \(UniXNU scripts/data/ioaccelerator-base-abi-26C5035r.json\); 0xf000000000 makes the final link fail with B/BL out of range.
 - build-gop-legacy-display.py looks for the 26C5035r kernelcache at &lt;out&gt;/ipsw/26C5035r/kernelcache.decompressed; when it is missing the macOS 27 display and Ethernet stage is skipped and the link fails on pipa\_eth\_\* symbols.
@@ -62,11 +65,11 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Next action {#configuration-next_action}
 
-- Record a CI artifact of the macOS 27 kernel build for this revision.
+- Record a CI artifact of the macOS 27 kernel build. The package workflow of the UniXNU template does not fit yet: it does not apply patches/submodules.
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [ptrauth binding fix and 26C5035r collection slide](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/scripts/build-gop-legacy-display.py)
+- `source`: [ptrauth binding fix and 26C5035r collection slide](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/scripts/build-gop-legacy-display.py)
 
 ## Firmware and boot {#firmware}
 
@@ -87,6 +90,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Development findings {#firmware-findings}
 
+- proprietary-files.txt lists every firmware input with its source, SHA-256 and consumer.
 - The audio DSP image is read in place from the device's firmware partition at boot \(package/FatVolume.c, read-only, bounds-checked\), so it is not embedded.
 
 ### Completion criteria {#firmware-completion}
@@ -103,7 +107,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [read-only FAT16/32 reader for the firmware partition](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/package/FatVolume.c)
+- `source`: [read-only FAT16/32 reader for the firmware partition](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/package/FatVolume.c)
 
 ## CPU and interrupts {#cpu}
 
@@ -139,7 +143,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [CPU and SW-PAC configuration](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/board.toml)
+- `source`: [CPU and SW-PAC configuration](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/board.toml)
 
 ## Memory and DMA {#memory}
 
@@ -178,7 +182,7 @@ Components: `ArmSmmu4K`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [audio DSP SMMU window](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/package/AprWindow.h)
+- `source`: [audio DSP SMMU window](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/package/AprWindow.h)
 
 ## Storage and root {#storage}
 
@@ -216,7 +220,7 @@ Components: `RamBlock`, `VirtioMmioBlock`, `VerifiedRoot`, `AppleKeyStoreState`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [userdata windows](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/board.toml)
+- `source`: [userdata windows](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/board.toml)
 
 ## Display {#display}
 
@@ -238,7 +242,7 @@ Components: `GopFramebuffer`.
 
 ### Development findings {#display-findings}
 
-- macOS rotates the desktop itself when the display is set to 90 or 270 degrees, but sends a second rectangle smaller than the display \(39,116,1722,2755 at 1800x2880\); GopFramebuffer's validateSwap must accept a rectangle inside the display, or every rotated frame is rejected and the picture freezes. That change belongs in UniXNU's GopFramebuffer and is not in this repository yet.
+- macOS rotates the desktop itself when the display is set to 90 or 270 degrees, but sends a second rectangle smaller than the display \(39,116,1722,2755 at 1800x2880\); GopFramebuffer's validateSwap must accept a rectangle inside the display, or every rotated frame is rejected and the picture freezes. That change is in patches/submodules/GopFramebuffer.patch.
 
 ### Completion criteria {#display-completion}
 
@@ -246,7 +250,7 @@ Components: `GopFramebuffer`.
 
 ### Current limits {#display-limits}
 
-- Rotation needs the GopFramebuffer change above.
+- Rotation needs patches/submodules/GopFramebuffer.patch.
 
 ### Next action {#display-next_action}
 
@@ -254,7 +258,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [macOS 27.3 display bindings](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/scripts/build-gop-legacy-display.py)
+- `source`: [macOS 27.3 display bindings](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/scripts/build-gop-legacy-display.py)
 
 ## Input {#input}
 
@@ -277,6 +281,7 @@ Components: `ShengHidInput`, `QcomGeniSpi`, `ShengNovatekTouch`.
 ### Development findings {#input-findings}
 
 - macOS 27's direct-touch processor takes a Digitizer / Touch Screen with ten contacts; the pen is reported as a Stylus inside the same application so it matches the same service. Touch and pen follow a rotated display without driver changes \(owner-observed on the tablet\).
+- Trackpad scrolling stopped half way; the change in package/TouchArbiter.h fixed it \(owner-observed, 2026-12-27\).
 
 ### Completion criteria {#input-completion}
 
@@ -285,7 +290,7 @@ Components: `ShengHidInput`, `QcomGeniSpi`, `ShengNovatekTouch`.
 ### Current limits {#input-limits}
 
 - Dragging a window with the pen needs a short hold.
-- Trackpad scrolling could stop half way; the change for it is not yet judged by a person.
+- The pen charger is not tested.
 
 ### Next action {#input-next_action}
 
@@ -293,12 +298,12 @@ Components: `ShengHidInput`, `QcomGeniSpi`, `ShengNovatekTouch`.
 
 ### Evidence {#input-evidence}
 
-- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/docs/evidence/host-TouchScrollTests.txt)
+- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/docs/evidence/host-TouchScrollTests.txt)
   Command: <code>cc -std=c11 -Wall -Wextra -Werror -Ipackage package/TouchScrollTests.c -o /tmp/pipa-TouchScrollTests &amp;&amp; /tmp/pipa-TouchScrollTests</code>. Revision: `b3e1d25e8a2ec475a9654d1077efe977e5af8733`.
 
 ## GPU {#gpu}
 
-`implemented`
+`host-verified`
 
 Components: `AdrenoPM4`, `AdrenoFirmware`, `AirNir`.
 
@@ -308,15 +313,19 @@ Components: `AdrenoPM4`, `AdrenoFirmware`, `AirNir`.
 
 ### Configuration {#gpu-configuration}
 
-- Adreno650 driver, AdrenoMetal userland; NativeMetal A650 port kept separately \(UniXNU/NativeMetal\).
+- Adreno650 driver, AdrenoMetal userland; NativeMetal with the A650 port \(patches/submodules/NativeMetal.patch on 0389d5f, Mesa.patch on 85fda3b\), selected by pipa-metal-v2=1; AdrenoMetal is the older userland.
 
 ### Procedure {#gpu-procedure}
 
+- Build the driver as described in patches/submodules/README.md.
+- In the patched NativeMetal checkout: python3 tools/run\_cpp\_tests.py
 - Build; RAM boot; check WindowServer composites through the GPU.
 
 ### Development findings {#gpu-findings}
 
-- Desktop compositing reaches about 100 fps in a Core Animation test with the NativeMetal A650 port \(separate repository\).
+- Desktop compositing reaches about 100 fps in a Core Animation test with the NativeMetal A650 port.
+- A copy between two private linear images at an offset that is not 64-byte aligned failed the whole command buffer, so Maps showed no text; it now goes through the 64-byte-pitched staging buffer.
+- Scripted scrolling: System Settings about 52 frames/s, Maps about 48 \(device-measured, 2026-12-27\).
 
 ### Completion criteria {#gpu-completion}
 
@@ -324,7 +333,8 @@ Components: `AdrenoPM4`, `AdrenoFirmware`, `AirNir`.
 
 ### Current limits {#gpu-limits}
 
-- The NativeMetal A650 port is not in this repository.
+- Maps stays below 60 frames/s.
+- The driver is a patch on an older NativeMetal commit, not a branch of UniXNU/NativeMetal.
 
 ### Next action {#gpu-next_action}
 
@@ -332,7 +342,9 @@ Components: `AdrenoPM4`, `AdrenoFirmware`, `AirNir`.
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [GMU bring-up](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/package/A650Gmu.c)
+- `host`: [PASS: pm4\_a740\_test and compiler\_shim\_test, with the driver built from the published patches](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/docs/evidence/host-NativeMetal.txt)
+  Command: <code>python3 tools/run_cpp_tests.py</code>. Revision: `8eabd89570ec574946cc2b9454a30c6a9015d801`.
+- `source`: [GMU bring-up](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/package/A650Gmu.c)
 
 ## Network {#network}
 
@@ -354,7 +366,7 @@ Components: `AdrenoPM4`, `AdrenoFirmware`, `AirNir`.
 
 ### Development findings {#network-findings}
 
-- en1 appears to macOS as Wi-Fi \(PipaAirport, adapted from UniXNU-sheng WifiNet.cpp\); on the tablet it connected at -49 dBm and joined by hand in System Settings. Reliable Wi-Fi also needed MHI cache maintenance and ath11k DMA sync in the Linux sources taken from UniXNU/Ath12kWifi, which are not in this repository.
+- en1 appears to macOS as Wi-Fi \(PipaAirport, adapted from UniXNU-sheng WifiNet.cpp\); on the tablet it connected at -49 dBm and joined by hand in System Settings. Reliable Wi-Fi also needed MHI cache maintenance and ath11k DMA sync in the Linux sources taken from UniXNU/Ath12kWifi. Our other changes to that repository are in patches/submodules/Ath12kWifi.patch: without pointer authentication the SAE commit takes longer than a scan entry lives, so the join lost its network.
 - The QCA6390 sends the in-band sleep wake byte 0xFD every 0.5 s even with sleep disabled; answering 0xFC stops it. With that, the controller comes up, scans and pairs \(owner-observed: iPhone and headset\).
 
 ### Completion criteria {#network-completion}
@@ -371,10 +383,46 @@ Components: `AdrenoPM4`, `AdrenoFirmware`, `AirNir`.
 
 ### Evidence {#network-evidence}
 
-- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/docs/evidence/host-WifiPcieTests.txt)
+- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/docs/evidence/host-WifiPcieTests.txt)
   Command: <code>cc -std=c11 -Wall -Wextra -Werror -Ipackage package/WifiPcieTests.c -o /tmp/pipa-WifiPcieTests &amp;&amp; /tmp/pipa-WifiPcieTests</code>. Revision: `b3e1d25e8a2ec475a9654d1077efe977e5af8733`.
-- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/docs/evidence/host-BluetoothTests.txt)
+- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/docs/evidence/host-BluetoothTests.txt)
   Command: <code>cc -std=c11 -Wall -Wextra -Werror -Ipackage package/BluetoothTests.c -o /tmp/pipa-BluetoothTests &amp;&amp; /tmp/pipa-BluetoothTests</code>. Revision: `b3e1d25e8a2ec475a9654d1077efe977e5af8733`.
+
+## cellular {#cellular}
+
+`not-applicable`
+
+### Hardware and dependencies {#cellular-inputs}
+
+- The Xiaomi Pad 6 has no modem.
+
+### Configuration {#cellular-configuration}
+
+- None.
+
+### Procedure {#cellular-procedure}
+
+- None.
+
+### Development findings {#cellular-findings}
+
+- pipa is sold with Wi-Fi only.
+
+### Completion criteria {#cellular-completion}
+
+- None.
+
+### Current limits {#cellular-limits}
+
+- No modem on this board.
+
+### Next action {#cellular-next_action}
+
+- None.
+
+### Evidence {#cellular-evidence}
+
+- `source`: [no modem in use](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/dts/pipa.dts)
 
 ## Audio {#audio}
 
@@ -410,7 +458,7 @@ Components: `AdrenoPM4`, `AdrenoFirmware`, `AirNir`.
 
 ### Evidence {#audio-evidence}
 
-- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/docs/evidence/host-AudioTests.txt)
+- `host`: [PASS](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/docs/evidence/host-AudioTests.txt)
   Command: <code>cc -std=c11 -Wall -Wextra -Werror -Ipackage package/AudioTests.c -o /tmp/pipa-AudioTests &amp;&amp; /tmp/pipa-AudioTests</code>. Revision: `b3e1d25e8a2ec475a9654d1077efe977e5af8733`.
 
 ## Power {#power}
@@ -448,7 +496,7 @@ Components: `AdrenoPM4`, `AdrenoFirmware`, `AirNir`.
 
 ### Evidence {#power-evidence}
 
-- `source`: [battery and charger driver](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/package/NativeBattery.cpp)
+- `source`: [battery and charger driver](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/package/NativeBattery.cpp)
 
 ## Image assembly {#packaging}
 
@@ -468,6 +516,7 @@ Components: `AdrenoPM4`, `AdrenoFirmware`, `AirNir`.
 
 ### Development findings {#packaging-findings}
 
+- patches/submodules holds the changes to other repositories \(GPU, Wi-Fi, storage, display, CPU\), each with its base commit; the Metal driver builds from NativeMetal.patch, Mesa.patch and scripts/nativemetal.
 - No Apple binaries are committed; the IPSW is supplied by the owner.
 
 ### Completion criteria {#packaging-completion}
@@ -484,7 +533,7 @@ Components: `AdrenoPM4`, `AdrenoFirmware`, `AirNir`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [payload and runtime configuration](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/board.toml)
+- `source`: [payload and runtime configuration](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/board.toml)
 
 ## Diagnostics {#diagnostics}
 
@@ -520,6 +569,6 @@ Components: `AdrenoPM4`, `AdrenoFirmware`, `AirNir`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [board checks](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/a46c08e43b042ccc7841f643ca3b9522c71855ef/scripts/check-pipa.py)
+- `source`: [board checks](https://github.com/7HE-W0R1D/UniXNU-pipa-macos27/blob/de805df2780dd0924fc9b055582ff31e22623b6a/scripts/check-pipa.py)
 
 </div>

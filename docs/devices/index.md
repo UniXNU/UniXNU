@@ -63,7 +63,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Xiaomi MIX Fold 3](/devices/models/babylon) | babylon | SM8550 | 2 |
 | [Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P\): iPadOS 27.0.1 bring-up merging y700g5-macos UEFI/storage with UniXNU-wuji iPadOS 27 support](/devices/models/baldur) | baldur | SM8850P | 1 |
 | [BBK/EEBBK A2, X2 and X2P tablet \(ums512\_1h190, Unisoc T610 / UMS512 SharkL5Pro\)](/devices/models/bbk-a2) | bbk-a2 | UMS512 | 1 |
-| [Legion Y900 11 — single-core XNU early boot](/devices/models/beryl) | beryl | MT6991 | 1 |
+| [Legion Y900 11 — single-core XNU early boot](/devices/models/beryl) | beryl | MT6991 | 2 |
 | [realme GT Neo2 \(bitra, RMX3370, SM8250-AC / Snapdragon 870\)](/devices/models/bitra) | bitra | SM8250 | 1 |
 | [Google Pixel 6a \(Tensor G1\)](/devices/models/bluejay) | bluejay | GS101 | 1 |
 | [Google Pixel 3](/devices/models/blueline) | blueline | SDM845 | 1 |
@@ -107,6 +107,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Gree G0345D \(格力手机 G3\)](/devices/models/g0345d) | g0345d | msm8996 | 1 |
 | [Preliminary garnet bring-up; not bootable](/devices/models/garnet) | garnet | SM7435 | 1 |
 | [Motorola Moto G 5G](/devices/models/gauguin) | gauguin | SM7225 | 1 |
+| [Lenovo ThinkBook Plus Gen 5 Hybrid Tab \(TB610FU\)](/devices/models/gem) | gem | SM8475 | 1 |
 | [Xiaomi Redmi Note 8 \(ginkgo, SM6125, Tianma NT36672A, 4GB/64GB eMMC\)](/devices/models/ginkgo) | ginkgo | SM6125 | 1 |
 | [OnePlus Ace 5](/devices/models/giulia) | giulia | SM8650 | 2 |
 | [Xiaomi Mi 9 SE](/devices/models/grus) | grus | SDM710 | 1 |
@@ -233,7 +234,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Redmi Note 10 Pro](/devices/models/sweet) | sweet | SM7150 | 2 |
 | [Unisoc UMS512 / T610YP](/devices/models/t610yp) | t610yp | unisoc-ums512-sharkl5pro-t610yp | 1 |
 | [Lenovo Xiaoxin Pad 2022](/devices/models/tb128fu) | tb128fu | SM6225 | 2 |
-| [Lenovo Legion Y700 Gen 3 \(2025 / TB321FU / kirby\), SM8650P \(PineappleP v2\), Adreno 750v2 \(0x43051401\), 16GB RAM, 512GB UFS 4.0](/devices/models/tb321fu) | tb321fu | SM8650 | 4 |
+| [Lenovo Legion Y700 Gen 3 \(2025 / TB321FU / kirby\), SM8650P \(PineappleP v2\), Adreno 750v2 \(0x43051401\), 16GB RAM, 512GB UFS 4.0](/devices/models/tb321fu) | tb321fu | SM8650 | 5 |
 | [Lenovo Legion Tab Y700 Gen 4 \(TB322FC / elden, SM8750P\): clean-room macOS 27.3 bring-up](/devices/models/tb322fc) | tb322fc | SM8750P | 1 |
 | [Lenovo Xiaoxin Pad 12.1 \(2025\), Lenovo TB365FC \(board cava\_prc\_consumer\_wifi\)](/devices/models/tb365fc) | tb365fc | MT6835 | 1 |
 | [Lenovo Xiaoxin Pad Pro 12.7 \(2023\) / TB371FC](/devices/models/tb371fc) | tb371fc | SM8250 | 1 |

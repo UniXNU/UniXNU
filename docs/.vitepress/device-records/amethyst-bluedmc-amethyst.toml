@@ -46,6 +46,7 @@ findings = [
   "Sm7635Platform is not selected: board services are provided by board-package code and test kernels instead.",
   "The board ADT keeps arm_io_base 0x01000000; a zero parent base made pe_identify_machine return early and skip clock-frequency initialisation.",
   "drivers/Adreno740 is fetched from IOS4Amethyst/NativeAdreno (main = 38227e7, the A810 branch of rootstockos/NativeAdreno); the add-on and seed workflows run by hand from main.",
+  "The board gives iOS 6 GiB of the phone's memory (dram_size 0x2FFE00000, owned_memory_size 0x180000000); the gpu42 D94 images up to kaud64 ran with it.",
 ]
 completion = [
   "All source pins resolve; every selected component has a record; status shows the intended overrides and patch order.",
@@ -75,7 +76,7 @@ inputs = [
   "Android boot image header v4, pagesize 4096, kernel_offset 0x8000; the bootloader exposes the installed vendor ramdisk, so the payload is embedded in the image.",
 ]
 configuration = [
-  "[bootimg.image] header_version = 4; [payload] loader = \"firmware\", size_mib = 80, dram_size 0x1FFE00000.",
+  "[bootimg.image] header_version = 4; [payload] loader = \"firmware\", size_mib = 80, dram_size 0x2FFE00000.",
   "panic_screen = false: entry/MMU detours are not inserted.",
 ]
 procedure = [
@@ -127,6 +128,7 @@ findings = [
   "Without armcpu-self-ipi=1 the secondaries keep SIGPdisabled until their first IPI, so a stackshot (DebuggerXCallEnter) could not signal them and the boot hung.",
   "Booting all 8 cores cut time to the lock screen from about 272 s to about 152 s.",
   "scripts/log/AmethystSmc.c carries the SMC call helper used by the GPU zap load.",
+  "The CPU ceiling also follows the battery temperature (package/AmethystThermalPolicy.h): 90, 75 and 60 per cent at 41, 43 and 45 degrees.",
 ]
 completion = [
   "Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU.",
@@ -153,11 +155,11 @@ paths = [
   "scripts/*memory*",
 ]
 inputs = [
-  "DRAM size 0x1FFE00000; owned memory 0x130000000.",
+  "DRAM size 0x2FFE00000; owned memory 0x180000000.",
   "GPU SMMU context bank and GMU pool reservations.",
 ]
 configuration = [
-  "[payload] dram_size = \"0x1FFE00000\"; [payload.adt] owned_memory_size = \"0x130000000\".",
+  "[payload] dram_size = \"0x2FFE00000\"; [payload.adt] owned_memory_size = \"0x180000000\".",
   "dts/amethyst.dts describes the board memory and peripherals.",
 ]
 procedure = [
@@ -166,6 +168,7 @@ procedure = [
 findings = [
   "PMIC/RTC SPMI-local registers cannot be flattened into MMIO, so the board omits their ADT export markers.",
   "The GMU pool round trip (32 MiB, write-combined) passed with 0 pattern errors once firmware reserved it.",
+  "The board gives iOS 6 GiB (4.75 before). More than that is untested.",
 ]
 completion = [
   "All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy.",
@@ -254,6 +257,8 @@ paths = [
   "scripts/log/AmethystBacklight.cpp",
   "scripts/check-source-console.py",
   "patches/xnu/early-text-console.patch",
+  "package/AmethystDpu*",
+  "scripts/test-dpu-scanout.*",
 ]
 inputs = [
   "1220x2712 panel exposed by UEFI GOP; IOMobileFramebufferLegacy ABI of 21H461.",
@@ -274,6 +279,7 @@ findings = [
   "Presenting by CPU copy costs about 170 ms per frame; the GPU hand-off presenter (sheng-fb-gpu=1, sheng-vsync=120) brings swaps to about 10 ms.",
   "The o16u AMOLED has no backlight chip (bl_ctrl_dcs): brightness is DCS 0x51 hi lo, 8..4095. Commands go through DSI0's TPG command FIFO on the first front-porch line (ported from UniXNU-asteroids PanelProbe.cpp, same SM7635 DSI0 0x0ae94000), with no DMA buffer or display SMMU mapping.",
   "AmethystBacklight conforms to AppleARMBacklight with backlight-control; level 0 turns the panel off (28, 10) and the next level on (11, 120 ms, 29).",
+  "dpu=8 scans finished frames out directly: 17398 flips, none copied, none late (kaud62).",
 ]
 completion = [
   "A known frame appears with correct geometry and colors, then userland presentation and backlight controls work.",
@@ -298,6 +304,7 @@ paths = [
   "package/touch/AmethystSpmiRead.h",
   "package/touch/GeniSpi.*",
   "package/touch/Goodix*",
+  "package/touch/FocalTechIdentity.h",
   "package/touch/LICENSE.*",
   "package/touch/NativeHidInput.cpp",
   "package/touch/QcomRpmh.*",
@@ -318,6 +325,7 @@ paths = [
   "scripts/log/QcomRpmh*",
   "scripts/log/*Spmi*",
   "scripts/log/check-home-once.py",
+  "scripts/test-focaltech-identity.py",
 ]
 inputs = [
   "Goodix Berlin touch controller on a GENI SPI bus; 18x40 sensor grid.",
@@ -341,6 +349,7 @@ findings = [
   "A lifting finger's position jumped to a weak dip on the bottom line, so swipes up stuttered; a press now follows only its finger's neighbourhood (41 jumps to 0 on V56's recording).",
   "Taps wandered 10-47 pt as the finger rolled off; a 17 pt tap slop that ignores roll-off frames and a depth-past-floor centroid cut them from 16 of 29 to 7 of 37 without slowing swipes (V58 recording).",
   "On-screen keyboard: iOS types a key on lift, and with one contact a second thumb landing before the first lifted either pulled the press onto it (one letter for two keys) or was ignored until the lift (a short tap lost). Taps now end after 2 weak frames, and a second finger at least 4 nodes from a tap, as a separate blob, ends the tap and starts its own press (host check; not yet on hardware).",
+  "amethyst-touch-rollover=2 (default) reports a second finger as a contact of its own; pinch zoom works in Maps.",
 ]
 completion = [
   "Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports.",
@@ -382,14 +391,21 @@ paths = [
   "package/*Metal*",
   "scripts/shader_tools.py",
   "scripts/*asteroids*",
+  "package/video/*",
+  "drivers/QcomIris/*",
+  "scripts/*video*",
+  "patches/gpu-board/*",
+  "scripts/build-ios-shader-pack.py",
 ]
 inputs = [
   "Adreno 810 (chip 44010000, gen80300): gen80300_sqe.fw and gen80300_gmu.bin match UniXNU-asteroids; gen80300_zap.mbn is the OEM-signed amethyst copy.",
   "GMU_Pool reserved by firmware.",
+  "Video decoder: UniXNU QcomIris aff7b7f with marble's VPU2 changes (99942eb), GPL-2.0-only; Linux v7.3.3 iris files are fetched and checked by hash. Firmware vpu20_2v.mbn from the phone's own ROM, not stored here.",
 ]
 configuration = [
   "sheng-gpu-power=19 sheng-gpu-addon=1 sheng-gpu-irq=0 sheng-fb-gpu=1 sheng-vsync=120.",
   "GPU add-on (Metal plugin + Turnip) and owner trust bundle built by the gpu-addon branch CI.",
+  "AMETHYST_VIDEO=1 at build time links the video decoder; /chosen amethyst-video=1..8 (or avid=N) runs it in steps, off without it. Host-tested only.",
 ]
 procedure = [
   "Build the add-on on the gpu-addon branch, pack with pack-log.py --gpu-power 19 --gpu-addon <addon> --owner-trust <bundle> --fb-gpu, boot.",
@@ -412,6 +428,8 @@ findings = [
   "An add-on built against an older UniXNU drew garbled text and hung the GPU; rebuilding it from rootstockos/UniXNU bd4766ae with NativeAdreno 38227e7 fixed both.",
   "A submission pins only its IBs: freeing a texture a queued job still read left the GPU on a translation fault and the CP stuck (V56, spamming Spotlight). NativeAdreno 26c1da7 keeps a freed BO mapped until the client's pending jobs pass it.",
   "NativeAdreno detects hangs but nothing installs its restart hook, so a hang is counted and never recovered.",
+  "The GPU service needs two classes, AGXAccelerator and its child AGXAcceleratorGAdreno: the shared app sandbox rule asks for the prefix AGXAcceleratorG, SpringBoard's protobox profile for AGXAccelerator itself. With the child alone SpringBoard had no GPU and Safari's tab view lost its background (kaud48 to kaud63, right again in kaud64).",
+  "patches/gpu-board/a810-real-clock.patch reads the cycle counter in windows more than 90 per cent busy, to compare the real clock with the requested one. Not in the archive recipe. Ran in kaud67: 1050 MHz is reached, low readings are not usable.",
 ]
 completion = [
   "GPU submissions complete, mapping/fence handling is correct, a known image renders, and the selected Metal client presents it.",
@@ -436,6 +454,9 @@ status = "planned"
 components = []
 paths = [
   "package/BluetoothFirmware.*",
+  "package/bluetooth/*",
+  "drivers/QcaBluetooth/*",
+  "scripts/*bluetooth*",
   "package/touch/AmethystWifiProbe.cpp",
   "package/touch/WpssGlinkVersion.h",
   "package/touch/WpssIpcrtrOpen.h",
@@ -454,16 +475,25 @@ paths = [
   "package/MhiBoot*",
   "scripts/*wifi*",
   "scripts/*mhi*",
+  "scripts/adt-chosen-u32.py",
+  "drivers/Ath11kWifi/**",
+  "package/wifi/*",
 ]
 inputs = [
-  "WCN6750 WPSS on the APPS-WPSS GLINK-SMEM edge (SMEM 478/479/480, IPCC 0x18:0); Xiaomi qca6750 WPSS firmware. Bluetooth is out of scope.",
+  "WCN6750 WPSS on the APPS-WPSS GLINK-SMEM edge (SMEM 478/479/480, IPCC 0x18:0); Xiaomi qca6750 WPSS firmware.",
+  "Bluetooth: rootstockos/UniXNU-asteroids a3683b0 drivers/QcaBluetooth and package/BluetoothProbe.cpp (same SoC and WCN6750), Linux v6.18.60 btqca.c.",
+  "TKIP group key and the en0 packet taps: TheTechGuy69's w5-safari work (e3d4667, 77cd8ce), ported; group IV layout from Linux ath12k wifi7/hal_qcn9274.c.",
+  "No country (802.11d) scan during a join: found while comparing with TheTechGuy69's amethyst-w6-fast b7828d8, whose removal of the 20 s wait this tree already had.",
 ]
 configuration = [
   "No network component is selected.",
+  "bt=1..5 (off without it) runs package/bluetooth in stages behind a settled Wi-Fi: 1 reads and logs, 2 UART loopback, 3 chip version, 4 firmware, 5 transport for bluetoothd. Host-tested only (scripts/test-bluetooth.py).",
   "amethyst-wifi=3 keeps VERSION/ACK only; amethyst-wifi=4 opts into one IPCRTR OPEN/ACK probe.",
   "amethyst-wifi=7 adds one RX_INTENT_REQ grant (a 1,024-byte intent then RX_INTENT_REQ_ACK) to the mode 6 receive checkpoint; mode 6 is unchanged.",
   "amethyst-wifi=9 runs QRTR name-service discovery on the open IPCRTR channel for up to 10 s: Sheng QcomQrtr (vendored unchanged, node 1) over a GLINK pump with a remote intent table, TX_DATA, RX_DONE, intent requests and READ_NOTIF.",
   "amethyst-wifi=10 adds the WLFW QMI client of Linux ath11k for WCN6750 (fixed firmware memory, hybrid bus): IND_REGISTER, HOST_CAP, CAP, DEVICE_INFO, then BDF_DOWNLOAD of addon regdb.bin (type 4, a refusal is ignored like ath11k) and the board file (cnss names: bdwlan.elf for board 0xff, bdwlan.e%02x below, bdwlan.e%03x above, then BIN fallbacks), then waits for FW_READY/FW_INIT_DONE. It stops before WLAN_CFG/WLAN_MODE.",
+  "/chosen amethyst-bt=N does the same as bt=N; the boot argument wins.",
+  "/chosen amethyst-wifi-opts (u32, off without it): 1 whole scan elements, 2 TKIP group key. Host-tested only.",
 ]
 procedure = [
   "Boot WPSS from the firmware addon, negotiate GLINK v1, then in mode 4 acknowledge the peer's IPCRTR OPEN and wait for acknowledgment of the host's OPEN.",
@@ -478,6 +508,7 @@ findings = [
   "D94 b58 advertised the local intent; the peer's next frame was RX_INTENT_REQ (command 7), which mode 6 leaves queued (rc -2). Host-tested mode 7 grants one request as Sheng does, logs the requested size and the first two words of a received packet, and still stops before QRTR.",
   "D94 b61 received a 52-byte GLINK payload with a QRTR v1 HELLO prefix. Opt-in mode 8 validates the full discovery envelope and reports node and service fields without sending a QRTR reply.",
   "D94 gpu10 (mode 8) validated that packet as a HELLO from WPSS node 13 to the broadcast node. Host-tested mode 9 answers it, keeps receiving and records the services WPSS announces (WLFW is service 0x45).",
+  "The password box opened only after about a minute because sharingd waited on Bluetooth for ever; the seed preference hasDoneGenuineDeviceCheck ends that wait.",
 ]
 completion = [
   "Scanning, association, address configuration and sustained receive/transmit traffic pass with the selected firmware.",
@@ -499,18 +530,20 @@ paths = [
   "package/*Qmi*",
   "scripts/*modem*",
   "scripts/*qmi*",
+  "package/modem/*",
 ]
 inputs = [
   "The device has a modem; firmware, EFS/NV and QRTR/QMI interfaces are not inventoried.",
 ]
 configuration = [
   "No cellular component is selected.",
+  "Only the shared rail owner is built (ModemShared.h, ModemCore.c); ModemOff.c stands in for the modem driver, which is not in this tree.",
 ]
 procedure = [
   "Inventory the modem firmware and the remoteproc/QRTR path on Android.",
 ]
 findings = [
-  "No cellular work has been started.",
+  "package/modem holds only the shared rail owner; the modem itself is not started. modemst1, modemst2, fsg and fsc must stay read only, with a copy in RAM for the modem.",
 ]
 completion = [
   "The modem boots, the SIM is identified, the network registers and a data session carries traffic.",
@@ -552,10 +585,10 @@ inputs = [
   "Vibration motor: one part on QUPv3 SE7 (wrapper 1 SE0, 0x880000, gpio32/33), reset gpio125, interrupt gpio124 (stock dtbo amethyst-haptics.dtsi): Awinic AW8697 or AW86927 at 0x5A, or SI SIH6887 at 0x6B. Its waveform library is the phone's /vendor/firmware/aw8697_haptic.bin, which must be in the GPU add-on (addon-trustcache.py addfiles).",
 ]
 configuration = [
-  "amethyst-audio bits: 1 publishes the NativeIOA2Audio endpoints (silent alone), 2 plays the Speaker through the DSP and amplifiers (needs adsp=2), 4 plays a 750 Hz tone at boot. 0 or absent: nothing runs.",
+  "amethyst-audio bits: 1 publishes the NativeIOA2Audio endpoints (silent alone), 2 plays the Speaker through the DSP and amplifiers (needs adsp=2), 4 plays a 750 Hz tone at boot, 8 (with 2) adds the bottom microphone as HPMic (AmethystMic.c, host-tested only), 16 (with 2) the software speaker limiter (AmethystGuard.c, guessed constants). 0 or absent: nothing runs.",
   "amethyst-haptics: 1 offers the Actuator endpoint to NativeIOA2Audio (so amethyst-audio must publish: any of 1, 3, 7), 3 also plays two 600 ms vibrations at the stock full level and three clicks once the motor is up, and again 60 s after boot (package/audio/AmethystHapticsProbe.cpp).",
   "amethyst-audio-rate sets the port rate: 96000 by default with FS19xx parts, 48000 otherwise.",
-  "amethyst-audio-bus picks the port (0: I2S 2 x 32 bits on data line 0 for AW882xx parts, TDM 4 x 16-bit slots for FS19xx parts); amethyst-audio-atten (default 6 dB), amethyst-audio-fs-vol, amethyst-audio-lag, amethyst-audio-prm, amethyst-audio-pa, amethyst-audio-tone-ms and -tone-atten tune it (package/audio/AmethystAudioProbe.cpp).",
+  "amethyst-audio-bus picks the port (0: I2S 2 x 32 bits on data line 0 for AW882xx parts, TDM 4 x 16-bit slots for FS19xx parts); amethyst-audio-atten (default and least 6 dB), amethyst-audio-fs-vol (default and most 249, stock's speaker volume), amethyst-audio-lag, amethyst-audio-prm, amethyst-audio-pa, amethyst-audio-tone-ms and -tone-atten tune it (package/audio/AmethystAudioProbe.cpp).",
 ]
 procedure = [
   "Boot with adsp=2 amethyst-audio=7 and read the [adsp], [audio], [amps] and [audio-ioa2] rows: stage 60 is serving, amps= the parts found, [amps] family << 16 | id per part, [audio-ioa2] pub=1 when the endpoints are published.",
@@ -577,13 +610,14 @@ findings = [
   "The haptics bus follows the stock drivers' I2C policy: each transfer tried twice 2 ms apart (aw_haptic.h AW_I2C_RETRIES), the part's id read up to 5 times after the reset pulse (awinic_parse_chipid, sih688x_probe), since the amplifiers on this board NACK their first transfers after reset.",
   "The three motor drivers share one library (aw8697_haptic.bin: checksum, RAM base, image) and one effect numbering: vib_effect_id_boundary is 10 on every node, and a timed or constant vibration loops wave 11 in RAM loop mode with the boost bypassed (aw8697_haptic_play_effect_seq, aw86927_haptic_play_effect_seq, si_haptic haptic.c). AmethystHaptics.c plays iOS's Actuator envelope that way, its gain (0..0x80 on all three parts) following the envelope.",
   "drivers/NativeIOA2Audio/.gitignore keeps build/, the output of the vendored driver's scripts/run_host_tests.sh, out of the tree.",
+  "Stock's FS1945 speaker protection is a FourSemi module inside the ADSP firmware (fs_algo_* and CAPI_PARAM_FSADSP_* strings in adsp.b36), fed by V/I feedback on TDM-LPAIF_WSA-TX-PRIMARY (resourcemanager_volcano_mtp.xml: 4 channels, 96 kHz, 16-bit) and the speakers' calibrated Re25. This driver runs neither; AmethystGuard.c only reacts to the parts' own fault bits.",
   "Not run on hardware: the senary port settings, the amplifier start sequences and the D94 bindings are checked on the host only.",
 ]
 completion = [
   "Each declared route carries the selected audio format through playback or capture and handles start/stop correctly.",
 ]
 limits = [
-  "Untested on the phone. Speaker only: no earpiece (Receiver), microphone or headphone route.",
+  "No earpiece (Receiver) or headphone route. The microphone, the fault guard and the limiter are host-tested only.",
   "AW882xx parts run without the vendor's tuning container.",
   "Haptics: one long wave with a gain envelope, and on the AW86927 the stock click (wave 1) at a sharp start; no other short effects, no RTP streaming. The AW8697 and SIH6887 have no f0 calibration and no battery-voltage gain compensation.",
 ]
@@ -621,9 +655,12 @@ paths = [
   "package/*Battmgr*",
   "package/*Power*",
   "package/*PlatformPower*",
+  "package/AmethystThermal*",
+  "package/AmethystChosen.cpp",
   "package/QcomQmp*",
   "package/QcomRpmh*",
   "package/QcomScm.h",
+  "scripts/*thermal*",
   "scripts/*power*",
   "scripts/*battery*",
   "scripts/*pmgr*",
@@ -639,9 +676,11 @@ procedure = [
 ]
 findings = [
   "The D94 bring-up includes GPU and CPU power probes; sustained thermal/clock behavior remains unqualified.",
+  "package/AmethystThermal.cpp reads both TSENS controllers through read-only mappings and publishes limits that only lower the CPU and GPU maximum; host-tested (scripts/test-amethyst-thermal.py), not run on the phone.",
   "The guarded ApplePMGR provider only publishes what AMFI needs; unimplemented power operations panic rather than touch unqualified registers.",
   "watchdogd traps without a backend, so the Data seed disables it.",
   "GPU power-up (CX GDSC, SMMU vote clock, GMU votes) runs from GpuPowerProbe modes 1-19; scripts/log/check-gpu-power.c covers the GMU pool round trip on the host.",
+  "The CPU and GPU also slow down at 41, 43 and 45 degrees of battery temperature, since the silicon limits were never reached while the phone went from 39.5 to 44.2 degrees in 17 minutes.",
 ]
 completion = [
   "Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.",
@@ -679,6 +718,7 @@ paths = [
   "scripts/log/adt-add-gpuaddon.py",
   "scripts/log/compile-*.py",
   "scripts/log/*.patch",
+  "scripts/adhoc-sign.py",
 ]
 inputs = [
   "XNU xnu-12377 with arch, soc, os and device patch series; iPadOS 17.7.11 21H461 kernelcache for prelink.",
@@ -703,6 +743,8 @@ findings = [
   "Object qualification patches only its pinned A810 board-source copy so required reset MMIO failures stop recovery at the failing step; the checked sequence passed host fixtures but has not been built for the target.",
   "Test kernels use the unchanged original pe_init.o object; hand-assembled pe_init flags caused an earlier regression.",
   "pack-log.py --aks adds sheng-aks=1; --fb-gpu adds sheng-fb-gpu=1 sheng-vsync=120 and requires --gpu-addon.",
+  "The GPU archive pinned in scripts/prepare-d94-gpu-link.py is older than patches/native-adreno: a810-map-here and a810-accelerator-class-family need it built and qualified again.",
+  "patches/gpu-board/a810-real-clock.patch applies after the thermal and rest-level patches; it is a diagnostic and not in scripts/d94-gpu-compile.py.",
 ]
 completion = [
   "Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit.",
@@ -752,12 +794,15 @@ paths = [
   "scripts/log/.gitignore",
   "scripts/log/BoardClasses.h",
   "scripts/log/analyze-*.py",
+  "package/usb/*",
+  "scripts/*usb*",
 ]
 inputs = [
   "LineageOS Recovery with adb; the last 32 MiB of the unixnu partition as the log window.",
 ]
 configuration = [
   "sheng-log=1 (test images) writes the message buffer and periodic snapshot slots to the log window.",
+  "usb=N or /chosen amethyst-usb=N (off without it): the kernel log as a USB serial device, in steps (package/usb/UsbHw.h). Host-tested only.",
 ]
 procedure = [
   "Boot the image, reboot to recovery, run python3 scripts/log/pull-log.py --out <dir> --serial <serial>, read latest.txt, slots.txt and msgbuf.txt.",
@@ -788,6 +833,8 @@ findings = [
   "The log is found by partition name in recovery because this device keeps its root image in a split partition.",
   "Row 48 shows the swap rejection reason (why=, surface format and planes) once a swap is refused.",
   "scripts/log/check-goodix-diff.c held its swipe 600 frames, which reached the iOS 27 header's 600-frame stuck limit; it now holds short of either header's limit and passes against package/touch (scripts/test-touch-typing.py).",
+  "boot-ui-trace=2 follows sharingd and WebKit's processes, and [cpu top] adds the user stack of one of the four busiest threads per pass.",
+  "[gpu real MHz] shows the measured GPU clock per level (CP cycle counter), and [gpu dcvs] names the A810's own speeds; the older labels were another phone's. In kaud67 the highest reading was 1050 MHz; readings fell to 2 MHz under load, so low values are not the clock.",
 ]
 completion = [
   "Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result.",

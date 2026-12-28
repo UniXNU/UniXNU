@@ -315,6 +315,11 @@
     "title_zh": "gauguin"
   },
   {
+    "name": "models/gem",
+    "title": "gem",
+    "title_zh": "gem"
+  },
+  {
     "name": "models/ginkgo",
     "title": "ginkgo",
     "title_zh": "ginkgo"

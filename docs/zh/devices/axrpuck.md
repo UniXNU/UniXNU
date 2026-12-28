@@ -6,7 +6,7 @@
 
 XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) reaches the Home View over DisplayPort, tethered: RAM-booted with fastboot boot, root and Data served by a host over USB. Android stays the default boot.
 
-源记录: [porting.toml](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/porting.toml), `fd2a737ed25897364bcde4887c0d9e07f5514be6`.
+源记录: [porting.toml](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/porting.toml), `1240da292e65fa091d348ad5f03676fe579dbbe7`.
 
 本页按设备记录自动生成。
 
@@ -25,6 +25,7 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 | [video](#video) | `implemented` |
 | [音频](#audio) | `planned` |
 | [电源](#power) | `planned` |
+| [userspace](#userspace) | `implemented` |
 | [镜像组装](#packaging) | `planned` |
 | [诊断](#diagnostics) | `implemented` |
 
@@ -78,14 +79,15 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Changes words of a signed file after a page passed its check \(CLOCK.md\); booted and measured on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-clock-fixups.patch)
-- `source`: [Mounts a recorder made from the system's own and a delta over the original. On 2026-12-26 the log said ready and mounted, and screenshots whose first picture came after 2 s were not black.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-royad-addon.patch)
-- `source`: [With apps=1 the program of an app from the Mac is not marked as a part of the system. On 2026-12-25 visionOS asked the wearer whether a test app may track hands, and took the answer; Apple's own programs keep the mark.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-outside-apps.patch)
-- `source`: [Interrupts off for over 0.625 ms stopped the system twice on 2026-12-27. Now noted with a backtrace and printed: 18 stretches of 0.31 to 0.41 ms in the first boot, all in the scheduler's scan of the waiting threads, about a minute after the start.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-interrupt-report.patch)
-- `source`: [launchd starts com.apple.arkitd only when the image's add-on brings a program of its own for it. Apple's needs hardware the puck lacks and keeps backboardd waiting. Seen on 2026-12-25 with images with and without one.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-arkitd.patch)
-- `source`: [Component, archive, prelink and identity selection.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/board.toml)
-- `source`: [Replaces the sandbox profile collections with 24N124's.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/scripts/patch-sandbox-collections.py)
-- `source`: [A kernel build from an empty output tree passed under visionos-27.2.1-24N124 on 2026-12-22, without warnings in the kernel passes' output.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/configs/axrpuck_defconfig)
+- `source`: [The programs laid over /usr/libexec have their sources in userspace/ of this repository since 2026-12-27; the patches changed in their descriptions only.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-tools-addon.patch)
+- `source`: [Changes words of a signed file after a page passed its check \(CLOCK.md\); booted and measured on 2026-12-26. On 2026-12-27 57689 library pages were dropped at run time: before the change to the validation bitmap all clocks were wrong afterwards, with it all are right.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-clock-fixups.patch)
+- `source`: [Mounts a recorder made from the system's own and a delta over the original. On 2026-12-26 the log said ready and mounted, and screenshots whose first picture came after 2 s were not black.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-royad-addon.patch)
+- `source`: [With apps=1 the program of an app from the Mac is not marked as a part of the system. On 2026-12-25 visionOS asked the wearer whether a test app may track hands, and took the answer; Apple's own programs keep the mark.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-outside-apps.patch)
+- `source`: [Interrupts off for over 0.625 ms stopped the system twice on 2026-12-27. Now noted with a backtrace and printed: 18 stretches of 0.31 to 0.41 ms in the first boot, all in the scheduler's scan of the waiting threads, about a minute after the start.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-interrupt-report.patch)
+- `source`: [launchd starts com.apple.arkitd only when the image's add-on brings a program of its own for it. Apple's needs hardware the puck lacks and keeps backboardd waiting. Seen on 2026-12-25 with images with and without one.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-arkitd.patch)
+- `source`: [Component, archive, prelink and identity selection.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/board.toml)
+- `source`: [Replaces the sandbox profile collections with 24N124's.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/scripts/patch-sandbox-collections.py)
+- `source`: [A kernel build from an empty output tree passed under visionos-27.2.1-24N124 on 2026-12-22, without warnings in the kernel passes' output.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/configs/axrpuck_defconfig)
 
 ## 固件与启动 {#firmware}
 
@@ -124,8 +126,8 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [First firmware boots, payload discovery and the Android chainload.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/reports/bringup-2026-12-16.md)
-- `source`: [Names the optional radio and video processor files a user takes from their own puck; none is pinned or included.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/proprietary-files.txt)
+- `source`: [First firmware boots, payload discovery and the Android chainload.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/reports/bringup-2026-12-16.md)
+- `source`: [Names the optional radio and video processor files a user takes from their own puck; none is pinned or included.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/proprietary-files.txt)
 
 ## CPU 与中断 {#cpu}
 
@@ -168,10 +170,10 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [CPU topology and PSCI enable method.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/dts/axrpuck.dts)
-- `source`: [CPU, L3 and memory votes with a temperature limit.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckCpuFreq.cpp)
-- `source`: [System cache slices, set up as the vendor's driver does.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckLlcc.cpp)
-- `source`: [The libraries with a 24 MHz clock, the table of changed words and the kernel patch that applies it.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/CLOCK.md)
+- `source`: [CPU topology and PSCI enable method.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/dts/axrpuck.dts)
+- `source`: [CPU, L3 and memory votes with a temperature limit.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckCpuFreq.cpp)
+- `source`: [System cache slices, set up as the vendor's driver does.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckLlcc.cpp)
+- `source`: [The libraries with a 24 MHz clock, the table of changed words and the kernel patch that applies it.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/CLOCK.md)
 
 ## 内存与 DMA {#memory}
 
@@ -216,12 +218,12 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#memory-evidence}
 
-- `source`: [A bank can serve several streams of one master, over tables that change while it runs. Both streams of the video processor share one since 2026-12-26, beside the display's and USB's; 4000 random states gave the same registers as before for the others.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckSmmu.cpp)
-- `source`: [Board SMMU domains.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckSmmu.cpp)
-- `source`: [Kernel map split that leaves room for GPU buffers.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-kmem-shared-range.patch)
-- `source`: [One wait for TLB invalidations per call; booted and measured with 40 programs open on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-fewer-tlb-waits.patch)
-- `source`: [Cache modes of a memory object's pages in batches; booted and used on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-batched-cache-modes.patch)
-- `source`: [Bootstrap tables and address space for a 12 GiB window; booted and used on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-memory-window.patch)
+- `source`: [A bank can serve several streams of one master, over tables that change while it runs. Both streams of the video processor share one since 2026-12-26, beside the display's and USB's; 4000 random states gave the same registers as before for the others.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckSmmu.cpp)
+- `source`: [Board SMMU domains.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckSmmu.cpp)
+- `source`: [Kernel map split that leaves room for GPU buffers.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-kmem-shared-range.patch)
+- `source`: [One wait for TLB invalidations per call; booted and measured with 40 programs open on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-fewer-tlb-waits.patch)
+- `source`: [Cache modes of a memory object's pages in batches; booted and used on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-batched-cache-modes.patch)
+- `source`: [Bootstrap tables and address space for a 12 GiB window; booted and used on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-memory-window.patch)
 
 ## 存储与根卷 {#storage}
 
@@ -235,7 +237,7 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 配置 {#storage-configuration}
 
-- No UFS node in the DTS. qcom-usb-block=1 attaches a block device served by a host over USB: the unmodified visionOS System image read-only, and a writable Data container.
+- No UFS node in the DTS; ufs=1 \(default off\) only reads the power, clock, controller and IOMMU state the boot firmware left; ufs=2 then reads the partition table and pieces of rawdump and testparti; ufs=3 then writes a pattern into 64 MiB in the middle of testparti and reads it back; ufs=4 answers reads of the USB disk's system partition from a packed copy in rawdump, ufs=5 also keeps Data in 64 GiB behind Android's shrunken filesystem \(package/AxrpuckUfs.cpp, drivers/QcomXnuUsbDebug/include/QcomUsbBlockLocal.h\). qcom-usb-block=1 attaches a block device served by a host over USB: the unmodified visionOS System image read-only, and a writable Data container.
 - apps=1 \(default off\) lets a root program with the entitlement com.unixnu.puck.apps fetch a file the host has waiting on that link and add code hashes to the trust cache until the next start \(package/AxrpuckApps.cpp\).
 
 ### 操作步骤 {#storage-procedure}
@@ -244,7 +246,9 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 开发经验 {#storage-findings}
 
-- Any flash write path is a brick risk without EDL, so UniXNU never touches UFS.
+- Any flash write path is a brick risk without EDL: the UFS driver under test can build seven requests and reads each one back before it rings the doorbell. The one that changes stored data is refused outside 64 MiB of testparti, and everywhere without ufs=3.
+- The boot firmware hands UFS over powered, clocked and idle, with the link in hibernate \(last link command 0x17\) and the chip in power-down \(0x33\). A request before the link command 0x18 is never answered; START STOP UNIT \(active\) wakes the chip.
+- The UFS bus clock branch of niobe is at GCC 0x770e8, not at the SM8550's 0x770e4; the other UFS branches are where the SM8550 has them.
 - APFS mounts the sealed 24N124 System volume unmodified.
 - Display pictures share the bridge's USB link; at 3840x1200 they come from a buffer allocated when the display mode changes, not from the bridge's memory.
 - macOS's ioreg writes control characters of other USB devices' strings into its XML; the log collector removes them before parsing.
@@ -258,7 +262,7 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 ### 当前范围 {#storage-limits}
 
 - Needs a tethered host; loading the shared cache dominates boot time.
-- No on-device storage.
+- System and Data can come from the internal storage \(ufs=5, the default, once a packed system and Data have been put there\); after one start with the host the partition table is kept there, too, and no host is needed for the disk.
 
 ### 下一步 {#storage-next_action}
 
@@ -266,12 +270,22 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#storage-evidence}
 
-- `source`: [A file for the host goes in pieces of up to 32 KiB. With 508 bytes each, a film of 94 MB came at 360 KB/s and took over four minutes \(2026-12-26\). tests/test\_block.c and the host's test\_uxbk.py check the sizes.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckApps.cpp)
-- `source`: [The buffer for pictures sent to the host is sized anew for each request. It was kept from the first one, and a larger picture later stopped the kernel \(2026-12-26\); fetched since at several sizes.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/drivers/QcomXnuUsbDebug/iokit/QcomUsbBlock.cpp)
-- `source`: [The response buffer is a whole number of 1024-byte packets, for SuperSpeed. On 2026-12-27 1 MiB took 10 ms and a 4 KiB read 223 microseconds.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/drivers/QcomXnuUsbDebug/include/UxbkProtocol.h)
-- `source`: [Starts the USB block bridge before root matching.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-usb-block-start.patch)
-- `source`: [Trust modules at run time with apps=1. On 2026-12-25 an ad-hoc signed app sent over the link was installed and ran, also after a restart.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-apps-trust.patch)
-- `source`: [2026-12-25: with an outside app installed, visionOS 27 adds a network rule that has a signing identifier and no program UUID. XNU read the identifier only beside a UUID, so the rule cut every program off the local network, the glasses' USB network link too. Fixed: the app stays refused, other programs get through \(seen on the device with 111 rules loaded\).](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-necp-signing-identifier.patch)
+- `source`: [How Android's filesystem was made smaller, step by step, and what happens without it. Copying Data \(ufs=6\) needs a release that scripts/storage/area.cpp writes from Android: before, ufs=6 would have overwritten live files on a puck that was not shrunk.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/SHRINK.md)
+- `source`: [Starts as on an unshrunk puck \(ufs=7\) and with the driver off \(ufs=0\), 2026-12-27: Home View with the disk from the host. After ufs=7 the first 64 MiB of the area, the record and the area's end were unchanged.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckUfs.cpp)
+- `source`: [The disk without a host \(2026-12-27\): its edges and a record behind Data, three starts with the disk server stopped, first pictures after 46 s; a photo unchanged after a hard reset.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckUfs.cpp)
+- `source`: [ufs=5 by default, together with Wi-Fi, Bluetooth and the video unit \(2026-12-27\): two starts, a web page over Wi-Fi, a screen recording of 15 s; both files unchanged after a hard reset.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckUfs.cpp)
+- `source`: [A board can also hold the only current copy of a part, writes and flushes included. ufs=6 then ufs=5 on 2026-12-27: Data copied \(16 GiB, 89 s, read back with the same checksum\), three starts from it, files written before hard resets came back byte for byte; Android and the blocks beside the area unchanged.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/drivers/QcomXnuUsbDebug/include/QcomUsbBlockLocal.h)
+- `source`: [A board can answer reads of part of the host's disk; what it gives back is asked of the host. ufs=4 on 2026-12-27: visionOS reached the Home View with its system from rawdump, 65183 reads \(2159 MiB, 177 us each\), none given back.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/drivers/QcomXnuUsbDebug/iokit/QcomUsbBlock.cpp)
+- `source`: [ufs=3 on 2026-12-27: 64 MiB written with FUA and read back without a wrong word. Android then read the same bytes; of the 104 partitions other than userdata only testparti and three that an Android restart alone also changes \(persist, metadata, logfs\) had another checksum.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckUfs.cpp)
+- `source`: [The requests and their limits. On 2026-12-27 the driver read the partition table with the same checksum Android reads, and 384 MiB of rawdump and testparti. Afterwards Android started normally; both copies of all six partition tables were unchanged and the two partitions still empty.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/NiobeUfs.h)
+- `source`: [A read-only look at the UFS controller's state, off by default. scripts/check-ufs-host.py compares the addresses with the device tree and gcc-niobe.c, and fails when the source writes.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckUfs.cpp)
+- `source`: [The program that asks the bridge for apps \(apps=1\) is here since 2026-12-27; AxrpuckApps.cpp changed in a comment only.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/userspace/apps/installer.m)
+- `source`: [A file for the host goes in pieces of up to 32 KiB. With 508 bytes each, a film of 94 MB came at 360 KB/s and took over four minutes \(2026-12-26\). tests/test\_block.c and the host's test\_uxbk.py check the sizes.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckApps.cpp)
+- `source`: [The buffer for pictures sent to the host is sized anew for each request. It was kept from the first one, and a larger picture later stopped the kernel \(2026-12-26\); fetched since at several sizes.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/drivers/QcomXnuUsbDebug/iokit/QcomUsbBlock.cpp)
+- `source`: [The response buffer is a whole number of 1024-byte packets, for SuperSpeed. On 2026-12-27 1 MiB took 10 ms and a 4 KiB read 223 microseconds.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/drivers/QcomXnuUsbDebug/include/UxbkProtocol.h)
+- `source`: [Starts the USB block bridge before root matching.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-usb-block-start.patch)
+- `source`: [Trust modules at run time with apps=1. On 2026-12-25 an ad-hoc signed app sent over the link was installed and ran, also after a restart.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-apps-trust.patch)
+- `source`: [2026-12-25: with an outside app installed, visionOS 27 adds a network rule that has a signing identifier and no program UUID. XNU read the identifier only beside a UUID, so the rule cut every program off the local network, the glasses' USB network link too. Fixed: the app stays refused, other programs get through \(seen on the device with 111 rules loaded\).](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-necp-signing-identifier.patch)
 
 ## 显示 {#display}
 
@@ -330,19 +344,24 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#display-evidence}
 
-- `source`: [DisplayPort bring-up, bandwidth votes and DPU scanout.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckDp.cpp)
-- `source`: [Composite that follows the head's place. Measured 2026-12-25 with a made-up head swinging 5 cm either way at 1.5 Hz: Settings, 2 m away, goes 41.3 px either way, as when it is drawn there \(41.4\), and is right 52 ms after its pose, when it is lit. The GPU needs about 2 ms for it. Geometry checked by test\_layer\_move, test\_places and test\_light in xr/tests.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/xr/AxrpuckMove.h)
-- `source`: [The hand menu on an open palm and its back, through visionOS's own input handler, placed as Apple's input session does; a pinch presses it wherever the fingers are. The gesture came up with a real hand on 2026-12-25; the placement and the press were worn and confirmed on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/xr/AxrpuckHandMenu.h)
-- `source`: [One eye as a picture of its own for visionOS's recorders. On 2026-12-26 screenshots showed the whole view, transparent where nothing is drawn, and a screen recording of 15.7 s had 464 pictures, evenly apart, with sound. Judged by their contents, those recordings were a few old pictures over and over: replayd and videocodecd copied them with the metal2vulkan driver; with NativeMetal for both, a pointer driven in circles of 2 s takes 2.00 s in the film. A ring of four pictures \(56 ms\) let 2 of 250 be drawn over before royad read them; with eight, four films had no step back.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/xr/AxrpuckCapture.h)
-- `source`: [The room behind those pictures: where the glasses' colour camera sees what a pixel of the right eye shows, from the factory's calibration and the head's turn since. test\_room in xr/tests checks it against the calibration's own numbers, to the picture's corners. What visionOS drew is drawn again as seen from the camera's place, 36 mm ahead of the eyes, so that both fit at every distance: from the right eye a hand at 0.36 m was 150 pixels off. test\_room\_near checks that to 0.36 m.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/xr/AxrpuckRoom.h)
-- `source`: [Composes the layers for where the eyes will be, by their depth, and once more from the camera's place for recorded pictures \(vp\_move\_again\).](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/xr/AxrpuckMove.h)
-- `source`: [seat\_fragment follows each pixel's line of sight for the camera's place. The display's three tries, used for it until 2026-12-26, lost most of a hand's joints in the user's screenshot and left scraps of the window beside them. On a Mac What something near hides from the right eye is taken from the left one's picture; before, the clock beside a hand left a black patch. The depth is used there even when the head's place came late: without it, in half of a film's pictures the joints were 100 pixels beside the hand. Such pictures have square pixels, unlike the display \(7 % wider than high\). Joints put at 26 known places \(HANDS\_BOARD in glassesd\) were found in a screenshot within a pixel of where the camera sees that place. The colour camera's place is measured, not the factory's: 838 places of a room and 118 on two hands, seen by both tracking cameras and by it, were 13 and 11 pixels off, near and far; turned by 0.62, -0.39 and -0.04 degrees and moved by 2 mm it is 1.5 \(one pair of glasses, one wearing\). xr/tests/SeatPicture.m compares a made-up scene \(joints of 1 cm at 0.3 to 0.42 m before a window at 1.2 m\): most of the joints' pixels are lost with the three tries, fewer than 1 in 200 now. It needs a finer depth and a map of the nearest things, which backboardd writes while somebody records \(xr/AxrpuckDepth.h\): without the map the composite took 19 ms on the puck, up to 51.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/xr/AxrpuckMove.metal)
-- `source`: [Draws it, and holds the recorders until the camera has its exposure. On 2026-12-26 screenshots showed the menu in front of the room 0.7 s after they were asked for, and three recordings of 15 to 23 s in a row had the room live and sound to their end.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/xr/AxrpuckRoomDraw.h)
-- `source`: [visionOS's recorder puts in black pictures when none came within a second; here it waits for 4.2 s, which the camera's first start needs. The kernel makes the program from the system's own and a delta of 456 bytes.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/scripts/build-axrpuck-royad.py)
-- `source`: [The joints the hand menu hangs on, from the program that feeds the poses.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/xr/AxrpuckKnuckles.h)
-- `source`: [Reads where visionOS puts an app's space, for the service that gives apps their hands; joints were in place with the head more than a metre away and turned by 40 degrees, and on real hands on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/xr/AxrpuckOrigin.h)
-- `source`: [The memory those places are shared in.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/xr/AxrpuckOrigins.h)
-- `source`: [Compositor frames counted from the panel's refreshes; checked on the host by test\_frames in xr/tests, and worn on 2026-12-24 at 90 Hz: 90 composites a second in the Home View.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/xr/AxrpuckFrames.h)
+- `source`: [The late probe also starts the storage driver \(axrpuck\_ufs\_start\), which does nothing without ufs=1 or 2. The display is unchanged; visionOS drew its first pictures with it on 2026-12-27.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckDisplayProbe.cpp)
+- `source`: [The pose header takes the field of view of each eye from the calibration \(axrpuck\_dp\_fov\); check-dpmode-host.py compares the packed header for the built-in one. xr/AxrpuckRoom.h takes the colour camera from the shared page; its place was fitted again on 2026-12-27 to 1580 points seen by all three cameras, 1.6 and 0.9 pixels of 2016 left.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckDp.cpp)
+- `source`: [The program that writes the poses the compositor library reads is here since 2026-12-27; xr/ changed in comments only.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/userspace/glassesd/headfeed.c)
+- `source`: [DisplayPort bring-up, bandwidth votes and DPU scanout.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckDp.cpp)
+- `source`: [Composite that follows the head's place. Measured 2026-12-25 with a made-up head swinging 5 cm either way at 1.5 Hz: Settings, 2 m away, goes 41.3 px either way, as when it is drawn there \(41.4\), and is right 52 ms after its pose, when it is lit. The GPU needs about 2 ms for it. Geometry checked by test\_layer\_move, test\_places and test\_light in xr/tests.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/xr/AxrpuckMove.h)
+- `source`: [The hand menu on an open palm and its back, through visionOS's own input handler, placed as Apple's input session does; a pinch presses it wherever the fingers are. The gesture came up with a real hand on 2026-12-25; the placement and the press were worn and confirmed on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/xr/AxrpuckHandMenu.h)
+- `source`: [One eye as a picture of its own for visionOS's recorders. On 2026-12-26 screenshots showed the whole view, transparent where nothing is drawn, and a screen recording of 15.7 s had 464 pictures, evenly apart, with sound. Judged by their contents, those recordings were a few old pictures over and over: replayd and videocodecd copied them with the metal2vulkan driver; with NativeMetal for both, a pointer driven in circles of 2 s takes 2.00 s in the film. A ring of four pictures \(56 ms\) let 2 of 250 be drawn over before royad read them; with eight, four films had no step back.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/xr/AxrpuckCapture.h)
+- `source`: [The room behind those pictures: where the glasses' colour camera sees what a pixel of the right eye shows, from the factory's calibration and the head's turn since. test\_room in xr/tests checks it against the calibration's own numbers, to the picture's corners. What visionOS drew is drawn again as seen from the camera's place, 36 mm ahead of the eyes, so that both fit at every distance: from the right eye a hand at 0.36 m was 150 pixels off. test\_room\_near checks that to 0.36 m.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/xr/AxrpuckRoom.h)
+- `source`: [Composes the layers for where the eyes will be, by their depth, and once more from the camera's place for recorded pictures \(vp\_move\_again\).](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/xr/AxrpuckMove.h)
+- `source`: [seat\_fragment follows each pixel's line of sight for the camera's place. The display's three tries, used for it until 2026-12-26, lost most of a hand's joints in the user's screenshot and left scraps of the window beside them. On a Mac What something near hides from the right eye is taken from the left one's picture; before, the clock beside a hand left a black patch. The depth is used there even when the head's place came late: without it, in half of a film's pictures the joints were 100 pixels beside the hand. Such pictures have square pixels, unlike the display \(7 % wider than high\). Joints put at 26 known places \(HANDS\_BOARD in glassesd\) were found in a screenshot within a pixel of where the camera sees that place. The colour camera's place is measured, not the factory's: 838 places of a room and 118 on two hands, seen by both tracking cameras and by it, were 13 and 11 pixels off, near and far; turned by 0.62, -0.39 and -0.04 degrees and moved by 2 mm it is 1.5 \(one pair of glasses, one wearing\). xr/tests/SeatPicture.m compares a made-up scene \(joints of 1 cm at 0.3 to 0.42 m before a window at 1.2 m\): most of the joints' pixels are lost with the three tries, fewer than 1 in 200 now. It needs a finer depth and a map of the nearest things, which backboardd writes while somebody records \(xr/AxrpuckDepth.h\): without the map the composite took 19 ms on the puck, up to 51.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/xr/AxrpuckMove.metal)
+- `source`: [Draws it, and holds the recorders until the camera has its exposure. On 2026-12-26 screenshots showed the menu in front of the room 0.7 s after they were asked for, and three recordings of 15 to 23 s in a row had the room live and sound to their end.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/xr/AxrpuckRoomDraw.h)
+- `source`: [visionOS's recorder puts in black pictures when none came within a second; here it waits for 4.2 s, which the camera's first start needs. The kernel makes the program from the system's own and a delta of 456 bytes.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/scripts/build-axrpuck-royad.py)
+- `source`: [The wearer's hands as models before what is farther away, from the joints of the program that feeds the poses; view-hands=0 leaves them out. Apple's own \(CoreComposite, for the dark\) are drawn in a pass that this library replaces. On 2026-12-27, with a made-up hand in v557, it covered the system keyboard and a window; about 0.2 ms more for each picture \(2.5 ms before\). Since then drawn as capsule hands over a black shape of the hand, which is clear on the glasses; that has run on the Mac only. xr/tests/HandsPicture.m checks shape and order of depth on a Mac.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/xr/AxrpuckHands.h)
+- `source`: [The hand is read from memory, not as shader constants: as constants, squares of 8 x 8 pixels took a wrong value now and then \(v558: 14 to 21 small red specks a picture; v559: none in 20 pictures of the same scene\). Why the constants went wrong is not known.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/xr/AxrpuckMove.metal)
+- `source`: [The joints the hand menu hangs on, from the program that feeds the poses.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/xr/AxrpuckKnuckles.h)
+- `source`: [Reads where visionOS puts an app's space, for the service that gives apps their hands; joints were in place with the head more than a metre away and turned by 40 degrees, and on real hands on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/xr/AxrpuckOrigin.h)
+- `source`: [The memory those places are shared in.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/xr/AxrpuckOrigins.h)
+- `source`: [Compositor frames counted from the panel's refreshes; checked on the host by test\_frames in xr/tests, and worn on 2026-12-24 at 90 Hz: 90 composites a second in the Home View.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/xr/AxrpuckFrames.h)
 
 ## 输入 {#input}
 
@@ -378,7 +397,6 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 ### 当前范围 {#input-limits}
 
 - No eye tracking.
-- The hand tracker and the head tracker are not in this repository.
 - The pointer can stay hidden after it was idle, until a restart.
 
 ### 下一步 {#input-next_action}
@@ -387,15 +405,17 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#input-evidence}
 
-- `source`: [HID pointer service.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckTouchHid.cpp)
-- `source`: [Pointer moves and keys from the Mac over the USB console, for tests; the keyboard is published with the first key.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckTouch.cpp)
-- `source`: [Button polling and Crown mapping.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckButtons.cpp)
-- `source`: [The glasses' motion sensor over USB; kern.axrpuck\_head and kern.axrpuck\_refresh give userspace the head's pose, place and speed and the panel's refresh.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckGlassesUsb.cpp)
-- `source`: [Puts the cameras' pictures together from USB payloads: the tracking cameras' raw ones and the colour camera's compressed ones, with their times. Checked on the host by package/tests/camera\_host.c; on 2026-12-26 the colour camera gave 30 HEVC pictures a second of 2016 x 1512, none broken.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckCameraFrames.h)
-- `source`: [Head position between the tracker's results; worn with 6DoF on 2026-12-23, without visible overshoot.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckHeadPlace.h)
-- `source`: [Not input: the host test of area video, kept with the other tests.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/tests/video_host.c)
-- `source`: [Not input: the host test of the translation bank of area video.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/tests/smmu_host.cpp)
-- `source`: [Not input: the host test of area wireless, kept with the other tests.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/tests/wireless_host.c)
+- `source`: [The calibration all parts share. glassesd reads it from the glasses at start and gives it to the kernel \(kern.axrpuck\_calibration, root only, range-checked\); until then, and when it cannot be read, the built-in values of one pair hold. Host tests of the head place and pose pass with it. Booted on 2026-12-27: 892201 bytes were there 0.5 to 4.6 s after the session opened, and head and hand tracker took them; with a file the glasses refuse, both ran on the built-in values.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckCalibration.h)
+- `source`: [The program that reads the glasses buttons and feeds the head tracker is here since 2026-12-27; the drivers changed in comments only.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/userspace/glassesd/glassesd.mm)
+- `source`: [HID pointer service.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckTouchHid.cpp)
+- `source`: [Pointer moves and keys from the Mac over the USB console, for tests; the keyboard is published with the first key.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckTouch.cpp)
+- `source`: [Button polling and Crown mapping.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckButtons.cpp)
+- `source`: [The glasses' motion sensor over USB; kern.axrpuck\_head and kern.axrpuck\_refresh give userspace the head's pose, place and speed and the panel's refresh.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckGlassesUsb.cpp)
+- `source`: [Puts the cameras' pictures together from USB payloads: the tracking cameras' raw ones and the colour camera's compressed ones, with their times. Checked on the host by package/tests/camera\_host.c; on 2026-12-26 the colour camera gave 30 HEVC pictures a second of 2016 x 1512, none broken.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckCameraFrames.h)
+- `source`: [Head position between the tracker's results; worn with 6DoF on 2026-12-23, without visible overshoot.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckHeadPlace.h)
+- `source`: [Not input: the host test of area video, kept with the other tests.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/tests/video_host.c)
+- `source`: [Not input: the host test of the translation bank of area video.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/tests/smmu_host.cpp)
+- `source`: [Not input: the host test of area wireless, kept with the other tests.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/tests/wireless_host.c)
 
 ## GPU {#gpu}
 
@@ -440,10 +460,11 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [Board glue of the Adreno830 driver; says every 30 s why the GPU did not start \(axrpuck\_gpu\_say\), since the driver's own lines come before the USB log. 64 clients in a 32 GiB address space ran on the puck \(v534, 2026-12-26\): 41 at once, no fault. With 1 GiB the pool was full there \(973 MiB\), and every further buffer was made of the kernel's memory and unmapped again: up to 1.3 processors of kernel time in backboardd. With the pool of 2080 MiB \(v545, 1728 used\) it is 0.4, and a screenshot takes 13 instead of 17 s.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckGpuBoard.cpp)
-- `source`: [The mad timing rule, with the measurement it comes from.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/scripts/data/mesa/ir3-mad-mixed-size-delay.patch)
-- `source`: [Not GPU: called by build-axrpuck-gpu.py, which fills the kernel archive, for area video.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/scripts/axrpuck_video.py)
-- `source`: [Not GPU: called by build-axrpuck-gpu.py, which fills the kernel archive, for area wireless.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/scripts/axrpuck_wireless.py)
+- `source`: [The board archive this script builds also holds the storage driver \(package/AxrpuckUfs.cpp\), off by default. Nothing of the GPU changed \(2026-12-27\).](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/scripts/build-axrpuck-gpu.py)
+- `source`: [Board glue of the Adreno830 driver; says every 30 s why the GPU did not start \(axrpuck\_gpu\_say\), since the driver's own lines come before the USB log. 64 clients in a 32 GiB address space ran on the puck \(v534, 2026-12-26\): 41 at once, no fault. With 1 GiB the pool was full there \(973 MiB\), and every further buffer was made of the kernel's memory and unmapped again: up to 1.3 processors of kernel time in backboardd. With the pool of 2080 MiB \(v545, 1728 used\) it is 0.4, and a screenshot takes 13 instead of 17 s.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckGpuBoard.cpp)
+- `source`: [The mad timing rule, with the measurement it comes from.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/scripts/data/mesa/ir3-mad-mixed-size-delay.patch)
+- `source`: [Not GPU: called by build-axrpuck-gpu.py, which fills the kernel archive, for area video.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/scripts/axrpuck_video.py)
+- `source`: [Not GPU: called by build-axrpuck-gpu.py, which fills the kernel archive, for area wireless.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/scripts/axrpuck_wireless.py)
 
 ## 网络 {#network}
 
@@ -482,7 +503,7 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#network-evidence}
 
-- `source`: [USB host bring-up on port 0, and attaching the glasses again when they went and do not come back.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckUsbHost.cpp)
+- `source`: [USB host bring-up on port 0, and attaching the glasses again when they went and do not come back.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckUsbHost.cpp)
 
 ## wireless {#wireless}
 
@@ -529,8 +550,9 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#wireless-evidence}
 
-- `source`: [Wiring with sources, steps, review list and plan of the first boots.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/WIFI_BLUETOOTH.md)
-- `source`: [Host tests of the computations: DMA tables, allocator, resource-manager registers, UART rates, file names.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/tests/wireless_host.c)
+- `source`: [axrpuck\_dma\_create can take over the entry the boot firmware left for a stream whose master the caller has stopped; the storage driver uses it. Both radios call it as before; not run with them since \(2026-12-27\).](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckWcnPower.cpp)
+- `source`: [Wiring with sources, steps, review list and plan of the first boots.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/WIFI_BLUETOOTH.md)
+- `source`: [Host tests of the computations: DMA tables, allocator, resource-manager registers, UART rates, file names.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/tests/wireless_host.c)
 
 ## video {#video}
 
@@ -572,11 +594,11 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#video-evidence}
 
-- `source`: [Hardware with sources, review list, path through visionOS and plan of the first boots.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/VIDEO_CODEC.md)
-- `source`: [Host tests of the clock and power sequences against a register model.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/tests/video_host.c)
-- `source`: [Votes for both rails are never below nominal \(256\). All seven steps of VIDEO\_CODEC.md passed on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckVideo.cpp)
-- `source`: [On 2026-12-26 five test films \(H.264, HEVC, HEVC with 10 bits, VP9, AV1\) decoded to the same bytes as in software, and H.264 and HEVC encoded 90 of 90 pictures \(47.7 and 51.5 dB at least\). The fault register's table format bits are no fault.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckVideoIris.cpp)
-- `source`: [Takes a QcomIris checkout with changes on top of the pinned revision, and says how many.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/scripts/axrpuck_video.py)
+- `source`: [Hardware with sources, review list, path through visionOS and plan of the first boots.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/VIDEO_CODEC.md)
+- `source`: [Host tests of the clock and power sequences against a register model.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/tests/video_host.c)
+- `source`: [Votes for both rails are never below nominal \(256\). All seven steps of VIDEO\_CODEC.md passed on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckVideo.cpp)
+- `source`: [On 2026-12-26 five test films \(H.264, HEVC, HEVC with 10 bits, VP9, AV1\) decoded to the same bytes as in software, and H.264 and HEVC encoded 90 of 90 pictures \(47.7 and 51.5 dB at least\). The fault register's table format bits are no fault.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckVideoIris.cpp)
+- `source`: [Takes a QcomIris checkout with changes on top of the pinned revision, and says how many.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/scripts/axrpuck_video.py)
 
 ## 音频 {#audio}
 
@@ -614,8 +636,8 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#audio-evidence}
 
-- `source`: [Null-sink CoreAudio driver.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/hal/AxrpuckAudio/README.md)
-- `source`: [DisplayPort playback through the ADSP: 48000 frames/s for nine minutes, no stall; the test tone was heard on the monitor and visionOS's own sound was recorded from the port.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckDpAudio.cpp)
+- `source`: [Null-sink CoreAudio driver.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/hal/AxrpuckAudio/README.md)
+- `source`: [DisplayPort playback through the ADSP: 48000 frames/s for nine minutes, no stall; the test tone was heard on the monitor and visionOS's own sound was recorded from the port.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckDpAudio.cpp)
 
 ## 电源 {#power}
 
@@ -656,9 +678,49 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#power-evidence}
 
-- `source`: [Level, state, voltage, current, temperature and capacity as an IOPMPowerSource. On 2026-12-26 IOPSCopyPowerSourcesInfo gave visionOS programs 100 of 100, charging, AC Power.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckBattery.cpp)
-- `source`: [Temperature sensors and fan control; its 30 s line also carries the GPU's start failure.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckThermal.cpp)
-- `source`: [ADSP start and the RPMh votes for rails, bandwidth and memory speed. Also loads the video processor's firmware \(PAS 9\) and makes its memory votes; one SCM call at a time. In use together with the ADSP, the display and USB on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/package/AxrpuckAdsp.cpp)
+- `source`: [Level, state, voltage, current, temperature and capacity as an IOPMPowerSource. On 2026-12-26 IOPSCopyPowerSourcesInfo gave visionOS programs 100 of 100, charging, AC Power.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckBattery.cpp)
+- `source`: [Temperature sensors and fan control; its 30 s line also carries the GPU's start failure.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckThermal.cpp)
+- `source`: [ADSP start and the RPMh votes for rails, bandwidth and memory speed. Also loads the video processor's firmware \(PAS 9\) and makes its memory votes; one SCM call at a time. In use together with the ADSP, the display and USB on 2026-12-26.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckAdsp.cpp)
+
+## userspace {#userspace}
+
+`implemented`
+
+### 硬件与依赖 {#userspace-inputs}
+
+- Xcode with the visionOS SDK; installd from the 24N124 system volume.
+- Not here: a Basalt fork \(BASALT\_SRC\), UmeFrame's hand tracker \(HANDS\_SOURCE\) and the Quest 3 hand models \(HANDS\_MODELS\), which hold Meta's weights.
+
+### 配置 {#userspace-configuration}
+
+- The add-on image lays the programs over /usr/libexec under the names of launchd jobs that visionOS has and the puck does not need. apps=1 lets apps in, over the USB cable only; view-hands=0 leaves the hand models out.
+
+### 操作步骤 {#userspace-procedure}
+
+- userspace/README.md: the build.sh of each folder, which runs its tests on the Mac first.
+
+### 开发经验 {#userspace-findings}
+
+- glassesd, the head tracker, the hand tracker, the ARKit stand-in, the app installer and the log console ran together on the puck with image v561 on 2026-12-27. They came from the bring-up workspace on that day.
+
+### 完成条件 {#userspace-completion}
+
+- Every build.sh passes from this repository, and an image with the results reaches the Home View with head and hand tracking.
+
+### 当前范围 {#userspace-limits}
+
+- The tracking cameras see a whole hand down to about 50 degrees below straight ahead and half of one at 60.
+- ARKit gives apps hands, but no world tracking, planes or meshes.
+
+### 下一步 {#userspace-next_action}
+
+- Track 30 pictures a second without a hand in view, by moving the networks to the Hexagon DSP.
+
+### 证据 {#userspace-evidence}
+
+- `source`: [Without a host \(ENOTCONN\) the installer keeps its rounds of two seconds: recording rate, Control Center and battery no longer wait for one.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/userspace/apps/installer.m)
+- `source`: [The formula of distortion\_fisheye\_spline3, checked on 2026-12-27 against a point that the factory file gives for each of two cameras \(within 0.005 pixels\), and the four Kannala-Brandt terms closest to it \(0.12 pixels at most, 0.03 within 60 degrees\). The four used before were up to 1.6 pixels off at the edge. tests/calibration\_test.cpp checks lens, file reader and broken files.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/userspace/glassesd/lens.h)
+- `source`: [Taps on an arc stay taps, a 60 mm drag arrives as 58 mm, pinches with room between the fingers count.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/userspace/glassesd/tests/handworld_test.c)
 
 ## 镜像组装 {#packaging}
 
@@ -696,7 +758,7 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#packaging-evidence}
 
-按下一步操作收集证据。
+- `source`: [Which programs the add-on carries, and how each is built; patch-sandbox-collections.py changed in a comment only.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/userspace/README.md)
 
 ## 诊断 {#diagnostics}
 
@@ -740,9 +802,12 @@ XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P. visionOS 27.2.1 \(24N124\) re
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [Kernel places per process; on 2026-12-26 they showed that backboardd's time went into buffers outside the GPU's full pool.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-top-kernel-places.patch)
-- `source`: [Log drain and PSCI reset after a panic.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/patches/xnu-12377/niobe-panic-psci-reset.patch)
-- `source`: [The buffer for the display's pictures grows with the display: on 2026-12-26 the glasses' 3840x1200 pictures came over the cable after the firmware's smaller ones.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/drivers/QcomXnuUsbDebug/iokit/QcomUsbBlock.cpp)
-- `source`: [SuperSpeed: on 2026-12-27 the puck linked at 10 Gbit/s, kept its disk over the DSP's start and a forced drop, and fell back to 480 Mbit/s when told to. The host tests cover descriptors, requests, sequence numbers and the fallback.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/fd2a737ed25897364bcde4887c0d9e07f5514be6/drivers/QcomXnuUsbDebug/usb/Dwc3.c)
+- `source`: [A board that has the whole disk publishes it without a host; one that comes later serves files and pictures. The driver's 42 checks pass.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/drivers/QcomXnuUsbDebug/iokit/QcomUsbBlock.cpp)
+- `source`: [Without a host the installer's sysctl returns ENOTCONN: EAGAIN made XNU repeat the call for ever in the kernel \(kern\_newsysctl.c, userland\_sysctl\), one core at full load.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/package/AxrpuckApps.cpp)
+- `source`: [The USB disk can let the board answer for part of it: reads, writes and flushes. Without a board that does, nothing changes; the driver's 42 checks pass.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/drivers/QcomXnuUsbDebug/include/QcomUsbBlockLocal.h)
+- `source`: [Kernel places per process; on 2026-12-26 they showed that backboardd's time went into buffers outside the GPU's full pool.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-top-kernel-places.patch)
+- `source`: [Log drain and PSCI reset after a panic.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/patches/xnu-12377/niobe-panic-psci-reset.patch)
+- `source`: [The buffer for the display's pictures grows with the display: on 2026-12-26 the glasses' 3840x1200 pictures came over the cable after the firmware's smaller ones.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/drivers/QcomXnuUsbDebug/iokit/QcomUsbBlock.cpp)
+- `source`: [SuperSpeed: on 2026-12-27 the puck linked at 10 Gbit/s, kept its disk over the DSP's start and a forced drop, and fell back to 480 Mbit/s when told to. The host tests cover descriptors, requests, sequence numbers and the fallback.](https://github.com/shinyquagsire23/UniXNU-axrpuck/blob/1240da292e65fa091d348ad5f03676fe579dbbe7/drivers/QcomXnuUsbDebug/usb/Dwc3.c)
 
 </div>

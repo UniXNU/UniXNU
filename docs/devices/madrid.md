@@ -6,7 +6,7 @@
 
 Fresh Art v2 hardware and kernel port for V57AP. Boot and peripheral operation require target evidence.
 
-Source record: [porting.toml](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/porting.toml), `f16845f2cc540dff22e35c11809ffc86f427178e`.
+Source record: [porting.toml](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/porting.toml), `529bb50cd06acc11c42ed349ea79d60bda1c01e8`.
 
 This page is generated from the device record.
 
@@ -20,7 +20,7 @@ This page is generated from the device record.
 | [Display](#display) | `implemented` |
 | [Input](#input) | `implemented` |
 | [GPU](#gpu) | `implemented` |
-| [Network](#network) | `planned` |
+| [Network](#network) | `implemented` |
 | [Audio](#audio) | `implemented` |
 | [Power](#power) | `implemented` |
 | [Image assembly](#packaging) | `implemented` |
@@ -50,7 +50,22 @@ Components: `ArmDTPlatform`.
 
 ### Development findings {#configuration-findings}
 
-- EFI and macOS kernel builds have independent workflows. The EFI workflow reuses the pinned UniXNU, SM8975 and QSH sources. QEMU-only test changes no longer rebuild XNU.
+- The additional EDK II tree is pinned to edk2-stable202502 for virtual display tests. It is separate from the EDK II used for the release application and boot driver.
+- Both Linux builders now evaluate the DDR window against the pinned UEFI template after resolving and compiling the device tree.
+- The two Linux hosts parse the compiled HID output with hash-pinned, host-only hid-tools and parse wheels. Neither package is linked into XNU.
+- The package entry point uses the pinned sibling UniXNU checkout with the 16 KiB native V57AP profile. The local example omits device storage and setup overrides.
+- ArmVirt test builds include mtools and use TianoCompress from the very same temporary EDK II tree. No ArmVirt settings are used by the Madrid firmware configuration.
+- Expose explicit, generation-bound BGRX mappings separately from the boot console geometry. Providers must hold the display lock and pin coherent, disjoint backing.
+- The read-only MadridBoard inventory publishes 19 fixed values. Six describe the GPU translation unit, table depth and ordinary, LPAC and GMU stream IDs. No SID is attached.
+- Use the pinned UniXNU --local-package resolution with a fresh isolated source tree and check that the assembled package points to it. The resolved Mu revision must match the lock.
+- Regenerate deterministic dual-panel NativeMetal fixtures in both Linux lanes with the offline Rust planner. Keep Cargo products outside the tracked source tree.
+- Run a disconnected source-only XNU observation as part of the existing package job. Archive only sanitized serial text and structured diagnostics for the same revision. Report a failed boot in the job summary even when offline verification completes.
+- The common UniXNU DEBUG smoke suite has a separate target, firmware report and artifact. Madrid RELEASE remains the only EFI input to the offline package.
+- CI verifies the pinned source, stages a temporary test harness with four built-in actions and stops after the observed firmware exit. The original script and firmware remain unchanged.
+- The QEMU guide comparison is an isolated job step over verified standalone inputs. No changes to board CPU page size, boot arguments, monitor configuration or hardware descriptions.
+- Require the resolved SoC config to enable both XNU\_ARMCPU and XNU\_NATIVE\_ARCH\_TIMER. The arm64e audit also rejects the known early BCM routing sequence.
+- AArch64 EFI CI now probes QMP against a known WFI loop before the firmware build. A failed packaging job only retains available sanitized observation files.
+- The package workflow reports net preemption-disabled time and XNU threshold in microseconds next to the first panic. It does not change the boot configuration or scheduler limits.
 
 ### Completion criteria {#configuration-completion}
 
@@ -66,7 +81,7 @@ Components: `ArmDTPlatform`.
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [The selected board resolves to V57AP with 107 ordered patches and an explicit IOAudio2 ABI provider.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/board.toml)
+- `source`: [The selected board resolves to V57AP with 107 ordered patches and an explicit IOAudio2 ABI provider.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/board.toml)
 
 ## Firmware and boot {#firmware}
 
@@ -89,6 +104,14 @@ Components: `DarwinBoot`.
 ### Development findings {#firmware-findings}
 
 - The OTA ledger now covers 55 EROFS files. The four new Art v2 codec profiles yield eight common nonsecure video modes. All 51 existing file entries, PAS segments and SSC records are unchanged.
+- The OTA display comparison now includes 12 raw panel dimension fields across five primary variants and one rear panel. The 483 display fields and 35 timing records match.
+- The OTA path index cross-checks the 55 extracted resources and four PAS manifests by role, source path and SHA-256. No binaries from the OTA are bundled.
+- Offline comparison distinguishes 30 nominal and five QSync timing records across all six panel descriptions, including the 14 bytes of PHY timing per link, DSC version, RC flags, ROI policy and secondary skip-PPS.
+- The same merged OTA tree exposes two SMEM IPCRTR edges with intent pairs 2048/5, 8192/3, 17408/2. Verification now checks 26 ADSP and 24 modem properties and links, including the location of service 400.
+- Verified the 70-member FIG index, 60 EROFS members, 4 MDT files and 86 segments. Previous pinned digests are unchanged.
+- Verify four additional OTA audio files, including distinct ODM 3-channel S32\_LE and generic vendor 2-channel S24\_LE profiles. The reference inventory now covers 64 EROFS files.
+- Re-scanned all 64 OTA files. Five GPU candidates occur by name in msm\_kgsl.ko. Both GMU files match byte for byte. AQE, SQE, ZAP and GMU structural checks leave the candidate set unselected.
+- The Madrid merge supplies four GENI I2C engines, 14 clients, 32 TLMM states and 66 camera supply requests. All nine module files matched the ledger and 405 malformed copies were refused.
 
 ### Completion criteria {#firmware-completion}
 
@@ -104,7 +127,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [Four base FDTs share one overlay. V57AP exposes all twelve selected roots in its 301-entry collection.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/evidence/stock.json)
+- `source`: [Four base FDTs share one overlay. V57AP exposes all twelve selected roots in its 301-entry collection.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/evidence/stock.json)
 
 ## CPU and interrupts {#cpu}
 
@@ -126,7 +149,32 @@ Components: `ArmCpu`.
 
 ### Development findings {#cpu-findings}
 
-- The kernel audit requires video format and request checks. The code bounds dimensions before rounding and uses 64-bit integer products for fractional frame-rate and block limits.
+- Cortex-A72 is the no-16-KiB control. The headless 16 KiB case uses dual Cortex-A710, PSCI HVC and GICv3. The panel cases retain max CPU. Guest-owned EL1 mappings are verified before running the portable drivers.
+- A native-only QEMU experiment with the development link input reached arm\_init. The first data abort was at static\_if\_init+0x40. This input has LC\_DYLD\_CHAINED\_FIXUPS and no thread starts. Use the upstream standalone link mode for a separate QEMU image.
+- Both virtual handoffs verify that the physical and virtual kernel addresses agree modulo 32 MiB. The source-only execution probe uses a single A710 under TCG and a synthetic virt ADT.
+- The 100-byte thread-start table let the standalone kernel reach IOLibInit and OSlibkernInit under single-thread TCG with instruction counting. It stopped in trust\_cache\_runtime\_init before BSD initialization.
+- The arm64e DEVELOPMENT audit now requires Madrid HID descriptor, maximum-contact feature, delivery, poll and shutdown symbols.
+- The DEVELOPMENT symbol check covers mode selection, DSC region planning and separate APPS SMMU table staging. The AArch64 guest links the same no-I/O cases as the host.
+- The 16 KiB kernel audit also requires the QRTR route, frame and five sensor HID interfaces. Board code converts event data using the pinned fixed-point QSH manager.
+- The DEVELOPMENT kernel audit now requires the GPT and 16 KiB read routines. RELEASE stays the LTO reference and the CPU page shift is unchanged.
+- The passive wireless description exports no additional CPU or interrupt controller into the ADT.
+- Exercise Madrid CPU blits from the AArch64 EL1 guest into the selected ramfb after the loader returns. Require both transfer symbols in the DEVELOPMENT kernel.
+- Exercise wraparound and signed Q15 audio on the guest test stack and require the production IOA2 PCM adapter symbols in DEVELOPMENT.
+- The arm64e development link must now retain Madrid haptic open, pump and close alongside the PCM entry points.
+- Run the two ramfb modes, UFS guest and chosen64 with the existing 16 KiB EL1 translation test. Require each new HID interrupt entry point in DEVELOPMENT.
+- Regenerated the 84,400-byte Art v2 board FDT. CPU pages remain 16 KiB and the board archive still targets arm64e. The separate GPU TBU width does not widen CPU addressing.
+- The 107349-byte device tree adds no RAM node and exports no new active SoC device. Both added portable driver sources compile for arm64e using -Oz.
+- The 16 KiB DEVELOPMENT audit now requires the GLINK input, QSH and PCM entry points. Receive state and payloads come from the serialized provider. The parser has no allocator or hot-path diagnostics.
+- Require five typed ADSP GLINK transmission symbols in the DEVELOPMENT Mach-O. The RELEASE reference remains free of the board archive.
+- Check the four new sensor queue and feature entry points on the native arm64e image independently of the separately compiled IOHID client.
+- Check six additional native presentation entry points. The isolated AArch64 guest validates read and write translations for every 4 KiB subpage of the aligned source texture.
+- The DEVELOPMENT image must expose the SCSI volume lifecycle and the two-stage PCM send interface. Keep the standalone EL1 test area below 1 MiB with -Oz on the portable objects.
+- Separate first entry times for OSKext initialization, interface registration, trust cache startup and the debugger. A missing exception return address still counts as a fault. A halted CPU cannot pass the early observation window.
+- Read back SCTLR\_EL1, TCR\_EL1, both aligned translation bases and CNTFRQ\_EL0 at the first source-only panic. Check the generated CPU IDs, PSCI HVC, GICv3 ranges, DRAM and 62.5 MHz counter before comparing clocks. No secondary XNU CPU startup claim.
+- PSCI CPU\_ON in an isolated A710 virtual guest now exercises a distinct CPU1 stack, entry context, MPIDR, affinity and a masked virtual timer. CPU0 confirms a second 62.5 MHz timer expiry after enabling 16 KiB page translation. This proves neither interrupt delivery nor XNU SMP.
+- With TCG single-thread icount shift=1 and idle sleep, the Cortex-A710 pauses at the expected instruction after WFI. The source-only kernel still halts at the Image4 dependency.
+- The isolated Cortex-A710 guest wakes CPU0's virt redistributor and delivers two successive virtual timer PPIs through real EL1 exception vectors. It checks pending, IAR1, completion and quiescence under 16 KiB translation. XNU SMP is untested.
+- The Darwin arm64 panic arguments identify preemption-disabled timeouts. The recorded 62.5 MHz counter, gross duration, net interval and threshold are cross-checked before a control is accepted. Other timer panics do not qualify.
 
 ### Completion criteria {#cpu-completion}
 
@@ -142,9 +190,17 @@ Components: `ArmCpu`.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [The ArmCpu weak providers need storage at link time. A board patch defines them without initiating an idle transition.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/patches/xnu/madrid-armcpu.patch)
+- `source`: [The ArmCpu weak providers need storage at link time. A board patch defines them without initiating an idle transition.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/patches/xnu/madrid-armcpu.patch)
 - `host`: [Both kernels passed segment bounds and stack checks. DEVELOPMENT has the counter, RELEASE does not. Full prelink failed separately.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52127360940/job/161185899101)
   Command: <code>bash tools/build.sh reference</code>. Revision: `5647a5018f40ec169c7a880fb4f01b457fa70dbd`.
+- `host`: [All five QEMU guests passed. The max CPU entered the 16 KiB translation regime and the A72 controls did not. The same portable suite passed after each handoff.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52150986297)
+  Command: <code>MADRID_QEMU_FIRMWARE=/tmp/virtual-panels bash tools/build.sh qemu</code>. Revision: `d5f77d1c03bf4267c568722bacfa1c5936c0d633`.
+- `host`: [Local QEMU 11.2.0 executed the independent source kernel. Panic at trust\_cache\_runtime\_init.cold.3+0x28 reported image4 interface not available. No fileset, root disk, external NIC or hardware was supplied. The diagnostic returned failure.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52153193707)
+  Command: <code>python3 tests/qemu/native.py --standalone madrid-standalone --efi madrid-darwinboot --firmware edk2-aarch64-code.fd --variables edk2-aarch64-vars.fd --output qemu-xnu --timeout 36</code>. Revision: `dc2b30963965a5556660e4e3aaf58c63c27c9762`.
+- `host`: [New 49-object synthetic probe with the cited release EFI, Windows QEMU 11.2, Ubuntu AAVMF. Both shift 1 and 2 passed. With only one CPU the guest stopped at 08003 as required.](https://unixnu.com/reference/qemu)
+  Command: <code>python3 tests/qemu/run.py --dtb madrid.dtb --efi madrid-darwinboot --firmware AAVMF_CODE.fd --variables AAVMF_VARS.fd --timers timers-95ffb76</code>. Revision: `95ffb76d30522612e910a9928f25e5a5e7e300c1`.
+- `host`: [Windows QEMU 8.2.0 and 11.2.0 with the 64e23b4 EFI and DTB. Both clocks delivered CPU0 INTID 27 twice. The missing CPU1 control failed at 08003 with zero acknowledgements in its window.](https://github.com/qemu/qemu/blob/v8.2.2/hw/intc/trace-events#L107-L111)
+  Command: <code>python3 tests/qemu/run.py --timers results --dtb madrid.dtb --efi madrid-darwinboot --firmware AAVMF_CODE.fd --variables AAVMF_VARS.fd</code>. Revision: `64e23b4ccef9c4eb930a2bf5bd8d8a2456acb7a1`.
 
 ## Memory and DMA {#memory}
 
@@ -163,10 +219,25 @@ Components: `ArmSmmu4K`.
 ### Procedure {#memory-procedure}
 
 - Regenerate the exclusions with tools/reservations.py and compare with --check.
+- Run python3 tools/memory.py for template checks. For a private snapshot supply --kernel, --fdt, --map, --version and --stride from the same target handoff.
 
 ### Development findings {#memory-findings}
 
-- The extracted map contains 64 fixed and 12 dynamically allocated reservations. The OTA omits populated RAM banks.
+- Only QEMU virt uses these test addresses. The 16 KiB CPU test maps a read-only alias of one backing page. EL1 read and write translations are checked separately and neighboring pages must remain unmapped.
+- The default continuous window uses a 32 MiB block and a 256 MiB allocation. The static Kernel range alone falls short by 25182208 bytes after alignment. Only count candidates from same-boot GetMemoryMap descriptors intersected with populated DRAM and filtered by all fixed reservations.
+- The upstream fixed payload page \[0xa70ff000,0xa7100000\) is inside the Madrid no-map ADSP/SLPI range \[0xa1400000,0xa7300000\). The staged DXE excludes 64 fixed board reservations and requires a dedicated firmware allocation with matching owner, raw bounds and page extent. Live DDR and 12 dynamic reservations remain unverified.
+- Require resolved 64-bit reg tuples for all 12 required dynamic reservations, 459608064 bytes before alignment. Verify DDR containment, alignment, allowed extents, uniqueness and owner types. Missing nodes in a host capture remain unresolved.
+- Use the current GetMemoryMap stride and version and one snapshot for the payload and every dynamic request. Count no read-protected, write-protected, runtime or read-only pages for kernel staging. No device address has been chosen.
+- The 0x47fef000 ArmVirt working FDT overlapped the old synthetic dump region. The guest now reserves \[0x64000000,0x80000000\) above the payload and checks the PEI copy before creating either allocation. The physical map remains unknown.
+- Require exclusive aligned ramfb pages and disjoint GOP and DarwinBoot windows. Check both bounding pages with AT S1E1R and replay the actual geometry from serial.
+- The Madrid OTA CDSP FAR is a device aperture with no reg or size. Check its sole reciprocal compute-cb@10 binding, explicit 64-bit cells, type, range and two unique handles in DXE and on the host. No IOVA is used as RAM.
+- Reject dynamic grants overlapping the binary FDT reserve block. A candidate descriptor must also have single-bank ADT geometry and coverage of every grant by one readable non-runtime reserved descriptor. Neither a candidate nor a synthetic fixture verifies a physical allocation.
+- Compile the Madrid reservation and dedicated HOB checks with Mu Basecore FdtNodeOffsetByPropValue. The older FdtNodeOffsetByPropertyValue spelling is confined to the ArmVirt probe.
+- Use one allocation check in PEI and DXE. The producer takes independent physical bounds, requires in-tree big-endian properties and a unique page-rounded reserved allocation before publishing the unrounded limits exactly once.
+- The SEC argument must be one aligned UINT64 in exactly one HOB. Independently parse PHIT v9 to its END without following saved pointers, then compare the reserved allocation, saved bounds, FDT exclusion ranges and actual EFI page types.
+- Count full 16 KiB pages to the next V57AP mapping or retained extension using mapped extents including zero fill, adjacent \_\_KLD and \_\_LASTDATA\_CONST. Attribute \_\_DATA in the Madrid input archives separately.
+- Reserve a zero-fill texture only in the test executable. Keep the sub-MiB guest limit, leave a guard before and after the live source, and map 779 or 153 texture pages separately from the firmware framebuffer.
+- Only the headless timer fixture maps three 16 KiB Device pages for the virtual distributor, CPU0 redistributor and PPI registers. Exception vectors and the result are bounded by the synthetic text and BSS.
 
 ### Completion criteria {#memory-completion}
 
@@ -174,7 +245,7 @@ Components: `ArmSmmu4K`.
 
 ### Current limits {#memory-limits}
 
-- The synthetic ADT is a serialization test and must never be packaged.
+- The OTA is missing populated DRAM. A candidate count does not resolve dynamic reservations, prove allocation or establish ownership at ExitBootServices. Multiple banks cannot directly feed the current ADT serializer.
 
 ### Next action {#memory-next_action}
 
@@ -182,7 +253,15 @@ Components: `ArmSmmu4K`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [The extracted map contains 64 fixed and 12 dynamically allocated reservations. The OTA omits populated RAM banks.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/dts/madrid-reserved.dtsi)
+- `source`: [The extracted map contains 64 fixed and 12 dynamically allocated reservations. The OTA omits populated RAM banks.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/dts/madrid-reserved.dtsi)
+- `host`: [On QEMU max, EL1 addresses for the four 4 KiB offsets matched the inactive ArmSmmu4K entries. Writes to the read-only alias and access to either neighbor were rejected by translation probes.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52150986297)
+  Command: <code>MADRID_QEMU_FIRMWARE=/tmp/virtual-panels bash tools/build.sh qemu</code>. Revision: `d5f77d1c03bf4267c568722bacfa1c5936c0d633`.
+- `host`: [The two diskless ArmVirt cases read back the exact Mu RELEASE driver from the firmware volume and verified the DT and dedicated allocation checks. Its SHA256 matched 0ca271b7605b332cc779d7ef1dfb4d9cdaa061804664dfa1eba0f7c533d312fa.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52184857702)
+  Command: <code>MADRID_QEMU_FIRMWARE=/tmp/virtual-panels bash tools/build.sh qemu</code>. Revision: `985b214d3220d809b772ff87d031daee83ee93ae`.
+- `host`: [The 32-bit and 64-bit /chosen tests each required verified loader placement via fw\_cfg, PEI rejection tests and one matching Mu RELEASE DXE. The eight virtual cases passed 121 trace checkpoints.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52186205527)
+  Command: <code>MADRID_QEMU_FIRMWARE=/tmp/virtual-panels bash tools/build.sh qemu</code>. Revision: `94f85c3a297459c0de32d5a142edb0383af4ed8f`.
+- `host`: [Eight virtual cases passed 123 milestones. Both saved 60 HOBs, 40960 FDT bytes, 86 reserved pages and the same 349568 packed bytes. The 32/64-bit cases had 93/106 actual EFI descriptors.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52187422901)
+  Command: <code>MADRID_QEMU_FIRMWARE=/tmp/virtual-panels bash tools/build.sh qemu</code>. Revision: `1c11d3fde4b63a3c6c6868ca8d344a518768154c`.
 
 ## Storage and root {#storage}
 
@@ -203,6 +282,17 @@ Components: `ArmSmmu4K`.
 ### Development findings {#storage-findings}
 
 - Regenerating the 44-rail map preserves UFS vccq sharing, PHY supplies and the 4 KiB DMA exclusion. All 51 UFS comparisons still pass.
+- Transport checks cover the entire padded v4 envelope and any extra bytes in the boot partition. No GPT, userdata range or real storage action is inferred from a successful round trip.
+- The Android v4 reader rejects literal legacy handoff addresses and signatures in the firmware prefix. A negative scan cannot qualify compressed firmware or an actual device.
+- The 16 GB / 1 TB profile is checked in a read-only kernel routine using paired GPT snapshots, separate media geometry and a shared controller generation. Sector-relative reads preserve the first LBA and use only three sectors at the tail. There is no HCI activation or block write path.
+- Local driver parity passed on 408 synthetic GPT cases \(61 accepted, 347 rejected\) and 1030 relative page indices. The real Madrid primary and backup tables have not been supplied.
+- Prefix GPT sort keys to avoid an EDK II GUID type collision. All 408 host parity cases and 1030 page checks passed again. UFS supply links are unchanged.
+- Require distinct LUN 0 and 4 Block I/O handles separated by absent LUNs 1..3. Split identification, capacity, primary and secondary read failures.
+- The expanded regulator tree keeps both UFS providers unchanged. The stock comparison still verifies 51 UFS fields. Both reference LUN paths remain read-only.
+- The enlarged power graph retains the same 51 UFS comparisons. No camera or VIDC staging path owns any storage buffers or requests a disk write.
+- The aggregate capture audit requires independent media geometry together with all four primary and backup reference GPT exports. A different final block fails even when both GPT copies agree.
+- Generate only SCSI READ CAPACITY\(16\) and READ\(16\) for one generation. Validate two fixed GPT headers and bounded array geometry before reading either array, then qualify the LUN 0 and 4 pair and expose only relative userdata pages. Reject short, oversize, stale, wrong-LUN and check-condition replies.
+- Compare the synthetic UFS devices via SCSI I/O and Block I/O on QEMU. The test requires 12 exact CDBs, matching both GPT copies per LUN, 7 userdata sectors and one zero-filled tail sector. Neither the QEMU PCI path nor the host callback drives an SM8975 controller.
 
 ### Completion criteria {#storage-completion}
 
@@ -218,7 +308,13 @@ Components: `ArmSmmu4K`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [The reference inclusive bounds give 252954611 sectors. Both CRCs and complete partition arrays must agree.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/package/layout.toml)
+- `source`: [The reference inclusive bounds give 252954611 sectors. Both CRCs and complete partition arrays must agree.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/package/layout.toml)
+- `host`: [Python and C agreed on both logical units, overflow bounds, misalignment, redundant headers and recomputed table mutations. A changed generation and a failed read clear the result.](https://uefi.org/specs/UEFI/2.11/05_GUID_Partition_Table_Format.html)
+  Command: <code>python3 tools/test_drivers.py</code>. Revision: `fc2f65e4a5a2ebb8d58b138dfc2294ae07cd0154`.
+- `host`: [A QEMU UFS device with only LUNs 0 and 4 exposed both GPT pairs. The guest verified first and partial last pages and rejected a stale device generation.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52169864934/job/161322202358)
+  Command: <code>bash tools/build.sh qemu</code>. Revision: `aa52933e256769e5fc0ab5b75061580c8174a668`.
+- `host`: [The in-memory SCSI target verifies all 12 CDBs and transfer sizes and rejects 96 completion faults, 16 content errors, concurrent access and requests beyond the tail.](https://github.com/tianocore/edk2/blob/fbe0805b2091393406952e84724188f8c1941837/MdePkg/Library/UefiScsiLib/UefiScsiLib.c)
+  Command: <code>python3 tools/test_drivers.py</code>. Revision: `fbe0805b2091393406952e84724188f8c1941837`.
 
 ## Display {#display}
 
@@ -240,7 +336,31 @@ Components: `GopFramebuffer`.
 
 ### Development findings {#display-findings}
 
-- The new VIDC tests include the 1208 by 2624 and 596 by 976 dimensions. Input orientation can swap only because all four selected codec XMLs declare that capability. No shared SDE or VIDC mappings were installed.
+- The optional ArmVirt fixture adds 1208x2624 and 596x976 to the three standard ramfb modes. It uses real GOP QueryMode and SetMode. No DSI hardware is present in this environment.
+- The generated panel inventory also carries raw physical dimensions. They agree across the five primary variants. A calibrated HID owner is required to confirm units.
+- Refresh rates 24/30/60/90/120 map to cell indices 4/3/2/1/0. The five primary alternatives also advertise a distinct 120 Hz QSync at index 5 which is excluded. The primary accepts one full-width, 16-line-aligned region. The rear requires a full frame and skips PPS updates.
+- The display provider can stage a separate read-only APPS translation after matching every supplied 4 KiB page to the immutable GPU table. The host compares all 3,728 leaves including different IOVA order and fragmentation. No table is installed.
+- The disposable firmware retains its two additional ramfb modes. The synthetic PEI payload handoff is restricted to a different 2 GiB virtual machine, leaving both 1 GiB screen tests on their original boot path.
+- The ArmVirt-only FDT compatibility function is compiled in the RAM disk module. It is not linked into PanelSelect or the kernel display driver.
+- Both packed-volume paths passed on ArmVirt with the same UniXNU and DarwinBoot release binaries as the two ramfb panel selectors. Sensor source matching uses SSC buses, independent of DSI mode indices.
+- Both temporary ArmVirt panel paths retain the stock 1 GiB geometry. The test PEI payload contract is limited to separate diskless 1.5 GiB VM runs.
+- The temporary firmware now includes the UFS test alongside the unchanged panel selector. The two GOP cases remain separate from the storage probe.
+- After adding radio power rails the overlay comparison still matches 735 display fields and 35 timing records.
+- The shared ArmVirt build now restores each UFS descriptor length separately before preparing the same ramfb mode list.
+- Accept only entire in-bounds rectangles, respecting separate source and destination pitches and preserving padding. Native host tests compare both padded framebuffers and the last two rows with guard words.
+- Use independent QMP captures at menu and EL1 completion. Pin 3,751,488 visible pixels across separate 1208x2624 and 596x976 virtual modes. Physical display clocks and refresh remain untested.
+- The disposable ArmVirt firmware links FdtLib for the independent volume application. The two ramfb modes and their RGB reference digests are unchanged.
+- Both GOP modes reached the BGRX scanout in 4e73c99 before the independent diskless failure. Restrict the UART handoff checks to the ArmVirt DXE.
+- Both HID descriptor replays still pass with the IOA2 haptic test and its generated RAM spans in the same guest binary.
+- Both virtual panels now draw through a 16 KiB mapping. Check all 3096 and 572 inactive GPU leaves against the EL1 physical translations before comparing QMP scanout.
+- The two staging pools map 3,728 leaves for each of 25 nominal refresh pairs. The panel scanout ABI now uses the common Art v2 identity. No DMA or refresh command is submitted. The GPU and SDE staging tables require exactly 14 and 12 pages. Sizing both pools at 16 pages leaves 80 KiB below the guest mapping limit.
+- The 25 paired panel checks still walk 3728 GPU and SDE leaves. The codec has its own staging API and receives no privileged alias to either display pool.
+- The new GLINK pools are independent of display timing and SDE mappings. The recompiled guest still checks both scanouts using the original two panel records.
+- The ArmVirt build retains the same ramfb mode selection and isolated page allocations when embedding the independently compiled Mu disk module.
+- Run the fw\_cfg PEI fixture only for packed test volumes with explicit placement data. The normal ramfb paths have no test placement and keep their own framebuffer allocation.
+- The shared host test now emits five QSH reports after both digitizer packets. Keep the dual-display geometry checks and the AArch64 scanout fixture unchanged.
+- Drive full-frame CPU copies from explicit NativeMetal waits and PresentDrawable records to both GOP destinations. Separate 4864 and 2560 byte producer pitches from 4832 and 2384 byte display pitches and require retirement before reuse.
+- Keep the ArmVirt display modes and reserved framebuffer ranges intact alongside the SCSI test. The SCSI C type shims exist only in UfsProbe.
 
 ### Completion criteria {#display-completion}
 
@@ -256,7 +376,13 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [The links share controller references and need independent panel and TE selection.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/drivers/MadridDisplay.cpp)
+- `source`: [The links share controller references and need independent panel and TE selection.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/drivers/MadridDisplay.cpp)
+- `host`: [The control guest exercised both no-display and 800x600 input, including the new geometry checker. Neither was classified as a Madrid panel.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52149881645)
+  Command: <code>bash tools/build.sh qemu</code>. Revision: `177eeb16798806c3ee54be83e2c44ff95f919294`.
+- `host`: [The panel tests recorded 1208x2624 at 4832 bytes per row and 596x976 at 2384. Both independent VM boots passed all eleven checkpoints. QMP captured the actual UniXNU menus at these resolutions.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52150986297)
+  Command: <code>MADRID_QEMU_FIRMWARE=/tmp/virtual-panels bash tools/build.sh qemu</code>. Revision: `d5f77d1c03bf4267c568722bacfa1c5936c0d633`.
+- `host`: [QMP captured the EFI menu and a separate guest chart in each mode. Host and EL1 RGB rows matched byte for byte across 3,751,488 pixels.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52169864934/job/161322202358)
+  Command: <code>bash tools/build.sh qemu</code>. Revision: `aa52933e256769e5fc0ab5b75061580c8174a668`.
 
 ## Input {#input}
 
@@ -279,6 +405,23 @@ Components: `QcomGeniSpi`.
 ### Development findings {#input-findings}
 
 - The new admission tests do not connect the VIDC client to either touch controller. Both Goodix identities, six files and point fixtures are unchanged.
+- The member checker verifies both MadridTouch.o and MadridGoodix.o even after extracting them from their final static library.
+- The kernel bridge reports up to ten contacts in a 62-byte input report per panel. FIFO tests exercise simultaneous slot 7 on two controllers, both rear rotations, palm release, reentry rejection, failed delivery, retry and shutdown. hid-tools parsed both descriptors and the two corner contacts. No real device was opened.
+- Damage rectangles use the post-rotation panel coordinate space. Source touch geometry and separate GT9926N and GT9615V HID streams were retested against the expanded display table.
+- Sensor HID bindings use the current QSH generation, SUID and confirmed bus identity. They expose the upstream kind descriptor and consume fixed-point events once per timestamp, separately from Goodix reports.
+- Both Goodix descriptors and ten-contact down/up sequences passed again with the storage code linked in the portable test.
+- The two touch buses remain separate from FIG SPI. All 33 stock touch fields and both descriptor replays pass.
+- Shared wiring generation still matches the Goodix files after adding the ODM audio parser, and both live HID fixture descriptors still decode ten fingers.
+- Panel identities and controller assignments remain stable across regeneration of the Awinic waveform table. Both 10-contact HID fixtures parse.
+- Support optional work-loop IRQ dispatch after an exclusive verified probe. Allow only Berlin single-byte sync to a separately confirmed touch address. Refusal retains one HID frame without replaying the SPI transfer. Ambiguous reads or writes force reprobe.
+- Both SPI touch profiles and the six Goodix file fingerprints survived the GPU manifest regeneration. The host replay still parsed HID IDs 0 and 9 on both panels.
+- The GENI camera wrappers use the confirmed QUP2 and QUP3 instances. Both Goodix SPI routes still emit the expected ten-contact HID reports with IDs 0 and 9.
+- The additional remote transport records leave both Goodix routes intact. The two host HID decoders still see ten simultaneous contacts from the checked SPI path.
+- Keep the two Goodix transports in the shared freestanding build. Their HID reports remain local and cannot enter the ADSP transmit queue.
+- Compile the two Goodix IOHIDDevice endpoints as a separate arm64e client. Per-connector descriptor, feature and timestamped reports share the existing SPI session. Require six actual kernel imports, retain rejected frames, and defer IOHIDFamily binary binding and registration.
+- Keep both IOHIDDevice objects independent. Verify matching family headers, separate service identities, the QSH Feature 1 interval and latency, and input report 2 for all five sensors.
+- Reject nested close while IOService termination is in progress. Host-only consumer callbacks exercise both services during the termination attempt.
+- Keep the freestanding memcpy declaration scoped to the Metal client so that neither HID compilation recipe can resolve kernel headers through it.
 
 ### Completion criteria {#input-completion}
 
@@ -286,7 +429,7 @@ Components: `QcomGeniSpi`.
 
 ### Current limits {#input-limits}
 
-- No on-device calibration, panel power, IRQ acknowledgement, proprietary extended frame or HID delivery is confirmed. The FIFO entry points require the provider to configure clocks and chip select first.
+- The transport and descriptors have no validated V57AP IOHIDDevice sink. Raw MDSS values require confirmation in 100 micrometre units. Calibration, clocks, panel power, proprietary extended frames, interrupt acknowledgement and real HID delivery remain unverified.
 
 ### Next action {#input-next_action}
 
@@ -294,7 +437,11 @@ Components: `QcomGeniSpi`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [The rear controller reports 976 by 596. The same orientation as the front panel would misroute touches.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/drivers/Madrid.c)
+- `source`: [The rear controller reports 976 by 596. The same orientation as the front panel would misroute touches.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/drivers/Madrid.c)
+- `host`: [Both SPI models passed version, IC and IRQ binding, six-byte TX-only sync, one-shot delivery retry, malformed frame, bus failure, timeout, release and reprobe checks. HID parsing used the IRQ output.](https://github.com/goodix/goodix_ts_berlin)
+  Command: <code>python3 tools/test_drivers.py --hid</code>. Revision: `6c4b81587d43cf4ebf59cc63fe2916d77e4e8ce2`.
+- `host`: [Both synthetic controllers passed simultaneous contact, allocation and delivery failure, release and termination retry, removal and reference ownership tests with a host-only IOHIDDevice double.](https://github.com/apple-oss-distributions/IOHIDFamily)
+  Command: <code>python3 tools/test_drivers.py --hid</code>. Revision: `e31e90a24c27ad6cbe981650d12a1a4124065b03`.
 
 ## GPU {#gpu}
 
@@ -316,7 +463,26 @@ Components: `ArmSmmu4K`.
 
 ### Development findings {#gpu-findings}
 
-- Each VIDC data range is local to its SID. Equal IOVAs across the separate bitstream and pixel contexts are valid. The GPU remains separate and requires its own ownership checks.
+- The guest uses the board ArmSmmu4K path to map its own real memory in an inactive three-level table, walks all four leaves and compares each PA to a CPU translation. No GPU context is installed.
+- Member verification now requires the original Mach-O deployment target on MadridDisplay.o and ArmSmmu4K.o.
+- The extra panel metadata does not alter scanout geometry or GPU address generation. All paired scanout cases were rerun with the extended structure.
+- Two disjoint ArmSmmu4K pools cover the same physical frames for all 25 nominal refresh pairs. Tests corrupt the final leaf, permissions, pool link and shareability. Each mismatch refuses the display plan before touching the output table.
+- The expanded portable archive includes the QSH HID and QRTR objects. The SDE staging suite runs before the new sensor tests and still checks the independent pair of 4 KiB translations.
+- The shared driver archive now includes read-only storage. GPU 4 KiB leaf coverage remains distinct from 4 KiB UFS logical sectors.
+- The new PCIe and FIG SID mappings use the APPS SMMU only. All 18 stock GPU checks pass.
+- The CPU presentation adapter verifies an owned coherent BGRA8 view against the texture token, VA, address generation and completed producer sequence. This exercises no 850 command submission.
+- The audio IOVA exclusion and stream identifiers belong to the APPS SMMU. No GPU VA, SDE pool or existing 4 KiB context is reused.
+- The arm64e portable archive with the new audio source still uses the pinned NativeMetal schema and the 4 KiB walker.
+- The QEMU test builds read-only NC ArmSmmu4K mappings over the actual aligned ramfb. Compare the first and last byte of every 4 KiB leaf to translated CPU addresses without activation.
+- Reconcile 89 passive Adreno fields, six pools and 98 levels against the Madrid overlay. Cover GPUCC, GX, HFI, GMU, QMP, reserved sync memory, QFPROM metadata and both GEM paths. Keep the 49-bit TBU separate from 32 to 39-bit three-level GPU tables.
+- All 248 selector, DDR and level queries matched the vendor rows, including distinct 1025 MHz bus votes. Only 29 whole rows are unique. No selector, memory type or calibration is guessed.
+- Parsed the OTA GMU headers at 16 alignments and rejected 2,944 single-bit header changes. One 40-byte span at 0x10007f98 has no covering preallocation. All four spans are file metadata only. The kernel check uses corecrypto after initialization. No MMIO, firmware execution, secure context or NativeMetal submission.
+- All 89 Adreno comparisons, 98 operating rows and six pools survived the clock updates. The new VIDC tables use the APPS profile and never attach to a GPU stream.
+- The portable archive now includes a shared-memory receive parser. It has no GPU access and leaves the six Adreno pools, four selectors and 98 operating points unchanged.
+- ADSP TX state is private CPU memory, not an additional GPU mapping. Rebuild the existing Gen8 and 4 KiB translation objects alongside it.
+- Keep GPU objects in the portable archive while isolating the C++ IOHID compilation recipe and its dependency files. The per-object budget includes the Adreno tables.
+- Use the real planner's PresentDrawable with one wait, one registered texture and one read-only relocation. Check the XNU backend, addresses, generation, producer context and retirement. A synthetic CPU fulfills test waits. No PM4 submission, GPU power or hardware execution.
+- The EL1 timer test still checks four inactive 4 KiB GPU mappings before the interrupt test. Panel and generic framebuffer fixtures keep the virtual interrupt controller unmapped.
 
 ### Completion criteria {#gpu-completion}
 
@@ -332,27 +498,38 @@ Components: `ArmSmmu4K`.
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [The currently catalogued NativeMetal chain pulls in a different Adreno platform. Madrid does not enable those providers.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/drivers/Madrid.c)
+- `source`: [The currently catalogued NativeMetal chain pulls in a different Adreno platform. Madrid does not enable those providers.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/drivers/Madrid.c)
+- `host`: [The inactive GPU table resolved all four 4 KiB leaves of the physical page shared with the live 16 KiB EL1 test. No hardware commands were submitted.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52150986297)
+  Command: <code>MADRID_QEMU_FIRMWARE=/tmp/virtual-panels bash tools/build.sh qemu</code>. Revision: `d5f77d1c03bf4267c568722bacfa1c5936c0d633`.
+- `host`: [Prior to extending GPU metadata the translated DSI-1 and DSI-2 tests matched 774 and 143 actual CPU pages to 3096 and 572 GPU leaves respectively. These are synthetic ramfb mappings.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52176048381)
+  Command: <code>MADRID_QEMU_FIRMWARE=/tmp/virtual-panels bash tools/build.sh qemu</code>. Revision: `cf5400b95a4d879cf81f3b863fa87042b173c088`.
+- `host`: [The locked offline Rust planner produced 768 bytes with SHA-256 92267ee692a9a8c58ce985d030078dd2af0eaeb98de6194cc67a77139aef662c. Host tests rejected 6144 individual bit changes and 6080 independently rechecksummed variants.](https://github.com/UniXNU/NativeMetal)
+  Command: <code>python3 tools/metal.py</code>. Revision: `100be55dc19f8387753a0dee00e3eee9fc9fedf5`.
 
 ## Network {#network}
 
-`planned`
+`implemented`
 
 ### Hardware and dependencies {#network-inputs}
 
-- CNSS reserved memory request from the stock tree.
+- FIG, WCN8850, PCIe RC0, two GENI SPI paths, PMH0104 GPIO, MHI and direct-link nodes from the pinned Madrid OTA.
 
 ### Configuration {#network-configuration}
 
-- Retain the reservation without advertising an active network endpoint.
+- Preserve inactive routes, IOVA exclusions and supply constraints. Leave the hardware revision and board file unselected.
 
 ### Procedure {#network-procedure}
 
-- Compare the generated reservation map with the stock overlay.
+- Compare the DTB with the merged OTA using tools/compare\_stock.py and recompute the FIG index with tools/firmware.py.
 
 ### Development findings {#network-findings}
 
 - The allocation request does not specify a working WLAN transport.
+- All 117 normalized fields match. WLAN and BT share six supply resources. The upper common bound on pmh0104\_c\_s3 is 1372000 microvolts.
+- The 17cb:1111 PCI module alias is not live discovery. FIG has 70 entries and four Madrid board candidates. No calibration, MAC or region inferred.
+- The audio subnode names a CNSS reservation. Treat its 384 MiB hole as an excluded range in the audio context only. All 117 wireless endpoint comparisons still pass.
+- The GPU AOSS QMP clock has zero argument cells. Adding its provider metadata leaves all 117 FIG radio checks and the 70-member firmware inventory unchanged.
+- All 117 radio comparisons still pass with the new camera I2C buses and shared interconnect providers in the DTB. FIG SPI pins and MHI routing are unchanged.
 
 ### Completion criteria {#network-completion}
 
@@ -360,15 +537,17 @@ Components: `ArmSmmu4K`.
 
 ### Current limits {#network-limits}
 
-- There is no verified wireless transport.
+- Only routing and metadata checks are implemented. No active PCIe, WLAN or BT transport.
 
 ### Next action {#network-next_action}
 
-- Identify the exact CNSS provider and power constraints.
+- Verify the installed silicon, providers, power and board identity on the actual device.
 
 ### Evidence {#network-evidence}
 
-- `source`: [The allocation request does not specify a working WLAN transport.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/dts/madrid-reserved.dtsi)
+- `source`: [The allocation request does not specify a working WLAN transport.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/dts/madrid-reserved.dtsi)
+- `source`: [Passive FIG and WCN8850 power and control paths with IOVA holes.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/dts/madrid-wireless.dtsi)
+- `source`: [The driver alias is 17cb:1111. Neither firmware family nor board revision was selected.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/evidence/firmware.json)
 
 ## Audio {#audio}
 
@@ -391,6 +570,22 @@ Components: `NativeIOA2Audio`.
 ### Development findings {#audio-findings}
 
 - The XML reader selects video MIME entries only. Existing NativeIOA2Audio, TFA and Awinic checks passed against the updated 55-file inventory.
+- The verifier checks that the separate 197-slot donor comparison matches the binding compiled by the kernel build, while the portable build retains its own audio objects.
+- The common harness checks the amplifier topology alongside both HID streams and both display translation tables. The regenerated TFA and Awinic records are byte-identical.
+- The QRTR service-400 tests use a separate six-port sensor client. The regenerated header preserves the three TFA addresses and Awinic identities. No audio endpoint is inferred from a sensor service.
+- The build links the storage and IOAudio2 tests in one guest. The speaker routes, haptic candidates and readiness checks are unchanged.
+- Adding WLAN and Bluetooth rails left all 21 audio comparisons intact.
+- Match 141 sound card, pin, GPR, SMMU and Awinic properties. The ODM mixer and factory controls assign top 0x34, bottom 0x36, back 0x35. The PM3 name bottom maps to the back path.
+- Require RX-4 stereo profile playback through a protected graph and an explicit calibrated three-channel matrix. Each 10 ms period converts the NativeIOA2 S16 ring to 5760 S32\_LE bytes in a separately leased 16 KiB page. Validate write completions independently of hardware clock progress. No graph setup, actual slot order, calibration, DMA or speaker output has been verified.
+- Drive a bounded one-shot work loop from the actual NativeIOA2 7-bit peak stream. Require controller identity, RAM readback and provider calibration. Keep AHS unpublished and never choose an unverified motor or drive level.
+- Both local RAM files match all 15 generated waveform spans. Single-bit mutation at each of 4699 byte positions was rejected by the C parser.
+- All 141 audio routing checks still match. The Windows PCM fixture now rounds actual PE buffer addresses up to 16 KiB with spare capacity independently of the input section placement. PCM playback remains gated on the real graph and calibration.
+- The 141 audio transport comparisons and PCM, haptic and amplifier host replays pass with the camera pins and additional supply clients present.
+- Feed complete adsp\_apps messages into the calibrated PCM completion validator only on the ADSP edge with the expected stream generation. The 512-byte grant cannot release pages twice or advance the audio clock.
+- Acquire the smallest suitable advertised ADSP intent before preparing a calibrated AudioReach WRITE\_V2. A GLINK completion removes a credit but leaves the mapped PCM page pending until the independently checked GPR completion.
+- Compile the separate IOHID client with the board header closure, retaining IOAudio2 as an independent library and verification input.
+- Verify the shared board archive with NativeMetal command validation while leaving the audio library, calling conventions and ownership separate.
+- Count PCM frames only after the last GPR fragment commits. Pin the page across retries and refuse premature completions. Recheck IOA2 epoch, route and volume around every commit. A changed endpoint terminates the transfer even if a commit raced a stop. Clear the DMA pool after quiescence.
 
 ### Completion criteria {#audio-completion}
 
@@ -406,11 +601,15 @@ Components: `NativeIOA2Audio`.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [The speaker path requires mask 7. The independent actuator needs a complete operations table and never implies firmware readiness.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/drivers/Madrid.c)
+- `source`: [The speaker path requires mask 7. The independent actuator needs a complete operations table and never implies firmware readiness.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/drivers/Madrid.c)
 - `host`: [The post-build donor check verified all 197 IOAudio2Device vtable slots. The verified assembly matched the kernel build input. The overall job failed separately on signing and prelink.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52124664241/job/161177322879)
   Command: <code>bash tools/build.sh audio</code>. Revision: `c23ee297da5cc966886bfaf3de120ac9d6226582`.
 - `host`: [All 197 slots matched. The validated assembly was byte-identical to the compiled input.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52127360940/job/161185899101)
   Command: <code>bash tools/build.sh audio</code>. Revision: `5647a5018f40ec169c7a880fb4f01b457fa70dbd`.
+- `host`: [Windows x64 passed real 369-frame peak extraction, calibration gates, one-shot pacing, overrun, cancellation and failed stop retry with a virtual actuator.](https://github.com/UniXNU/NativeIOA2Audio)
+  Command: <code>python3 tools/test_drivers.py --hid</code>. Revision: `7811db0fe7c533d1b0bffa2031682211769430c5`.
+- `host`: [54 interrupted GPR transfers across nine split positions, stale and premature page completions, muted data, final submission accounting and pool clearing passed on a synthetic stream.](https://github.com/UniXNU/NativeIOA2Audio/blob/7811db0fe7c533d1b0bffa2031682211769430c5/include/NativeIOA2Audio.h)
+  Command: <code>python3 tools/test_drivers.py</code>. Revision: `7811db0fe7c533d1b0bffa2031682211769430c5`.
 
 ## Power {#power}
 
@@ -431,6 +630,9 @@ Components: `NativeIOA2Audio`.
 ### Development findings {#power-findings}
 
 - The generated graph includes SDE CX, DCX, MX and MXC. Four new edges share one existing regulator and add three providers. OTAs and local graph checks agree on 53 supply links, 16 consumers and 44 regulators.
+- 18 consumers and 70 supply references now cover 51 resources. Wireless calibration uses a PBS service with no inferred voltage.
+- 20 consumers reference 54 resources through 74 direct links. Preserve separate GMXC votes on the shared rail and follow the GX voter to PMH0110 F S1. Generate no voltage or clock requests.
+- Reproduced 33 consumers, 126 direct links and 64 resources. Preserve the separate MMCX and CX voter parents. The shared L5 rail has incompatible camera requests at 1.8 and 3.3 V. No vote is issued.
 
 ### Completion criteria {#power-completion}
 
@@ -446,7 +648,7 @@ Components: `NativeIOA2Audio`.
 
 ### Evidence {#power-evidence}
 
-- `source`: [Board callback storage establishes a static interface without declaring display or GPU activity.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/configs/madrid_defconfig)
+- `source`: [Board callback storage establishes a static interface without declaring display or GPU activity.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/configs/madrid_defconfig)
 
 ## Image assembly {#packaging}
 
@@ -468,7 +670,46 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Development findings {#packaging-findings}
 
-- The kernel now includes only computed VIDC limits. The QEMU fixture uses a 16 GiB plus 2 MiB invalid ADT and separate valid but unavailable controls. Neither the carrier OTA nor its video XMLs are embedded.
+- The AArch64 test guest is linked separately from XNU. Validate the PC-relative end symbol, every RELATIVE fixup and the dedicated CPU1 stack below 1 MiB. The Cortex-A710 case uses the same stock firmware and read-only ESP as the A72 control.
+- Cross-run verification checks the binaries against the native and reference reports, both Linux builds against a fresh DTB, and each FAT input against the pinned identity. An optional independent link must reproduce both mapping reports and the exact private fileset.
+- The standalone link uses the existing object tree with the arm64e thread-start linker mode for QEMU only. The fileset input must still carry its chained-fixups command and match the staged copy byte for byte.
+- The native QEMU observer checks the executable and published EFI digests and constructs a read-only private ESP. There are no external disks, V57AP kernelcache components or root volume.
+- The final fileset must contain 28 executable extensions and the source XNU. Check all 35 bundle records including 7 codeless KPIs, the 24 retained personalities and the AppleImage4 defaults match against the pinned input.
+- The additional HID object is included in the normal -Oz archive and in the freestanding QEMU guest. The host-only report reader is excluded from both.
+- The upstream package entry point supports a local --dry-run and --check. The offline bundle requires successful same-revision hardware and UEFI runs plus the kernel build, verifies the downloaded inputs and retains a source archive and checksums.
+- An independent Android v4 reader checks padded sections, the gzip and FDT boundary, aligned UNXNFAT1 and hashes. A temporary volume-only fixture must round-trip and must fail the production inspection because it contains no executable FD.
+- The DEVELOPMENT input audit requires the transfer planner and SDE table entry points. No table pools are embedded in the device kernel.
+- The isolated ArmVirt build embeds the pinned UniXNURamDiskDxe source in its firmware volume with DiskIo and FAT. The test fixture supplies a synthetic HOB and two distinct packed FAT handoffs. Neither firmware nor fixture is a Madrid FD or a BootShim.
+- edk2-stable202502 exports FdtGetProperty. An ArmVirt-only translation unit returns its Data member or NULL with the original length for the newer FdtGetProp call. The package source and release toolchain are unchanged.
+- ArmVirt with the unchanged UniXNU RAM disk source booted the portable guest via the mailbox and FDT /chosen in independent virtual machines. Bundle assembly requires both serial logs and names the number of tested cases from the verifier.
+- Supersede the virtual fixed-address handoff. Pin and stage only the FDT path of the RAM disk DXE from the upstream package. The read-only driver validates trusted allocation ownership, FDT disjointness and the complete packed FAT envelope before block publication. There is no board PEI, BootShim or flashable image yet.
+- The UFS case uses two sparse, read-only QEMU media. The bundle requires the media geometry, GPT, slot and page-read checks before normal EFI handoff. The board image still omits physical userdata settings.
+- Reset the descriptor length on each probe in the disposable edk2-stable202502 UFS driver after an absent unit would zero that in/out value. Do not change board firmware or add filler LUNs.
+- Publish separate QMP menu and guest frames per virtual panel. Resolve the UFS scan source by its actual UfsPassThru.c filename under UfsPassThruDxe.
+- Cross-check the five PCM entry points and the NativeIOA2 cursor, gain and DMA symbols in the arm64e DEVELOPMENT image.
+- Check the live EFI descriptor, DRAM bank, memory reservation block and all resolved reserved-memory tuples before inspecting the first compressed byte. QEMU reserves a private 448 MiB test bank that is not embedded in any board configuration.
+- ArmVirt reached the shell without a volume in chosen32 on 4e73c99. The disposable shim reports rejected map coverage, allocation and FDT checks without changing the DXE decision.
+- The disposable payload and both DTB cell widths share a dedicated area below the dynamic test allocations. Recheck haptics symbols on the kernel path.
+- Align only the ArmVirt ramfb allocation and guard its full rounded size before handoff. Run separate CPU-specific FDT exports for chosen32 and chosen64. Require unambiguous TGran16 and DXE results.
+- DEVELOPMENT symbol inspection now requires the Adreno topology, explicit bin lookup, GMU directory and firmware identity checks. No GPU binary is added to the transport.
+- Archive inspection derives the two additional objects from build\_drivers. DEVELOPMENT kernel auditing requires the camera probe, rail check, flash reservation and VIDC table entry points.
+- Exercise CDSP FAR on both ArmVirt paths. The DXE checks the exact pair, rejects physical extensions, missing cell widths and broken references, and requires a valid status for each resolved grant. Both initrd widths still require the dedicated HOB and reserved allocation.
+- Require the same new transport symbols in the unstripped DEVELOPMENT input as in the host suite. The board still uses -Oz with the unmodified V57AP closure and link policy.
+- Include the RELEASE AArch64 MadridRamDiskDxe from the same Mu build as UniXNU.efi. Embed it as a PE32 section with the pinned file GUID and TRUE dependency. No stock fixed-mailbox driver or test-only recompilation enters the bundle.
+- ArmVirt PEI gets the exact loaded interval via opt/madrid/placement in fw\_cfg. Only the disposable PEIM uses this interface. A production loader still needs validated DDR, resolved reservations and independent ownership data.
+- Use raw EFI descriptors, the independently recorded interval and the sampled UNXNFAT1 table to check a saved handoff alongside the kernel window estimate and reference storage. This path has no board writer or load authorization.
+- Retry pinned Mu Basecore and QcomQshSensors fetches at most twice on transient DNS, connection and upstream server failures. Any lock drift or unrelated error still fails the build.
+- Audit actual fileset interval containment before accepting a candidate. Include the isolated source-interface object and symbol inventory in the offline bundle only, with no new prelink roots or device matches.
+- Add the source-built MadridQshDevice.o and its dependency record to the explicit offline whitelist. Verify that all eight bridge names exist in the DEVELOPMENT kernel and no unqualified class is linked.
+- Retain the strict XNU artifact whitelist when retrying a failed upload once. Include the full source texture only in the zero-fill span of the disposable QEMU Mach-O.
+- Use the standard SCSI I/O protocol only in the disposable virtual UFS application. Replay both new read-only comparison markers, including lengths and command counts. Do not stage virtual media in platform packages.
+- Require a matching source-only observation before bundling. Independently check the EFI inputs, DEVELOPMENT and standalone identities, command line, branch destination, symbol offsets, trap order and serial digest. Unknown faults or incomplete traces fail packaging. A recorded Image4 halt is explicitly an unsuccessful boot.
+- The common suite runs the pinned package/Scripts/smoke.sh with a guarded menu count correction for Tools and finish-on-expect after the degraded exit action. All 20 cases must finish before the host cutoff. Its separate artifact selects text logs, PNGs and a manifest only. It cannot supply a release driver or disk to packaging.
+- Publish six sanitised GDB reports and serial logs under madrid-qemu-clocks separately. Only transient host flags differ between tested clocks, with no guest mutation. Keep transient ADT seeds, firmware variables and general register dumps out of the archive.
+- The local --timers probe requires matching published DTB and EFI digests and a blank AAVMF variable template. Its three serial captures and negative case do not generate release evidence. CI still requires the validation driver for all release guests.
+- A bounded, acknowledged QMP sequence replaces the HMP batch on stdin. An incomplete observation fails immediately. Independent and GDB observations must agree on firmware code and the initial variable template.
+- The offline EFI inventory includes a UART-delimited GIC log. Replaying this trace and matching its hash is required in addition to the CPU guest serial milestones.
+- The separate clocks.json records sanitized start and end ticks, elapsed nanoseconds, net and threshold microseconds only for recognized preemption timeouts. Stack buffers and GDB side files remain temporary.
 
 ### Completion criteria {#packaging-completion}
 
@@ -484,7 +725,7 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [The 96 MiB partition leaves 65536 bytes beyond the configured maximum. The upstream packaging limit caps ASCII arguments at 999 bytes.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/package/check.py)
+- `source`: [The 96 MiB partition leaves 65536 bytes beyond the configured maximum. The upstream packaging limit caps ASCII arguments at 999 bytes.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/package/check.py)
 - `host`: [The AArch64 EFI boot service driver passed the PE check at 48640 bytes and SHA-256 c051278be36da025f094e1802e1d597462cc072454ccf4dfa11cf10e15bcf343.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52124664241/job/161177323205)
   Command: <code>bash tools/build.sh package</code>. Revision: `c23ee297da5cc966886bfaf3de120ac9d6226582`.
 - `host`: [A newly built arm64e fixture passed strict codesign verification with 16384-byte pages.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52127360940/job/161185899101)
@@ -495,6 +736,10 @@ Components: `XnuPrelink`, `DarwinBoot`.
   Command: <code>bash tools/build.sh volume</code>. Revision: `4c6afa0ecb5a041cd83c5bd4072f3ff70430bcfc`.
 - `host`: [All 35 dependencies and the independent 9-component framework check linked without missing references. Windows repeated both reports and the 93798400-byte Mach-O hash bfde6c5aa5f5581319a84a4772cc55c29040ae164e31518252b43d6227f4404a. No runtime qualification.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52140270491/job/161227354592)
   Command: <code>bash tools/build.sh prelink &amp;&amp; bash tools/build.sh frameworks</code>. Revision: `3b274ce9e75f3ef35e8d87ef4b304e18569b67ff`.
+- `host`: [Seven TCG guests and 79 ordered markers passed. Mailbox and chosen each booted from the compressed read-only 16 MiB FAT, verified the cross-chunk CRC and completed EL1 tests.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52162315806)
+  Command: <code>bash tools/build.sh qemu</code>. Revision: `ba90a2c9c7f60dad53d351898866af33e2ccca2c`.
+- `host`: [Pinned inputs verified. The fixed page is inside an ADSP/SLPI no-map reservation. The staged copy has no fixed mailbox access.](https://github.com/UniXNU/UniXNU/blob/1fdfbc52d9d3aa72e29ac7ff686a02887d22c1eb/package/UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.c#L227-L247)
+  Command: <code>python3 tools/stage_ramdisk.py --check</code>. Revision: `1fdfbc52d9d3aa72e29ac7ff686a02887d22c1eb`.
 
 ## Diagnostics {#diagnostics}
 
@@ -514,7 +759,49 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Development findings {#diagnostics-findings}
 
-- The driver tests cover 60000/1001 rates, the exact APV ceiling, portrait geometry, excess macroblocks, wrong SIDs and overflowing data ranges. A separate real-input run rejected 24 malformed codec XMLs. The virtual fixture keeps the original validation driver.
+- The QEMU report now distinguishes address alignment from a live 16 KiB translation regime. It checks read-only text, writable data, a shared non-executable page and non-present mappings before running the portable tests.
+- The five recorded runs contain 51 distinct ordered checks in total. Reject malformed archive members, incomplete serial sequences, injected success claims for excluded stages and inconsistent FAT manifests.
+- The standalone audit rejected the unmodified development link input with empty thread starts. It checks the mode before accepting any QEMU executable.
+- Native CPU checkpoints count TCG execution events beginning at arm\_init. Translation links and out-of-order events are ignored. Regression tests exercise both trace parsing and raw memory map validation.
+- The collection verifier rejected ten inconsistent in-memory views of the private output. The cross-build check also rejected a standalone kernel paired with a different fileset input. Both QEMU and FAT now inspect the volatile CHRP partitions and checksums.
+- The native Windows test and bare-metal guest share the same touch logic. A second reader decodes actual descriptors from the compiled host harness. All 44 altered input or feature samples were rejected in the host cross-check.
+- Tests cover same-revision filtering, exclusion of unlisted inputs and rejection of broken or non-executable boot envelopes. Release assembly replays the checks against downloaded artifacts.
+- Negative cases cover confusing 120 Hz QSync with the nominal mode, changed PHY or ROI data, a missing or writable last GPU leaf, display-pool aliasing, and a separate rear-only scanout.
+- Two additional TCG cases require boot from a 16 MiB read-only packed FAT without an ESP disk. VolumeProbe requires the vendor device path, a host-matched cross-chunk CRC, rejection of bad reads, and loading the UniXNU application from that same volume.
+- The ArmVirt build checks the INF for exactly one RAM disk implementation and retains compile-time implicit declaration errors.
+- The combined driver tests now carry the five QSH lookups, attributes, events and stream changes over QRTR. They reject all 52 short control lengths, bad ports, malformed compact headers, sensor generation changes and modem traffic. Both RAM disk reports require distinct ordered markers.
+- The virtual packed-volume tests now require independent 32-bit and 64-bit /chosen records, matching ownership, overflows and malformed chunk rejection, cross-boundary reads and boot from the same volume with the conflicting page outside RAM.
+- Kernel C versus Python GPT tests use unaligned byte buffers, CRC-preserving mutations, non-ASCII labels and all 128 rows occupied. UFS guest serial evidence must include the QEMU PCI identifier and both LUNs.
+- Reject swapped radio controls, invalid transport IDs, mismatched SID and MSI maps, incompatible radio voltages and accidental activation.
+- Require an explicit sparse UFS enumeration marker before accepting the LUN 4 GPT results. Report whether a handle, media geometry, either header or the disk identity failed.
+- Reject tail corruption, channel permutation, shifted rows and duplicate firmware cards even with valid PNG CRCs. Exercise the pinned UFS source path and reject duplicate enumeration edits.
+- Simulate leased CPU pages, sample extremes, mute, wrapping, out-of-order completions, stale tokens, 56 byte mutations, stop and epoch turnover without DSP hardware.
+- Exercise wrong page types, duplicate descriptors, overflow, missing dynamic claims, off-by-one boundary and alignment errors in the host audit and in the ArmVirt volume application.
+- The ArmVirt-only serial probe can distinguish a pre-publication DXE refusal from a later application failure. It prints descriptor metadata without reading a rejected payload.
+- The virtual-only pool avoids the live working FDT seen on the ArmVirt UART. The C and Python validators agree on the 12 relocated allocations and 96 invalid variants. Host and guest use the same IOA2 haptics fixture.
+- Add translated scanout geometry checks and require exact order across MMU entry, inactive page walks, display rendering and the shared portable suite. Feed HID tools the down and backpressured lift from the IRQ path.
+- The host suite checks 23 unaligned GMU headers, synthetic zero payloads, all single-bit header mutations and failed selectors. The 39-object guest keeps the large GMU test file on the host.
+- The 43-object synthetic guest links camera and video fixtures. A host-only allocation avoids a dependency on Windows CRT stack probes. The 96 KiB video fixture is absent from kernel objects.
+- The host C policy and Python both rejected 610 negative changes across an OTA copy with synthetic DRAM and a QEMU virt tree. The unmodified OTA still fails for absent real DRAM and unresolved grants.
+- Use dtc for the generated virtual FDT and compare every original property and reservation. Regression inputs contain 0x0a, CRLF and 0x1a to catch Windows text-mode corruption.
+- Generated seven receive pools from the merged OTA. An independent replay with 1344 messages, 12023 records and 21042 negative snapshot changes covered all 40 grants by size and count, while rejecting nine unrelated pools. No actual SMEM item was accessed.
+- The freestanding tests include every 8-byte start in a 128-byte ring, 64 fragment lengths, full-size grants up to 17408 bytes, truncated and unrelated frames, duplicate deliveries, direct modem announcements and both ADSP consumers.
+- Both diskless cases require a byte comparison of the unique driver section read back through FirmwareVolume2, followed by a digest match to the published PE file and the release report. The comparison oracle is confined to the disposable FAT test application.
+- Diskless reports require PEI rejection of missing allocation, inconsistent length, a property outside the FDT and repeat publication followed by consumption of the retained first record in DXE.
+- VolumeProbe retains a private copy of its HOB list, FDT and GetMemoryMap array in the ArmVirt guest. At EL1 completion the host checks the copy against the guest CRC and the whole volume against the loader input via QMP, then retains only counts and digests.
+- Replay ADSP intent batches, stale or repeated completions, a blocked publish and wrapped data on independent SMEM rings. Feed the actual serialized bytes to the receive implementation, comparing QSH and PCM submissions with their expected datagrams.
+- Check the actual arm64e symbol table, target and header provenance. Reparse private fileset ranges during independent verification. Test malformed nlist and zero-fill objects plus overlapping and discontinuous sections.
+- Parse the sensor and touch reports from one compiled host test execution. Reject incorrect feature lengths, timestamps, latency, subscription generations and flags claiming a qualified HID binary.
+- Validate each generated display request with the Rust serializer, independent host decoder and pinned native header. Verify framebuffer and texture mappings separately in each DSI guest.
+- Require separate serial assertions for GPT and page identity through SCSI. Exercise reentrant calls, media changes and status/length mismatches at each command. Reproduce PCM cancellation before and during publication on the same guest.
+- Both independent QEMU executions with the newer standalone kernels reached OSKext initialization before the Image4 interface was available. A direct panic call preceded the debugger trap. No Image4 registration, MadridBoard start, driver matching or BSD startup was observed. No fileset or root volume was executed.
+- Recheck all 20 runs of the six common QEMU scenarios against the actual serial captures, including mandatory block slicing, all fourteen loader variants and both screenshots. Keep guest exit, runner timeout and satisfied expectations distinguishable.
+- The pinned original script failed on 3 entries. Its own DEBUG console printed all 4 actions in Config.c. Explicitly verify the fourth Tools action as well as exit, reset and shutdown and the observed default action.
+- On the same one- and two-CPU A710 ADTs, both default TCG and single-thread TCG reached kern\_timeout\_try\_panic. Single-thread TCG with shift 1 and sleep on instead reached the same missing Image4 panic as independent instruction tracing. The later fault is the actual XNU TRAP\_DEBUGGER word. The source-only guest failed before BSD.
+- Compare QEMU dumpdtb RAM, GICv3, CPU identities, PSCI method, virtual timer PPI 27 and PL011 with the virtual ADT. On a matched 95ffb76 XNU the distribution AAVMF pair removed eight pre-application log messages while preserving all 20 native entrypoints and the later Image4 panic.
+- A tiny WFI loop exercises the same QMP and filtered trace options as the XNU entry test. QMP errors, wrong responses, missing PC, a running CPU and premature EOF all fail the observation.
+- The independent trace and GDB runner check the same virt machine geometry against each generated ADT, including RAM, CPU affinity and PPI 27. The stop observer accepts either 64-bit SCTLR spelling in QEMU XML and rejects missing or ambiguous results.
+- With the 247dd39 source-only executable and AAVMF, QEMU 8.2.0 and 11.2.0 reproduced eight control preemption timeouts at 1931 to 3985 us net against the same 1920 us threshold. All four instruction-timed cases still stopped in the Image4 diagnostic. No hardware execution or boot success.
 
 ### Completion criteria {#diagnostics-completion}
 
@@ -530,11 +817,27 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [Invalid phandles, mismatched capacities, malformed payloads and unsupported orientations fail closed.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/tools/test_hardware.py)
+- `source`: [Invalid phandles, mismatched capacities, malformed payloads and unsupported orientations fail closed.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/tools/test_hardware.py)
 - `host`: [Nine dependencies of IOStorageFamily, IOAudio2Family and IOSurface linked in memory with no unresolved references. This did not qualify a complete system or produce an image.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52132877822/job/161203617312)
   Command: <code>bash tools/build.sh frameworks</code>. Revision: `9b49663af41c8f8493102e0c341c5ac82538ae8a`.
 - `host`: [Both x86\_64 and AArch64 passed AddressSanitizer, UndefinedBehaviorSanitizer, driver fixtures, 34 hardware checks and 54 metal schema/plan tests. Neither job runs XNU.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52145222653)
   Command: <code>python3 tools/test_drivers.py</code>. Revision: `422171f21ce5bfced4f94b7d6b5dc58b4b204a6e`.
+- `host`: [Release UniXNU and DarwinBoot passed all eight ordered milestones in each Cortex-A72 guest. The loader rejected 33 bad requests and eight malformed video cases. The portable suite ran at EL1 with the same DTB as both Linux builds. No XNU or device was booted.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52148272195)
+  Command: <code>bash tools/build.sh package &amp;&amp; bash tools/build.sh qemu</code>. Revision: `f16845f2cc540dff22e35c11809ffc86f427178e`.
+- `host`: [All eight virtual cases and 101 ordered milestones reproduced from the EFI artifact. This covers sparse UFS, the two panel images, two diskless RAM disk paths and three controls.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52169864934/job/161322202358)
+  Command: <code>bash tools/build.sh qemu</code>. Revision: `aa52933e256769e5fc0ab5b75061580c8174a668`.
+- `host`: [QEMU 11.2.0 TCG and Cortex-A710 observed 20 distinct checkpoints, trust\_cache\_runtime\_init.cold.3 +40, then panic, DebuggerTrapWithState +240 and halt\_all\_cpus. The boot command returned 1. Source-only runtime failed. The 16 KiB kernel was not modified.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52195729984)
+  Command: <code>python3 tests/qemu/native.py --standalone ../private/madrid-standalone --efi ../private/madrid-darwinboot --firmware ../private/edk2-aarch64-code.fd --variables ../private/edk2-aarch64-vars.fd --timeout 36 --output ../private/observation</code>. Revision: `ca81011740f65b76b292c372557e0dec0e7a26b8`.
+- `host`: [Local checker accepted 20 complete records plus two nonblank screens and rejected duplicate, failed, missing and mismatched fixtures. Actual AAVMF runs require the Linux workflow.](https://unixnu.com/reference/qemu)
+  Command: <code>tests/qemu/smoke.py records() with generated log, RGB and failure fixtures</code>. Revision: `1fdfbc52d9d3aa72e29ac7ff686a02887d22c1eb`.
+- `host`: [Observed four built-in actions and default exit on the DEBUG console. Six negative variants were rejected. The original smoke.sh expected three actions and failed.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52199967167)
+  Command: <code>tests/qemu/smoke.py check_actions on the original degraded.clean.log</code>. Revision: `a136bb40cd4cb68616b72142c3ad5ca9b1feb811`.
+- `host`: [Windows QEMU 11.2.0. Six UEFI handoffs, all at 16 KiB. Four control timeouts at kern\_timeout\_try\_panic+660. Both instruction-timed GDB stops match trust\_cache\_runtime\_init.cold.3+40 in the independent trace. No root volume or physical device.](https://unixnu.com/reference/qemu)
+  Command: <code>python3 tests/qemu/guide.py --standalone madrid-standalone --efi madrid-darwinboot --native qemu-xnu --output clocks</code>. Revision: `ca81011740f65b76b292c372557e0dec0e7a26b8`.
+- `host`: [Windows QEMU 11.2.0. WFI trace at 0x40200000 with stopped PC 0x40200004. QMP reported halt\_all\_cpus+56 after 20 XNU entries. The kernel panicked and the monitor exited normally.](https://www.qemu.org/docs/master/interop/qmp-spec.html)
+  Command: <code>python3 tests/qemu/monitor.py and independent native.py with the matching 95ffb76 standalone and EFI artifacts</code>. Revision: `95ffb76d30522612e910a9928f25e5a5e7e300c1`.
+- `host`: [Both independent QMP runs yielded 20 entries and one debugger trap after the Image4 panic, stopped at halt\_all\_cpus+56. No kernel timeout was recorded in either instruction-timed run. No root volume supplied.](https://github.com/qemu/qemu/blob/v8.2.2/target/arm/helper.c#L8837)
+  Command: <code>python3 tests/qemu/native.py with the 64e23b4 standalone and EFI, using the same AAVMF pair under both QEMU versions</code>. Revision: `64e23b4ccef9c4eb930a2bf5bd8d8a2456acb7a1`.
 
 ## camera {#camera}
 
@@ -554,7 +857,23 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Development findings {#camera-findings}
 
-- All nine camera identity records remain unchanged in the 55-file inventory. The video check does not infer camera capabilities or LED authorization from codec dimensions.
+- Camera tests still use explicit module identities and separate flash leases. Geometry results from the added console tests cannot authorize a camera or a flash.
+- The generator kept all nine camera variants while separating the two DSI PHY records. Flash arbitration still runs in the same suite as dual-link scanout.
+- The generated sensor sources identify the optical front by SSC bus 5 and IRQ 11. This identity is independent of camera CCI buses and does not claim the shared flash.
+- The offline camera match and shared LED tests run after the storage fixture. No camera source or module index changed.
+- All nine module records and 44 camera comparisons match with the new PMH0104 GPIO bank on the second SPMI bus.
+- The additional ODM speaker policy is checked independently from the nine camera modules. All 44 camera properties still match the merged overlay.
+- The generated audio spans are independent of the nine camera module records. The camera and flash policy test remains active in the shared driver fixture.
+- The regenerated header retains the nine camera identities. All 44 camera endpoint checks match the merged Madrid DTB after adding GPU power and clock consumers.
+- Keep four one-MHz GENI engines, both GPI controllers, CAMCC, 19.2 MHz sensor clocks, 14 endpoints and 32 pin states disabled. Preserve raw OIS reg cells without probing them.
+- The combined ID read requires an independently matched calibration suffix, powered and owned bus, verified clocks and BE16 framing. Refuse state or generation drift even across a successful read or an atomic LED reservation. The host fixture covers nine module variants, short replies and every single-bit ID mutation.
+- An independent walk of the raw vendor supply and voltage arrays matched the compiled C check on all 65536 client sets. Of these 8194 met static constraints, 49152 referenced missing endpoints and 8190 made disjoint L5 requests. No actual power transition or exposure was tested.
+- The same guest still replays the nine camera identity candidates and shared power checks. The CDSP and camera buses have no route through the new receive table.
+- The host suite executes the staged PEI test before replaying camera IDs and rail arbitration. The isolated reservation fixture never supplies a camera buffer.
+- Compile the existing camera probing and rail checks with the new ADSP module. The camera DMA and control paths share no buffers with GLINK.
+- Include zero-filled camera storage in the writable-data accounting of the shared archive. No camera object is added to the HID client.
+- Preserve independent camera ID and rail tests in the shared executable when emitting calibrated sensor fixtures. Motion interval updates do not request a camera stream.
+- Keep the compiled camera transport separate from the NativeMetal read-only texture contract. The scoped freestanding header is not used by the camera build.
 
 ### Completion criteria {#camera-completion}
 
@@ -570,7 +889,7 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Evidence {#camera-evidence}
 
-- `source`: [Two sensors share address 0x10 on different GENI I2C controllers.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/dts/madrid-cameras.dtsi)
+- `source`: [Two sensors share address 0x10 on different GENI I2C controllers.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/dts/madrid-cameras.dtsi)
 - `host`: [Both native Linux architectures passed 35 hardware tests, all nine camera identities and the exclusive flash lease checks. No physical camera was activated.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52146484162)
   Command: <code>python3 tools/test_hardware.py -v &amp;&amp; python3 tools/test_drivers.py</code>. Revision: `e752ddbefcd80a7f0e1e2d1332c1f12e133dc090`.
 
@@ -593,6 +912,22 @@ Components: `XnuPrelink`, `DarwinBoot`.
 ### Development findings {#sensors-findings}
 
 - The video parser reads four vendor XML files separately from the SSC registry. SUID selection and both TCS3760 routes remain unchanged.
+- The member inventory verifies all six QSH objects in addition to MadridSensors.o. It does not attest to live SUIDs.
+- SSC, Goodix and scanout tests run with independent time sources. Neither the nominal refresh indices nor the QSync exclusions change calibrated axis or proximity handling.
+- The ADSP IPCRTR channel specifies network 2 and no-wake service 400. Provider-assigned nodes and six distinct ports feed direct v1 and compact version-byte 3 frames to QcomQshSensors. Flow control and physical transport remain outside the codec.
+- The portable suite converts accel, gyro, mag, ALS and proximity to HID events. It rejects back TCS3760 bus 3/IRQ 224 for the front service, stale generations, repeated timestamps and unavailable attributes. No IOService was published.
+- The archive now includes storage diagnostics next to the sensor codecs. Source and SUID generation checks still pass without a live DSP.
+- Radio SPI and QRTR MHI remain separate from the ADSP sensor route.
+- Audio GPR uses adsp\_apps. It is independent from QSH requests over IPCRTR on the same ADSP GLINK edge.
+- Host playback still exercises the portable QSH and QRTR path alongside a faulting virtual motor.
+- The regenerated firmware report preserves the full SSC and proximity records. The enlarged board archive still exercises QSH and HID host replays.
+- The four camera I2C buses are not SSC service identities. QSH decoding, discovery, proximity and HID tests still pass on their independent transport.
+- Assemble ADSP IPCRTR frames from descriptor 478 and FIFO 480 snapshots before dispatch to the SSC manager. The test delivers a split service-400 advertisement, rejects the modem route and obsolete generations, and retains the 2048-byte normal QSH cap.
+- Frame each QSH request with the agreed ADSP QRTR route and remote intent. Verify link and client epochs on control and transmit, serialize the two directions, and accept reusable RX\_DONE only on a channel negotiated for reuse.
+- Reuse the QSH board header path for the isolated Goodix compilation. The separate endpoint does not consume sensor events.
+- Queue eight calibrated QTimer samples per verified source, associate separate Mach timestamps, keep full 16.16 values on HID saturation, and drop old demand on SSC replacement. Compile five QSH IOHIDDevice endpoints in a separate object pending binary qualification.
+- Preserve the QSH ABI and separate source client build when adding the NativeMetal object to portable and kernel archives.
+- ADSP IPCRTR keeps its existing wire format. The extra page owner and terminal PCM abort state are used only for adsp\_apps. The QSH loopback still checks blocked and fragmented transfers.
 
 ### Completion criteria {#sensors-completion}
 
@@ -608,7 +943,9 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Evidence {#sensors-evidence}
 
-- `source`: [Proximity and vector events require service identity in addition to the message number.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/drivers/Madrid.c)
+- `source`: [Proximity and vector events require service identity in addition to the message number.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/drivers/Madrid.c)
+- `host`: [Decoding real compiled descriptors with a synthetic QRTR peer produced accelerometer -102/-204/-306, gyro and compass 1000/2000/3000 in milli-units, 1 lux and Consumer presence 255. Queue overflow, retry, resubscription and restart cases passed.](https://github.com/UniXNU/QcomQshSensors)
+  Command: <code>python3 tools/test_drivers.py --hid</code>. Revision: `6fd6328913a59247ad386d10496faa49011738b8`.
 
 ## video {#video}
 
@@ -628,7 +965,22 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Development findings {#video-findings}
 
-- The common modes bound each frame to 34816 blocks of 16x16 pixels. VP9 tops out at 2211840 blocks per second. Encoder and decoder limits differ. The new host checks use fractional rates without floating point and all 41 VIDC wiring comparisons still pass.
+- The current console is only a boot graphics snapshot. Its resolution is not used to admit a VIDC stream. Codec constraints still come from the four Art v2 configurations.
+- The combined tests cover the eight non-secure modes alongside the new 32-bit display mapping. VIDC contexts and limits remain separate from the APPS display window.
+- The QRTR 2048-byte minimum intent constrains only sensor messages. VIDC still uses the original three memory contexts, with 41 checks against the overlay.
+- The regenerated header adds only storage limits. The nonsecure VIDC and overflow checks passed using the unchanged codec profiles.
+- The PCIe and direct-link IOVAs are distinct from VIDC mappings. All 41 stock VIDC comparisons pass.
+- The audio and VIDC memory contexts have different stream identifiers. All 41 VIDC fields still match the stock tree.
+- The new private actuator test runs in the same arm64 guest as the validated VIDC buffers. The generated limits table is unchanged.
+- The Art GPU provider and VIDC-v2 clock controllers are separate. Both revalidate against the same original overlay, including 41 VIDC comparisons.
+- 54 VIDC comparisons include the video clock source and CNOC, DDR and LLCC paths. Interconnect metadata remains passive.
+- Stage three inactive nonsecure SMMU roots per job in one bounded, 16 KiB-aligned physical pool. Restrict the input to read-only and require distinct backing. The fixture checks all 4116 PTEs for each of eight modes, both control SIDs, identical IOVAs, 1 GiB crossing, padding and guards. No firmware session or hardware DMA is started.
+- The interleaved GLINK tests share the runner with the existing eight VIDC format and isolation tests. Receive storage is private CPU memory and never backs the inactive codec tables.
+- Host PEI tests use private synthetic HOBs. The existing VIDC checks run in the same suite with no shared buffers or codec activity.
+- The sender uses small per-channel CPU storage without modifying VIDC limits or its inactive address tables.
+- Account for VIDC input sections via the shared board archive, independently of the IOHID object.
+- Keep the existing VIDC and buffer tests in the host executable before exporting any HID data. The new output path is excluded from the guest.
+- VIDC buffers cannot enter the new presentation path as opaque DMA spans. It requires an independently registered linear scanout texture and matching producer.
 
 ### Completion criteria {#video-completion}
 
@@ -644,7 +996,7 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Evidence {#video-evidence}
 
-- `source`: [The codec depends on its reserved memory and an interrupt route before any session can run.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/dts/madrid.dts)
+- `source`: [The codec depends on its reserved memory and an interrupt route before any session can run.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/dts/madrid.dts)
 
 ## baseband {#baseband}
 
@@ -665,6 +1017,20 @@ Components: `XnuPrelink`, `DarwinBoot`.
 ### Development findings {#baseband-findings}
 
 - Adding nonsecure VIDC limits changed no remote mailbox or image entry. The modem and ADSP checks, 86 PAS segments and read-only SMP2P tests passed.
+- The shared archive checker also verifies the architecture, deployment target and digest of MadridRemote.o.
+- The regenerated link tables preserve both modem and ADSP SMP2P routes. Malformed-message and restart cases run in the same freestanding suite as the display checks.
+- Modem IPCRTR uses mpss\_smem and IPCC 2/0, distinct from SMP2P 2/2. The ADSP uses adsp\_smem and 3/0. The SSC decoder rejects the modem channel. Both GLINK edges are disabled and there is no PAS, RF or SMEM activity.
+- The shared test binary reruns modem and ADSP notification handling alongside the new disk generation checks. No remote processor was started.
+- The FIG directory in the modem FAT is independent of the AP modem and ADSP MDT segments. MHI network 1 is not a GLINK route.
+- The ADSP GPR service is a second endpoint beside sensor QRTR. It is not registered on the modem. All 24 modem and 26 ADSP transport comparisons still pass.
+- The combined host suite retains SMP2P restart and signal ordering checks. The haptics work loop uses no modem channels.
+- The added Gen8 firmware table contains only file identities and structural bounds. Existing ADSP and modem PAS inventories remain separate. All 26 and 24 respective routing checks pass.
+- The board driver split keeps modem and audio DSP state handling intact. The same merged overlay matches all 24 modem and 26 ADSP checks.
+- Accept only MPSS or ADSP RX data on their selected IPCC signal 0 with a known pool, remote channel, local intent and fresh generation. MPSS only reports direct QRTR new and delete announcements. No channel negotiation, RX\_DONE, PAS start, service invocation or radio traffic.
+- Only accept the ADSP IPCRTR or adsp\_apps pool for transmit. Tests reject the matched MPSS IPCRTR pool even with valid channel numbers and epochs. Modem announcements stay receive-only.
+- Keep the GLINK and modem objects in the shared board archive. Isolate the new IOHID dependencies from those transport builds.
+- Do not expose GLINK or modem buffers as NativeMetal resources. The shared build retains the separate SMEM and display object boundaries.
+- Keep the new PCM send accounting restricted to ADSP. MPSS remains receive-only and cannot obtain either a PCM page or a GLINK transmit intent.
 
 ### Completion criteria {#baseband-completion}
 
@@ -680,7 +1046,7 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Evidence {#baseband-evidence}
 
-- `source`: [The modem and ADSP have different PAS regions and cannot share a firmware tuple.](https://github.com/Logic-Studio/UniXNU-madrid/blob/f16845f2cc540dff22e35c11809ffc86f427178e/firmware.toml)
+- `source`: [The modem and ADSP have different PAS regions and cannot share a firmware tuple.](https://github.com/Logic-Studio/UniXNU-madrid/blob/529bb50cd06acc11c42ed349ea79d60bda1c01e8/firmware.toml)
 - `host`: [The AArch64 runner passed SMP2P malformed header, route, sample order and restart tests. No hardware messages sent.](https://github.com/Logic-Studio/UniXNU-madrid/actions/runs/52145222653/job/161243179911)
   Command: <code>python3 tools/test_drivers.py</code>. Revision: `422171f21ce5bfced4f94b7d6b5dc58b4b204a6e`.
 

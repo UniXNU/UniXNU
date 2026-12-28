@@ -6,7 +6,7 @@
 
 Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home screen without the lock screen, GPU-composited UI on the Adreno 810, touch, buttons, SMP and CPU frequency scaling \(V52\).
 
-源记录: [porting.toml](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/porting.toml), `f0e9e625eaf00313d01c4c9a602b7527402d19fc`.
+源记录: [porting.toml](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/porting.toml), `53a1f1dce78d1c9d6010d0e913992e86543b4d35`.
 
 本页按设备记录自动生成。
 
@@ -57,6 +57,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 - Sm7635Platform is not selected: board services are provided by board-package code and test kernels instead.
 - The board ADT keeps arm\_io\_base 0x01000000; a zero parent base made pe\_identify\_machine return early and skip clock-frequency initialisation.
 - drivers/Adreno740 is fetched from IOS4Amethyst/NativeAdreno \(main = 38227e7, the A810 branch of rootstockos/NativeAdreno\); the add-on and seed workflows run by hand from main.
+- The board gives iOS 6 GiB of the phone's memory \(dram\_size 0x2FFE00000, owned\_memory\_size 0x180000000\); the gpu42 D94 images up to kaud64 ran with it.
 
 ### 完成条件 {#configuration-completion}
 
@@ -72,8 +73,8 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Board identity, component selection, payload and ADT settings.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/board.toml)
-- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `source`: [Board identity, component selection, payload and ADT settings.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/board.toml)
+- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `8bd7b0d9f312ac5ade7fcacd1404a6e5b4acb7fa`.
 
 ## 固件与启动 {#firmware}
@@ -89,7 +90,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 配置 {#firmware-configuration}
 
-- \[bootimg.image\] header\_version = 4; \[payload\] loader = "firmware", size\_mib = 80, dram\_size 0x1FFE00000.
+- \[bootimg.image\] header\_version = 4; \[payload\] loader = "firmware", size\_mib = 80, dram\_size 0x2FFE00000.
 - panic\_screen = false: entry/MMU detours are not inserted.
 
 ### 操作步骤 {#firmware-procedure}
@@ -117,9 +118,9 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 证据 {#firmware-evidence}
 
-- `device`: [Redmi Note 14 Pro+ 5G \(amethyst\), iPadOS 17.7.11 21H461: image amethyst-cpu-present-scale2 \(SHA-256 6913b06f...\) reached the Apple UI on 2026-11-02; kernel UUID E37ABB7B-1B56-31D9-9351-90EDCD61DEDB; 144 log rounds, zero write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [Redmi Note 14 Pro+ 5G \(amethyst\), iPadOS 17.7.11 21H461: image amethyst-cpu-present-scale2 \(SHA-256 6913b06f...\) reached the Apple UI on 2026-11-02; kernel UUID E37ABB7B-1B56-31D9-9351-90EDCD61DEDB; 144 log rounds, zero write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `140c844d1118e55e570d2f0ee39113d7635bf211`.
-- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `8bd7b0d9f312ac5ade7fcacd1404a6e5b4acb7fa`.
 
 ## CPU 与中断 {#cpu}
@@ -148,6 +149,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 - Without armcpu-self-ipi=1 the secondaries keep SIGPdisabled until their first IPI, so a stackshot \(DebuggerXCallEnter\) could not signal them and the boot hung.
 - Booting all 8 cores cut time to the lock screen from about 272 s to about 152 s.
 - scripts/log/AmethystSmc.c carries the SMC call helper used by the GPU zap load.
+- The CPU ceiling also follows the battery temperature \(package/AmethystThermalPolicy.h\): 90, 75 and 60 per cent at 41, 43 and 45 degrees.
 
 ### 完成条件 {#cpu-completion}
 
@@ -163,7 +165,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 证据 {#cpu-evidence}
 
-- `device`: [V25: IPIs taken on all 8 cores, sigpoff=00, no cpu\_signal failures. V23: governor scales d0 441-1804 MHz, d1 1286-2400 MHz, d2 1324-2304 MHz.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [V25: IPIs taken on all 8 cores, sigpoff=00, no cpu\_signal failures. V23: governor scales d0 441-1804 MHz, d1 1286-2400 MHz, d2 1324-2304 MHz.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `3fae65e8701c70db957c701f0873fa48d9196846`.
 
 ## 内存与 DMA {#memory}
@@ -172,12 +174,12 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 硬件与依赖 {#memory-inputs}
 
-- DRAM size 0x1FFE00000; owned memory 0x130000000.
+- DRAM size 0x2FFE00000; owned memory 0x180000000.
 - GPU SMMU context bank and GMU pool reservations.
 
 ### 配置 {#memory-configuration}
 
-- \[payload\] dram\_size = "0x1FFE00000"; \[payload.adt\] owned\_memory\_size = "0x130000000".
+- \[payload\] dram\_size = "0x2FFE00000"; \[payload.adt\] owned\_memory\_size = "0x180000000".
 - dts/amethyst.dts describes the board memory and peripherals.
 
 ### 操作步骤 {#memory-procedure}
@@ -188,6 +190,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 - PMIC/RTC SPMI-local registers cannot be flattened into MMIO, so the board omits their ADT export markers.
 - The GMU pool round trip \(32 MiB, write-combined\) passed with 0 pattern errors once firmware reserved it.
+- The board gives iOS 6 GiB \(4.75 before\). More than that is untested.
 
 ### 完成条件 {#memory-completion}
 
@@ -203,7 +206,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 证据 {#memory-evidence}
 
-- `source`: [Board device tree used for the ADT.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/dts/amethyst.dts)
+- `source`: [Board device tree used for the ADT.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/dts/amethyst.dts)
 
 ## 存储与根卷 {#storage}
 
@@ -250,10 +253,10 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 证据 {#storage-evidence}
 
-- `device`: [Redmi Note 14 Pro+ 5G \(amethyst\), iPadOS 17.7.11 21H461: image amethyst-cpu-present-scale2 \(SHA-256 6913b06f...\) reached the Apple UI on 2026-11-02; kernel UUID E37ABB7B-1B56-31D9-9351-90EDCD61DEDB; 144 log rounds, zero write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [Redmi Note 14 Pro+ 5G \(amethyst\), iPadOS 17.7.11 21H461: image amethyst-cpu-present-scale2 \(SHA-256 6913b06f...\) reached the Apple UI on 2026-11-02; kernel UUID E37ABB7B-1B56-31D9-9351-90EDCD61DEDB; 144 log rounds, zero write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `140c844d1118e55e570d2f0ee39113d7635bf211`.
-- `source`: [Root, SystemOS and cache-carrier bring-up record.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/ROOT-BRINGUP.md)
-- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `source`: [Root, SystemOS and cache-carrier bring-up record.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/ROOT-BRINGUP.md)
+- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `8bd7b0d9f312ac5ade7fcacd1404a6e5b4acb7fa`.
 
 ## 显示 {#display}
@@ -283,6 +286,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 - Presenting by CPU copy costs about 170 ms per frame; the GPU hand-off presenter \(sheng-fb-gpu=1, sheng-vsync=120\) brings swaps to about 10 ms.
 - The o16u AMOLED has no backlight chip \(bl\_ctrl\_dcs\): brightness is DCS 0x51 hi lo, 8..4095. Commands go through DSI0's TPG command FIFO on the first front-porch line \(ported from UniXNU-asteroids PanelProbe.cpp, same SM7635 DSI0 0x0ae94000\), with no DMA buffer or display SMMU mapping.
 - AmethystBacklight conforms to AppleARMBacklight with backlight-control; level 0 turns the panel off \(28, 10\) and the next level on \(11, 120 ms, 29\).
+- dpu=8 scans finished frames out directly: 17398 flips, none copied, none late \(kaud62\).
 
 ### 完成条件 {#display-completion}
 
@@ -298,11 +302,11 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 证据 {#display-evidence}
 
-- `device`: [Redmi Note 14 Pro+ 5G \(amethyst\), iPadOS 17.7.11 21H461: image amethyst-cpu-present-scale2 \(SHA-256 6913b06f...\) reached the Apple UI on 2026-11-02; kernel UUID E37ABB7B-1B56-31D9-9351-90EDCD61DEDB; 144 log rounds, zero write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [Redmi Note 14 Pro+ 5G \(amethyst\), iPadOS 17.7.11 21H461: image amethyst-cpu-present-scale2 \(SHA-256 6913b06f...\) reached the Apple UI on 2026-11-02; kernel UUID E37ABB7B-1B56-31D9-9351-90EDCD61DEDB; 144 log rounds, zero write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `140c844d1118e55e570d2f0ee39113d7635bf211`.
-- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `8bd7b0d9f312ac5ade7fcacd1404a6e5b4acb7fa`.
-- `device`: [V60 \(staging amethyst-tap-v60, SHA-256 fbfd6f43...\): the Control Center brightness slider changes the panel, and lock and unlock turn it off and on.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [V60 \(staging amethyst-tap-v60, SHA-256 fbfd6f43...\): the Control Center brightness slider changes the panel, and lock and unlock turn it off and on.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `a0c98e8c859b4cb2dcc65f57a9afb367b9e0e0dc`.
 
 ## 输入 {#input}
@@ -335,6 +339,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 - A lifting finger's position jumped to a weak dip on the bottom line, so swipes up stuttered; a press now follows only its finger's neighbourhood \(41 jumps to 0 on V56's recording\).
 - Taps wandered 10-47 pt as the finger rolled off; a 17 pt tap slop that ignores roll-off frames and a depth-past-floor centroid cut them from 16 of 29 to 7 of 37 without slowing swipes \(V58 recording\).
 - On-screen keyboard: iOS types a key on lift, and with one contact a second thumb landing before the first lifted either pulled the press onto it \(one letter for two keys\) or was ignored until the lift \(a short tap lost\). Taps now end after 2 weak frames, and a second finger at least 4 nodes from a tap, as a separate blob, ends the tap and starts its own press \(host check; not yet on hardware\).
+- amethyst-touch-rollover=2 \(default\) reports a second finger as a contact of its own; pinch zoom works in Maps.
 
 ### 完成条件 {#input-completion}
 
@@ -351,13 +356,13 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 证据 {#input-evidence}
 
-- `host`: [Tap release after 2 weak frames, swipe after 3; two-finger rollover ends the tap and starts a new contact without repeating the first; no rollover for a close finger, a wide thumb, a swipe or when off. check-goodix-diff.c passes against package/touch.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/touch-typing-check.c)
+- `host`: [Tap release after 2 weak frames, swipe after 3; two-finger rollover ends the tap and starts a new contact without repeating the first; no rollover for a close finger, a wide thumb, a swipe or when off. check-goodix-diff.c passes against package/touch.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/touch-typing-check.c)
   Command: <code>python3 scripts/test-touch-typing.py</code>. Revision: `c1b22635b06e7143bd44415bf1b39534064e7348`.
-- `device`: [V29: exactly one press for one tap, none during boot. V30: IOHIDEventDriver attached, 3595 touch reports rc=0. V37: replay matches the user's taps; all 64 presses reported.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [V29: exactly one press for one tap, none during boot. V30: IOHIDEventDriver attached, 3595 touch reports rc=0. V37: replay matches the user's taps; all 64 presses reported.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `3fae65e8701c70db957c701f0873fa48d9196846`.
-- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `8bd7b0d9f312ac5ade7fcacd1404a6e5b4acb7fa`.
-- `device`: [V60 \(staging amethyst-tap-v60, SHA-256 fbfd6f43...\): taps, scrolling, swipes up from the bottom, brightness and lock/unlock confirmed by the user.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [V60 \(staging amethyst-tap-v60, SHA-256 fbfd6f43...\): taps, scrolling, swipes up from the bottom, brightness and lock/unlock confirmed by the user.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `5b9c6ed8b9e7329e12c4da2a338a2ed0295adbe8`.
 
 ## GPU {#gpu}
@@ -370,11 +375,13 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 - Adreno 810 \(chip 44010000, gen80300\): gen80300\_sqe.fw and gen80300\_gmu.bin match UniXNU-asteroids; gen80300\_zap.mbn is the OEM-signed amethyst copy.
 - GMU\_Pool reserved by firmware.
+- Video decoder: UniXNU QcomIris aff7b7f with marble's VPU2 changes \(99942eb\), GPL-2.0-only; Linux v7.3.3 iris files are fetched and checked by hash. Firmware vpu20\_2v.mbn from the phone's own ROM, not stored here.
 
 ### 配置 {#gpu-configuration}
 
 - sheng-gpu-power=19 sheng-gpu-addon=1 sheng-gpu-irq=0 sheng-fb-gpu=1 sheng-vsync=120.
 - GPU add-on \(Metal plugin + Turnip\) and owner trust bundle built by the gpu-addon branch CI.
+- AMETHYST\_VIDEO=1 at build time links the video decoder; /chosen amethyst-video=1..8 \(or avid=N\) runs it in steps, off without it. Host-tested only.
 
 ### 操作步骤 {#gpu-procedure}
 
@@ -399,6 +406,8 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 - An add-on built against an older UniXNU drew garbled text and hung the GPU; rebuilding it from rootstockos/UniXNU bd4766ae with NativeAdreno 38227e7 fixed both.
 - A submission pins only its IBs: freeing a texture a queued job still read left the GPU on a translation fault and the CP stuck \(V56, spamming Spotlight\). NativeAdreno 26c1da7 keeps a freed BO mapped until the client's pending jobs pass it.
 - NativeAdreno detects hangs but nothing installs its restart hook, so a hang is counted and never recovered.
+- The GPU service needs two classes, AGXAccelerator and its child AGXAcceleratorGAdreno: the shared app sandbox rule asks for the prefix AGXAcceleratorG, SpringBoard's protobox profile for AGXAccelerator itself. With the child alone SpringBoard had no GPU and Safari's tab view lost its background \(kaud48 to kaud63, right again in kaud64\).
+- patches/gpu-board/a810-real-clock.patch reads the cycle counter in windows more than 90 per cent busy, to compare the real clock with the requested one. Not in the archive recipe. Ran in kaud67: 1050 MHz is reached, low readings are not usable.
 
 ### 完成条件 {#gpu-completion}
 
@@ -416,11 +425,11 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 证据 {#gpu-evidence}
 
-- `device`: [V42: modes 12-16 pass, first IB and a bar drawn into the console framebuffer \(pixels read back\). V43: user-client test 115/115 steps, 32/32 burst submissions matched.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [V42: modes 12-16 pass, first IB and a bar drawn into the console framebuffer \(pixels read back\). V43: user-client test 115/115 steps, 32/32 burst submissions matched.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `3fae65e8701c70db957c701f0873fa48d9196846`.
-- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `8bd7b0d9f312ac5ade7fcacd1404a6e5b4acb7fa`.
-- `device`: [V58: 1638 freed BOs deferred and all reaped, 16 maps waited for one, no SMMU fault and no hang in 7 minutes of use including repeated Spotlight.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [V58: 1638 freed BOs deferred and all reaped, 16 maps waited for one, no SMMU fault and no hang in 7 minutes of use including repeated Spotlight.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `b2a18ee8dd69c2db5781b6af82b2d2b1bd54c063`.
 
 ## 网络 {#network}
@@ -429,15 +438,21 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 硬件与依赖 {#network-inputs}
 
-- WCN6750 WPSS on the APPS-WPSS GLINK-SMEM edge \(SMEM 478/479/480, IPCC 0x18:0\); Xiaomi qca6750 WPSS firmware. Bluetooth is out of scope.
+- WCN6750 WPSS on the APPS-WPSS GLINK-SMEM edge \(SMEM 478/479/480, IPCC 0x18:0\); Xiaomi qca6750 WPSS firmware.
+- Bluetooth: rootstockos/UniXNU-asteroids a3683b0 drivers/QcaBluetooth and package/BluetoothProbe.cpp \(same SoC and WCN6750\), Linux v6.18.60 btqca.c.
+- TKIP group key and the en0 packet taps: TheTechGuy69's w5-safari work \(e3d4667, 77cd8ce\), ported; group IV layout from Linux ath12k wifi7/hal\_qcn9274.c.
+- No country \(802.11d\) scan during a join: found while comparing with TheTechGuy69's amethyst-w6-fast b7828d8, whose removal of the 20 s wait this tree already had.
 
 ### 配置 {#network-configuration}
 
 - No network component is selected.
+- bt=1..5 \(off without it\) runs package/bluetooth in stages behind a settled Wi-Fi: 1 reads and logs, 2 UART loopback, 3 chip version, 4 firmware, 5 transport for bluetoothd. Host-tested only \(scripts/test-bluetooth.py\).
 - amethyst-wifi=3 keeps VERSION/ACK only; amethyst-wifi=4 opts into one IPCRTR OPEN/ACK probe.
 - amethyst-wifi=7 adds one RX\_INTENT\_REQ grant \(a 1,024-byte intent then RX\_INTENT\_REQ\_ACK\) to the mode 6 receive checkpoint; mode 6 is unchanged.
 - amethyst-wifi=9 runs QRTR name-service discovery on the open IPCRTR channel for up to 10 s: Sheng QcomQrtr \(vendored unchanged, node 1\) over a GLINK pump with a remote intent table, TX\_DATA, RX\_DONE, intent requests and READ\_NOTIF.
 - amethyst-wifi=10 adds the WLFW QMI client of Linux ath11k for WCN6750 \(fixed firmware memory, hybrid bus\): IND\_REGISTER, HOST\_CAP, CAP, DEVICE\_INFO, then BDF\_DOWNLOAD of addon regdb.bin \(type 4, a refusal is ignored like ath11k\) and the board file \(cnss names: bdwlan.elf for board 0xff, bdwlan.e%02x below, bdwlan.e%03x above, then BIN fallbacks\), then waits for FW\_READY/FW\_INIT\_DONE. It stops before WLAN\_CFG/WLAN\_MODE.
+- /chosen amethyst-bt=N does the same as bt=N; the boot argument wins.
+- /chosen amethyst-wifi-opts \(u32, off without it\): 1 whole scan elements, 2 TKIP group key. Host-tested only.
 
 ### 操作步骤 {#network-procedure}
 
@@ -454,6 +469,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 - D94 b58 advertised the local intent; the peer's next frame was RX\_INTENT\_REQ \(command 7\), which mode 6 leaves queued \(rc -2\). Host-tested mode 7 grants one request as Sheng does, logs the requested size and the first two words of a received packet, and still stops before QRTR.
 - D94 b61 received a 52-byte GLINK payload with a QRTR v1 HELLO prefix. Opt-in mode 8 validates the full discovery envelope and reports node and service fields without sending a QRTR reply.
 - D94 gpu10 \(mode 8\) validated that packet as a HELLO from WPSS node 13 to the broadcast node. Host-tested mode 9 answers it, keeps receiving and records the services WPSS announces \(WLFW is service 0x45\).
+- The password box opened only after about a minute because sharingd waited on Bluetooth for ever; the seed preference hasDoneGenuineDeviceCheck ends that wait.
 
 ### 完成条件 {#network-completion}
 
@@ -482,6 +498,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 ### 配置 {#cellular-configuration}
 
 - No cellular component is selected.
+- Only the shared rail owner is built \(ModemShared.h, ModemCore.c\); ModemOff.c stands in for the modem driver, which is not in this tree.
 
 ### 操作步骤 {#cellular-procedure}
 
@@ -489,7 +506,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 开发经验 {#cellular-findings}
 
-- No cellular work has been started.
+- package/modem holds only the shared rail owner; the modem itself is not started. modemst1, modemst2, fsg and fsc must stay read only, with a copy in RAM for the modem.
 
 ### 完成条件 {#cellular-completion}
 
@@ -521,10 +538,10 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 配置 {#audio-configuration}
 
-- amethyst-audio bits: 1 publishes the NativeIOA2Audio endpoints \(silent alone\), 2 plays the Speaker through the DSP and amplifiers \(needs adsp=2\), 4 plays a 750 Hz tone at boot. 0 or absent: nothing runs.
+- amethyst-audio bits: 1 publishes the NativeIOA2Audio endpoints \(silent alone\), 2 plays the Speaker through the DSP and amplifiers \(needs adsp=2\), 4 plays a 750 Hz tone at boot, 8 \(with 2\) adds the bottom microphone as HPMic \(AmethystMic.c, host-tested only\), 16 \(with 2\) the software speaker limiter \(AmethystGuard.c, guessed constants\). 0 or absent: nothing runs.
 - amethyst-haptics: 1 offers the Actuator endpoint to NativeIOA2Audio \(so amethyst-audio must publish: any of 1, 3, 7\), 3 also plays two 600 ms vibrations at the stock full level and three clicks once the motor is up, and again 60 s after boot \(package/audio/AmethystHapticsProbe.cpp\).
 - amethyst-audio-rate sets the port rate: 96000 by default with FS19xx parts, 48000 otherwise.
-- amethyst-audio-bus picks the port \(0: I2S 2 x 32 bits on data line 0 for AW882xx parts, TDM 4 x 16-bit slots for FS19xx parts\); amethyst-audio-atten \(default 6 dB\), amethyst-audio-fs-vol, amethyst-audio-lag, amethyst-audio-prm, amethyst-audio-pa, amethyst-audio-tone-ms and -tone-atten tune it \(package/audio/AmethystAudioProbe.cpp\).
+- amethyst-audio-bus picks the port \(0: I2S 2 x 32 bits on data line 0 for AW882xx parts, TDM 4 x 16-bit slots for FS19xx parts\); amethyst-audio-atten \(default and least 6 dB\), amethyst-audio-fs-vol \(default and most 249, stock's speaker volume\), amethyst-audio-lag, amethyst-audio-prm, amethyst-audio-pa, amethyst-audio-tone-ms and -tone-atten tune it \(package/audio/AmethystAudioProbe.cpp\).
 
 ### 操作步骤 {#audio-procedure}
 
@@ -548,6 +565,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 - The haptics bus follows the stock drivers' I2C policy: each transfer tried twice 2 ms apart \(aw\_haptic.h AW\_I2C\_RETRIES\), the part's id read up to 5 times after the reset pulse \(awinic\_parse\_chipid, sih688x\_probe\), since the amplifiers on this board NACK their first transfers after reset.
 - The three motor drivers share one library \(aw8697\_haptic.bin: checksum, RAM base, image\) and one effect numbering: vib\_effect\_id\_boundary is 10 on every node, and a timed or constant vibration loops wave 11 in RAM loop mode with the boost bypassed \(aw8697\_haptic\_play\_effect\_seq, aw86927\_haptic\_play\_effect\_seq, si\_haptic haptic.c\). AmethystHaptics.c plays iOS's Actuator envelope that way, its gain \(0..0x80 on all three parts\) following the envelope.
 - drivers/NativeIOA2Audio/.gitignore keeps build/, the output of the vendored driver's scripts/run\_host\_tests.sh, out of the tree.
+- Stock's FS1945 speaker protection is a FourSemi module inside the ADSP firmware \(fs\_algo\_\* and CAPI\_PARAM\_FSADSP\_\* strings in adsp.b36\), fed by V/I feedback on TDM-LPAIF\_WSA-TX-PRIMARY \(resourcemanager\_volcano\_mtp.xml: 4 channels, 96 kHz, 16-bit\) and the speakers' calibrated Re25. This driver runs neither; AmethystGuard.c only reacts to the parts' own fault bits.
 - Not run on hardware: the senary port settings, the amplifier start sequences and the D94 bindings are checked on the host only.
 
 ### 完成条件 {#audio-completion}
@@ -556,7 +574,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 当前范围 {#audio-limits}
 
-- Untested on the phone. Speaker only: no earpiece \(Receiver\), microphone or headphone route.
+- No earpiece \(Receiver\) or headphone route. The microphone, the fault guard and the limiter are host-tested only.
 - AW882xx parts run without the vendor's tuning container.
 - Haptics: one long wave with a gain envelope, and on the AW86927 the stock click \(wave 1\) at a sharp start; no other short effects, no RTP streaming. The AW8697 and SIH6887 have no f0 calibration and no battery-voltage gain compensation.
 
@@ -567,11 +585,11 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 证据 {#audio-evidence}
 
-- `host`: [PASS: AW882xx \(6 variants\), FS19xx preset and power, AudioReach TDM and WSA I2S packets; the AW variant table matches Xiaomi's aw882xx\_pid\_\*\_reg.h \(with --modules\).](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/check-amethyst-audio-host.py)
+- `host`: [PASS: AW882xx \(6 variants\), FS19xx preset and power, AudioReach TDM and WSA I2S packets; the AW variant table matches Xiaomi's aw882xx\_pid\_\*\_reg.h \(with --modules\).](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/check-amethyst-audio-host.py)
   Command: <code>python3 scripts/check-amethyst-audio-host.py --modules ../android_kernel_xiaomi_sm7635-modules</code>. Revision: `66b88f07ee8153da3c54388a090170260482e750`.
-- `host`: [PASS: AW8697, AW86927 and SIH6887 register model \(identification, DT settings, library upload and read-back, loop play, gain, stop\); 55 register addresses match the stock drivers' headers \(with --kernel\).](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/check-amethyst-haptics-host.py)
+- `host`: [PASS: AW8697, AW86927 and SIH6887 register model \(identification, DT settings, library upload and read-back, loop play, gain, stop\); 55 register addresses match the stock drivers' headers \(with --kernel\).](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/check-amethyst-haptics-host.py)
   Command: <code>python3 scripts/check-amethyst-haptics-host.py --kernel ../android_kernel_xiaomi_sm7635</code>. Revision: `4b13b80654a51e7cdfeabf04b0629f0ef9f0c3c5`.
-- `host`: [PASS: on a synthetic kernel image with a second, subclass vtable of the same layout, the generator finds IOAudio2Device's vtable, C2, D2 and all 46 thunk targets and writes the bindings.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/test-ioa2-bindings-d94.py)
+- `host`: [PASS: on a synthetic kernel image with a second, subclass vtable of the same layout, the generator finds IOAudio2Device's vtable, C2, D2 and all 46 thunk targets and writes the bindings.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/test-ioa2-bindings-d94.py)
   Command: <code>python3 scripts/test-ioa2-bindings-d94.py</code>. Revision: `f1562e0d4f7f62d303e94b74e023e9f6f1b6776a`.
 
 ## 电源 {#power}
@@ -593,9 +611,11 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 ### 开发经验 {#power-findings}
 
 - The D94 bring-up includes GPU and CPU power probes; sustained thermal/clock behavior remains unqualified.
+- package/AmethystThermal.cpp reads both TSENS controllers through read-only mappings and publishes limits that only lower the CPU and GPU maximum; host-tested \(scripts/test-amethyst-thermal.py\), not run on the phone.
 - The guarded ApplePMGR provider only publishes what AMFI needs; unimplemented power operations panic rather than touch unqualified registers.
 - watchdogd traps without a backend, so the Data seed disables it.
 - GPU power-up \(CX GDSC, SMMU vote clock, GMU votes\) runs from GpuPowerProbe modes 1-19; scripts/log/check-gpu-power.c covers the GMU pool round trip on the host.
+- The CPU and GPU also slow down at 41, 43 and 45 degrees of battery temperature, since the silicon limits were never reached while the phone went from 39.5 to 44.2 degrees in 17 minutes.
 
 ### 完成条件 {#power-completion}
 
@@ -611,7 +631,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 证据 {#power-evidence}
 
-- `source`: [Guarded ApplePMGR provider.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/package/ShengPlatformPower.cpp)
+- `source`: [Guarded ApplePMGR provider.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/package/ShengPlatformPower.cpp)
 
 ## 镜像组装 {#packaging}
 
@@ -646,6 +666,8 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 - Object qualification patches only its pinned A810 board-source copy so required reset MMIO failures stop recovery at the failing step; the checked sequence passed host fixtures but has not been built for the target.
 - Test kernels use the unchanged original pe\_init.o object; hand-assembled pe\_init flags caused an earlier regression.
 - pack-log.py --aks adds sheng-aks=1; --fb-gpu adds sheng-fb-gpu=1 sheng-vsync=120 and requires --gpu-addon.
+- The GPU archive pinned in scripts/prepare-d94-gpu-link.py is older than patches/native-adreno: a810-map-here and a810-accelerator-class-family need it built and qualified again.
+- patches/gpu-board/a810-real-clock.patch applies after the thermal and rest-level patches; it is a diagnostic and not in scripts/d94-gpu-compile.py.
 
 ### 完成条件 {#packaging-completion}
 
@@ -661,9 +683,9 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 证据 {#packaging-evidence}
 
-- `device`: [Redmi Note 14 Pro+ 5G \(amethyst\), iPadOS 17.7.11 21H461: image amethyst-cpu-present-scale2 \(SHA-256 6913b06f...\) reached the Apple UI on 2026-11-02; kernel UUID E37ABB7B-1B56-31D9-9351-90EDCD61DEDB; 144 log rounds, zero write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [Redmi Note 14 Pro+ 5G \(amethyst\), iPadOS 17.7.11 21H461: image amethyst-cpu-present-scale2 \(SHA-256 6913b06f...\) reached the Apple UI on 2026-11-02; kernel UUID E37ABB7B-1B56-31D9-9351-90EDCD61DEDB; 144 log rounds, zero write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `140c844d1118e55e570d2f0ee39113d7635bf211`.
-- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `8bd7b0d9f312ac5ade7fcacd1404a6e5b4acb7fa`.
 
 ## 诊断 {#diagnostics}
@@ -677,6 +699,7 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 ### 配置 {#diagnostics-configuration}
 
 - sheng-log=1 \(test images\) writes the message buffer and periodic snapshot slots to the log window.
+- usb=N or /chosen amethyst-usb=N \(off without it\): the kernel log as a USB serial device, in steps \(package/usb/UsbHw.h\). Host-tested only.
 
 ### 操作步骤 {#diagnostics-procedure}
 
@@ -709,6 +732,8 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 - The log is found by partition name in recovery because this device keeps its root image in a split partition.
 - Row 48 shows the swap rejection reason \(why=, surface format and planes\) once a swap is refused.
 - scripts/log/check-goodix-diff.c held its swipe 600 frames, which reached the iOS 27 header's 600-frame stuck limit; it now holds short of either header's limit and passes against package/touch \(scripts/test-touch-typing.py\).
+- boot-ui-trace=2 follows sharingd and WebKit's processes, and \[cpu top\] adds the user stack of one of the four busiest threads per pass.
+- \[gpu real MHz\] shows the measured GPU clock per level \(CP cycle counter\), and \[gpu dcvs\] names the A810's own speeds; the older labels were another phone's. In kaud67 the highest reading was 1050 MHz; readings fell to 2 MHz under load, so low values are not the clock.
 
 ### 完成条件 {#diagnostics-completion}
 
@@ -724,9 +749,9 @@ Xiaomi Redmi Note 14 Pro+ 5G on SM7635 running iPadOS 17.7.11 from RAM: home scr
 
 ### 证据 {#diagnostics-evidence}
 
-- `device`: [Redmi Note 14 Pro+ 5G \(amethyst\), iPadOS 17.7.11 21H461: image amethyst-cpu-present-scale2 \(SHA-256 6913b06f...\) reached the Apple UI on 2026-11-02; kernel UUID E37ABB7B-1B56-31D9-9351-90EDCD61DEDB; 144 log rounds, zero write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [Redmi Note 14 Pro+ 5G \(amethyst\), iPadOS 17.7.11 21H461: image amethyst-cpu-present-scale2 \(SHA-256 6913b06f...\) reached the Apple UI on 2026-11-02; kernel UUID E37ABB7B-1B56-31D9-9351-90EDCD61DEDB; 144 log rounds, zero write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `140c844d1118e55e570d2f0ee39113d7635bf211`.
-- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/f0e9e625eaf00313d01c4c9a602b7527402d19fc/scripts/log/WORKING-BOOT.md)
+- `device`: [V52 \(staging amethyst-addon2-v52, SHA-256 b1a1c8ab...; kernel kernel-swapdiag-v49, add-on c8d14d93...\): iPadOS 17.7.11 reaches the home screen without the lock screen; GPU-composited UI renders correctly; swaps every \~15 ms, done in 10-11 ms; 326 s, 162 log rounds, 0 write errors.](https://github.com/IOS4Amethyst/UniXNU-amethyst/blob/53a1f1dce78d1c9d6010d0e913992e86543b4d35/scripts/log/WORKING-BOOT.md)
   Command: <code>fastboot -s &lt;serial&gt; boot &lt;image&gt;.img (RAM only); in LineageOS Recovery: python3 scripts/log/pull-log.py --out &lt;result-dir&gt; --serial &lt;serial&gt;</code>. Revision: `8bd7b0d9f312ac5ade7fcacd1404a6e5b4acb7fa`.
 
 </div>

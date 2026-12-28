@@ -4,4 +4,4 @@
 
 Complete and validate [porting.toml](/porting/records) in the device repository to publish its subsystem record.
 
-Max1ne-Caulfield/opd2515-ipados27: components without an area: \['Adreno740', 'AdrenoFirmware', 'AdrenoMetal', 'AdrenoPM4', 'AirNir', 'ArmSmmu4K', 'QcomGeniSpi', 'Sm8550Platform'\]
+Max1ne-Caulfield/opd2515-ipados27: components without an area: \['Adreno740', 'AdrenoFirmware', 'AdrenoMetal', 'AdrenoPM4', 'AirNir', 'ArmSmmu4K', 'QcaBluetooth', 'QcomGeniSpi', 'Sm8550Platform'\]

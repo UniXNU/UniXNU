@@ -10,7 +10,7 @@ summary = "Xiaomi 13 (fuxi, SM8550) running iOS 27.0.1 (24A446, V57AP) arm64e wi
 id = "configuration"
 status = "implemented"
 components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot"]
-paths = ["board.toml", "feeds.toml", "configs/**", "os-profiles/**", ".gitmodules", ".github/**", ".gitignore"]
+paths = ["LICENSE", "board.toml", "feeds.toml", "configs/**", "os-profiles/**", ".gitmodules", ".github/**", ".gitignore"]
 inputs = ["SM8550 SoC feed pinned to UniXNU/UniXNU-sm8550-common, V57AP iOS 27.0.1 (24A446) OS profile, and 16 pinned UniXNU/* driver submodules."]
 configuration = ["schema_version = 2; [arch] page_size = 16384; CONFIG_XNU_ARM64_16K_PAGES=y; CONFIG_XNU_NATIVE_CS_HASH_CACHE=n; [payload.runtime] gpu_backend = 'native', data_gib = 195, skip_setup = true."]
 procedure = ["Run python3 scripts/pre-push-check.py to validate configs, boot-args length (<1000 B), manifests, scripts, DTS, and host tests.", "Run .github/workflows/package.yml on macos-26 to build kernel, UEFI, payload, and boot.img."]

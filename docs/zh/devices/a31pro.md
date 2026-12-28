@@ -4,9 +4,9 @@
 
 <div v-pre>
 
-ZTE A31 Pro \(A2022H / P875A02\) SM8350 single-core XNU bring-up. S119 native-only no-AES image written and read back; its boot outcome awaits a matching screen/UART record. Subsystem completion is not claimed.
+ZTE A31 Pro \(A2022H / P875A02\) SM8350 single-core XNU bring-up. Latest verified vendor\_boot\_a readback \(2026-12-22 00:39\) is S301 SHA256 c1448c95055015f1d408fa0b61579190f9c98cf8a38a1e131094e97172b36c01; boot\_a was last read as S-285-era on 2026-12-17. S301 reached UMD/early-boot completion and spawned backboardd/SpringBoard; SpringBoard PID26 then SIGABRT with only frame0-3 retained. No desktop proof; current device state is unknown. See reports/S301\_RUNTIME\_EVIDENCE\_20261222\_0039.md.
 
-源记录: [porting.toml](https://github.com/guojunc3/UniXNU-zte-a31pro/blob/44173536a754eef69a065e996a1bcc908c19e771/porting.toml), `44173536a754eef69a065e996a1bcc908c19e771`.
+源记录: [porting.toml](https://github.com/guojunc3/UniXNU-zte-a31pro/blob/c70c9a5243fd56851c8eb48ba2bb531264da22ee/porting.toml), `c70c9a5243fd56851c8eb48ba2bb531264da22ee`.
 
 本页按设备记录自动生成。
 
@@ -50,6 +50,8 @@ ZTE A31 Pro \(A2022H / P875A02\) SM8350 single-core XNU bring-up. S119 native-on
 
 - The old SoftwareAES fallback contained 22 external absolute IOAESAccelerator bindings to unmapped original-image addresses; the S119 no-AES kernel has zero external absolute symbols and no NativeAES/IOAESAccelerator symbols.
 - S119 kernel SHA256 1245820b531bceeb2019f6f8c3405921525492687e87cedb8911250283172498 matches its build output exactly. The device configuration comment-format correction does not change the three effective values in the already built kernel.
+- UNX003 board.toml now force-loads the trimmed ShengUfs fork \(build-a31pro-ufs-root.py + libShengUfsTrimmed-bound.a\) instead of the read-only NativeA31Ufs probe, adds the legacy display archive and Sandbox/AppleMatch plus graphics/HID prelink roots, and enables native-ufs-root=1 plus a full-OS \[userdata\] geometry and root\_match\_volume\_uuid. GopFramebuffer remains deliberately unselected: its sheng object binds absolute addresses from the original prelinked kernelcache that do not exist in a source-rebuilt kernel.
+- UNX003 S303 v16 \(vendor\_boot SHA256 65ba232d7e72ec3bfc328776ee2da0861832e050ae0eac8fd5a1e425c16a6923\) reached the user-space trustcache/driverkitd stage before a new Sandbox static-initialization data abort at pc 0xfffffff0057890f8, far=0x68; no desktop success is claimed and the v16 one-shot write budget is consumed.
 
 ### 完成条件 {#configuration-completion}
 
@@ -65,8 +67,9 @@ ZTE A31 Pro \(A2022H / P875A02\) SM8350 single-core XNU bring-up. S119 native-on
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Canonical full-line disabled settings; explanations separated from directives.](https://github.com/guojunc3/UniXNU-zte-a31pro/blob/44173536a754eef69a065e996a1bcc908c19e771/configs/a31pro_defconfig)
-- `source`: [Component and archive replacements omit SoftwareAES; root project reports/bringup-20261118-repair/ holds per-image/device logs, without a boot-success claim.](https://github.com/guojunc3/UniXNU-zte-a31pro/blob/44173536a754eef69a065e996a1bcc908c19e771/board.toml)
+- `source`: [Canonical full-line disabled settings; explanations separated from directives.](https://github.com/guojunc3/UniXNU-zte-a31pro/blob/c70c9a5243fd56851c8eb48ba2bb531264da22ee/configs/a31pro_defconfig)
+- `source`: [Component and archive replacements omit SoftwareAES; root project reports/bringup-20261118-repair/ holds per-image/device logs, without a boot-success claim.](https://github.com/guojunc3/UniXNU-zte-a31pro/blob/c70c9a5243fd56851c8eb48ba2bb531264da22ee/board.toml)
+- `source`: [UNX003 S303 v13-v16 device-write ledger, current board configuration intent, and the v16 Sandbox static-constructor panic; explicitly records no desktop success.](https://github.com/guojunc3/UniXNU-zte-a31pro/blob/c70c9a5243fd56851c8eb48ba2bb531264da22ee/reports/UNX003_PROGRESS_20261228.md)
 
 ## 固件与启动 {#firmware}
 
@@ -86,7 +89,9 @@ ZTE A31 Pro \(A2022H / P875A02\) SM8350 single-core XNU bring-up. S119 native-on
 
 ### 开发经验 {#firmware-findings}
 
-- Collect the first firmware and boot observation, its cause when established, and the resulting implementation decision.
+- S-045 A31KeyInputDxe is statically packaged in debug FD SHA256 f8ded4b8fc944787206add97af055419992d9c38c9a18f0f74e3c3028f1bdfd0; source supports SPMI v5/v7 and publishes SimpleTextIn. Runtime key input remains unverified.
+- User observed EFI\_UNSUPPORTED after STREAM opening small kernel header with S-045 FD probe and again with S-285 boot\_a plus S-289 vendor\_boot. Host S-285/S-289 loader SHA256 1060c49e276737e97e7cf9fe04b037e2a676d3cd0e23d66ad281a9f804b91ae8; both kernel headers are valid ARM64 MH\_EXECUTE. Loader/kernel are in vendor\_boot FAT, not boot\_a FD; runtime path/read bytes remain unknown. See reports/UEFI\_HEADER\_READBACK\_20261217.md.
+- At 2026-12-17 12:32, vendor\_boot\_a was restored to S-285 SHA256 e6b9fc11c9ad7b97ac1a87ce7aeacbde4f69f78effbbd0ec8b372afcf902c76a; backup and full-region readback are in \_tmp/one-flash-followup-20261217/. Current boot\_a is S-285-era SHA256 726b6b657f7eaf8851f3f447f8649b65cec169911a926b522c192be680822e1. No reset sent; user will reset.
 
 ### 完成条件 {#firmware-completion}
 
@@ -94,15 +99,19 @@ ZTE A31 Pro \(A2022H / P875A02\) SM8350 single-core XNU bring-up. S119 native-on
 
 ### 当前范围 {#firmware-limits}
 
-- Hardware inputs and implementation are pending for this A31 Pro board.
+- UEFI keys and successful UEFI-to-XNU handoff remain hardware-unverified; no XNU IOHIDEventService provider is present.
 
 ### 下一步 {#firmware-next_action}
 
-- Inventory the required firmware and boot inputs before implementation.
+- Latest device evidence is S301, not the S-285 header diagnostic. Current device state is unknown; do not change firmware or reboot without new stage evidence and the complete operation gates.
 
 ### 证据 {#firmware-evidence}
 
-按下一步操作收集证据。
+- `source`: [SPMI key DXE is included in the S-045 debug FD and installs SimpleTextIn; host/static evidence only. Index points to repo-root \`\_tmp/build/uefi-work/Platforms/ZTE/P875A02Pkg/Drivers/A31KeyInputDxe/\`.](https://github.com/guojunc3/UniXNU-zte-a31pro/blob/c70c9a5243fd56851c8eb48ba2bb531264da22ee/evidence/a31-key-input-dxe-source.md)
+- `device`: [boot\_a readback is S-285-era SHA256 726b6b657f7eaf8851f3f447f8649b65cec169911a926b522c192be680822e1; vendor\_boot\_a restored to S-285 SHA256 e6b9fc11c9ad7b97ac1a87ce7aeacbde4f69f78effbbd0ec8b372afcf902c76a with full readback verified. No reset sent. Revision is the local documentation baseline HEAD; the original 2026-12-17 execution commit is not in HEAD. Historical, superseded by S301 for current device state.](https://github.com/guojunc3/UniXNU-zte-a31pro/blob/c70c9a5243fd56851c8eb48ba2bb531264da22ee/evidence/one-flash-followup-20261217.md)
+  Command: <code>sha256sum _tmp/one-flash-followup-20261217/vendor_boot_a-readback.img _tmp/one-flash-followup-20261217/raw-4-185271-24576.img</code>. Revision: `f64dcd1db0b262246159d3d5277b59df14a257d3`.
+- `device`: [Fresh trace \`\_tmp/edl-user-request-20261217-1923/trace-dump.img\` SHA256 1ece56235ea9e5edb09309dc1cbc4aa9dc9602e17fa3b15c1ee2677f78429ee3, seq117/written118; valid range reaches usermanagerd UMD persona setup and ends mid-UUID. Tail bytes after the written extent are stale; see reports/S285\_TRACE\_S289\_PACKAGE\_AUDIT\_20261217.md. Revision is the local documentation baseline HEAD; the original 2026-12-17 execution commit is not in HEAD. Historical, superseded by S301.](https://github.com/guojunc3/UniXNU-zte-a31pro/blob/c70c9a5243fd56851c8eb48ba2bb531264da22ee/evidence/s289-preflight-deploy-20261217.md)
+  Command: <code>sha256sum _tmp/s289-preflight-deploy-20261217/vendor_boot_a-readback.img _tmp/s289-preflight-deploy-20261217/raw-4-185271-24576.img</code>. Revision: `f64dcd1db0b262246159d3d5277b59df14a257d3`.
 
 ## CPU 与中断 {#cpu}
 
@@ -159,6 +168,7 @@ ZTE A31 Pro \(A2022H / P875A02\) SM8350 single-core XNU bring-up. S119 native-on
 ### 开发经验 {#memory-findings}
 
 - Collect the first memory and dma observation, its cause when established, and the resulting implementation decision.
+- UNX003 adds package/sheng-ufs-trimmed/SmmuTakeover.h and its host test from the trimmed ShengUfs fork. Host-side source/test coverage only; hardware SMMU handoff and DMA cache policy remain unverified on the device.
 
 ### 完成条件 {#memory-completion}
 
@@ -195,6 +205,7 @@ ZTE A31 Pro \(A2022H / P875A02\) SM8350 single-core XNU bring-up. S119 native-on
 ### 开发经验 {#storage-findings}
 
 - Collect the first storage and root observation, its cause when established, and the resulting implementation decision.
+- UNX003 replaces the read-only NativeA31Ufs probe with the trimmed ShengUfs fork: scripts/build-a31pro-ufs-root.py builds NativeUfs.cpp against the source-kernel ABI and scripts/bind-a31pro-storage.py binds its 190-slot IOBlockStorageDevice vtable \(23 overrides, 11 original imports\) as libShengUfsTrimmed-bound.a. board.toml enables native-ufs-root=1 and \[userdata\] first\_lba=1880872, last\_lba=30572538, lba\_bytes=4096 \(117,521,068,032 bytes, matching the device fastboot userdata size\). Root mount is still not device-verified: v16 reached trustcache/driverkitd before a Sandbox static-initialization panic.
 
 ### 完成条件 {#storage-completion}
 
@@ -232,7 +243,10 @@ ZTE A31 Pro \(A2022H / P875A02\) SM8350 single-core XNU bring-up. S119 native-on
 
 ### 开发经验 {#display-findings}
 
-- Collect the first display observation, its cause when established, and the resulting implementation decision.
+- S-285 hardware trace \(seq 382; 2026-12-17\) contains no literal backboardd, WindowServer, IOMobileFramebuffer or IOHIDEventService strings and records SpringBoard crashes for PIDs 111, 141 and 154; trace marker interleaving limits count interpretation and does not prove a unique display root cause.
+- S-288 fresh trace \(seq 281; dump SHA256 7b40a6e8d9c62bd93c121fb5c1709fb3bc79e31c0329930c08f1d39a76e6baa5\) records \`NativeLegacyDisplay: not published: stage 8 meta 0 init 1 surface 0/0 probe 0 start 0 dt 0 scale -1\`; display initialization succeeded, but IOSurface root matching returned no service and framebuffer publication/probe/start did not occur.
+- Source review found the probe used IONameMatch \(provider registry name\) for service class names. It now calls IOService::serviceMatching\("IOSurfaceRoot"\), matching the target XNU API and UniXNU-zeta precedent. S-289 kernel SHA256 ccff8c79124938766a047843f7ee5511d1cf7a6794f8f68f3c7d116e9727350a and vendor\_boot SHA256 eb8e90271b151aaf86bd17f4ca8e768aecdda4804072ad33921f7ff9cbbcc412 are host-built and readback-verified; runtime root discovery and framebuffer publication await this boot's trace.
+- S-289 still contains S-288's b4 daemon policy and seven display gates, so the current trial is not a single-variable hardware A/B. The historical \`\_tmp/edl-S-288/trace-s288.txt\` is stale and must not be used as runtime evidence.
 
 ### 完成条件 {#display-completion}
 
@@ -244,11 +258,16 @@ ZTE A31 Pro \(A2022H / P875A02\) SM8350 single-core XNU bring-up. S119 native-on
 
 ### 下一步 {#display-next_action}
 
-- Inventory the required display inputs before implementation.
+- Continue exact 21H461 host-side closure of the SpringBoard SIGABRT/display symptom and the producer-to-FBS path; do not conflate the 2026-12-21 assertion artifact with the 00:39 trace or infer a repair from static mode properties. Current device state is unknown.
 
 ### 证据 {#display-evidence}
 
-按下一步操作收集证据。
+- `device`: [S-285 trace: seq 382 / 383 blocks / 0 failures; Early boot complete once; SpringBoard PIDs 111, 141, 154 crashed; display/input service strings absent; interleaved markers limit interpretation. Command verifies trace text SHA256 0802f6ae51c5798d1f359c847676cf8921bf36cb178b7722b1cd68be896d6cd0; revision is the local documentation baseline HEAD, not the original 2026-12-17 execution commit.](https://github.com/guojunc3/UniXNU-zte-a31pro/blob/c70c9a5243fd56851c8eb48ba2bb531264da22ee/evidence/edl-S-285-resume-20261217-trace.md)
+  Command: <code>sha256sum _tmp/edl-S-285-resume-20261217/trace.txt</code>. Revision: `f64dcd1db0b262246159d3d5277b59df14a257d3`.
+- `device`: [Fresh S-288 trace: seq 281 / 282 blocks / 0 failures; stage 8 init=1 but surface=0/0, no publication/probe/start; b4 policy; SpringBoard PID 108 crash once. Command verifies trace text SHA256 41d11c53b4e933909118d4e4a6717f89ac87d0efb21c109b8e2bebc4169b393e; revision is the local documentation baseline HEAD, not the original execution commit.](https://github.com/guojunc3/UniXNU-zte-a31pro/blob/c70c9a5243fd56851c8eb48ba2bb531264da22ee/evidence/edl-S288-current-before-sleep-20261217.md)
+  Command: <code>sha256sum _tmp/edl-S288-current-before-sleep-20261217/trace.txt</code>. Revision: `f64dcd1db0b262246159d3d5277b59df14a257d3`.
+- `device`: [S-289 vendor\_boot and S-285-based FD probe both written and full readback SHA256 verified; reset exited EDL, but runtime display/key behavior remains pending. Revision is the local documentation baseline HEAD, not the original 2026-12-17 execution commit.](https://github.com/guojunc3/UniXNU-zte-a31pro/blob/c70c9a5243fd56851c8eb48ba2bb531264da22ee/evidence/s289-preflight-deploy-20261217.md)
+  Command: <code>sha256sum _tmp/s289-preflight-deploy-20261217/vendor_boot_a-readback.img _tmp/s289-preflight-deploy-20261217/raw-4-185271-24576.img</code>. Revision: `f64dcd1db0b262246159d3d5277b59df14a257d3`.
 
 ## 输入 {#input}
 
@@ -485,6 +504,7 @@ ZTE A31 Pro \(A2022H / P875A02\) SM8350 single-core XNU bring-up. S119 native-on
 ### 开发经验 {#diagnostics-findings}
 
 - Collect the first diagnostics observation, its cause when established, and the resulting implementation decision.
+- UNX003 adds A31KeyStoreProbe.cpp, LegacyDisplayProbe.cpp, RootDiagnostics.h with its host tests, scripts/audit-mobile-graphics-legacy-a31pro.py and scripts/data/a31pro-driver-inputs.toml plus verify-driver-inputs.py. The v15 and v16 screen-log panic analyses are recorded in reports/UNX003\_V15\_PANIC\_ROOT\_CAUSE\_20261228.md and reports/UNX003\_PROGRESS\_20261228.md; these are host/static diagnostics of device logs, not a desktop-success claim.
 
 ### 完成条件 {#diagnostics-completion}
 
