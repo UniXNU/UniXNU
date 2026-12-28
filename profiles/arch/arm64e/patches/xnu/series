@@ -95,6 +95,7 @@
 ../../../../../patches/xnu-12377/host-vm-stats-count-ratelimit.patch
 ../../../../../patches/xnu-12377/memwired-booter-size-accounting.patch
 ../../../../../patches/xnu-12377/swapin-io-priority.patch
+../../../../../patches/xnu-12377/arm64-uncached-dram-normal.patch
 ../../../../../patches/xnu-12377/shared-region-size.patch
 ../../../../../patches/xnu-12377/vm-apple-protect-decrypt-err.patch
 ../../../../../patches/xnu-12377/csops-entitlements-teamid.patch
