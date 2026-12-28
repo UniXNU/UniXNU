@@ -240,6 +240,11 @@
     "title_zh": "dodge"
   },
   {
+    "name": "models/dragon-q8b",
+    "title": "dragon-q8b",
+    "title_zh": "dragon-q8b"
+  },
+  {
     "name": "models/droidvm",
     "title": "droidvm",
     "title_zh": "droidvm"
