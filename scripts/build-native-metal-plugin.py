@@ -391,6 +391,24 @@ def extract_mtlb_slice(path: Path) -> bytes | None:
         return f.read(best_range[1])
 
 
+def refresh_mesa_patches(mesa_src: Path, pins: dict):
+    """Bring a reused Mesa tree to the recorded patches.
+
+    Ninja rebuilds from whatever the tree contains, and CI restores the tree and both build directories by key
+    prefix, so a changed patch list has to be applied here. Local edits go to `git stash`.
+    """
+    stamp = mesa_src / '.git/unixnu-patches'
+    want = mesa_patches_digest()
+    if stamp.is_file() and stamp.read_text().strip() == want:
+        return
+    if capture(['git', '-C', mesa_src, 'status', '--porcelain']):
+        run(['git', '-C', mesa_src, '-c', 'user.name=unixnu', '-c', 'user.email=unixnu@localhost',
+             'stash', 'push', '--include-untracked', '-m', 'UniXNU Mesa patches before ' + want[:12]])
+    for patch in pins['patches']:
+        run(['git', '-C', mesa_src, 'apply', ROOT / patch])
+    stamp.write_text(want + '\n')
+
+
 def ensure_mesa_compiler_archives(mesa_arm64e: Path, mesa_src: Path, target: str = DEFAULT_TARGET):
     """Ensure pinned Mesa source, Meson target configuration, and the 14 compiler archives exist."""
     pins = json.loads((ROOT / 'scripts/data/adreno-compiler-inputs.json').read_text())
@@ -400,8 +418,9 @@ def ensure_mesa_compiler_archives(mesa_arm64e: Path, mesa_src: Path, target: str
         run(['git', '-C', mesa_src, 'fetch', '--depth=1',
              pins['mesa'].get('mirror', pins['mesa']['repository']), pins['mesa']['commit']])
         run(['git', '-C', mesa_src, 'checkout', '--detach', 'FETCH_HEAD'])
-        for patch in pins['patches']:
-            run(['git', '-C', mesa_src, 'apply', ROOT / patch])
+        refresh_mesa_patches(mesa_src, pins)
+    elif mesa_src.resolve() == DEFAULT_MESA_SRC.resolve():
+        refresh_mesa_patches(mesa_src, pins)
     mesa_rev = capture(['git', '-C', mesa_src, 'rev-parse', 'HEAD'])
     require(mesa_rev == EXPECTED_MESA_COMMIT,
             f'{mesa_src}: Mesa HEAD {mesa_rev} != expected {EXPECTED_MESA_COMMIT}')
@@ -536,6 +555,26 @@ def resolve_macos27_os_root(explicit_os_root: Path | None):
             run(['hdiutil', 'detach', device])
 
 
+def mesa_patches_digest() -> str:
+    """Digest of the recorded Mesa patches, in the order they are applied."""
+    pins = json.loads((ROOT / 'scripts/data/adreno-compiler-inputs.json').read_text())
+    digest = hashlib.sha256()
+    for patch in pins['patches']:
+        digest.update(hashlib.sha256((ROOT / patch).read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def air_compiler_build_id(source: Path) -> str:
+    """NM_AIR_BUILD_ID: every input that decides the IR3 output, for the device driver and the seed worker alike."""
+    air_dir = source / 'cpp/air-to-nir'
+    digest = hashlib.sha256((EXPECTED_MESA_COMMIT + mesa_patches_digest()).encode())
+    for p in sorted([*(air_dir / 'src').glob('*.cpp'), *(air_dir / 'src').glob('*.h*'),
+                     *(air_dir / 'include/air_to_nir').glob('*.h*')]):
+        digest.update(p.relative_to(source).as_posix().encode())
+        digest.update(hashlib.sha256(p.read_bytes()).digest())
+    return digest.hexdigest()[:16]
+
+
 def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: Path,
                                       tools: dict, explicit_os_root: Path | None,
                                       seed_cache_dir: Path = DEFAULT_SEED_CACHE_DIR,
@@ -552,13 +591,9 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
               flush=True)
         return None
 
-    compiler_hash = hashlib.sha256()
-    compiler_hash.update(EXPECTED_MESA_COMMIT.encode())
-    for p in sorted([*air_srcs, *sorted((air_dir / 'include/air_to_nir').glob('*.h*')),
-                     *sorted((air_dir / 'src').glob('*.h*')), precomp_cpp]):
-        if p.is_file():
-            compiler_hash.update(p.relative_to(source).as_posix().encode())
-            compiler_hash.update(p.read_bytes())
+    build_id = air_compiler_build_id(source)
+    compiler_hash = hashlib.sha256(build_id.encode())
+    compiler_hash.update(precomp_cpp.read_bytes())
 
     with resolve_macos27_os_root(explicit_os_root) as os_root:
         if os_root is None:
@@ -604,7 +639,7 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
             run([
                 tools['clang++'], '-isysroot', tools['sdk'], '-std=c++20', '-O3', '-DNDEBUG',
                 '-Wall', '-Wextra', '-Werror',
-                '-DHAVE_FUNC_ATTRIBUTE_PACKED=1', '-DNM_AIR_HAS_MESA=1',
+                '-DHAVE_FUNC_ATTRIBUTE_PACKED=1', '-DNM_AIR_HAS_MESA=1', f'-DNM_AIR_BUILD_ID="{build_id}"',
                 '-DUTIL_ARCH_LITTLE_ENDIAN=1', '-DUTIL_ARCH_BIG_ENDIAN=0',
                 '-DHAVE_PTHREAD=1', '-DHAVE_TIMESPEC_GET=1', '-DHAVE_STRUCT_TIMESPEC=1',
                 '-I', source / 'schema/include',
@@ -1018,11 +1053,12 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
     air_lib = None
     air_srcs = sorted(p for p in (air_dir / 'src').glob('*.cpp')) if (air_dir / 'src').is_dir() else []
     if air_srcs:
+        air_build_id = air_compiler_build_id(source)
         air_objs = []
         for src in air_srcs:
             obj = obj_dir / f'air_{src.stem}.o'
             run([tools['clang++'], *cxx_flags, '-std=c++20', '-Wall', '-Wextra', '-Werror',
-                 '-DNM_AIR_HAS_MESA=1', *mesa_abi_defs,
+                 '-DNM_AIR_HAS_MESA=1', f'-DNM_AIR_BUILD_ID="{air_build_id}"', *mesa_abi_defs,
                  '-I', schema_inc, '-I', air_dir / 'include', '-I', air_dir / 'src',
                  *mesa_inc, '-c', src, '-o', obj])
             air_objs.append(obj)
