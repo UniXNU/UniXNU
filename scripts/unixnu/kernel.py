@@ -265,6 +265,22 @@ def require_adreno_abi(image, abi_sha256):
                     'Run unixnu build kernel runtime payload with the same OS and Data seed.')
 
 
+def kernelcache(ctx):
+    """Resolve and validate the decompressed kernelcache for this board."""
+    spec = ctx.board.get('kernel', {}).get('prelink') or {}
+    cache = ctx.option('kernelcache', 'UNIXNU_KERNELCACHE') or (
+        expand(ctx.tree / spec['kernelcache']) if spec.get('kernelcache') else None)
+    if not cache:
+        # Not given: take it from the IPSW (--ipsw PATH_OR_URL, or the url of board.toml [ipsw]).
+        cache = ipsw.kernelcache(ctx, ipsw.Ipsw(ctx))
+    if not cache.is_file():
+        raise Error(f'kernelcache not found: {cache}')
+    wanted = spec.get('kernelcache_sha256')
+    if wanted and sha256_file(cache) != wanted:
+        raise Error(f'{cache} does not match the kernelcache this board was qualified against (sha256 {wanted})')
+    return cache
+
+
 def build(ctx, modules):
     log('kernel: XNU')
     script = ctx.tree / 'scripts/build-xnu-4k-baseline.sh'
@@ -323,6 +339,8 @@ def build(ctx, modules):
         run(['python3', ctx.tree / 'scripts/prepare-storage-headers.py'], cwd=ctx.tree, env=env,
             log_file=ctx.logs / 'storage-headers.log')
     config = ctx.need_config()
+    if config.get('XNU_BUILD_ARCHIVES') and ctx.board.get('kernel', {}).get('prelink'):
+        env['UNIXNU_KERNELCACHE_DECOMPRESSED'] = str(kernelcache(ctx))
     adreno_abi = adreno_abi_sha256(ctx) if config.get('XNU_NATIVE_ADRENO') and config.get('XNU_BUILD_ARCHIVES') else None
     build_archives(ctx, env)
     run(['bash', script], cwd=ctx.tree, env=env, log_file=ctx.logs / 'kernel.log')
@@ -395,15 +413,7 @@ def prelink(ctx, adreno_abi=None):
     if getattr(ctx.args, 'skip_prelink', False):
         return stage_native(kernel, output, adreno_abi)
     log('kernel: prelink')
-    cache = ctx.option('kernelcache', 'UNIXNU_KERNELCACHE') or (expand(ctx.tree / spec['kernelcache']) if spec.get('kernelcache') else None)
-    if not cache:
-        # Not given: take it from the IPSW (--ipsw PATH_OR_URL, or the url of board.toml [ipsw]).
-        cache = ipsw.kernelcache(ctx, ipsw.Ipsw(ctx))
-    if not cache.is_file():
-        raise Error(f'kernelcache not found: {cache}')
-    wanted = spec.get('kernelcache_sha256')
-    if wanted and sha256_file(cache) != wanted:
-        raise Error(f'{cache} does not match the kernelcache this board was qualified against (sha256 {wanted})')
+    cache = kernelcache(ctx)
     output.parent.mkdir(parents=True, exist_ok=True)
     # A fileset stays at the native link address and has no slide; the static-prelink format needs one.
     command = ['python3', ctx.tree / spec['tool'], '--kernel', kernel, '--prelinked', cache,

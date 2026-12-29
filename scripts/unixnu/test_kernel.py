@@ -65,6 +65,26 @@ class NativeKernelTests(unittest.TestCase):
                 self.assertEqual(report['adreno_abi_sha256'], 'built ABI')
             self.assertEqual(list(output.parent.glob('.prelink-*')), [])
 
+    def test_kernelcache_reuses_existing_cache_without_ipsw(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cache = root / 'kernelcache.decompressed'
+            cache.write_bytes(b'cache')
+            ctx = SimpleNamespace(tree=root, option=lambda *args: cache,
+                                  board={'kernel': {'prelink': {'kernelcache_sha256': hashlib.sha256(b'cache').hexdigest()}}})
+            with patch.object(kernel.ipsw, 'Ipsw', side_effect=AssertionError('must not fetch')):
+                self.assertEqual(kernel.kernelcache(ctx), cache)
+
+    def test_kernelcache_rejects_mismatched_pin(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cache = root / 'kernelcache.decompressed'
+            cache.write_bytes(b'cache')
+            ctx = SimpleNamespace(tree=root, option=lambda *args: cache,
+                                  board={'kernel': {'prelink': {'kernelcache_sha256': '0' * 64}}})
+            with self.assertRaisesRegex(Error, 'does not match the kernelcache'):
+                kernel.kernelcache(ctx)
+
     def test_skip_prelink_keeps_bytes_and_does_not_fetch_ipsw(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
