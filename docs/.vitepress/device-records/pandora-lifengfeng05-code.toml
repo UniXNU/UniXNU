@@ -1,0 +1,386 @@
+schema_version = 1
+
+[device]
+name = "pandora"
+soc = "SM8850"
+os_profile = "ios-27.3-24C69"
+summary = "Xiaomi 17 Pro (pandora, SM8850) runs iOS 27.3 build 24C69 through the UniXNU tooling in this repository. Configuration exists; firmware, storage, display, input, GPU and network work is still planned, and each area records what it needs next."
+
+[[area]]
+id = "configuration"
+status = "implemented"
+components = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "RamBlock", "VerifiedRoot", "GopFramebuffer", "AppleKeyStoreState"]
+paths = ["board.toml", "feeds.toml", "soc/soc.toml", "soc/configs/sm8850.config", "soc/dts/sm8850.dtsi", "soc/patches/xnu/series", "configs/pandora_ipados27_defconfig", "configs/pandora_ipados27_4k_defconfig", "configs/pandora_bringup_defconfig", "configs/companion-pins.toml", "os-profiles/ios-27.3-24C69/profile.toml", "os-profiles/ios-27.3-24C69/configs/ipados.config", "os-profiles/ios-27.3-24C69/patches/xnu/series", "tools/build-kernel.sh", "tools/HOST-BUILD.md"]
+inputs = [
+  "pandora is SM8850 (qcom,canoe); its CPU topology is 6 performance cores at MPIDR Aff2 0 and 2 prime cores at Aff2 1.",
+  "The target is Apple build 24C69 taken from the iPhone18,1 restore image (v53ap, t8150, chip 33104, board 12).",
+]
+configuration = [
+  "board.toml sets name pandora, soc SM8850, soc_source sm8850, kit pandora and os_profile ios-27.3-24C69 with 16K CPU pages.",
+  "The SM8850 SoC source is local: soc/soc.toml, soc/dts/sm8850.dtsi, soc/configs/sm8850.config and soc/patches/xnu/series, selected by feeds.toml with local = \"soc\".",
+  "os-profiles/ios-27.3-24C69 carries its own configs/ipados.config and patches/xnu/series, so the OS layer does not point at another family's section.",
+  "feeds.toml selects the local SoC manifest because the sm8850 git feed carried no soc.toml and resolve_soc rejected it.",
+  "unixnu.lock records every resolved source commit.",
+]
+procedure = [
+  "Run ./unixnu defconfig pandora_ipados27_defconfig -D ../UniXNU along with fetch, status and tree.",
+  "Run tools/build-kernel.sh on a macOS host, or .github/workflows/kernel.yml from Actions with os ios-27.3-24C69.",
+]
+findings = [
+  "unixnu resolves a device os-profiles directory after the core profiles/os directory, so the 24C69 profile needs no change in UniXNU.",
+  "unixnu remembers -D only in out/state.json, so every workflow step passes it explicitly.",
+  "A workflow step that pipes unixnu into tee reports tee's status; the job now runs under bash -o pipefail so a failed step fails the job.",
+]
+completion = [
+  "Every source pin resolves and ./unixnu status --os ios-27.3-24C69 reports the intended profile and patch order.",
+]
+limits = [
+  "The kernelcache sha256, early_security_init and root volume anchors of 24C69 are not filled yet.",
+]
+next_action = ["Run the kernel workflow and record the decoded kernelcache sha256 in the profile."]
+evidence = [
+  { kind = "source", reference = "board.toml", result = "Board identity, components, archives and payload inputs for pandora." },
+  { kind = "source", reference = "soc/soc.toml", result = "SM8850 SoC manifest with the reviewed source revision." },
+  { kind = "source", reference = "os-profiles/ios-27.3-24C69/profile.toml", result = "OS profile for Apple build 24C69 on arm64e." },
+  { kind = "source", reference = ".github/workflows/kernel.yml", result = "Kernel workflow that runs the documented unixnu sequence on macos-26." },
+]
+
+[[area]]
+id = "firmware"
+status = "planned"
+components = ["DarwinBoot"]
+paths = ["board.toml"]
+inputs = [
+  "No pandora UEFI repository exists; board.toml keeps the sheng fork pinned as a placeholder.",
+]
+configuration = [
+  "firmware.config is pandora and firmware.dsc names Platforms/Xiaomi/pandoraPkg/pandora.dsc.",
+]
+procedure = [
+  "Create pandoraPkg with UniXNU, UniXNUDxe, DarwinBoot, UniXNURamDiskDxe, DiskIoDxe and FAT drivers.",
+  "Run ./unixnu build firmware with --uefi pointing at the pandora UEFI checkout.",
+]
+findings = [
+  "The firmware volume base and size are unknown until the pandora boot image header is read from the vendor boot image.",
+]
+completion = [
+  "The firmware build emits SILICIUM_UEFI.fd and the payload volume is readable from the boot menu.",
+]
+limits = [
+  "No firmware can be built for pandora yet.",
+]
+next_action = ["Create the pandoraPkg platform package."]
+evidence = [
+  { kind = "source", reference = "board.toml", result = "Firmware section with the pandora DSC and FD paths plus the placeholder preflight." },
+]
+
+[[area]]
+id = "cpu"
+status = "planned"
+components = ["ArmCpu"]
+paths = ["dts/pandora.dts", "soc/dts/sm8850.dtsi"]
+inputs = [
+  "SM8850 brings cores up through PSCI 1.0 over SMC and configures power through SCMI over PDP.",
+]
+configuration = [
+  "dts/pandora.dts includes soc/dts/sm8850.dtsi and declares the eight Oryon cores with their MPIDR affinity values, cpu0-cpu5 as the E cluster and cpu6-cpu7 as the P cluster.",
+]
+procedure = [
+  "Record ID_AA64ISAR1_EL1 and ID_AA64ISAR2_EL1 on every core for the FEAT_PAuth requirement of the arm64e profile.",
+  "Boot with smp=1 and armcpu-self-ipi=1 and collect the per-core telemetry.",
+]
+findings = [
+  "The device tree carries only the GIC and timer bindings the kernel needs; no clock or interconnect driver exists.",
+]
+completion = [
+  "Every enabled core reaches the idle loop without a panic and reports its frequency.",
+]
+limits = [
+  "Clock and interconnect control is not implemented.",
+]
+next_action = ["Record the PAC capability of each core and port the PMGR and SCMI operations."]
+evidence = [
+  { kind = "source", reference = "dts/pandora.dts", result = "CPU nodes, affinity values and cluster types." },
+]
+
+[[area]]
+id = "memory"
+status = "planned"
+components = ["DarwinBoot"]
+paths = ["board.toml"]
+inputs = [
+  "The pandora memory map is not measured; the owned window in board.toml is a placeholder.",
+]
+configuration = [
+  "payload.adt owned_memory_size is 0x130000000 until the UEFI map is read.",
+]
+procedure = [
+  "Dump the UEFI memory map and record the free ranges, then set owned_memory_size and owned_memory_excluded_ranges from it.",
+]
+findings = [
+  "The vendor device tree reserves the splash region at 0xfc800000 with a length of 0x2b00000.",
+]
+completion = [
+  "The kernel adopts the published window and the reserved ranges stay outside it.",
+]
+limits = [
+  "Window sizing per memory SKU is not measured.",
+]
+next_action = ["Capture the UEFI memory map and update the payload ADT window."]
+evidence = [
+  { kind = "source", reference = "board.toml", result = "Placeholder ADT memory window for the boot bring-up." },
+]
+
+[[area]]
+id = "storage"
+status = "planned"
+components = ["RamBlock", "VerifiedRoot"]
+paths = ["dts/pandora.dts", "configs/pandora_ipados27_defconfig"]
+inputs = [
+  "SM8850 uses a UFS host controller with a QMP PHY; the pandora register windows are not verified.",
+]
+configuration = [
+  "The ufshc and ufsphy nodes are present and disabled until the addresses are confirmed.",
+  "CONFIG_XNU_NATIVE_RAM_BLOCK provides the RAM block device for the Data seed; VerifiedRoot carries the owner root policy.",
+]
+procedure = [
+  "Read the pandora device tree from the vendor boot image, correct the two nodes, then enable them together with a live partition read.",
+]
+findings = [
+  "ShengUfs binds SM8550 register windows and cannot be reused unchanged.",
+]
+completion = [
+  "A read of the userdata partition returns the expected magic bytes at the documented offset.",
+]
+limits = [
+  "No UFS driver is selected.",
+]
+next_action = ["Confirm the UFS register windows from the vendor device tree."]
+evidence = [
+  { kind = "source", reference = "dts/pandora.dts", result = "Disabled UFS controller and PHY nodes with placeholder addresses." },
+]
+
+[[area]]
+id = "display"
+status = "planned"
+components = ["GopFramebuffer"]
+paths = ["board.toml", "dts/pandora.dts"]
+inputs = [
+  "The panel and the DPU register block of pandora are not measured.",
+]
+configuration = [
+  "The splash region is declared at 0xfc800000 with length 0x2b00000 for the replaced framebuffer.",
+  "CONFIG_XNU_NATIVE_LEGACY_DISPLAY links the legacy display path that GopFramebuffer feeds.",
+]
+procedure = [
+  "Capture the UEFI framebuffer geometry from the boot menu and record the panel mode before writing a display driver.",
+]
+findings = [
+  "The legacy display path is linked but no pandora DPU driver exists.",
+]
+completion = [
+  "The kernel draws the boot log on the internal panel.",
+]
+limits = [
+  "No scanout is implemented.",
+]
+next_action = ["Measure the UEFI framebuffer and the DPU register block."]
+evidence = [
+  { kind = "source", reference = "board.toml", result = "Splash region node applied to the boot image device tree." },
+]
+
+[[area]]
+id = "input"
+status = "planned"
+components = []
+paths = ["dts/pandora.dts"]
+inputs = [
+  "Volume and power keys are reported by the PMK8850 PON block and TLMM GPIOs.",
+]
+configuration = [
+  "The buttons node names hold, voldown and volup and sets home-button-type 2.",
+]
+procedure = [
+  "Add a touch driver for the pandora panel and record key and touch events.",
+]
+findings = [
+  "No pandora touch driver exists and ShengHidInput binds sheng hardware.",
+]
+completion = [
+  "Key presses and touch events reach the kernel event driver.",
+]
+limits = [
+  "Touch is not implemented.",
+]
+next_action = ["Identify the touch controller and its bus from the vendor device tree."]
+evidence = [
+  { kind = "source", reference = "dts/pandora.dts", result = "Button declaration with the three pandora keys." },
+]
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = []
+paths = ["board.toml", "configs/pandora_ipados27_defconfig"]
+inputs = [
+  "pandora carries an Adreno 840; the UniXNU catalog has no Adreno840 component.",
+]
+configuration = [
+  "CONFIG_XNU_NATIVE_ADRENO is n in every pandora defconfig so the SM8550 GPU driver is never linked.",
+]
+procedure = [
+  "Add an Adreno840 component with its GMU, SMMU and firmware inputs, then re-enable the GPU switch.",
+]
+findings = [
+  "Adreno740 depends on Sm8550Platform, which does not match SM8850.",
+]
+completion = [
+  "The kernel enumerates the GPU and a Metal command buffer completes.",
+]
+limits = [
+  "No GPU driver is selected.",
+]
+next_action = ["Port the Adreno 840 kernel driver."]
+evidence = [
+  { kind = "source", reference = "configs/pandora_ipados27_defconfig", result = "GPU switch disabled for the SM8850 board." },
+]
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["board.toml"]
+inputs = [
+  "Wireless hardware of pandora is not identified from a live capture.",
+]
+configuration = [
+  "No network component is selected in the components include list.",
+]
+procedure = [
+  "Identify the wireless chipset from the vendor device tree, then select or port its component.",
+]
+findings = [
+  "Ath12kWifi and QcaBluetooth bind SM8550 hardware and are not selected.",
+]
+completion = [
+  "A scan request returns access points.",
+]
+limits = [
+  "No network support is selected.",
+]
+next_action = ["Identify the pandora wireless chipset."]
+evidence = [
+  { kind = "source", reference = "board.toml", result = "Component list without network drivers." },
+]
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["board.toml"]
+inputs = [
+  "The pandora codec and amplifier chain are not identified.",
+]
+configuration = [
+  "No audio component is selected.",
+]
+procedure = [
+  "Identify the codec and amplifiers from the vendor device tree and add the components.",
+]
+findings = [
+  "NativeIOA2Audio requires measured ABI input for the target build.",
+]
+completion = [
+  "A short tone plays on the internal speaker.",
+]
+limits = [
+  "No audio support is selected.",
+]
+next_action = ["Identify the pandora codec and amplifier chain."]
+evidence = [
+  { kind = "source", reference = "board.toml", result = "Component list without audio drivers." },
+]
+
+[[area]]
+id = "power"
+status = "planned"
+components = []
+paths = ["board.toml"]
+inputs = [
+  "The PMIC and thermal policy of pandora are not measured.",
+]
+configuration = [
+  "payload kernel arguments disable the watchdog so short test sessions are not interrupted.",
+]
+procedure = [
+  "Port the PMIC operations and record thermal readings during a test session.",
+]
+findings = [
+  "No power or thermal policy is implemented.",
+]
+completion = [
+  "The board reports battery and thermal values from the PMIC.",
+]
+limits = [
+  "Sleep and thermal mitigation are not implemented.",
+]
+next_action = ["Identify the PMIC blocks from the vendor device tree."]
+evidence = [
+  { kind = "source", reference = "board.toml", result = "Payload arguments used for the first test session." },
+]
+
+[[area]]
+id = "packaging"
+status = "planned"
+components = ["XnuPrelink"]
+paths = ["board.toml", ".github/workflows/kernel.yml"]
+inputs = [
+  "The kernel needs the original 24C69 kernel collection and the root images of the same build.",
+]
+configuration = [
+  "The kernel step builds a native kernel and prelinks it against the collection taken from the IPSW.",
+]
+procedure = [
+  "Extend the workflow with the package, payload and bootimg steps once the kernel step succeeds.",
+]
+findings = [
+  "Only the kernel step is automated today.",
+]
+completion = [
+  "The workflow uploads a boot image that the device accepts.",
+]
+limits = [
+  "No boot image is produced yet.",
+]
+next_action = ["Add the package and payload steps after the kernel builds."]
+evidence = [
+  { kind = "source", reference = ".github/workflows/kernel.yml", result = "Kernel workflow with artifact upload of the kernel and every step log." },
+]
+
+[[area]]
+id = "diagnostics"
+status = "planned"
+components = []
+paths = [".github/workflows/kernel.yml"]
+inputs = [
+  "Kernel logs are collected from the build host; on-device capture is not configured.",
+]
+configuration = [
+  "The workflow writes the decoded kernelcache digest and the last lines of the failing log into the job summary.",
+]
+procedure = [
+  "Record the first captured kernel log from the device and the checkpoint it reached.",
+]
+findings = [
+  "No on-device log channel is configured.",
+]
+completion = [
+  "A kernel boot log from the device is attached to the board record.",
+]
+limits = [
+  "Nothing has been captured from the device yet.",
+]
+next_action = ["Configure a serial channel and capture the first boot log."]
+evidence = [
+  { kind = "source", reference = ".github/workflows/kernel.yml", result = "Job summary and log artifact for each run." },
+]

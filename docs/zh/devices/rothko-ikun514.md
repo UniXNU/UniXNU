@@ -6,7 +6,7 @@
 
 Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display and IOSurface initialization. QuartzCore run loop active, no swap observed.
 
-源记录: [porting.toml](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/porting.toml), `ceadf9334f0a195e1f802dd428aa1d3576b35c34`.
+源记录: [porting.toml](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/porting.toml), `9252e7038836a9d087b678d18d4de25958e41c59`.
 
 本页按设备记录自动生成。
 
@@ -47,6 +47,21 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 开发经验 {#configuration-findings}
 
+- F45q allows a 768 MiB contiguous allocation request for the F44 RAM Data handoff. The legacy display-node experiment still requires 384 MiB.
+- F45p limits transport reuse to the CPU compositor trace with paged verification.
+- F45o 0017-display-wait.patch adds an independent lsd receiver in the DEVELOPMENT cache trace. The existing four-thousand-and-ninety-six capture bound applies to each role.
+- F45n requires a newly exported 23-row startup layout with the 24B156 lsd directory.
+- F45m allows an explicit 110 s CPU compositor window.
+- F45l verified the 24B156 spawn layout fix on device. No changes to limit enforcement, trust, power or SwapWait.
+- F45l translates 24B156 arm64 256-byte spawn attributes at import. It preserves limit enforcement and the legacy layout for other lengths.
+- F45k uses the same 80 s window, trust-media, CPU display and fast reset.
+- F45j retains the 80 s CPU display, trust-media and fast-reset baseline.
+- F45i2 keeps the 80 s window and validates all eleven QC sites before arming the same three debug slots.
+- F45i retains 80 s CPU display and development trace. Debug probes require existing developer mode and idle thread debug state.
+- F45h uses the 80 s F45f CPU configuration with F45g read-only probes.
+- F45g adds bounded sampling to the existing development trace only.
+- F45g uses the same 80 s CPU compositor configuration.
+- F45f retains the 80 s CPU compositor configuration and native power policy.
 - F45e keeps F45d CPU display and timing settings, including HS-G1, fast reset and the 80 s first-attempt window.
 - F45d resolves all 120 patches and retains the 80 s CPU-mode setup.
 - F45c permits 80 s only with CPU discovery. 120 patches replayed against 24B156.
@@ -97,83 +112,113 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 证据 {#configuration-evidence}
 
-- `host`: [24B156 arm64e 4K, 120 patches applied. 334493-byte host trace including simulated update frame and negative cases passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Compared parsed ADTs with the 384 MiB handoff. All other properties identical. Invalid sizes rejected. 28 handoff reads checked.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python scripts/entry/fileset_volume.py --f44 --window-mib 768 --ram-var LAYOUT.json ...</code>. Revision: `66d3c8276adcad60b0348fdd76e47acdffa1f7f0`.
+- `host`: [Compiled the actual fetch path and tested hits, collision, failed fill, reinitialization, bounds, RAM access and three read-only providers.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_vario.py zig cc</code>. Revision: `4319eb4887e1cf2ef82b4805563e1ab5704c25f3`.
+- `host`: [Dual receive trace replay passed for separate roles.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `140bd82da522fdc813e99ae70c105c94c9f560b3`.
+- `host`: [Trace replay passed including exact RAM completion, namei result classes and path component boundaries. New export compared to the original 22 rows.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `e86f73cdb0fd9c8bcdaa21979c91f003818af796`.
+- `host`: [Trace replay passed at 55, 80 and 110 seconds, including the ten reload cap and new lsd records.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `62fdb693876b81d8c44acb1a0234c3c4c35f2544`.
+- `device`: [K70U-F45l/boot.lab.bin. lsd relaunch loop cleared, LaunchServices synchronous reply pending at cutoff.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `5ca29f44a20e5cc7bbe961f076d101957a851122`.
+- `host`: [Compiled actual import branch with distinct throttle, KQ limits and memory cap. Native fallback, copyin failure and trace replay passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `5ca29f44a20e5cc7bbe961f076d101957a851122`.
+- `host`: [Host replay verified first sender retention, zero and oversized stack counts and unsigned 32-bit text offsets.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `host`: [Trace replay passed with 64-bit reasons, absent vs PID 0, ring rollover and per-PID isolation. No device claim from replay.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `b9fe6c9dbc7daad7520315b180e1ccecd4965a93`.
+- `host`: [338030-byte replay passed, including both bypasses, comparator rearm, exact Setup path and receive stack deduplication.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `553cc16a73c3175927d6311bdba9238b9e0d8581`.
+- `host`: [336187-byte trace passed. Five PC positions, rejection of occupied debug state, 64-bit flags and disarm verified in host simulation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `6017fc5c59cd2305e30a7470d1c2f32a9e66edae`.
+- `host`: [335633-byte host trace, matched wait and cleanup states, ABI, masks, rectangles, format and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `7f047791635805af792976b2fc74c63c82d14552`.
+- `host`: [335633-byte trace, cache, errors, tail and display samples passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `a79be6e3c4f722ac2922dc5f79a63787cba6f0a3`.
+- `host`: [335489-byte trace, two independent update flags, 24B156 ABI, masks, packed rectangles and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `d5ef74b84b1672110eceb7d209162eb6bc50b868`.
+- `host`: [335404-byte host trace and 24B156 ABI, layer masks, packed rectangles and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `b357a788df2880542557f603b7f34c6bdcb73538`.
+- `host`: [24B156 arm64e 4K, 120 patches applied. 334493-byte host trace including simulated update frame and negative cases passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `f0fe149028d82cebed4dee965255bb521723bd87`.
-- `host`: [334427 bytes. MSABI actor filter, short and matching reply trace decoding, late method counters and reset windows passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [334427 bytes. MSABI actor filter, short and matching reply trace decoding, late method counters and reset windows passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `8ee332600acd12053c6400203cf2c67a82968146`.
-- `host`: [334373 bytes. Trace, error samples and both progress caps passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [334373 bytes. Trace, error samples and both progress caps passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `host`: [CPU staging and negative configuration, packed frames, 333950-byte trace and reset tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [CPU staging and negative configuration, packed frames, 333950-byte trace and reset tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `9228d10d42d669f831ec6854ecf2ff41f8dbd5be`.
-- `host`: [120 patches applied. 333830-byte synthetic trace passed including stack limits.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [120 patches applied. 333830-byte synthetic trace passed including stack limits.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `503c3a852d038e64b82ed6f9da551c3282a1c07e`.
-- `host`: [119 patches applied. 318949-byte fixture, extended progress cap and reset retention passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [119 patches applied. 318949-byte fixture, extended progress cap and reset retention passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `4d39c4b1311b965e8cf2cb4e204ffecd77069e1d`.
-- `host`: [Packed request and state tests passed. 316953-byte trace fixture. Linux media archive and separate AppleKeyStoreState arm64e audit passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Packed request and state tests passed. 316953-byte trace fixture. Linux media archive and separate AppleKeyStoreState arm64e audit passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python3 drivers/NativeKeyStoreEvents/test_closed_boundary.py</code>. Revision: `ef739ca86ff3c84f4b6556942abe4a053158f4ed`.
-- `host`: [Original 16116-byte ADT expanded to 16284. 16384 accepted in fixture, 16388 rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Original 16116-byte ADT expanded to 16284. 16384 accepted in fixture, 16388 rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/check-iphone-adt.py DEPS DTB and fileset_volume.py --f44 --display-node --ram-var LAYOUT --window-mib 384</code>. Revision: `0398a26c265682e47d582109e86150850705dd18`.
-- `host`: [118 patches applied. 315436-byte synthetic trace decoded. Unknown path omitted.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [118 patches applied. 315436-byte synthetic trace decoded. Unknown path omitted.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `345239fcdebd734e3aefa96fdec5fdec7b1fd6d9`.
-- `host`: [117 patches applied. 315232-byte synthetic trace decoded. Role filter, unknown name, method limit and independent open passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [117 patches applied. 315232-byte synthetic trace decoded. Role filter, unknown name, method limit and independent open passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `0d92ee9e8596fdaeb7bed5e49aa03f1f233d8acd`.
-- `host`: [116 patches, 28 reads, 21 refusals, 5 pulse states, two staging checks and 313323-byte trace passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_handoff.py)
+- `host`: [116 patches, 28 reads, 21 refusals, 5 pulse states, two staging checks and 313323-byte trace passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_handoff.py)
   Command: <code>python scripts/resolve-iphone.py DEPS and drivers/RothkoRamMedia/Test/test_handoff.py, test_trace.py, test_stage.py and test_panel.cpp</code>. Revision: `0b9081a95240baae2f3b63ee686b8067086d8a03`.
-- `host`: [12 rejected configurations, three pulse cases and frame bounds passed. Signed 24B156 image verified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [12 rejected configurations, three pulse cases and frame bounds passed. Signed 24B156 image verified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc drivers/RothkoRamMedia/Test/test_panel.cpp and test_trace.py, test_stage.py, strict_fileset.py</code>. Revision: `07fab8f29810010bee3ba08f62d9a1e8d00d87c7`.
-- `host`: [Synthetic trace 313323 bytes. Replay of 115 patches passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Synthetic trace 313323 bytes. Replay of 115 patches passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `4067c61a05cd9fe958c8ab8629c843bbfa325e68`.
-- `host`: [313323-byte trace, timed/panic reset, retained CRC and 115-patch replay passed. Runtime process state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313323-byte trace, timed/panic reset, retained CRC and 115-patch replay passed. Runtime process state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `ac57b7a6a8d150634760d25c8b8db3003121fa65`.
-- `host`: [313165-byte host replay, mock PSCI request and 115 patches passed. Hardware reset latency pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313165-byte host replay, mock PSCI request and 115 patches passed. Hardware reset latency pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `e8efc189e7d65320a5ee4cd21fed2ff01b7ee845`.
-- `host`: [313102-byte synthetic baseline and fast reset simulations passed with forced writer, 430-byte suffix and rolling slot cases.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313102-byte synthetic baseline and fast reset simulations passed with forced writer, 430-byte suffix and rolling slot cases.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `f8a074f8ead8ba4ba60502173c0555a2a58031cc`.
-- `host`: [Synthetic 313070-byte baseline and isolated fast-reset pilot passed, including corruption and retry simulations. Device retention unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Synthetic 313070-byte baseline and isolated fast-reset pilot passed, including corruption and retry simulations. Device retention unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `972fe417e12e5b74d7b13330e8038d4c8b2da101`.
-- `host`: [115 patches applied. Native kernel build succeeded. Runtime state lookup pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/patches/xnu/ios27/0012-public-state.patch)
+- `host`: [115 patches applied. Native kernel build succeeded. Runtime state lookup pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/patches/xnu/ios27/0012-public-state.patch)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `590651770fe2241a394f121d9de1dc67a12291d5`.
-- `host`: [313070-byte synthetic trace and 114-patch replay passed. Signal path not yet tested on device.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313070-byte synthetic trace and 114-patch replay passed. Signal path not yet tested on device.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `ba1e3c29e3f193ce48c6d27bba39524e0e6fa142`.
-- `host`: [F44h metadata replay matched 23 distinct candidate paths.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/var_input.py)
+- `host`: [F44h metadata replay matched 23 distinct candidate paths.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/var_input.py)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg SEED --inspect --spawns PMSG</code>. Revision: `857a512abddc8c69386ebe666a2ce2d2cf728614`.
-- `host`: [Parsed both ADTs and compared every other field. Only the additional 44-byte size property differs. Other sizes rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/fileset_volume.py)
+- `host`: [Parsed both ADTs and compared every other field. Only the additional 44-byte size property differs. Other sizes rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/fileset_volume.py)
   Command: <code>python scripts/entry/fileset_volume.py --f44 --window-mib 384 --ram-var LAYOUT ...</code>. Revision: `90dc0a49337d14a8da14e1e7fe3d42418234170e`.
-- `host`: [186113-byte synthetic trace and 114-patch replay passed. Runtime service availability pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [186113-byte synthetic trace and 114-patch replay passed. Runtime service availability pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `157f9119f0a5bdc82c4161a33652087d0a6020d5`.
-- `host`: [The launchd tracing patch replayed in the 114-patch series for 24B156.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [The launchd tracing patch replayed in the 114-patch series for 24B156.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `33a30e0223f94abcb7ceca0f5d8f14c281e06873`.
-- `device`: [K70U-F44f/boot.lab.bin. RAMVAR 8/0/31, SYS32K and repeated PID 1 event processing. Child readiness and reset cause unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44f/boot.lab.bin. RAMVAR 8/0/31, SYS32K and repeated PID 1 event processing. Child readiness and reset cause unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and bsd/kern/syscalls.master</code>. Revision: `9197763ddabca9a819c9d69ced779addde32df71`.
-- `host`: [114 patches replayed on 24B156 arm64e. Boot timing still needs a device measurement.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [114 patches replayed on 24B156 arm64e. Boot timing still needs a device measurement.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `9197763ddabca9a819c9d69ced779addde32df71`.
-- `device`: [K70U-F44e/boot.lab.bin. Writable RAM Data seeded. VMSTART 43/38/0. ESR 0x72000002 in kernel IPC. No user calls.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44e/boot.lab.bin. Writable RAM Data seeded. VMSTART 43/38/0. ESR 0x72000002 in kernel IPC. No user calls.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and matching native __TEXT_EXEC offset</code>. Revision: `9723e628a6329768bd9ad551fee1185330fca68c`.
-- `host`: [114 patches replayed and 23938616-byte 24B156 arm64e kernel built. Device test pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/build-iphone-linux.py)
+- `host`: [114 patches replayed and 23938616-byte 24B156 arm64e kernel built. Device test pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/build-iphone-linux.py)
   Command: <code>python scripts/resolve-iphone.py DEPS and incremental unixnu kernel --skip-prelink</code>. Revision: `9723e628a6329768bd9ad551fee1185330fca68c`.
-- `device`: [K70U-F44d/boot.lab.bin. SystemOS disk3s1, VARPATH 0/0/0, RAMVAR 4/2/0, SWITCH followed by K70PAN. No user calls observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44d/boot.lab.bin. SystemOS disk3s1, VARPATH 0/0/0, RAMVAR 4/2/0, SWITCH followed by K70PAN. No user calls observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `8a468a1be210b46924e706de8c5b0fd5ff826914`.
-- `host`: [Host replay of 114 ordered patches for iPhone18,2 on 4 KiB arm64e. No device outcome inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [Host replay of 114 ordered patches for iPhone18,2 on 4 KiB arm64e. No device outcome inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `85ae0bca3d111e0aebfb20a58a0d0642a39a91ff`.
-- `host`: [Extracted 22 directory attributes. Added nine startup directories and parents. ADT readback changed only the requested property.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `host`: [Extracted 22 directory attributes. Added nine startup directories and parents. ADT readback changed only the requested property.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect --layout LAYOUT</code>. Revision: `ab5f82ca12dfd6b35fb9fa05e5f5425b17dcd94c`.
-- `host`: [Host resolver replayed 112 patches for arm64e 24B156 including the last two cache trace patches.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [Host resolver replayed 112 patches for arm64e 24B156 including the last two cache trace patches.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `091c368d39c0c733ef2a3f577ca407fb7d2f08f4`.
-- `host`: [Simulated 512 KiB pmsg and watchdog registers. Disabled, duplicate, failed and expired reads did not reload. A new valid part reloaded once.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Simulated 512 KiB pmsg and watchdog registers. Disabled, duplicate, failed and expired reads did not reload. A new valid part reloaded once.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `278bc719bfb74fc6bea6284d168af61fa15a2337`.
-- `host`: [Resolved iPhone18,2 24B156 arm64e with 4096-byte pages and applied 110 patches.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `host`: [Resolved iPhone18,2 24B156 arm64e with 4096-byte pages and applied 110 patches.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `9b009c81644b5ebf4503e2c49729b5a8e42ee5ab`.
-- `device`: [K70U-F17/boot.lab.bin. 17 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F17/boot.lab.bin. 17 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F17 pmsg after Android recovery</code>. Revision: `6f83805afd37012055c4cc675190a9f922330715`.
-- `device`: [K70U-F16/boot.lab.bin. 53 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F16/boot.lab.bin. 53 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F16 pmsg after Android recovery</code>. Revision: `9e92121a4507e7b0a8b76792543c9ba8b7167c7d`.
-- `device`: [K70U-F15/boot.lab.bin. ITEMOK, PMDONE and CPUDRN followed by another STARTD. Android A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F15/boot.lab.bin. ITEMOK, PMDONE and CPUDRN followed by another STARTD. Android A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read pmsg following F15 recovery</code>. Revision: `e29b2898f6e2be75ef4a431fab0976e460c9d326`.
-- `host`: [31 executable kexts and 7 KPIs, zero missing and zero stubs.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `host`: [31 executable kexts and 7 KPIs, zero missing and zero stubs.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Run strict_fileset.py for F01 with the 24B156 manifest and matched reference</code>. Revision: `776f9227a8b31d32a5f00e0fefc54dd2a8c8874c`.
-- `host`: [UniXNU selected the arm64e phone profile and applied 103 patches to ac9718fb. The resulting tree matched fe0381d9. No compilation or hardware run.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/iphone-check.md)
+- `host`: [UniXNU selected the arm64e phone profile and applied 103 patches to ac9718fb. The resulting tree matched fe0381d9. No compilation or hardware run.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/iphone-check.md)
   Command: <code>python scripts/resolve-iphone.py ../deps</code>. Revision: `8eacda86ebe26dd71f618b04f737f75842777617`.
-- `host`: [Clean native-only arm64e link passed with 103 patches. SHA-256 104791f0e8298391a9d78870b59aa843572167153f606b190a8c35f3a1993347.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Clean native-only arm64e link passed with 103 patches. SHA-256 104791f0e8298391a9d78870b59aa843572167153f606b190a8c35f3a1993347.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>MAKEFLAGS=-j32 python3 scripts/build-iphone-linux.py ../deps ../full-b -j 48</code>. Revision: `c94ea7278c0257aaa2552c605efd46d8dc2d37ad`.
 
 ## 固件与启动 {#firmware}
@@ -196,6 +241,34 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 开发经验 {#firmware-findings}
 
+- F45q changes the requested allocation size only. DarwinBoot chooses the region from conventional memory.
+- F45p 437766 bytes with valid CRC, ADB 350 s and Android A ready 365 s. B priority and retries zero.
+- F45p keeps the existing watchdog, HS-G1 and fast reset configuration.
+- F45o 426940 bytes, valid CRC. ADB 362 s and Android A 375 s. B retries and priority zero.
+- F45o retains the F45n watchdog and reset bounds.
+- F45n 424415 bytes with valid CRC, ADB 359 s, Android A 375 s. B retries and priority zero.
+- F45n keeps the existing reset and watchdog limits.
+- F45m partial first attempt, no trailer, ten reloads. ADB 736 s, Android A ready 752 s with B retries and priority zero.
+- F45m keeps the existing ten reload cap.
+- F45l first attempt 415169 bytes with valid CRC. ADB 356 s, Android A 372 s. B retries and priority zero.
+- F45l retains the 80 s graphics window and reset handling.
+- F45k2 same boot\_b without flashing. 426767 bytes, CRC valid, ADB 356 s and Android A 371 s. B retries and priority zero.
+- F45k first run 392391 bytes with valid CRC. ADB 356 s, Android A 371 s, B retries and priority zero.
+- F45k preserves reset CRC and panel readback checks.
+- F45j first attempt 429070 bytes with valid CRC. ADB 356 s, Android A 368 s. B retries and priority zero.
+- F45j retains first-attempt reset and frame readback.
+- F45i2 single 413616-byte pmsg, CRC valid. ADB 356 s, Android A ready 371 s. A successful, B priority and retries zero.
+- F45i2 keeps the F45i fast reset and panel baseline.
+- F45i first attempt 409192 bytes CRC valid. ADB 356 s, Android A 368 s. B retries and priority zero.
+- F45i leaves the reset and boot frame paths unchanged.
+- F45h first attempt 405468 bytes CRC valid, no trailing data. ADB 356 s, Android A 369 s. B retries and priority zero.
+- F45h retains the boot frame and retry behavior.
+- F45g first attempt 389928 bytes CRC valid, no trailing data. ADB 356 s, Android A 371 s. B retries and priority zero.
+- F45g power snapshots use the existing bounded log, preserving retry markers.
+- F45g no change to physical panel power or boot selection.
+- F45f first attempt 404344 bytes CRC valid, no trailing data. ADB 356 s, Android A 372 s. B retries and priority zero.
+- F45f retains UEFI scanout and retry behavior.
+- F45e first attempt 403952 bytes CRC valid, no trailing data. ADB 356 s, Android A 368 s. B retries and priority zero.
 - F45e retains the same pmsg and retry paths.
 - F45d first attempt 403443 bytes valid CRC, no trailing data. ADB 356 s, Android A 368 s. B retries and priority zero.
 - F45d keeps the first-attempt 80 s CPU window and preceding retry rules.
@@ -282,182 +355,238 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 证据 {#firmware-evidence}
 
-- `host`: [24B156 arm64e 4K, 120 patches applied. 334493-byte host trace including simulated update frame and negative cases passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Compared parsed ADTs with the 384 MiB handoff. All other properties identical. Invalid sizes rejected. 28 handoff reads checked.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python scripts/entry/fileset_volume.py --f44 --window-mib 768 --ram-var LAYOUT.json ...</code>. Revision: `66d3c8276adcad60b0348fdd76e47acdffa1f7f0`.
+- `device`: [K70U-F45p/boot.lab.bin. Lsd reached CSStore garbage collection and two high-water kills under the 384 MiB allocation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `4319eb4887e1cf2ef82b4805563e1ab5704c25f3`.
+- `host`: [Compiled the actual fetch path and tested hits, collision, failed fill, reinitialization, bounds, RAM access and three read-only providers.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_vario.py zig cc</code>. Revision: `4319eb4887e1cf2ef82b4805563e1ab5704c25f3`.
+- `device`: [K70U-F45o/boot.lab.bin. Observed a transient synchronous container lookup before LaunchServices registration.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `140bd82da522fdc813e99ae70c105c94c9f560b3`.
+- `host`: [Verified independent sequence numbers, receive filtering, thread identity and stack deduplication for lsd and SpringBoard.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `140bd82da522fdc813e99ae70c105c94c9f560b3`.
+- `device`: [K70U-F45n/boot.lab.bin. Volatile lsd directory created. Both lsd and SpringBoard first threads waiting for Mach receive.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `e86f73cdb0fd9c8bcdaa21979c91f003818af796`.
+- `host`: [Trace replay passed including exact RAM completion, namei result classes and path component boundaries. New export compared to the original 22 rows.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `e86f73cdb0fd9c8bcdaa21979c91f003818af796`.
+- `device`: [K70U-F45m/boot.lab.bin. Registration work in progress, no evidence of synchronous reply through sample 92.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `62fdb693876b81d8c44acb1a0234c3c4c35f2544`.
+- `host`: [Trace replay passed at 55, 80 and 110 seconds, including the ten reload cap and new lsd records.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `62fdb693876b81d8c44acb1a0234c3c4c35f2544`.
+- `device`: [K70U-F45l/boot.lab.bin. lsd relaunch loop cleared, LaunchServices synchronous reply pending at cutoff.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `5ca29f44a20e5cc7bbe961f076d101957a851122`.
+- `host`: [Compiled actual import branch with distinct throttle, KQ limits and memory cap. Native fallback, copyin failure and trace replay passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `5ca29f44a20e5cc7bbe961f076d101957a851122`.
+- `device`: [K70U-F45k/boot.lab.bin. Identical-image repeat reached nine lsd exits from the hard KQ workloop limit.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `device`: [K70U-F45k/boot.lab.bin. Earlier exits, no lsd observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `host`: [Host replay verified first sender retention, zero and oversized stack counts and unsigned 32-bit text offsets.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `device`: [K70U-F45j/boot.lab.bin. Twelve matching SIGKILL exits in lsd. No external sender identified. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b9fe6c9dbc7daad7520315b180e1ccecd4965a93`.
+- `host`: [Trace replay passed with 64-bit reasons, absent vs PID 0, ring rollover and per-PID isolation. No device claim from replay.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `b9fe6c9dbc7daad7520315b180e1ccecd4965a93`.
+- `device`: [K70U-F45i2/boot.lab.bin. The second context skipped the merge. LaunchServices synchronous reply pending at the 80 s cutoff. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `553cc16a73c3175927d6311bdba9238b9e0d8581`.
+- `host`: [338030-byte replay passed, including both bypasses, comparator rearm, exact Setup path and receive stack deduplication.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `553cc16a73c3175927d6311bdba9238b9e0d8581`.
+- `device`: [K70U-F45i/boot.lab.bin. Seven matched gates with two backboardd context IDs. Apple logo only. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `6017fc5c59cd2305e30a7470d1c2f32a9e66edae`.
+- `host`: [336187-byte trace passed. Five PC positions, rejection of occupied debug state, 64-bit flags and disarm verified in host simulation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `6017fc5c59cd2305e30a7470d1c2f32a9e66edae`.
+- `device`: [K70U-F45h/boot.lab.bin. SwapWait succeeded. Six samples with both tested update bits clear. Apple logo only. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `7f047791635805af792976b2fc74c63c82d14552`.
+- `host`: [335633-byte host trace, matched wait and cleanup states, ABI, masks, rectangles, format and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `7f047791635805af792976b2fc74c63c82d14552`.
+- `device`: [K70U-F45g/boot.lab.bin. Early backboardd exits before matched render samples. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `a79be6e3c4f722ac2922dc5f79a63787cba6f0a3`.
+- `host`: [335633-byte trace, cache, errors, tail and display samples passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `a79be6e3c4f722ac2922dc5f79a63787cba6f0a3`.
+- `host`: [335489-byte trace, two independent update flags, 24B156 ABI, masks, packed rectangles and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `d5ef74b84b1672110eceb7d209162eb6bc50b868`.
+- `device`: [K70U-F45f/boot.lab.bin. Only Apple logo observed. Mode properties read, 0xf7 persisted. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b357a788df2880542557f603b7f34c6bdcb73538`.
+- `host`: [335404-byte host trace and 24B156 ABI, layer masks, packed rectangles and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `b357a788df2880542557f603b7f34c6bdcb73538`.
+- `device`: [K70U-F45e/boot.lab.bin. Only Apple logo observed. 0xf7 in five matched samples. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f0fe149028d82cebed4dee965255bb521723bd87`.
+- `host`: [24B156 arm64e 4K, 120 patches applied. 334493-byte host trace including simulated update frame and negative cases passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `f0fe149028d82cebed4dee965255bb521723bd87`.
-- `device`: [K70U-F45d/boot.lab.bin. Native IOSurface initialization reply confirmed, no first frame. Automatic A. Paused for review.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45d/boot.lab.bin. Native IOSurface initialization reply confirmed, no first frame. Automatic A. Paused for review.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `8ee332600acd12053c6400203cf2c67a82968146`.
-- `host`: [8ee3326, iOS 27.2.1 24B156 arm64e, 4096 byte pages, 120 patches applied.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [8ee3326, iOS 27.2.1 24B156 arm64e, 4096 byte pages, 120 patches applied.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `8ee332600acd12053c6400203cf2c67a82968146`.
-- `device`: [K70U-F45c/boot.lab.bin. Reused without flashing. Property present, IOSurfaceRoot opened, no MSWAP or MCOMMIT. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45c/boot.lab.bin. Reused without flashing. Property present, IOSurfaceRoot opened, no MSWAP or MCOMMIT. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `device`: [K70U-F45c/boot.lab.bin. 80 s complete. Earlier backboardd SIGKILL prevented selector 82 sampling. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45c/boot.lab.bin. 80 s complete. Earlier backboardd SIGKILL prevented selector 82 sampling. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `host`: [334373 bytes. Trace, error samples and both progress caps passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [334373 bytes. Trace, error samples and both progress caps passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `device`: [K70U-F45b/boot.lab.bin. Passed the old polling point and opened IOSurfaceRoot, no compositor commit yet. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45b/boot.lab.bin. Passed the old polling point and opened IOSurfaceRoot, no compositor commit yet. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `9228d10d42d669f831ec6854ecf2ff41f8dbd5be`.
-- `host`: [CPU staging and negative configuration, packed frames, 333950-byte trace and reset tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [CPU staging and negative configuration, packed frames, 333950-byte trace and reset tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `9228d10d42d669f831ec6854ecf2ff41f8dbd5be`.
-- `device`: [K70U-F45a/boot.lab.bin. QuartzCore waited for IOAcceleratorES. No compositor frame. Automatic return to A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45a/boot.lab.bin. QuartzCore waited for IOAcceleratorES. No compositor frame. Automatic return to A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `503c3a852d038e64b82ed6f9da551c3282a1c07e`.
-- `host`: [120 patches applied. 333830-byte synthetic trace passed including stack limits.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [120 patches applied. 333830-byte synthetic trace passed including stack limits.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `503c3a852d038e64b82ed6f9da551c3282a1c07e`.
-- `device`: [K70U-F44z/boot.lab.bin. Active native clients with no observed vsync subscription. No swap. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44z/boot.lab.bin. Active native clients with no observed vsync subscription. No swap. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `50b41e17e754c62270111dbb1a0da9a7961f737a`.
-- `host`: [Pinned display and 320256-byte trace fixtures passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Pinned display and 320256-byte trace fixtures passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `50b41e17e754c62270111dbb1a0da9a7961f737a`.
-- `device`: [K70U-F44y/boot.lab.bin. Native type 0 mobile client opened by backboardd. No recorded swap. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44y/boot.lab.bin. Native type 0 mobile client opened by backboardd. No recorded swap. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `4d39c4b1311b965e8cf2cb4e204ffecd77069e1d`.
-- `host`: [119 patches applied. 318949-byte fixture, extended progress cap and reset retention passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [119 patches applied. 318949-byte fixture, extended progress cap and reset retention passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `4d39c4b1311b965e8cf2cb4e204ffecd77069e1d`.
-- `device`: [K70U-F44x/boot.lab.bin. Both services matched. Owner observed only the XNU Apple logo. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44x/boot.lab.bin. Both services matched. Owner observed only the XNU Apple logo. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ef739ca86ff3c84f4b6556942abe4a053158f4ed`.
-- `host`: [Packed request and state tests passed. 316953-byte trace fixture. Linux media archive and separate AppleKeyStoreState arm64e audit passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Packed request and state tests passed. 316953-byte trace fixture. Linux media archive and separate AppleKeyStoreState arm64e audit passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python3 drivers/NativeKeyStoreEvents/test_closed_boundary.py</code>. Revision: `ef739ca86ff3c84f4b6556942abe4a053158f4ed`.
-- `device`: [K70U-F44w/boot.lab.bin. Panel identity only. One dual-buffer XNU frame recorded. No compositor frame confirmed. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44w/boot.lab.bin. Panel identity only. One dual-buffer XNU frame recorded. No compositor frame confirmed. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `0398a26c265682e47d582109e86150850705dd18`.
-- `host`: [Original 16116-byte ADT expanded to 16284. 16384 accepted in fixture, 16388 rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Original 16116-byte ADT expanded to 16284. 16384 accepted in fixture, 16388 rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/check-iphone-adt.py DEPS DTB and fileset_volume.py --f44 --display-node --ram-var LAYOUT --window-mib 384</code>. Revision: `0398a26c265682e47d582109e86150850705dd18`.
-- `device`: [K70U-F44v/boot.lab.bin. Full 25 s sample. F44u trap not reproduced. Automatic Android A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44v/boot.lab.bin. Full 25 s sample. F44u trap not reproduced. Automatic Android A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `345239fcdebd734e3aefa96fdec5fdec7b1fd6d9`.
-- `host`: [118 patches applied. 315436-byte synthetic trace decoded. Unknown path omitted.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [118 patches applied. 315436-byte synthetic trace decoded. Unknown path omitted.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `345239fcdebd734e3aefa96fdec5fdec7b1fd6d9`.
-- `device`: [K70U-F44u/boot.lab.bin. Retained partial first attempt. Owner saw only the Apple logo. SpringBoard SIGTRAP. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44u/boot.lab.bin. Retained partial first attempt. Owner saw only the Apple logo. SpringBoard SIGTRAP. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and read-only boot timing inspection</code>. Revision: `0d92ee9e8596fdaeb7bed5e49aa03f1f233d8acd`.
-- `host`: [315232-byte host replay. No raw service names.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [315232-byte host replay. No raw service names.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `0d92ee9e8596fdaeb7bed5e49aa03f1f233d8acd`.
-- `device`: [K70U-F44t/boot.lab.bin. Owner saw the Apple logo persist. One XNU submission, two verified layers. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44t/boot.lab.bin. Owner saw the Apple logo persist. One XNU submission, two verified layers. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and owner observation</code>. Revision: `c69641b6a9dc596c09988c1a69cf0eb254c3fa2f`.
-- `host`: [Seven firmware paths, 21 refusals, five pulse cases, physical register order, trace and staging passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [Seven firmware paths, 21 refusals, five pulse cases, physical register order, trace and staging passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_handoff.py, test_trace.py, test_stage.py</code>. Revision: `c69641b6a9dc596c09988c1a69cf0eb254c3fa2f`.
-- `device`: [K70U-F44s/boot.lab.bin. Qualified pair of overlays. START stopped, DSI\_EN did not read back. No drawing. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44s/boot.lab.bin. Qualified pair of overlays. START stopped, DSI\_EN did not read back. No drawing. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `1caee39db7f32e510d5c372ae7144e5f60068548`.
-- `host`: [Seven enable paths, 21 refusals, five pulse cases, handoff parity and trace tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [Seven enable paths, 21 refusals, five pulse cases, handoff parity and trace tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_handoff.py, test_trace.py</code>. Revision: `1caee39db7f32e510d5c372ae7144e5f60068548`.
-- `device`: [K70U-F44r/boot.lab.bin. Three identical snapshots, CON=0. No rendering. CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44r/boot.lab.bin. Three identical snapshots, CON=0. No rendering. CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `0b9081a95240baae2f3b63ee686b8067086d8a03`.
-- `host`: [116 patches, 28 reads, 21 refusals, 5 pulse states, two staging checks and 313323-byte trace passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_handoff.py)
+- `host`: [116 patches, 28 reads, 21 refusals, 5 pulse states, two staging checks and 313323-byte trace passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_handoff.py)
   Command: <code>python scripts/resolve-iphone.py DEPS and drivers/RothkoRamMedia/Test/test_handoff.py, test_trace.py, test_stage.py and test_panel.cpp</code>. Revision: `0b9081a95240baae2f3b63ee686b8067086d8a03`.
-- `device`: [K70U-F44q/boot.lab.bin. DSIEND 1/1 at 650020 and 650019 ticks. No frame sent. User observed brief flash then black.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44q/boot.lab.bin. DSIEND 1/1 at 650020 and 650019 ticks. No frame sent. User observed brief flash then black.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f2b4d79f1ca0d2da6bd397822b58c562c2978b34`.
-- `host`: [17 rejected states, 3 pulse outcomes, mirrored pixel and boundary checks passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [17 rejected states, 3 pulse outcomes, mirrored pixel and boundary checks passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_trace.py, test_stage.py</code>. Revision: `f2b4d79f1ca0d2da6bd397822b58c562c2978b34`.
-- `device`: [K70U-F44p/boot.lab.bin. Command mode busy, layer identities and geometry validated. CHECKFB ready=0. Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44p/boot.lab.bin. Command mode busy, layer identities and geometry validated. CHECKFB ready=0. Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b154061f2ae28ef02ffe672cd5a470787ddb7c3b`.
-- `host`: [313323-byte synthetic trace passed. Runtime register state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313323-byte synthetic trace passed. Runtime register state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `b154061f2ae28ef02ffe672cd5a470787ddb7c3b`.
-- `device`: [K70U-F44o/boot.lab.bin. GOP, SCANOUT and FBMAP passed. PANEL 0/0/0. 367400-byte first trace CRC OK.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44o/boot.lab.bin. GOP, SCANOUT and FBMAP passed. PANEL 0/0/0. 367400-byte first trace CRC OK.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `07fab8f29810010bee3ba08f62d9a1e8d00d87c7`.
-- `host`: [12 rejected configurations, three pulse cases and frame bounds passed. Signed 24B156 image verified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [12 rejected configurations, three pulse cases and frame bounds passed. Signed 24B156 image verified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc drivers/RothkoRamMedia/Test/test_panel.cpp and test_trace.py, test_stage.py, strict_fileset.py</code>. Revision: `07fab8f29810010bee3ba08f62d9a1e8d00d87c7`.
-- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `54772fbb77d1e17ce2c63e52d62354b225161305`.
-- `host`: [Incremental kernel build, local strict fileset and signed boot verification passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Incremental kernel build, local strict fileset and signed boot verification passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/build-iphone-linux.py DEPS OUT --trust-media ANCHOR --audit-crypto source --ram-var --fast-reset --graphics-seconds 25 and strict_fileset.py</code>. Revision: `54772fbb77d1e17ce2c63e52d62354b225161305`.
-- `host`: [Synthetic trace 313323 bytes. Replay of 115 patches passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Synthetic trace 313323 bytes. Replay of 115 patches passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `4067c61a05cd9fe958c8ab8629c843bbfa325e68`.
-- `host`: [733 jobs inspected from the existing 24B156 inputs.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/var_input.py)
+- `host`: [733 jobs inspected from the existing 24B156 inputs.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/var_input.py)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect</code>. Revision: `075a08f909b866b7b19c8982733a319fe36054ef`.
-- `host`: [313323-byte trace, timed/panic reset, retained CRC and 115-patch replay passed. Runtime process state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313323-byte trace, timed/panic reset, retained CRC and 115-patch replay passed. Runtime process state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `ac57b7a6a8d150634760d25c8b8db3003121fa65`.
-- `device`: [K70U-F44m/boot.lab.bin. Positive event deliveries, SpringBoard syscall 128, PID 1 fstat64 at 8192, first trace CRC intact, A fallback 295 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44m/boot.lab.bin. Positive event deliveries, SpringBoard syscall 128, PID 1 fstat64 at 8192, first trace CRC intact, A fallback 295 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `e8efc189e7d65320a5ee4cd21fed2ff01b7ee845`.
-- `host`: [313165-byte host replay, mock PSCI request and 115 patches passed. Hardware reset latency pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313165-byte host replay, mock PSCI request and 115 patches passed. Hardware reset latency pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `e8efc189e7d65320a5ee4cd21fed2ff01b7ee845`.
-- `device`: [K70U-F44l/boot.lab.bin. First sample at 8192 retained, CRC OK, zero trailing bytes, Android A fallback 311 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44l/boot.lab.bin. First sample at 8192 retained, CRC OK, zero trailing bytes, Android A fallback 311 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f8a074f8ead8ba4ba60502173c0555a2a58031cc`.
-- `host`: [313102-byte synthetic baseline and fast reset simulations passed with forced writer, 430-byte suffix and rolling slot cases.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313102-byte synthetic baseline and fast reset simulations passed with forced writer, 430-byte suffix and rolling slot cases.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `f8a074f8ead8ba4ba60502173c0555a2a58031cc`.
-- `device`: [K70U-F44k/boot.lab.bin. PID 1 passed the previous abort and reached at least 9217 calls. SpringBoard activation candidate, no display confirmation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44k/boot.lab.bin. PID 1 passed the previous abort and reached at least 9217 calls. SpringBoard activation candidate, no display confirmation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `972fe417e12e5b74d7b13330e8038d4c8b2da101`.
-- `host`: [Synthetic 313070-byte baseline and isolated fast-reset pilot passed, including corruption and retry simulations. Device retention unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Synthetic 313070-byte baseline and isolated fast-reset pilot passed, including corruption and retry simulations. Device retention unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `972fe417e12e5b74d7b13330e8038d4c8b2da101`.
-- `device`: [K70U-F44j/boot.lab.bin. RAMVAR 8/0/31, 81/81, call 2854 ENOENT then SIGABRT at call 2858.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44j/boot.lab.bin. RAMVAR 8/0/31, 81/81, call 2854 ENOENT then SIGABRT at call 2858.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ba1e3c29e3f193ce48c6d27bba39524e0e6fa142`.
-- `host`: [313070-byte synthetic trace and 114-patch replay passed. Signal path not yet tested on device.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313070-byte synthetic trace and 114-patch replay passed. Signal path not yet tested on device.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `ba1e3c29e3f193ce48c6d27bba39524e0e6fa142`.
-- `device`: [K70U-F44i/boot.lab.bin. RAMVAR 8/0/31, 81/81, 22 successful PID 1 spawns then SIGABRT.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44i/boot.lab.bin. RAMVAR 8/0/31, 81/81, 22 successful PID 1 spawns then SIGABRT.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `90dc0a49337d14a8da14e1e7fe3d42418234170e`.
-- `host`: [F44h metadata replay matched 23 distinct candidate paths.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/var_input.py)
+- `host`: [F44h metadata replay matched 23 distinct candidate paths.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/var_input.py)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg SEED --inspect --spawns PMSG</code>. Revision: `857a512abddc8c69386ebe666a2ce2d2cf728614`.
-- `host`: [Parsed both ADTs and compared every other field. Only the additional 44-byte size property differs. Other sizes rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/fileset_volume.py)
+- `host`: [Parsed both ADTs and compared every other field. Only the additional 44-byte size property differs. Other sizes rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/fileset_volume.py)
   Command: <code>python scripts/entry/fileset_volume.py --f44 --window-mib 384 --ram-var LAYOUT ...</code>. Revision: `90dc0a49337d14a8da14e1e7fe3d42418234170e`.
-- `device`: [K70U-F44h/boot.lab.bin. 22/23 PID 1 spawns. Call 1826 mprotect returned 0 before memorystatus panic. Timers mask 1, secondaries 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44h/boot.lab.bin. 22/23 PID 1 spawns. Call 1826 mprotect returned 0 before memorystatus panic. Timers mask 1, secondaries 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and local program ID correlation</code>. Revision: `157f9119f0a5bdc82c4161a33652087d0a6020d5`.
-- `host`: [186113-byte synthetic trace and 114-patch replay passed. Runtime service availability pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [186113-byte synthetic trace and 114-patch replay passed. Runtime service availability pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `157f9119f0a5bdc82c4161a33652087d0a6020d5`.
-- `device`: [K70U-F44g/boot.lab.bin. 13/14 successful PID 1 spawns. Last entry 1367 workq\_kernreturn. No panic, PID 1 exit or service identity captured.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44g/boot.lab.bin. 13/14 successful PID 1 spawns. Last entry 1367 workq\_kernreturn. No panic, PID 1 exit or service identity captured.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `33a30e0223f94abcb7ceca0f5d8f14c281e06873`.
-- `host`: [The launchd tracing patch replayed in the 114-patch series for 24B156.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [The launchd tracing patch replayed in the 114-patch series for 24B156.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `33a30e0223f94abcb7ceca0f5d8f14c281e06873`.
-- `device`: [K70U-F44f/boot.lab.bin. RAMVAR 8/0/31, SYS32K and repeated PID 1 event processing. Child readiness and reset cause unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44f/boot.lab.bin. RAMVAR 8/0/31, SYS32K and repeated PID 1 event processing. Child readiness and reset cause unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and bsd/kern/syscalls.master</code>. Revision: `9197763ddabca9a819c9d69ced779addde32df71`.
-- `host`: [114 patches replayed on 24B156 arm64e. Boot timing still needs a device measurement.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [114 patches replayed on 24B156 arm64e. Boot timing still needs a device measurement.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `9197763ddabca9a819c9d69ced779addde32df71`.
-- `device`: [K70U-F44e/boot.lab.bin. Writable RAM Data seeded. VMSTART 43/38/0. ESR 0x72000002 in kernel IPC. No user calls.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44e/boot.lab.bin. Writable RAM Data seeded. VMSTART 43/38/0. ESR 0x72000002 in kernel IPC. No user calls.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and matching native __TEXT_EXEC offset</code>. Revision: `9723e628a6329768bd9ad551fee1185330fca68c`.
-- `host`: [114 patches replayed and 23938616-byte 24B156 arm64e kernel built. Device test pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/build-iphone-linux.py)
+- `host`: [114 patches replayed and 23938616-byte 24B156 arm64e kernel built. Device test pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/build-iphone-linux.py)
   Command: <code>python scripts/resolve-iphone.py DEPS and incremental unixnu kernel --skip-prelink</code>. Revision: `9723e628a6329768bd9ad551fee1185330fca68c`.
-- `device`: [K70U-F44d/boot.lab.bin. SystemOS disk3s1, VARPATH 0/0/0, RAMVAR 4/2/0, SWITCH followed by K70PAN. No user calls observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44d/boot.lab.bin. SystemOS disk3s1, VARPATH 0/0/0, RAMVAR 4/2/0, SWITCH followed by K70PAN. No user calls observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `8a468a1be210b46924e706de8c5b0fd5ff826914`.
-- `host`: [Host replay of 114 ordered patches for iPhone18,2 on 4 KiB arm64e. No device outcome inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [Host replay of 114 ordered patches for iPhone18,2 on 4 KiB arm64e. No device outcome inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `85ae0bca3d111e0aebfb20a58a0d0642a39a91ff`.
-- `device`: [K70U-F44c/boot.lab.bin. SystemOS disk3s1, RAMVAR 4/2/0, 81/81, REGION 83/105/0. Signal 11 at the same unslid address as F44b.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44c/boot.lab.bin. SystemOS disk3s1, RAMVAR 4/2/0, 81/81, REGION 83/105/0. Signal 11 at the same unslid address as F44b.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and local 24B156 cache address correlation</code>. Revision: `204bb98b5b36031f7a04cc34be42f3d2e0253e4f`.
-- `host`: [Extracted 22 directory attributes. Added nine startup directories and parents. ADT readback changed only the requested property.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `host`: [Extracted 22 directory attributes. Added nine startup directories and parents. ADT readback changed only the requested property.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect --layout LAYOUT</code>. Revision: `ab5f82ca12dfd6b35fb9fa05e5f5425b17dcd94c`.
-- `device`: [K70U-F44b/boot.lab.bin, 966c370. HS-G1 104.86 MiB/s. ACCEPT, SystemOS disk4s1, DYLD\_FLAGS\_8. CALL \#520 syscall 536 returned 0. FAIL and REASON after \#646.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44b/boot.lab.bin, 966c370. HS-G1 104.86 MiB/s. ACCEPT, SystemOS disk4s1, DYLD\_FLAGS\_8. CALL \#520 syscall 536 returned 0. FAIL and REASON after \#646.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG after Android A recovery</code>. Revision: `091c368d39c0c733ef2a3f577ca407fb7d2f08f4`.
-- `host`: [Simulated 512 KiB pmsg and watchdog registers. Disabled, duplicate, failed and expired reads did not reload. A new valid part reloaded once.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Simulated 512 KiB pmsg and watchdog registers. Disabled, duplicate, failed and expired reads did not reload. A new valid part reloaded once.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `278bc719bfb74fc6bea6284d168af61fa15a2337`.
-- `device`: [K70U-F44/boot.lab.bin, kernel 83823b3, firmware 966c370. HS-G1 104.84 MiB/s, ACCEPT, SYS\_MOUNT\_OK /dev/disk1s1, DYLD\_FLAGS\_8, PID 1, 17/81 positive numbered reads, fcntl \#129 outstanding.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44/boot.lab.bin, kernel 83823b3, firmware 966c370. HS-G1 104.84 MiB/s, ACCEPT, SYS\_MOUNT\_OK /dev/disk1s1, DYLD\_FLAGS\_8, PID 1, 17/81 positive numbered reads, fcntl \#129 outstanding.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG after boot_b header readback and Android A recovery</code>. Revision: `c3c5be6dc71383f82a45d03002e72713e731b377`.
-- `host`: [24B156. Found launchd configuration, log and run directories. The catalog lists 733 jobs. All eight sampled executables resolve to regular files.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `host`: [24B156. Found launchd configuration, log and run directories. The catalog lists 733 jobs. All eight sampled executables resolve to regular files.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect</code>. Revision: `c3c5be6dc71383f82a45d03002e72713e731b377`.
-- `device`: [K70U-F43b/boot.lab.bin, firmware 966c370. Header k70u.uefi=966c370:f43. SystemOS mounted and PID 1 started. Automatic Android A fallback after 242 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F43b/boot.lab.bin, firmware 966c370. Header k70u.uefi=966c370:f43. SystemOS mounted and PID 1 started. Automatic Android A fallback after 242 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read boot_b identity and pmsg-ramoops-0 after Android A recovery. Decode PID 1 records with python scripts/entry/boot_trace.py PMSG.</code>. Revision: `b441cafa54ce6a9fa8323e0ca12185ef061a75b9`.
-- `device`: [K70U-F19/boot.lab.bin reached VFSOUT BSDOUT ROOTIN RDWAIT W19:IOMedia TIMED\!. No root mounted. Android A recovered in 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F19/boot.lab.bin reached VFSOUT BSDOUT ROOTIN RDWAIT W19:IOMedia TIMED\!. No root mounted. Android A recovered in 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `f272c74836842514503aecab2890dda73131c676`.
-- `device`: [K70U-F09/boot.lab.bin. 16 markers through LOCKIN. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F09/boot.lab.bin. 16 markers through LOCKIN. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F09 boot_b header and pmsg after A recovery</code>. Revision: `3c5b6e9653fa78a49237f722d1b5900c8566e2a6`.
-- `device`: [K70U-F08/boot.lab.bin. 117 markers through COMMPG after 20 IRQMAP calls. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F08/boot.lab.bin. 117 markers through COMMPG after 20 IRQMAP calls. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F08 boot_b header and pmsg after A recovery</code>. Revision: `83bad2b0c4a6223f7275338a0cdfc4f4592ffb94`.
-- `device`: [K70U-F07/boot.lab.bin. 68 markers through IRQMAP 16. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F07/boot.lab.bin. 68 markers through IRQMAP 16. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F07 boot_b header and pmsg after A recovery</code>. Revision: `58d83995424452d4465ffd2c46e9945812ac2e5b`.
-- `device`: [K70U-F06/boot.lab.bin. 25 markers through DTDATA in IODeviceTreeAlloc.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F06/boot.lab.bin. 25 markers through DTDATA in IODeviceTreeAlloc.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F06 boot_b header and pmsg after A recovery</code>. Revision: `8896f7456ab6bf75a8cf9579602fb5c97091e186`.
-- `device`: [K70U-F05/boot.lab.bin. 41 markers through IOKIT\! including MEMEND, THROK\! and THREAD.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F05/boot.lab.bin. 41 markers through IOKIT\! including MEMEND, THROK\! and THREAD.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F05 boot_b header and pmsg after A recovery</code>. Revision: `26c1db68cdffe464fc327308889791c4a646b3b6`.
-- `device`: [K70U-F04/boot.lab.bin. All 24 markers through KSTART, including VMDONE, CONEND and FIQEND.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F04/boot.lab.bin. All 24 markers through KSTART, including VMDONE, CONEND and FIQEND.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and K70U-F04 records from pmsg after A recovery</code>. Revision: `da1379db3fb52b230e4dca562c206a2c41129dd1`.
-- `device`: [K70U-F03/boot.lab.bin. All 14 markers from MAPPED to VMINIT. HIGHVA, CLOCKD and CPUDON confirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F03/boot.lab.bin. All 14 markers from MAPPED to VMINIT. HIGHVA, CLOCKD and CPUDON confirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F03 boot_b identity and pmsg after A recovery</code>. Revision: `97e8d2275c8fb344b9a9e56b984161d5c0ecb2f1`.
-- `device`: [K70U-F02/boot.lab.bin via DarwinBoot. STACK\! then TABLES before TCR\_EL1. No post-MMU evidence.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F02/boot.lab.bin via DarwinBoot. STACK\! then TABLES before TCR\_EL1. No post-MMU evidence.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Identify F02 from boot_b and read the two K70U-F02 markers from pmsg-ramoops-0 after A recovery</code>. Revision: `93818f02f74dc3f34da99fbeee1ec841218b909e`.
-- `device`: [K70U-F01/boot.lab.bin. Photo shows UniXNU F01, external menu, DarwinBoot ARM64 and 1220x2712 video parameters. A recovered automatically.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F01/boot.lab.bin. Photo shows UniXNU F01, external menu, DarwinBoot ARM64 and 1220x2712 video parameters. A recovered automatically.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Compare F01 boot_b readback and the physical display with DarwinBoot output sites</code>. Revision: `776f9227a8b31d32a5f00e0fefc54dd2a8c8874c`.
-- `device`: [K70U-uefi-68e275f/boot.lab.bin on boot\_b. Owner observed UEFI. Exact menu and DarwinBoot unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-uefi-68e275f/boot.lab.bin on boot\_b. Owner observed UEFI. Exact menu and DarwinBoot unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Check B selection in hardware fastboot and observe the display after reboot</code>. Revision: `6903f2f21b0a39ba433518d9bd9af687202d6d71`.
-- `device`: [K70U-b1720b/boot.lab.bin K:0802000d. The synthetic ADT provided eight logical CPUs in two clusters and boot CPU 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b1720b/boot.lab.bin K:0802000d. The synthetic ADT provided eight logical CPUs in two clusters and boot CPU 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read console-ramoops-0 and run banner_evidence.py on the installed boot_b body with the local Mach-O</code>. Revision: `6a049de3b9a0f66b83b2ef50a7e96c6ebfdebf09`.
-- `device`: [K70U-b1720a/boot.lab.bin L:a6712d02. b1720a returned after PE\_init\_platform and used the inherited N12 36 command-mode display pipeline.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b1720a/boot.lab.bin L:a6712d02. b1720a returned after PE\_init\_platform and used the inherited N12 36 command-mode display pipeline.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read console-ramoops-0 and run banner_evidence.py on the installed boot_b body with the local Mach-O</code>. Revision: `78d24eda668ca6f8017dcdf64a14f7c8dd4e4b24`.
-- `device`: [K70U-b17209/boot.lab.bin L:80712d02. b17209 returned after PE\_init\_platform and used the inherited N12 36 command-mode display pipeline.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17209/boot.lab.bin L:80712d02. b17209 returned after PE\_init\_platform and used the inherited N12 36 command-mode display pipeline.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read console-ramoops-0 and run banner_evidence.py on the installed boot_b body with the local Mach-O</code>. Revision: `d1ac6384006c4b15634774698d3aceb6adc076c4`.
-- `device`: [K70U-b17207/boot.lab.bin returned P:087bc001. Native arm\_init returned from PE\_init\_platform\(FALSE, BootArgs\).](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17207/boot.lab.bin returned P:087bc001. Native arm\_init returned from PE\_init\_platform\(FALSE, BootArgs\).](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `13e5c840465f733cf2a9e068ba4f7119230e98a5`.
-- `device`: [K70U-b17206/boot.lab.bin returned N:07e53ff1. Native startup set VBAR and SCTLR, then reached the first 19 arm\_init instructions.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17206/boot.lab.bin returned N:07e53ff1. Native startup set VBAR and SCTLR, then reached the first 19 arm\_init instructions.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `475afaa8e5f57e9a7351ba9686fb845625d5a580`.
-- `device`: [K70U b17205 boot\_b logged S:56007205 after a high EL1h SVC, exception return and descriptor checks. The active A system recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U b17205 boot\_b logged S:56007205 after a high EL1h SVC, exception return and descriptor checks. The active A system recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `e2909f9a35fa5960fff73129f357995fa4b4110e`.
-- `device`: [K70U b17204 boot\_b returned H:07000681 after XNU configured TCR, TTBR0, TTBR1 and MAIR. The diagnostic shim enabled translation and executed at a high VA.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U b17204 boot\_b returned H:07000681 after XNU configured TCR, TTBR0, TTBR1 and MAIR. The diagnostic shim enabled translation and executed at a high VA.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `ca41c4274d9a9fadfd60dcab500728a41598e557`.
-- `device`: [Redmi K70 Ultra boot\_b b17202 recorded X:425b7001 at EL1 through the XNU entry and boot\_args loads. Intentional return before MMU. Automatic fallback to A succeeded.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/entry-b17202.md)
+- `device`: [Redmi K70 Ultra boot\_b b17202 recorded X:425b7001 at EL1 through the XNU entry and boot\_args loads. Intentional return before MMU. Automatic fallback to A succeeded.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/entry-b17202.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' | python scripts/legacy/banner_evidence.py /local/K70U-b17202/boot.lab.bin /local/clean-native.macho</code>. Revision: `3240c0cef6dddabbc8e3c3945ea5af91a5f46c69`.
 - `source`: [RothkoRamDiskDxe publishes a bounded read-only volume. See docs/rothko-lab.md for the simulated Android harness.](https://github.com/ikun514/Silicium-Rothko/tree/db6311053464bbd1dbbfe313ce7b8d14eb68eed7/Platforms/Xiaomi/rothkoPkg)
-- `host`: [Silicium-Rothko produced a 2097152-byte FD with 54 modules. No Android boot image or device execution.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `host`: [Silicium-Rothko produced a 2097152-byte FD with 54 modules. No Android boot image or device execution.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>python3 Platforms/Xiaomi/rothkoPkg/DeviceBuild.py TARGET=RELEASE ENABLE_SECUREBOOT=0 FD_BASE=0x40400000 FD_SIZE=0x200000 FD_BLOCKS=0x200 DEVICE_MODEL=0 DISABLE_DEBUG_MACRO_CHECK=TRUE</code>. Revision: `db6311053464bbd1dbbfe313ce7b8d14eb68eed7`.
-- `host`: [The db63110 FD dispatched ArmGicDxe under Unicorn 2.1.4 and stopped on GICD\_TYPER.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `host`: [The db63110 FD dispatched ArmGicDxe under Unicorn 2.1.4 and stopped on GICD\_TYPER.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>python check_handoff.py shim.bin SILICIUM_UEFI.fd vendor_boot.img</code>. Revision: `48c5c0c8e14e55abd0dd564f724ab4ef44ee3163`.
 
 ## CPU 与中断 {#cpu}
@@ -518,51 +647,51 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 证据 {#cpu-evidence}
 
-- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `54772fbb77d1e17ce2c63e52d62354b225161305`.
-- `device`: [K70U-F44h/boot.lab.bin. 22/23 PID 1 spawns. Call 1826 mprotect returned 0 before memorystatus panic. Timers mask 1, secondaries 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44h/boot.lab.bin. 22/23 PID 1 spawns. Call 1826 mprotect returned 0 before memorystatus panic. Timers mask 1, secondaries 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and local program ID correlation</code>. Revision: `157f9119f0a5bdc82c4161a33652087d0a6020d5`.
-- `device`: [K70U-F19/boot.lab.bin reached VFSOUT BSDOUT ROOTIN RDWAIT W19:IOMedia TIMED\!. No root mounted. Android A recovered in 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F19/boot.lab.bin reached VFSOUT BSDOUT ROOTIN RDWAIT W19:IOMedia TIMED\!. No root mounted. Android A recovered in 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `f272c74836842514503aecab2890dda73131c676`.
-- `device`: [K70U-F18/boot.lab.bin reached BSD initialization and the call to vfsinit. Android A recovered after 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F18/boot.lab.bin reached BSD initialization and the call to vfsinit. Android A recovered after 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `7083ad36cf1debe671590d8d18b1d68151904832`.
-- `device`: [K70U-F17/boot.lab.bin. 17 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F17/boot.lab.bin. 17 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F17 pmsg after Android recovery</code>. Revision: `6f83805afd37012055c4cc675190a9f922330715`.
-- `device`: [K70U-F16/boot.lab.bin. 53 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F16/boot.lab.bin. 53 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F16 pmsg after Android recovery</code>. Revision: `9e92121a4507e7b0a8b76792543c9ba8b7167c7d`.
-- `device`: [K70U-F15/boot.lab.bin. ITEMOK, PMDONE and CPUDRN followed by another STARTD. Android A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F15/boot.lab.bin. ITEMOK, PMDONE and CPUDRN followed by another STARTD. Android A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read pmsg following F15 recovery</code>. Revision: `e29b2898f6e2be75ef4a431fab0976e460c9d326`.
-- `device`: [K70U-F14/boot.lab.bin. 14 markers through PLATPM. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F14/boot.lab.bin. 14 markers through PLATPM. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F14 boot_b and pmsg following recovery</code>. Revision: `4ba2aea92046db319326aeb556fca29a248ce1ef`.
-- `device`: [K70U-F13/boot.lab.bin. 8 markers through STARTD. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F13/boot.lab.bin. 8 markers through STARTD. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F13 boot_b and pmsg following recovery</code>. Revision: `6ffd8982f892d0f9b0bc0d4dd20f9640bcb67107`.
-- `device`: [K70U-F12/boot.lab.bin. 11 markers through CPUSLP. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F12/boot.lab.bin. 11 markers through CPUSLP. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F12 boot_b and pmsg following recovery</code>. Revision: `fd93b12a53842ece37ed0156a9f86edc50d071de`.
-- `device`: [K70U-F11/boot.lab.bin. 25 markers through VMLIM\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F11/boot.lab.bin. 25 markers through VMLIM\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F11 boot_b and pmsg following recovery</code>. Revision: `3029c4975e4b45090a674621cffaf4f20adfbe65`.
-- `device`: [K70U-F10/boot.lab.bin. 8 markers through PLKTXT. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F10/boot.lab.bin. 8 markers through PLKTXT. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F10 boot_b and pmsg following recovery</code>. Revision: `9bd1d072d8d0c69a5dad4a6119ce0a6af43d2596`.
-- `device`: [K70U-F09/boot.lab.bin. 16 markers through LOCKIN. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F09/boot.lab.bin. 16 markers through LOCKIN. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F09 boot_b header and pmsg after A recovery</code>. Revision: `3c5b6e9653fa78a49237f722d1b5900c8566e2a6`.
-- `device`: [K70U-F08/boot.lab.bin. 117 markers through COMMPG after 20 IRQMAP calls. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F08/boot.lab.bin. 117 markers through COMMPG after 20 IRQMAP calls. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F08 boot_b header and pmsg after A recovery</code>. Revision: `83bad2b0c4a6223f7275338a0cdfc4f4592ffb94`.
-- `device`: [K70U-F07/boot.lab.bin. 68 markers through IRQMAP 16. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F07/boot.lab.bin. 68 markers through IRQMAP 16. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F07 boot_b header and pmsg after A recovery</code>. Revision: `58d83995424452d4465ffd2c46e9945812ac2e5b`.
-- `device`: [K70U-F06/boot.lab.bin. 25 markers through DTDATA in IODeviceTreeAlloc.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F06/boot.lab.bin. 25 markers through DTDATA in IODeviceTreeAlloc.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F06 boot_b header and pmsg after A recovery</code>. Revision: `8896f7456ab6bf75a8cf9579602fb5c97091e186`.
-- `device`: [K70U-F05/boot.lab.bin. 41 markers through IOKIT\! including MEMEND, THROK\! and THREAD.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F05/boot.lab.bin. 41 markers through IOKIT\! including MEMEND, THROK\! and THREAD.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F05 boot_b header and pmsg after A recovery</code>. Revision: `26c1db68cdffe464fc327308889791c4a646b3b6`.
-- `device`: [K70U-F04/boot.lab.bin. All 24 markers through KSTART, including VMDONE, CONEND and FIQEND.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F04/boot.lab.bin. All 24 markers through KSTART, including VMDONE, CONEND and FIQEND.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and K70U-F04 records from pmsg after A recovery</code>. Revision: `da1379db3fb52b230e4dca562c206a2c41129dd1`.
-- `device`: [K70U-F03/boot.lab.bin. All 14 markers from MAPPED to VMINIT. HIGHVA, CLOCKD and CPUDON confirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F03/boot.lab.bin. All 14 markers from MAPPED to VMINIT. HIGHVA, CLOCKD and CPUDON confirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F03 boot_b identity and pmsg after A recovery</code>. Revision: `97e8d2275c8fb344b9a9e56b984161d5c0ecb2f1`.
-- `device`: [K70U-F02/boot.lab.bin via DarwinBoot. STACK\! then TABLES before TCR\_EL1. No post-MMU evidence.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F02/boot.lab.bin via DarwinBoot. STACK\! then TABLES before TCR\_EL1. No post-MMU evidence.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Identify F02 from boot_b and read the two K70U-F02 markers from pmsg-ramoops-0 after A recovery</code>. Revision: `93818f02f74dc3f34da99fbeee1ec841218b909e`.
-- `device`: [K70U-b1720b/boot.lab.bin K:0802000d. BootCpuData, first thread and the configured 13 MHz time base were checked immediately after rtclock\_early\_init.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b1720b/boot.lab.bin K:0802000d. BootCpuData, first thread and the configured 13 MHz time base were checked immediately after rtclock\_early\_init.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read console-ramoops-0 and run banner_evidence.py on the installed boot_b body with the local Mach-O</code>. Revision: `6a049de3b9a0f66b83b2ef50a7e96c6ebfdebf09`.
-- `host`: [The local ArmCpu and shared ArmDTPlatform passed the arm64e object audit and linked without undefined symbols.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [The local ArmCpu and shared ArmDTPlatform passed the arm64e object audit and linked without undefined symbols.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>MAKEFLAGS=-j32 python3 scripts/build-iphone-linux.py ../deps ../full-b -j 48</code>. Revision: `c94ea7278c0257aaa2552c605efd46d8dc2d37ad`.
-- `host`: [All eight affinities matched only their own reset target and produced distinct SGI targets.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [All eight affinities matched only their own reset target and produced distinct SGI targets.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python3 scripts/check-rothko-dts.py ../deps/soc</code>. Revision: `6610484ec5dc1ba4863ca32f55fb5d034b18b083`.
 
 ## 内存与 DMA {#memory}
@@ -621,53 +750,53 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 证据 {#memory-evidence}
 
-- `device`: [K70U-F44j/boot.lab.bin. RAMVAR 8/0/31, 81/81, call 2854 ENOENT then SIGABRT at call 2858.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44j/boot.lab.bin. RAMVAR 8/0/31, 81/81, call 2854 ENOENT then SIGABRT at call 2858.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ba1e3c29e3f193ce48c6d27bba39524e0e6fa142`.
-- `device`: [K70U-F44i/boot.lab.bin. RAMVAR 8/0/31, 81/81, 22 successful PID 1 spawns then SIGABRT.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44i/boot.lab.bin. RAMVAR 8/0/31, 81/81, 22 successful PID 1 spawns then SIGABRT.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `90dc0a49337d14a8da14e1e7fe3d42418234170e`.
-- `host`: [Parsed both ADTs and compared every other field. Only the additional 44-byte size property differs. Other sizes rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/fileset_volume.py)
+- `host`: [Parsed both ADTs and compared every other field. Only the additional 44-byte size property differs. Other sizes rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/fileset_volume.py)
   Command: <code>python scripts/entry/fileset_volume.py --f44 --window-mib 384 --ram-var LAYOUT ...</code>. Revision: `90dc0a49337d14a8da14e1e7fe3d42418234170e`.
-- `device`: [K70U-F44h/boot.lab.bin. 22/23 PID 1 spawns. Call 1826 mprotect returned 0 before memorystatus panic. Timers mask 1, secondaries 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44h/boot.lab.bin. 22/23 PID 1 spawns. Call 1826 mprotect returned 0 before memorystatus panic. Timers mask 1, secondaries 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and local program ID correlation</code>. Revision: `157f9119f0a5bdc82c4161a33652087d0a6020d5`.
-- `device`: [K70U-F17/boot.lab.bin. 17 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F17/boot.lab.bin. 17 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F17 pmsg after Android recovery</code>. Revision: `6f83805afd37012055c4cc675190a9f922330715`.
-- `device`: [K70U-F16/boot.lab.bin. 53 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F16/boot.lab.bin. 53 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F16 pmsg after Android recovery</code>. Revision: `9e92121a4507e7b0a8b76792543c9ba8b7167c7d`.
-- `device`: [K70U-F15/boot.lab.bin. ITEMOK, PMDONE and CPUDRN followed by another STARTD. Android A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F15/boot.lab.bin. ITEMOK, PMDONE and CPUDRN followed by another STARTD. Android A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read pmsg following F15 recovery</code>. Revision: `e29b2898f6e2be75ef4a431fab0976e460c9d326`.
-- `device`: [K70U-F14/boot.lab.bin. 14 markers through PLATPM. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F14/boot.lab.bin. 14 markers through PLATPM. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F14 boot_b and pmsg following recovery</code>. Revision: `4ba2aea92046db319326aeb556fca29a248ce1ef`.
-- `device`: [K70U-F13/boot.lab.bin. 8 markers through STARTD. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F13/boot.lab.bin. 8 markers through STARTD. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F13 boot_b and pmsg following recovery</code>. Revision: `6ffd8982f892d0f9b0bc0d4dd20f9640bcb67107`.
-- `device`: [K70U-F12/boot.lab.bin. 11 markers through CPUSLP. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F12/boot.lab.bin. 11 markers through CPUSLP. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F12 boot_b and pmsg following recovery</code>. Revision: `fd93b12a53842ece37ed0156a9f86edc50d071de`.
-- `device`: [K70U-F11/boot.lab.bin. 25 markers through VMLIM\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F11/boot.lab.bin. 25 markers through VMLIM\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F11 boot_b and pmsg following recovery</code>. Revision: `3029c4975e4b45090a674621cffaf4f20adfbe65`.
-- `device`: [K70U-F10/boot.lab.bin. 8 markers through PLKTXT. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F10/boot.lab.bin. 8 markers through PLKTXT. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F10 boot_b and pmsg following recovery</code>. Revision: `9bd1d072d8d0c69a5dad4a6119ce0a6af43d2596`.
-- `device`: [K70U-F05/boot.lab.bin. 41 markers through IOKIT\! including MEMEND, THROK\! and THREAD.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F05/boot.lab.bin. 41 markers through IOKIT\! including MEMEND, THROK\! and THREAD.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F05 boot_b header and pmsg after A recovery</code>. Revision: `26c1db68cdffe464fc327308889791c4a646b3b6`.
-- `device`: [K70U-F04/boot.lab.bin. All 24 markers through KSTART, including VMDONE, CONEND and FIQEND.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F04/boot.lab.bin. All 24 markers through KSTART, including VMDONE, CONEND and FIQEND.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and K70U-F04 records from pmsg after A recovery</code>. Revision: `da1379db3fb52b230e4dca562c206a2c41129dd1`.
-- `device`: [K70U-F03/boot.lab.bin. All 14 markers from MAPPED to VMINIT. HIGHVA, CLOCKD and CPUDON confirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F03/boot.lab.bin. All 14 markers from MAPPED to VMINIT. HIGHVA, CLOCKD and CPUDON confirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F03 boot_b identity and pmsg after A recovery</code>. Revision: `97e8d2275c8fb344b9a9e56b984161d5c0ecb2f1`.
-- `host`: [F02 bootstrap roots map the expected startup code, stack and inputs. No physical pmsg mapping.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `host`: [F02 bootstrap roots map the expected startup code, stack and inputs. No physical pmsg mapping.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Run check_f02.py with the F01 fileset and matched native kernel</code>. Revision: `93818f02f74dc3f34da99fbeee1ec841218b909e`.
-- `device`: [K70U-F02/boot.lab.bin via DarwinBoot. STACK\! then TABLES before TCR\_EL1. No post-MMU evidence.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F02/boot.lab.bin via DarwinBoot. STACK\! then TABLES before TCR\_EL1. No post-MMU evidence.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Identify F02 from boot_b and read the two K70U-F02 markers from pmsg-ramoops-0 after A recovery</code>. Revision: `93818f02f74dc3f34da99fbeee1ec841218b909e`.
-- `device`: [K70U-b1720b/boot.lab.bin K:0802000d. The separate return probe used a 24 MiB bootstrap mapping.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b1720b/boot.lab.bin K:0802000d. The separate return probe used a 24 MiB bootstrap mapping.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read console-ramoops-0 and run banner_evidence.py on the installed boot_b body with the local Mach-O</code>. Revision: `6a049de3b9a0f66b83b2ef50a7e96c6ebfdebf09`.
-- `device`: [K70U-b17207/boot.lab.bin returned P:087bc001. The full 0x480-byte BootArgs copy and both PE and SecureDT bounds agree.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17207/boot.lab.bin returned P:087bc001. The full 0x480-byte BootArgs copy and both PE and SecureDT bounds agree.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `13e5c840465f733cf2a9e068ba4f7119230e98a5`.
-- `device`: [K70U-b17206/boot.lab.bin returned N:07e53ff1. x29 and SCTLR.M match the EL1t frame. The exception pair returned on the expected SP\_EL1.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17206/boot.lab.bin returned N:07e53ff1. x29 and SCTLR.M match the EL1t frame. The exception pair returned on the expected SP\_EL1.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `475afaa8e5f57e9a7351ba9686fb845625d5a580`.
-- `device`: [K70U b17205 boot\_b logged S:56007205 after a high EL1h SVC, exception return and descriptor checks. The active A system recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U b17205 boot\_b logged S:56007205 after a high EL1h SVC, exception return and descriptor checks. The active A system recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `e2909f9a35fa5960fff73129f357995fa4b4110e`.
-- `device`: [K70U b17204 boot\_b returned H:07000681 after XNU configured TCR, TTBR0, TTBR1 and MAIR. The diagnostic shim enabled translation and executed at a high VA.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U b17204 boot\_b returned H:07000681 after XNU configured TCR, TTBR0, TTBR1 and MAIR. The diagnostic shim enabled translation and executed at a high VA.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `ca41c4274d9a9fadfd60dcab500728a41598e557`.
-- `device`: [Redmi K70 Ultra b17203 boot\_b recorded T:43a00601 after checking both roots and 12 pairs of bootstrap descriptors. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [Redmi K70 Ultra b17203 boot\_b recorded T:43a00601 after checking both roots and 12 pairs of bootstrap descriptors. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `622293df7b1751afc1961a3370450947baf517bd`.
-- `host`: [Page stamp 0 and both startup compilation records agree with the 4096-byte profile.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Page stamp 0 and both startup compilation records agree with the 4096-byte profile.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>MAKEFLAGS=-j32 python3 scripts/build-iphone-linux.py ../deps ../full-b -j 48</code>. Revision: `c94ea7278c0257aaa2552c605efd46d8dc2d37ad`.
 
 ## 存储与根卷 {#storage}
@@ -692,6 +821,34 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 开发经验 {#storage-findings}
 
+- F45q preserves the 32-directory RAM layout and read-only media path.
+- F45p 298988 raw hits at 327680 requests. SystemOS busy time fell from 22.197 s to 13.208 s over requests 65536 to 131072. HS-G1 104.83 MiB/s and 81/81.
+- F45p adds 256 volatile raw index slots after the media probes. Every page and data block still goes through VerifiedPair. No verification result is cached.
+- F45o SystemOS busy time rose 22.197 s over 29.242 s between 65536 and 131072 requests. Five csstore and two db/lsd group ENOENT results by sample 77.
+- F45o samples cumulative SystemOS busy time at later request counts without changing reads or verification.
+- F45n RAMVAR 8/0/32 confirmed the additional db/lsd directory on the volatile volume. No observed namei result for groups 18-20 through sample 85.
+- F45n adds only db/lsd \(501:501, 0755\) to the fixed startup export, for 32 RAM directories including the original nine additions.
+- F45m RAMVAR 8/0/31. The 24B156 first-boot seed contains mobile-owned db/lsd, missing from the RAM layout. System CoreServices contains a 999884-byte com.apple.launchservices.lsd.csdb.
+- F45m keeps the existing in-memory var layout and owner media.
+- F45l HS-G1 104.85 MiB/s, ACCEPT, disk5s1, 81/81, SYS64K and RAMVAR 8/0/31.
+- F45l preserves the 31 startup directories and user data boundary.
+- F45k2 HS-G1 104.90 MiB/s. ACCEPT, disk5s1, 81/81, SYS64K, RAMVAR 8/0/31.
+- F45k HS-G1 104.95 MiB/s. ACCEPT, disk2s1, 81/81, SYS64K, RAMVAR 8/0/31.
+- F45k keeps failure history and fixed startup directories unchanged.
+- F45j HS-G1 104.83 MiB/s. ACCEPT, disk3s1, 81/81, SYS64K, RAMVAR 8/0/31. Five recorded failed namei calls per lsd under /usr and /Library.
+- F45j classifies failed lookups after namei retries and distinguishes the writable var prefixes without logging path strings.
+- F45i2 HS-G1 104.85 MiB/s. ACCEPT, disk5s1, 81/81, SYS64K and RAMVAR 8/0/31.
+- F45i2 trace replay covers cache pairs and terminal errors.
+- F45i HS-G1 104.80 MiB/s. ACCEPT, disk5s1, 81/81, SYS64K and RAMVAR 8/0/31.
+- F45i host replay includes cache coverage, pairs and errors.
+- F45h HS-G1 104.86 MiB/s. ACCEPT, disk5s1, 81/81, SYS64K and RAMVAR 8/0/31.
+- F45h retained cache and error markers in 335633-byte host replay.
+- F45g HS-G1 104.81 MiB/s. ACCEPT, disk3s1, 81/81, SYS64K and RAMVAR 8/0/31.
+- F45g extended trace replay retains all cache coverage and error markers.
+- F45g host trace retains cache and reset milestones.
+- F45f HS-G1 104.75 MiB/s. ACCEPT, disk3s1, 81/81, SYS64K and RAMVAR 8/0/31.
+- F45f host replay retains reset and storage milestones.
+- F45e HS-G1 104.86 MiB/s. ACCEPT, disk5s1, 81/81, SYS64K and RAMVAR 8/0/31.
 - F45e trace replay retained storage and reset checks.
 - F45d HS-G1 104.85 MiB/s. ACCEPT, disk1s1, 81/81, SYS64K and RAMVAR 8/0/31.
 - The expanded trace fixture passed cache and reset checks.
@@ -782,193 +939,249 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 证据 {#storage-evidence}
 
-- `host`: [24B156 arm64e 4K, 120 patches applied. 334493-byte host trace including simulated update frame and negative cases passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Compared parsed ADTs with the 384 MiB handoff. All other properties identical. Invalid sizes rejected. 28 handoff reads checked.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python scripts/entry/fileset_volume.py --f44 --window-mib 768 --ram-var LAYOUT.json ...</code>. Revision: `66d3c8276adcad60b0348fdd76e47acdffa1f7f0`.
+- `device`: [K70U-F45p/boot.lab.bin. Lsd reached CSStore garbage collection and two high-water kills under the 384 MiB allocation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `4319eb4887e1cf2ef82b4805563e1ab5704c25f3`.
+- `host`: [Compiled the actual fetch path and tested hits, collision, failed fill, reinitialization, bounds, RAM access and three read-only providers.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_vario.py zig cc</code>. Revision: `4319eb4887e1cf2ef82b4805563e1ab5704c25f3`.
+- `device`: [K70U-F45o/boot.lab.bin. Observed a transient synchronous container lookup before LaunchServices registration.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `140bd82da522fdc813e99ae70c105c94c9f560b3`.
+- `host`: [Verified independent sequence numbers, receive filtering, thread identity and stack deduplication for lsd and SpringBoard.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `140bd82da522fdc813e99ae70c105c94c9f560b3`.
+- `device`: [K70U-F45n/boot.lab.bin. Volatile lsd directory created. Both lsd and SpringBoard first threads waiting for Mach receive.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `e86f73cdb0fd9c8bcdaa21979c91f003818af796`.
+- `host`: [Trace replay passed including exact RAM completion, namei result classes and path component boundaries. New export compared to the original 22 rows.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `e86f73cdb0fd9c8bcdaa21979c91f003818af796`.
+- `device`: [K70U-F45m/boot.lab.bin. Registration work in progress, no evidence of synchronous reply through sample 92.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `62fdb693876b81d8c44acb1a0234c3c4c35f2544`.
+- `host`: [Trace replay passed at 55, 80 and 110 seconds, including the ten reload cap and new lsd records.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `62fdb693876b81d8c44acb1a0234c3c4c35f2544`.
+- `device`: [K70U-F45l/boot.lab.bin. lsd relaunch loop cleared, LaunchServices synchronous reply pending at cutoff.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `5ca29f44a20e5cc7bbe961f076d101957a851122`.
+- `host`: [Compiled actual import branch with distinct throttle, KQ limits and memory cap. Native fallback, copyin failure and trace replay passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `5ca29f44a20e5cc7bbe961f076d101957a851122`.
+- `device`: [K70U-F45k/boot.lab.bin. Identical-image repeat reached nine lsd exits from the hard KQ workloop limit.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `device`: [K70U-F45k/boot.lab.bin. Earlier exits, no lsd observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `host`: [Host replay verified first sender retention, zero and oversized stack counts and unsigned 32-bit text offsets.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `device`: [K70U-F45j/boot.lab.bin. Twelve matching SIGKILL exits in lsd. No external sender identified. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b9fe6c9dbc7daad7520315b180e1ccecd4965a93`.
+- `host`: [Trace replay passed with 64-bit reasons, absent vs PID 0, ring rollover and per-PID isolation. No device claim from replay.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `b9fe6c9dbc7daad7520315b180e1ccecd4965a93`.
+- `device`: [K70U-F45i2/boot.lab.bin. The second context skipped the merge. LaunchServices synchronous reply pending at the 80 s cutoff. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `553cc16a73c3175927d6311bdba9238b9e0d8581`.
+- `host`: [338030-byte replay passed, including both bypasses, comparator rearm, exact Setup path and receive stack deduplication.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `553cc16a73c3175927d6311bdba9238b9e0d8581`.
+- `device`: [K70U-F45i/boot.lab.bin. Seven matched gates with two backboardd context IDs. Apple logo only. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `6017fc5c59cd2305e30a7470d1c2f32a9e66edae`.
+- `host`: [336187-byte trace passed. Five PC positions, rejection of occupied debug state, 64-bit flags and disarm verified in host simulation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `6017fc5c59cd2305e30a7470d1c2f32a9e66edae`.
+- `device`: [K70U-F45h/boot.lab.bin. SwapWait succeeded. Six samples with both tested update bits clear. Apple logo only. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `7f047791635805af792976b2fc74c63c82d14552`.
+- `host`: [335633-byte host trace, matched wait and cleanup states, ABI, masks, rectangles, format and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `7f047791635805af792976b2fc74c63c82d14552`.
+- `device`: [K70U-F45g/boot.lab.bin. Early backboardd exits before matched render samples. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `a79be6e3c4f722ac2922dc5f79a63787cba6f0a3`.
+- `host`: [335633-byte trace, cache, errors, tail and display samples passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `a79be6e3c4f722ac2922dc5f79a63787cba6f0a3`.
+- `host`: [335489-byte trace, two independent update flags, 24B156 ABI, masks, packed rectangles and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `d5ef74b84b1672110eceb7d209162eb6bc50b868`.
+- `device`: [K70U-F45f/boot.lab.bin. Only Apple logo observed. Mode properties read, 0xf7 persisted. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b357a788df2880542557f603b7f34c6bdcb73538`.
+- `host`: [335404-byte host trace and 24B156 ABI, layer masks, packed rectangles and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `b357a788df2880542557f603b7f34c6bdcb73538`.
+- `device`: [K70U-F45e/boot.lab.bin. Only Apple logo observed. 0xf7 in five matched samples. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f0fe149028d82cebed4dee965255bb521723bd87`.
+- `host`: [24B156 arm64e 4K, 120 patches applied. 334493-byte host trace including simulated update frame and negative cases passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `f0fe149028d82cebed4dee965255bb521723bd87`.
-- `device`: [K70U-F45d/boot.lab.bin. Native IOSurface initialization reply confirmed, no first frame. Automatic A. Paused for review.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45d/boot.lab.bin. Native IOSurface initialization reply confirmed, no first frame. Automatic A. Paused for review.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `8ee332600acd12053c6400203cf2c67a82968146`.
-- `host`: [334427 bytes. MSABI actor filter, short and matching reply trace decoding, late method counters and reset windows passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [334427 bytes. MSABI actor filter, short and matching reply trace decoding, late method counters and reset windows passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `8ee332600acd12053c6400203cf2c67a82968146`.
-- `device`: [K70U-F45c/boot.lab.bin. Reused without flashing. Property present, IOSurfaceRoot opened, no MSWAP or MCOMMIT. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45c/boot.lab.bin. Reused without flashing. Property present, IOSurfaceRoot opened, no MSWAP or MCOMMIT. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `device`: [K70U-F45c/boot.lab.bin. 80 s complete. Earlier backboardd SIGKILL prevented selector 82 sampling. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45c/boot.lab.bin. 80 s complete. Earlier backboardd SIGKILL prevented selector 82 sampling. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `host`: [334373 bytes. Trace, error samples and both progress caps passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [334373 bytes. Trace, error samples and both progress caps passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `device`: [K70U-F45b/boot.lab.bin. Passed the old polling point and opened IOSurfaceRoot, no compositor commit yet. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45b/boot.lab.bin. Passed the old polling point and opened IOSurfaceRoot, no compositor commit yet. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `9228d10d42d669f831ec6854ecf2ff41f8dbd5be`.
-- `host`: [CPU staging and negative configuration, packed frames, 333950-byte trace and reset tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [CPU staging and negative configuration, packed frames, 333950-byte trace and reset tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `9228d10d42d669f831ec6854ecf2ff41f8dbd5be`.
-- `device`: [K70U-F45a/boot.lab.bin. QuartzCore waited for IOAcceleratorES. No compositor frame. Automatic return to A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45a/boot.lab.bin. QuartzCore waited for IOAcceleratorES. No compositor frame. Automatic return to A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `503c3a852d038e64b82ed6f9da551c3282a1c07e`.
-- `host`: [120 patches applied. 333830-byte synthetic trace passed including stack limits.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [120 patches applied. 333830-byte synthetic trace passed including stack limits.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `503c3a852d038e64b82ed6f9da551c3282a1c07e`.
-- `device`: [K70U-F44z/boot.lab.bin. Active native clients with no observed vsync subscription. No swap. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44z/boot.lab.bin. Active native clients with no observed vsync subscription. No swap. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `50b41e17e754c62270111dbb1a0da9a7961f737a`.
-- `host`: [Pinned display and 320256-byte trace fixtures passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Pinned display and 320256-byte trace fixtures passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `50b41e17e754c62270111dbb1a0da9a7961f737a`.
-- `device`: [K70U-F44y/boot.lab.bin. Native type 0 mobile client opened by backboardd. No recorded swap. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44y/boot.lab.bin. Native type 0 mobile client opened by backboardd. No recorded swap. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `4d39c4b1311b965e8cf2cb4e204ffecd77069e1d`.
-- `host`: [119 patches applied. 318949-byte fixture, extended progress cap and reset retention passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [119 patches applied. 318949-byte fixture, extended progress cap and reset retention passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `4d39c4b1311b965e8cf2cb4e204ffecd77069e1d`.
-- `device`: [K70U-F44x/boot.lab.bin. Both services matched. Owner observed only the XNU Apple logo. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44x/boot.lab.bin. Both services matched. Owner observed only the XNU Apple logo. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ef739ca86ff3c84f4b6556942abe4a053158f4ed`.
-- `host`: [Packed request and state tests passed. 316953-byte trace fixture. Linux media archive and separate AppleKeyStoreState arm64e audit passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Packed request and state tests passed. 316953-byte trace fixture. Linux media archive and separate AppleKeyStoreState arm64e audit passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python3 drivers/NativeKeyStoreEvents/test_closed_boundary.py</code>. Revision: `ef739ca86ff3c84f4b6556942abe4a053158f4ed`.
-- `device`: [K70U-F44w/boot.lab.bin. Panel identity only. One dual-buffer XNU frame recorded. No compositor frame confirmed. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44w/boot.lab.bin. Panel identity only. One dual-buffer XNU frame recorded. No compositor frame confirmed. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `0398a26c265682e47d582109e86150850705dd18`.
-- `host`: [Original 16116-byte ADT expanded to 16284. 16384 accepted in fixture, 16388 rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Original 16116-byte ADT expanded to 16284. 16384 accepted in fixture, 16388 rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/check-iphone-adt.py DEPS DTB and fileset_volume.py --f44 --display-node --ram-var LAYOUT --window-mib 384</code>. Revision: `0398a26c265682e47d582109e86150850705dd18`.
-- `device`: [K70U-F44v/boot.lab.bin. Full 25 s sample. F44u trap not reproduced. Automatic Android A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44v/boot.lab.bin. Full 25 s sample. F44u trap not reproduced. Automatic Android A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `345239fcdebd734e3aefa96fdec5fdec7b1fd6d9`.
-- `host`: [118 patches applied. 315436-byte synthetic trace decoded. Unknown path omitted.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [118 patches applied. 315436-byte synthetic trace decoded. Unknown path omitted.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `345239fcdebd734e3aefa96fdec5fdec7b1fd6d9`.
-- `device`: [K70U-F44u/boot.lab.bin. Retained partial first attempt. Owner saw only the Apple logo. SpringBoard SIGTRAP. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44u/boot.lab.bin. Retained partial first attempt. Owner saw only the Apple logo. SpringBoard SIGTRAP. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and read-only boot timing inspection</code>. Revision: `0d92ee9e8596fdaeb7bed5e49aa03f1f233d8acd`.
-- `host`: [117 patches applied. 315232-byte synthetic trace decoded. Role filter, unknown name, method limit and independent open passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [117 patches applied. 315232-byte synthetic trace decoded. Role filter, unknown name, method limit and independent open passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `0d92ee9e8596fdaeb7bed5e49aa03f1f233d8acd`.
-- `device`: [K70U-F44t/boot.lab.bin. Owner saw the Apple logo persist. One XNU submission, two verified layers. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44t/boot.lab.bin. Owner saw the Apple logo persist. One XNU submission, two verified layers. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and owner observation</code>. Revision: `c69641b6a9dc596c09988c1a69cf0eb254c3fa2f`.
-- `host`: [Seven firmware paths, 21 refusals, five pulse cases, physical register order, trace and staging passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [Seven firmware paths, 21 refusals, five pulse cases, physical register order, trace and staging passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_handoff.py, test_trace.py, test_stage.py</code>. Revision: `c69641b6a9dc596c09988c1a69cf0eb254c3fa2f`.
-- `device`: [K70U-F44s/boot.lab.bin. Qualified pair of overlays. START stopped, DSI\_EN did not read back. No drawing. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44s/boot.lab.bin. Qualified pair of overlays. START stopped, DSI\_EN did not read back. No drawing. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `1caee39db7f32e510d5c372ae7144e5f60068548`.
-- `host`: [Seven enable paths, 21 refusals, five pulse cases, handoff parity and trace tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [Seven enable paths, 21 refusals, five pulse cases, handoff parity and trace tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_handoff.py, test_trace.py</code>. Revision: `1caee39db7f32e510d5c372ae7144e5f60068548`.
-- `device`: [K70U-F44r/boot.lab.bin. Three identical snapshots, CON=0. No rendering. CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44r/boot.lab.bin. Three identical snapshots, CON=0. No rendering. CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `0b9081a95240baae2f3b63ee686b8067086d8a03`.
-- `host`: [116 patches, 28 reads, 21 refusals, 5 pulse states, two staging checks and 313323-byte trace passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_handoff.py)
+- `host`: [116 patches, 28 reads, 21 refusals, 5 pulse states, two staging checks and 313323-byte trace passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_handoff.py)
   Command: <code>python scripts/resolve-iphone.py DEPS and drivers/RothkoRamMedia/Test/test_handoff.py, test_trace.py, test_stage.py and test_panel.cpp</code>. Revision: `0b9081a95240baae2f3b63ee686b8067086d8a03`.
-- `device`: [K70U-F44q/boot.lab.bin. DSIEND 1/1 at 650020 and 650019 ticks. No frame sent. User observed brief flash then black.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44q/boot.lab.bin. DSIEND 1/1 at 650020 and 650019 ticks. No frame sent. User observed brief flash then black.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f2b4d79f1ca0d2da6bd397822b58c562c2978b34`.
-- `host`: [17 rejected states, 3 pulse outcomes, mirrored pixel and boundary checks passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [17 rejected states, 3 pulse outcomes, mirrored pixel and boundary checks passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_trace.py, test_stage.py</code>. Revision: `f2b4d79f1ca0d2da6bd397822b58c562c2978b34`.
-- `device`: [K70U-F44p/boot.lab.bin. Command mode busy, layer identities and geometry validated. CHECKFB ready=0. Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44p/boot.lab.bin. Command mode busy, layer identities and geometry validated. CHECKFB ready=0. Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b154061f2ae28ef02ffe672cd5a470787ddb7c3b`.
-- `host`: [313323-byte synthetic trace passed. Runtime register state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313323-byte synthetic trace passed. Runtime register state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `b154061f2ae28ef02ffe672cd5a470787ddb7c3b`.
-- `device`: [K70U-F44o/boot.lab.bin. GOP, SCANOUT and FBMAP passed. PANEL 0/0/0. 367400-byte first trace CRC OK.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44o/boot.lab.bin. GOP, SCANOUT and FBMAP passed. PANEL 0/0/0. 367400-byte first trace CRC OK.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `07fab8f29810010bee3ba08f62d9a1e8d00d87c7`.
-- `host`: [12 rejected configurations, three pulse cases and frame bounds passed. Signed 24B156 image verified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [12 rejected configurations, three pulse cases and frame bounds passed. Signed 24B156 image verified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc drivers/RothkoRamMedia/Test/test_panel.cpp and test_trace.py, test_stage.py, strict_fileset.py</code>. Revision: `07fab8f29810010bee3ba08f62d9a1e8d00d87c7`.
-- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `54772fbb77d1e17ce2c63e52d62354b225161305`.
-- `host`: [Incremental kernel build, local strict fileset and signed boot verification passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Incremental kernel build, local strict fileset and signed boot verification passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/build-iphone-linux.py DEPS OUT --trust-media ANCHOR --audit-crypto source --ram-var --fast-reset --graphics-seconds 25 and strict_fileset.py</code>. Revision: `54772fbb77d1e17ce2c63e52d62354b225161305`.
-- `host`: [Synthetic trace 313323 bytes. Replay of 115 patches passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Synthetic trace 313323 bytes. Replay of 115 patches passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `4067c61a05cd9fe958c8ab8629c843bbfa325e68`.
-- `host`: [733 jobs inspected. No dynamic readiness inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/var_input.py)
+- `host`: [733 jobs inspected. No dynamic readiness inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/var_input.py)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect</code>. Revision: `075a08f909b866b7b19c8982733a319fe36054ef`.
-- `host`: [313323-byte trace, timed/panic reset, retained CRC and 115-patch replay passed. Runtime process state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313323-byte trace, timed/panic reset, retained CRC and 115-patch replay passed. Runtime process state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `ac57b7a6a8d150634760d25c8b8db3003121fa65`.
-- `device`: [K70U-F44m/boot.lab.bin. Positive event deliveries, SpringBoard syscall 128, PID 1 fstat64 at 8192, first trace CRC intact, A fallback 295 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44m/boot.lab.bin. Positive event deliveries, SpringBoard syscall 128, PID 1 fstat64 at 8192, first trace CRC intact, A fallback 295 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `e8efc189e7d65320a5ee4cd21fed2ff01b7ee845`.
-- `host`: [313165-byte host replay, mock PSCI request and 115 patches passed. Hardware reset latency pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313165-byte host replay, mock PSCI request and 115 patches passed. Hardware reset latency pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `e8efc189e7d65320a5ee4cd21fed2ff01b7ee845`.
-- `device`: [K70U-F44l/boot.lab.bin. First sample at 8192 retained, CRC OK, zero trailing bytes, Android A fallback 311 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44l/boot.lab.bin. First sample at 8192 retained, CRC OK, zero trailing bytes, Android A fallback 311 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f8a074f8ead8ba4ba60502173c0555a2a58031cc`.
-- `host`: [313102-byte synthetic baseline and fast reset simulations passed with forced writer, 430-byte suffix and rolling slot cases.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313102-byte synthetic baseline and fast reset simulations passed with forced writer, 430-byte suffix and rolling slot cases.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `f8a074f8ead8ba4ba60502173c0555a2a58031cc`.
-- `device`: [K70U-F44k/boot.lab.bin. PID 1 passed the previous abort and reached at least 9217 calls. SpringBoard activation candidate, no display confirmation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44k/boot.lab.bin. PID 1 passed the previous abort and reached at least 9217 calls. SpringBoard activation candidate, no display confirmation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `972fe417e12e5b74d7b13330e8038d4c8b2da101`.
-- `host`: [Synthetic 313070-byte baseline and isolated fast-reset pilot passed, including corruption and retry simulations. Device retention unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Synthetic 313070-byte baseline and isolated fast-reset pilot passed, including corruption and retry simulations. Device retention unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `972fe417e12e5b74d7b13330e8038d4c8b2da101`.
-- `host`: [313070-byte synthetic trace and 114-patch replay passed. Signal path not yet tested on device.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313070-byte synthetic trace and 114-patch replay passed. Signal path not yet tested on device.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `ba1e3c29e3f193ce48c6d27bba39524e0e6fa142`.
-- `host`: [F44h trace replay. 24 unique candidate matches across 23 distinct paths. No executable or trace exported.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/var_input.py)
+- `host`: [F44h trace replay. 24 unique candidate matches across 23 distinct paths. No executable or trace exported.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/var_input.py)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect --spawns PMSG</code>. Revision: `857a512abddc8c69386ebe666a2ce2d2cf728614`.
-- `host`: [Parsed both ADTs and compared every other field. Only the additional 44-byte size property differs. Other sizes rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/fileset_volume.py)
+- `host`: [Parsed both ADTs and compared every other field. Only the additional 44-byte size property differs. Other sizes rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/fileset_volume.py)
   Command: <code>python scripts/entry/fileset_volume.py --f44 --window-mib 384 --ram-var LAYOUT ...</code>. Revision: `90dc0a49337d14a8da14e1e7fe3d42418234170e`.
-- `device`: [K70U-F44h/boot.lab.bin. 22/23 PID 1 spawns. Call 1826 mprotect returned 0 before memorystatus panic. Timers mask 1, secondaries 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44h/boot.lab.bin. 22/23 PID 1 spawns. Call 1826 mprotect returned 0 before memorystatus panic. Timers mask 1, secondaries 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and local program ID correlation</code>. Revision: `157f9119f0a5bdc82c4161a33652087d0a6020d5`.
-- `host`: [186113-byte synthetic trace and 114-patch replay passed. Runtime service availability pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [186113-byte synthetic trace and 114-patch replay passed. Runtime service availability pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `157f9119f0a5bdc82c4161a33652087d0a6020d5`.
-- `device`: [K70U-F44g/boot.lab.bin. 13/14 successful PID 1 spawns. Last entry 1367 workq\_kernreturn. No panic, PID 1 exit or service identity captured.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44g/boot.lab.bin. 13/14 successful PID 1 spawns. Last entry 1367 workq\_kernreturn. No panic, PID 1 exit or service identity captured.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `33a30e0223f94abcb7ceca0f5d8f14c281e06873`.
-- `host`: [Synthetic 186084-byte trace and local catalog lookup passed. No child readiness inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Synthetic 186084-byte trace and local catalog lookup passed. No child readiness inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and var_input.py --inspect --spawns PMSG</code>. Revision: `fbedbea158064dd2ce7cde8e20466d63e83a1cac`.
-- `host`: [The launchd tracing patch replayed in the 114-patch series for 24B156.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [The launchd tracing patch replayed in the 114-patch series for 24B156.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `33a30e0223f94abcb7ceca0f5d8f14c281e06873`.
-- `device`: [K70U-F44f/boot.lab.bin. RAMVAR 8/0/31, SYS32K and repeated PID 1 event processing. Child readiness and reset cause unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44f/boot.lab.bin. RAMVAR 8/0/31, SYS32K and repeated PID 1 event processing. Child readiness and reset cause unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and bsd/kern/syscalls.master</code>. Revision: `9197763ddabca9a819c9d69ced779addde32df71`.
-- `host`: [114 patches replayed on 24B156 arm64e. Boot timing still needs a device measurement.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [114 patches replayed on 24B156 arm64e. Boot timing still needs a device measurement.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `9197763ddabca9a819c9d69ced779addde32df71`.
-- `device`: [K70U-F44e/boot.lab.bin. Writable RAM Data seeded. VMSTART 43/38/0. ESR 0x72000002 in kernel IPC. No user calls.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44e/boot.lab.bin. Writable RAM Data seeded. VMSTART 43/38/0. ESR 0x72000002 in kernel IPC. No user calls.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and matching native __TEXT_EXEC offset</code>. Revision: `9723e628a6329768bd9ad551fee1185330fca68c`.
-- `host`: [Host replay passed for the actual block transfer method with mocked IOKit dependencies.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_vario.py)
+- `host`: [Host replay passed for the actual block transfer method with mocked IOKit dependencies.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_vario.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_vario.py zig cc</code>. Revision: `6ceb331c4dabba113deaebb8701a7b458c734736`.
-- `host`: [114 patches replayed and 23938616-byte 24B156 arm64e kernel built. Device test pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/build-iphone-linux.py)
+- `host`: [114 patches replayed and 23938616-byte 24B156 arm64e kernel built. Device test pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/build-iphone-linux.py)
   Command: <code>python scripts/resolve-iphone.py DEPS and incremental unixnu kernel --skip-prelink</code>. Revision: `9723e628a6329768bd9ad551fee1185330fca68c`.
-- `device`: [K70U-F44d/boot.lab.bin. SystemOS disk3s1, VARPATH 0/0/0, RAMVAR 4/2/0, SWITCH followed by K70PAN. No user calls observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44d/boot.lab.bin. SystemOS disk3s1, VARPATH 0/0/0, RAMVAR 4/2/0, SWITCH followed by K70PAN. No user calls observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `8a468a1be210b46924e706de8c5b0fd5ff826914`.
-- `host`: [Host replay passed with Zig cc, 185489 bytes. The simulated TCR does not measure hardware.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Host replay passed with Zig cc, 185489 bytes. The simulated TCR does not measure hardware.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py clang++</code>. Revision: `da41677bcb5a0356e21c183a4eee5ed1c59e6050`.
-- `host`: [Host replay of 114 ordered patches for iPhone18,2 on 4 KiB arm64e. No device outcome inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [Host replay of 114 ordered patches for iPhone18,2 on 4 KiB arm64e. No device outcome inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `85ae0bca3d111e0aebfb20a58a0d0642a39a91ff`.
-- `device`: [K70U-F44c/boot.lab.bin. SystemOS disk3s1, RAMVAR 4/2/0, 81/81, REGION 83/105/0. Signal 11 at the same unslid address as F44b.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44c/boot.lab.bin. SystemOS disk3s1, RAMVAR 4/2/0, 81/81, REGION 83/105/0. Signal 11 at the same unslid address as F44b.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and local 24B156 cache address correlation</code>. Revision: `204bb98b5b36031f7a04cc34be42f3d2e0253e4f`.
-- `host`: [Extracted 22 directory attributes. Added nine startup directories and parents. ADT readback changed only the requested property.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `host`: [Extracted 22 directory attributes. Added nine startup directories and parents. ADT readback changed only the requested property.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect --layout LAYOUT</code>. Revision: `ab5f82ca12dfd6b35fb9fa05e5f5425b17dcd94c`.
-- `device`: [K70U-F44b/boot.lab.bin, 966c370. HS-G1 104.86 MiB/s. ACCEPT, SystemOS disk4s1, DYLD\_FLAGS\_8. CALL \#520 syscall 536 returned 0. FAIL and REASON after \#646.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44b/boot.lab.bin, 966c370. HS-G1 104.86 MiB/s. ACCEPT, SystemOS disk4s1, DYLD\_FLAGS\_8. CALL \#520 syscall 536 returned 0. FAIL and REASON after \#646.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG after Android A recovery</code>. Revision: `091c368d39c0c733ef2a3f577ca407fb7d2f08f4`.
-- `host`: [Host resolver replayed 112 patches for arm64e 24B156 including the last two cache trace patches.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [Host resolver replayed 112 patches for arm64e 24B156 including the last two cache trace patches.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `091c368d39c0c733ef2a3f577ca407fb7d2f08f4`.
-- `host`: [Simulated 512 KiB pmsg and watchdog registers. Disabled, duplicate, failed and expired reads did not reload. A new valid part reloaded once.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Simulated 512 KiB pmsg and watchdog registers. Disabled, duplicate, failed and expired reads did not reload. A new valid part reloaded once.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `278bc719bfb74fc6bea6284d168af61fa15a2337`.
-- `device`: [K70U-F44/boot.lab.bin, kernel 83823b3, firmware 966c370. HS-G1 104.84 MiB/s, ACCEPT, SYS\_MOUNT\_OK /dev/disk1s1, DYLD\_FLAGS\_8, PID 1, 17/81 positive numbered reads, fcntl \#129 outstanding.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44/boot.lab.bin, kernel 83823b3, firmware 966c370. HS-G1 104.84 MiB/s, ACCEPT, SYS\_MOUNT\_OK /dev/disk1s1, DYLD\_FLAGS\_8, PID 1, 17/81 positive numbered reads, fcntl \#129 outstanding.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG after boot_b header readback and Android A recovery</code>. Revision: `c3c5be6dc71383f82a45d03002e72713e731b377`.
-- `device`: [K70U-F43b/boot.lab.bin, firmware 966c370. HS-G1 104.89 MiB/s. XNU\_OWNER\_ROOT\_TRUST=1, owner=1, readonly=1, rootdev=mount\_device=selected\_device=0x1000007. ACCEPT, SYS\_MOUNT\_OK: /dev/disk5s1, DYLD\_FLAGS\_8 and SYS02K.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F43b/boot.lab.bin, firmware 966c370. HS-G1 104.89 MiB/s. XNU\_OWNER\_ROOT\_TRUST=1, owner=1, readonly=1, rootdev=mount\_device=selected\_device=0x1000007. ACCEPT, SYS\_MOUNT\_OK: /dev/disk5s1, DYLD\_FLAGS\_8 and SYS02K.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read boot_b identity and pmsg-ramoops-0 after Android A recovery. Decode PID 1 records with python scripts/entry/boot_trace.py PMSG.</code>. Revision: `b441cafa54ce6a9fa8323e0ca12185ef061a75b9`.
-- `host`: [Nine profiles staged with the expected feature flags. Incomplete trust inputs rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `host`: [Nine profiles staged with the expected feature flags. Incomplete trust inputs rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_stage.py</code>. Revision: `9b009c81644b5ebf4503e2c49729b5a8e42ee5ab`.
-- `device`: [K70U-F42/boot.lab.bin firmware 966c370. HS-G1 104.84 MiB/s. VRFREE VROK\!\! SUBMIT OSR001 OSUUID ROOT BIND POLICY AUTH. owner=1 readonly=1 mount\_device=selected\_device=rootdev=0x1000008 apple\_autherr=80 trust=0 owner\_authorized=0. No ACCEPT. Android A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F42/boot.lab.bin firmware 966c370. HS-G1 104.84 MiB/s. VRFREE VROK\!\! SUBMIT OSR001 OSUUID ROOT BIND POLICY AUTH. owner=1 readonly=1 mount\_device=selected\_device=rootdev=0x1000008 apple\_autherr=80 trust=0 owner\_authorized=0. No ACCEPT. Android A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F42 boot_b header and decode pmsg-ramoops-0 on Android A</code>. Revision: `dce666e3b205a9b91231d786baeeffa3fcaa3b64`.
-- `device`: [K70U-F40/boot.lab.bin firmware 966c370. 480 bytes. G1GOOD VRLOAD VRHEAD VRYLD\! without VRWAKE before publication.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F40/boot.lab.bin firmware 966c370. 480 bytes. G1GOOD VRLOAD VRHEAD VRYLD\! without VRWAKE before publication.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F40 boot_b header and decode pmsg-ramoops-0 on Android A</code>. Revision: `948162fb1b9c7494488cc2cb1a142d7a6b54ea43`.
-- `device`: [K70U-F39/boot.lab.bin firmware 966c370. 1824 bytes. OSPASS SYPASS and NOTIFY OSSYNC OSPUB\! MSTATE OSMAT\! without OSBACK or first upper request.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F39/boot.lab.bin firmware 966c370. 1824 bytes. OSPASS SYPASS and NOTIFY OSSYNC OSPUB\! MSTATE OSMAT\! without OSBACK or first upper request.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F39 boot_b header and decode pmsg-ramoops-0 on Android A</code>. Revision: `6cb891a5850ba8b3f3e475d7fbaf8096126a98c0`.
-- `device`: [K70U-F38/boot.lab.bin firmware 966c370. 1776 bytes. VRREAD at 1201210 us, policy opening 175958 us, OSPASS and SYPASS then SUBMIT. No MSTATE or upper read observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F38/boot.lab.bin firmware 966c370. 1776 bytes. VRREAD at 1201210 us, policy opening 175958 us, OSPASS and SYPASS then SUBMIT. No MSTATE or upper read observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F38 boot_b header and decode pmsg-ramoops-0 on Android A</code>. Revision: `e8a54f9c33fd9219dfcc10f548feadb6b26a7639`.
-- `device`: [K70U-F37/boot.lab.bin kernel 2801c8d firmware 966c370. 1648 bytes. G1GOOD, VRREAD, VROK\!\!, SUBMIT. 104.92 MiB/s for policy load. No ROOT or AUTH. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F37/boot.lab.bin kernel 2801c8d firmware 966c370. 1648 bytes. G1GOOD, VRREAD, VROK\!\!, SUBMIT. 104.92 MiB/s for policy load. No ROOT or AUTH. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F37 boot_b header and decode pmsg-ramoops-0 on Android A</code>. Revision: `088debee42c0d1d7a9758611add2260ad0616ac9`.
-- `device`: [K70U-F36/boot.lab.bin kernel 243a9e7 firmware 966c370. 272 bytes, reached VRHEAD but no VRHALF or policy decision. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F36/boot.lab.bin kernel 243a9e7 firmware 966c370. 272 bytes, reached VRHEAD but no VRHALF or policy decision. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F36 boot_b header and decode pmsg-ramoops-0 on Android A</code>. Revision: `434a0b1d6e9e7d39fd62a3a61f937dd2c5c08676`.
-- `device`: [K70U-F35/boot.lab.bin on rothko, 966c370. 632 bytes. ROOT and AUTH reported 0x1000006, APFS errno 80, owner\_authorized 0. No ACCEPT or INIT.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F35/boot.lab.bin on rothko, 966c370. 632 bytes. ROOT and AUTH reported 0x1000006, APFS errno 80, owner\_authorized 0. No ACCEPT or INIT.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read boot_b header and decode pmsg-ramoops-0 using scripts/entry/boot_trace.py after Android A fallback</code>. Revision: `e23e540e11f5c575572a29310c0f67a8d2c8f6c5`.
-- `device`: [F34 boot.lab.bin handover and 1712-byte device log. OS and SystemOS mounted. Root auth returned 80. The experiment continued to launchd exec and four EL0 faults. No verified root or launchd main loop.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [F34 boot.lab.bin handover and 1712-byte device log. OS and SystemOS mounted. Root auth returned 80. The experiment continued to launchd exec and four EL0 faults. No verified root or launchd main loop.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F34 boot_b header, sdc93 geometry and pmsg-ramoops-0 on Android A</code>. Revision: `92e33047fe15f42540e1423cc20448f016c722e4`.
-- `device`: [Android A mock service plane only. SystemOS submitted before OS. No partial submissions for six injected failures.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [Android A mock service plane only. SystemOS submitted before OS. No partial submissions for six injected failures.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>python drivers/NativeMtkUfs/Test/publish-pair.py --android SERIAL zig cc -x c++</code>. Revision: `321dea4b99636cfed5af5cb685c4918f9a06a6a5`.
-- `device`: [Android A file replay of 141-10399-248.dmg, 33 block requests and 20 root entries. Restore launchd and dyld read only. No mount.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [Android A file replay of 141-10399-248.dmg, 33 block requests and 20 root entries. Restore launchd and dyld read only. No mount.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>python drivers/NativeMtkUfs/Test/replay-apfs.py --android SERIAL --directory --boot-files DITING RestoreRamDisk IMAGE zig cc -x c++</code>. Revision: `19ee342267ab4f2ee478cdd32bb1135bc6dd52b2`.
-- `device`: [K70U-F26/boot.lab.bin 12 markers in 288 bytes. BASEOK CLASOK LISTEN SUBMIT WHOLER READOK WHOLER APPUUI. The descendant IOMedia UUID matched AppCryptex. Android A booted at 251 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F26/boot.lab.bin 12 markers in 288 bytes. BASEOK CLASOK LISTEN SUBMIT WHOLER READOK WHOLER APPUUI. The descendant IOMedia UUID matched AppCryptex. Android A booted at 251 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 after automatic recovery to Android A</code>. Revision: `356faa9d1799e1870215eca70a07c1500f51c7eb`.
-- `device`: [K70U-F25/boot.lab.bin observed 23 markers in 464 bytes. STORAG BLOCKD BLOCKR IMEDIA MEDBSD before PLATOK, APFSLD APCONT APVOLM VOLBSD SCHEME between ROOTIN and MDGOOD, then RDWAIT. No ROOTOK or MOUNT\!. Android A booted at 250 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F25/boot.lab.bin observed 23 markers in 464 bytes. STORAG BLOCKD BLOCKR IMEDIA MEDBSD before PLATOK, APFSLD APCONT APVOLM VOLBSD SCHEME between ROOTIN and MDGOOD, then RDWAIT. No ROOTOK or MOUNT\!. Android A booted at 250 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 after automatic recovery to Android A</code>. Revision: `e99d90ab3f92bce1416a2027bde175364f2ce253`.
-- `device`: [K70U-F24/boot.lab.bin MDADD\! MDNXSB RDWAIT. XNU registered a memory device with the expected 16 MiB APFS header. No root mount. Android A returned at 253 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F24/boot.lab.bin MDADD\! MDNXSB RDWAIT. XNU registered a memory device with the expected 16 MiB APFS header. No root mount. Android A returned at 253 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 after automatic recovery to Android A</code>. Revision: `425700832c9835cdd3ca47f4348a28fa4b7fd085`.
-- `host`: [AppCryptex UUID and XID 15 through the block callback. Directory parser rejected block 21 after 19 byte-matched reads. No mount.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `host`: [AppCryptex UUID and XID 15 through the block callback. Directory parser rejected block 21 after 19 byte-matched reads. No mount.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>python drivers/NativeMtkUfs/Test/replay-apfs.py --directory DITING AppOS IMAGE zig cc -x c++</code>. Revision: `e19e0ef31ce7cc3831ae49d64cedaacb82871830`.
-- `host`: [F23-derived arm64e driver built at 374288 bytes. Partial link 73752 bytes, all 202 remaining import names found in standalone XNU. No device driver activation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `host`: [F23-derived arm64e driver built at 374288 bytes. Partial link 73752 bytes, all 202 remaining import names found in standalone XNU. No device driver activation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>python3 drivers/NativeMtkUfs/Test/build-object.py TREE STORAGE OUT --test-ld64 LD64</code>. Revision: `22f40b70cfa8d91741c12c35f03ad1ab1aa85705`.
-- `host`: [Linux 24B156 arm64e partial link resolved 7 base names. All 202 remaining imports named by standalone XNU and the fileset kernel. No loading or hardware tests.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `host`: [Linux 24B156 arm64e partial link resolved 7 base names. All 202 remaining imports named by standalone XNU and the fileset kernel. No loading or hardware tests.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>python3 drivers/NativeMtkUfs/Test/build-object.py TREE STORAGE OUT --test-ld64 LD64</code>. Revision: `65159987a19e4db499b194d92a26b2fe4665f28c`.
-- `device`: [K70U-F23/boot.lab.bin pmsg REF=3 XOU=102 IPV=01450000 with HCE=0. RDWAIT without ROOTOK or MOUNT. Android A returned at 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F23/boot.lab.bin pmsg REF=3 XOU=102 IPV=01450000 with HCE=0. RDWAIT without ROOTOK or MOUNT. Android A returned at 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `cbd2572fcf7783af8cfa88bb789f8139fb89b2fb`.
-- `device`: [K70U-F22/boot.lab.bin PWR and PHY e2f3000d PDN 0 CAP 55c7051f VER 400 HCE 0 then RDWAIT. No register writes. Recovered A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F22/boot.lab.bin PWR and PHY e2f3000d PDN 0 CAP 55c7051f VER 400 HCE 0 then RDWAIT. No register writes. Recovered A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `ad14ae795d862b4ccef46222512e9f9b3d8a87c7`.
-- `device`: [K70U-F21/boot.lab.bin TOP 07050202 AO 00000000 then RDWAIT. No root or UFS access. Recovered A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F21/boot.lab.bin TOP 07050202 AO 00000000 then RDWAIT. No root or UFS access. Recovered A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `a530be010bf694746aaf3044a67c503979e3dd2f`.
-- `host`: [NativeMtkUfs.o arm64e MH\_OBJECT 376608 bytes. Symbol name comparison only. No hardware access or link test.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `host`: [NativeMtkUfs.o arm64e MH\_OBJECT 376608 bytes. Symbol name comparison only. No hardware access or link test.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>python3 drivers/NativeMtkUfs/Test/build-object.py $TREE $STORAGE $OUT followed by llvm-nm comparisons in docs/rothko-lab.md</code>. Revision: `e46e37467dc856ffb7a48f0d035418350120833c`.
-- `device`: [F20 boot.lab.bin reached RDXML\! RDCAST RDWAIT TIMED\! with no HFS fallback observed. A recovered after 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [F20 boot.lab.bin reached RDXML\! RDCAST RDWAIT TIMED\! with no HFS fallback observed. A recovered after 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `10a94c94c5192703779c57169b150182e558082e`.
-- `device`: [K70U-F19/boot.lab.bin reached VFSOUT BSDOUT ROOTIN RDWAIT W19:IOMedia TIMED\!. No root mounted. Android A recovered in 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F19/boot.lab.bin reached VFSOUT BSDOUT ROOTIN RDWAIT W19:IOMedia TIMED\!. No root mounted. Android A recovered in 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `f272c74836842514503aecab2890dda73131c676`.
-- `source`: [The direct-DMA guard precedes register mapping. The 32-bit and 64-bit span calculations use subtraction.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/NativeMtkUfs/NativeMtkUfs.cpp)
-- `host`: [Synthetic partition, manifest and APFS bounds passed. A separate stdin run rejected the old range on this unit.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `source`: [The direct-DMA guard precedes register mapping. The 32-bit and 64-bit span calculations use subtraction.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/NativeMtkUfs/NativeMtkUfs.cpp)
+- `host`: [Synthetic partition, manifest and APFS bounds passed. A separate stdin run rejected the old range on this unit.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>c++ -std=c++17 -Wall -Wextra -Werror drivers/NativeMtkUfs/Test/read-window.cpp -o read-window &amp;&amp; ./read-window</code>. Revision: `7244a2d34932e7f89c6429f7e5d61947aca67fba`.
-- `source`: [An empty approval denies access. Two v1 read-only image entries must fit the partition and contain their APFS regions.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/NativeMtkUfs/RothkoMedia.h)
-- `device`: [LU2 uses 4096-byte blocks. The reference unixnu range overlaps userdata. No storage selected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `source`: [An empty approval denies access. Two v1 read-only image entries must fit the partition and contain their APFS regions.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/NativeMtkUfs/RothkoMedia.h)
+- `device`: [LU2 uses 4096-byte blocks. The reference unixnu range overlaps userdata. No storage selected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read sysfs SCSI addresses, queue geometry and sdc partition start and size after F02</code>. Revision: `93818f02f74dc3f34da99fbeee1ec841218b909e`.
 
 ## 显示 {#display}
@@ -991,6 +1204,33 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 开发经验 {#display-findings}
 
+- F45p SpringBoard still at receive 260 in CoreServices +0x2b598 through sample 85. Two distinct AddContext IDs, both from backboardd PID 65. No swap or commit.
+- F45p retains the 85 s CPU compositor trial, SpringBoard and lsd receiver sampling.
+- F45o SpringBoard still waiting in CoreServices +0x2b598 at 85 s. Seven AddContext samples all owned by backboardd. No swap or commit.
+- F45o keeps the SpringBoard receive and compositor probes in the same 85 s experiment.
+- F45n SpringBoard receive 260 still in CoreServices +0x2b598 at 85 seconds. Six AddContext samples all owned by backboardd. No swap or commit.
+- F45n retains the requirement that all RAM directories and the user record store are ready before enabling the state client.
+- F45m SpringBoard receive 259 still in CoreServices +0x2b598 through sample 92. Eight AddContext samples all owned by backboardd. No swap or commit.
+- F45m adds later SpringBoard receive samples to track LaunchServices progress.
+- F45l lsd survived, but SpringBoard receive 262 still mapped to CoreServices +0x2b598 through 80 s. Six AddContext samples belonged to backboardd alone. No swap or commit.
+- F45l retains the SpringBoard synchronous receive and AddContext probes.
+- F45k2 SpringBoard receive 260 remains in CoreServices +0x2b598 at 80 s. Ten sampled AddContext entries belong to backboardd. No swap.
+- F45k first run lost both backboardd instances before tracked display activity. No AddContext, swap or commit.
+- F45k keeps F45i2 AddContext and SpringBoard wait evidence for comparison.
+- F45j SpringBoard receive 261 remains in the synchronous LaunchServices call through 80 s. Ten sampled context entries all belong to backboardd. No swap or commit.
+- F45j retains the F45i2 context probes and SpringBoard wait census.
+- F45i2 sampled nine backboardd AddContext entries across six cycles. All three later second contexts branched at +0x5f8f4 to +0x5fb80. No aggregate for them. Six gates read 0x80010 and four cleanup samples read 0xf7. No swap or commit.
+- F45i2 follows the second context across the flag merge or either early exit, with no power or SwapWait changes.
+- F45i 11 context entries at seven sampled updates belong to backboardd. At +0x5f948 the first context had sp170=0x20 once then 0, spf0=0x10000800008 once then 0x10000800000. Gate flags=0x80010, byte761d=0, flags5f2=0x52. No swap.
+- F45i traces render context IDs, PID provenance, roots, seeds, flags and prepare counts without modifying the F45h display lifecycle.
+- F45h matched IOMobileFramebuffer +0x1300 via QuartzCore +0x8faf4 and +0x37c6c. SwapWait\(0,0x80000003\) returned 0. Six cleanup samples showed state\[4\]=1, byte\_2c3=0xff, byte\_75e0=0, flags\_140=0x80010, status=0xf7. No swap.
+- F45h restores b357a78 NativeLegacyDisplay byte for byte. Removed experimental PM lifecycle only.
+- F45g registered logical PM and requested state 1 successfully. No observed callback or backboardd SwapWait. No measured display-state bytes, allocation or swap.
+- F45g checks SwapWait\(0, options, 0\) and six power bytes with original Legacy return values. No synthetic success.
+- F45g joins IOKit logical power management for existing firmware scanout. Original setPowerState dispatch retained.
+- F45f both mode dictionaries read. RequestPowerChange\(1\) succeeded. All six sampled render updates still reported 0xf7 before begin\_update. No swap.
+- F45f adds one 60 Hz SDR registry mode only when both mode properties are absent. No clock, DSI0 or power programming changes.
+- F45e five render\_for\_time cleanup samples with status 247 \(0xf7\), entries 1 then 2, updated=1. Native IOSurface limits all INT\_MAX. No surface allocation or swap observed.
 - F45e checks IOSurface width, height and row maxima independently from actual allocations, swaps and DSI triggers.
 - F45d direct refresh property hit and valid IOSurface method 13 reply. Backtrace resolves to IOSurfaceClientGetPropertyMaximum. No observed create via selector 0, swap via 4/5, queue kick or panel commit.
 - F45d checks the native 40-byte inline reply shape and version predicate of IOSurface method 13. No client input or pixels captured.
@@ -1052,109 +1292,163 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 下一步 {#display-next_action}
 
-- Await manual review. Trace QuartzCore renderer selection and the first scene transaction before surface allocation. Keep protection options intact.
+- Request a larger contiguous UEFI allocation with the same kernel and jetsam policy. Check high-water exits, LaunchServices progress and context ownership.
 
 ### 证据 {#display-evidence}
 
-- `host`: [24B156 arm64e 4K, 120 patches applied. 334493-byte host trace including simulated update frame and negative cases passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `device`: [K70U-F45p/boot.lab.bin. Lsd reached CSStore garbage collection and two high-water kills under the 384 MiB allocation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `4319eb4887e1cf2ef82b4805563e1ab5704c25f3`.
+- `host`: [Compiled the actual fetch path and tested hits, collision, failed fill, reinitialization, bounds, RAM access and three read-only providers.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_vario.py zig cc</code>. Revision: `4319eb4887e1cf2ef82b4805563e1ab5704c25f3`.
+- `device`: [K70U-F45o/boot.lab.bin. Observed a transient synchronous container lookup before LaunchServices registration.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `140bd82da522fdc813e99ae70c105c94c9f560b3`.
+- `host`: [Verified independent sequence numbers, receive filtering, thread identity and stack deduplication for lsd and SpringBoard.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `140bd82da522fdc813e99ae70c105c94c9f560b3`.
+- `device`: [K70U-F45n/boot.lab.bin. Volatile lsd directory created. Both lsd and SpringBoard first threads waiting for Mach receive.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `e86f73cdb0fd9c8bcdaa21979c91f003818af796`.
+- `host`: [Trace replay passed including exact RAM completion, namei result classes and path component boundaries. New export compared to the original 22 rows.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `e86f73cdb0fd9c8bcdaa21979c91f003818af796`.
+- `device`: [K70U-F45m/boot.lab.bin. Registration work in progress, no evidence of synchronous reply through sample 92.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `62fdb693876b81d8c44acb1a0234c3c4c35f2544`.
+- `host`: [Trace replay passed at 55, 80 and 110 seconds, including the ten reload cap and new lsd records.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `62fdb693876b81d8c44acb1a0234c3c4c35f2544`.
+- `device`: [K70U-F45l/boot.lab.bin. lsd relaunch loop cleared, LaunchServices synchronous reply pending at cutoff.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `5ca29f44a20e5cc7bbe961f076d101957a851122`.
+- `host`: [Compiled actual import branch with distinct throttle, KQ limits and memory cap. Native fallback, copyin failure and trace replay passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `5ca29f44a20e5cc7bbe961f076d101957a851122`.
+- `device`: [K70U-F45k/boot.lab.bin. Identical-image repeat reached nine lsd exits from the hard KQ workloop limit.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `device`: [K70U-F45k/boot.lab.bin. Earlier exits, no lsd observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `host`: [Host replay verified first sender retention, zero and oversized stack counts and unsigned 32-bit text offsets.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `device`: [K70U-F45j/boot.lab.bin. Twelve matching SIGKILL exits in lsd. No external sender identified. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b9fe6c9dbc7daad7520315b180e1ccecd4965a93`.
+- `host`: [Trace replay passed with 64-bit reasons, absent vs PID 0, ring rollover and per-PID isolation. No device claim from replay.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `b9fe6c9dbc7daad7520315b180e1ccecd4965a93`.
+- `device`: [K70U-F45i2/boot.lab.bin. The second context skipped the merge. LaunchServices synchronous reply pending at the 80 s cutoff. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `553cc16a73c3175927d6311bdba9238b9e0d8581`.
+- `host`: [338030-byte replay passed, including both bypasses, comparator rearm, exact Setup path and receive stack deduplication.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `553cc16a73c3175927d6311bdba9238b9e0d8581`.
+- `device`: [K70U-F45i/boot.lab.bin. Seven matched gates with two backboardd context IDs. Apple logo only. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `6017fc5c59cd2305e30a7470d1c2f32a9e66edae`.
+- `host`: [336187-byte trace passed. Five PC positions, rejection of occupied debug state, 64-bit flags and disarm verified in host simulation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `6017fc5c59cd2305e30a7470d1c2f32a9e66edae`.
+- `device`: [K70U-F45h/boot.lab.bin. SwapWait succeeded. Six samples with both tested update bits clear. Apple logo only. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `7f047791635805af792976b2fc74c63c82d14552`.
+- `host`: [335633-byte host trace, matched wait and cleanup states, ABI, masks, rectangles, format and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `7f047791635805af792976b2fc74c63c82d14552`.
+- `device`: [K70U-F45g/boot.lab.bin. Early backboardd exits before matched render samples. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `a79be6e3c4f722ac2922dc5f79a63787cba6f0a3`.
+- `host`: [335633-byte trace with both call chains, state bytes, vtable rejection and 64-bit flags passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `a79be6e3c4f722ac2922dc5f79a63787cba6f0a3`.
+- `host`: [335489-byte trace, two independent update flags, 24B156 ABI, masks, packed rectangles and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `d5ef74b84b1672110eceb7d209162eb6bc50b868`.
+- `device`: [K70U-F45f/boot.lab.bin. Only Apple logo observed. Mode properties read, 0xf7 persisted. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b357a788df2880542557f603b7f34c6bdcb73538`.
+- `host`: [335404-byte host trace and 24B156 ABI, layer masks, packed rectangles and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `b357a788df2880542557f603b7f34c6bdcb73538`.
+- `device`: [K70U-F45e/boot.lab.bin. Only Apple logo observed. 0xf7 in five matched samples. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f0fe149028d82cebed4dee965255bb521723bd87`.
+- `host`: [24B156 arm64e 4K, 120 patches applied. 334493-byte host trace including simulated update frame and negative cases passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `f0fe149028d82cebed4dee965255bb521723bd87`.
-- `device`: [K70U-F45d/boot.lab.bin. Native IOSurface initialization reply confirmed, no first frame. Automatic A. Paused for review.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45d/boot.lab.bin. Native IOSurface initialization reply confirmed, no first frame. Automatic A. Paused for review.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `8ee332600acd12053c6400203cf2c67a82968146`.
-- `host`: [334427 bytes. MSABI actor filter, short and matching reply trace decoding, late method counters and reset windows passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [334427 bytes. MSABI actor filter, short and matching reply trace decoding, late method counters and reset windows passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `8ee332600acd12053c6400203cf2c67a82968146`.
-- `device`: [K70U-F45c/boot.lab.bin. Reused without flashing. Property present, IOSurfaceRoot opened, no MSWAP or MCOMMIT. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45c/boot.lab.bin. Reused without flashing. Property present, IOSurfaceRoot opened, no MSWAP or MCOMMIT. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `device`: [K70U-F45c/boot.lab.bin. 80 s complete. Earlier backboardd SIGKILL prevented selector 82 sampling. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45c/boot.lab.bin. 80 s complete. Earlier backboardd SIGKILL prevented selector 82 sampling. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `host`: [334373 bytes. Trace, error samples and both progress caps passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [334373 bytes. Trace, error samples and both progress caps passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `device`: [K70U-F45b/boot.lab.bin. Passed the old polling point and opened IOSurfaceRoot, no compositor commit yet. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45b/boot.lab.bin. Passed the old polling point and opened IOSurfaceRoot, no compositor commit yet. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `9228d10d42d669f831ec6854ecf2ff41f8dbd5be`.
-- `host`: [CPU staging and negative configuration, packed frames, 333950-byte trace and reset tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [CPU staging and negative configuration, packed frames, 333950-byte trace and reset tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `9228d10d42d669f831ec6854ecf2ff41f8dbd5be`.
-- `device`: [K70U-F45a/boot.lab.bin. QuartzCore waited for IOAcceleratorES. No compositor frame. Automatic return to A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45a/boot.lab.bin. QuartzCore waited for IOAcceleratorES. No compositor frame. Automatic return to A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `503c3a852d038e64b82ed6f9da551c3282a1c07e`.
-- `host`: [120 patches applied. 333830-byte synthetic trace passed including stack limits.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [120 patches applied. 333830-byte synthetic trace passed including stack limits.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `503c3a852d038e64b82ed6f9da551c3282a1c07e`.
-- `device`: [K70U-F44z/boot.lab.bin. Active native clients with no observed vsync subscription. No swap. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44z/boot.lab.bin. Active native clients with no observed vsync subscription. No swap. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `50b41e17e754c62270111dbb1a0da9a7961f737a`.
-- `host`: [Pinned display and 320256-byte trace fixtures passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Pinned display and 320256-byte trace fixtures passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `50b41e17e754c62270111dbb1a0da9a7961f737a`.
-- `device`: [K70U-F44y/boot.lab.bin. Native type 0 mobile client opened by backboardd. No recorded swap. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44y/boot.lab.bin. Native type 0 mobile client opened by backboardd. No recorded swap. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `4d39c4b1311b965e8cf2cb4e204ffecd77069e1d`.
-- `host`: [119 patches applied. 318949-byte fixture, extended progress cap and reset retention passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [119 patches applied. 318949-byte fixture, extended progress cap and reset retention passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `4d39c4b1311b965e8cf2cb4e204ffecd77069e1d`.
-- `device`: [K70U-F44x/boot.lab.bin. Both services matched. Owner observed only the XNU Apple logo. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44x/boot.lab.bin. Both services matched. Owner observed only the XNU Apple logo. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ef739ca86ff3c84f4b6556942abe4a053158f4ed`.
-- `host`: [Packed request and state tests passed. 316953-byte trace fixture. Linux media archive and separate AppleKeyStoreState arm64e audit passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Packed request and state tests passed. 316953-byte trace fixture. Linux media archive and separate AppleKeyStoreState arm64e audit passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python3 drivers/NativeKeyStoreEvents/test_closed_boundary.py</code>. Revision: `ef739ca86ff3c84f4b6556942abe4a053158f4ed`.
-- `device`: [K70U-F44w/boot.lab.bin. Panel identity only. One dual-buffer XNU frame recorded. No compositor frame confirmed. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44w/boot.lab.bin. Panel identity only. One dual-buffer XNU frame recorded. No compositor frame confirmed. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `0398a26c265682e47d582109e86150850705dd18`.
-- `host`: [Original 16116-byte ADT expanded to 16284. 16384 accepted in fixture, 16388 rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Original 16116-byte ADT expanded to 16284. 16384 accepted in fixture, 16388 rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/check-iphone-adt.py DEPS DTB and fileset_volume.py --f44 --display-node --ram-var LAYOUT --window-mib 384</code>. Revision: `0398a26c265682e47d582109e86150850705dd18`.
-- `device`: [K70U-F44v/boot.lab.bin. Full 25 s sample. F44u trap not reproduced. Automatic Android A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44v/boot.lab.bin. Full 25 s sample. F44u trap not reproduced. Automatic Android A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `345239fcdebd734e3aefa96fdec5fdec7b1fd6d9`.
-- `host`: [118 patches applied. 315436-byte synthetic trace decoded. Unknown path omitted.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [118 patches applied. 315436-byte synthetic trace decoded. Unknown path omitted.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `345239fcdebd734e3aefa96fdec5fdec7b1fd6d9`.
-- `device`: [K70U-F44u/boot.lab.bin. Retained partial first attempt. Owner saw only the Apple logo. SpringBoard SIGTRAP. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44u/boot.lab.bin. Retained partial first attempt. Owner saw only the Apple logo. SpringBoard SIGTRAP. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and read-only boot timing inspection</code>. Revision: `0d92ee9e8596fdaeb7bed5e49aa03f1f233d8acd`.
-- `host`: [117 patches applied. 315232-byte synthetic trace decoded. Role filter, unknown name, method limit and independent open passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [117 patches applied. 315232-byte synthetic trace decoded. Role filter, unknown name, method limit and independent open passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `0d92ee9e8596fdaeb7bed5e49aa03f1f233d8acd`.
-- `device`: [K70U-F44t/boot.lab.bin. Owner saw the Apple logo persist. One XNU submission, two verified layers. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44t/boot.lab.bin. Owner saw the Apple logo persist. One XNU submission, two verified layers. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and owner observation</code>. Revision: `c69641b6a9dc596c09988c1a69cf0eb254c3fa2f`.
-- `host`: [Seven firmware paths, 21 refusals, five pulse cases, physical register order, trace and staging passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [Seven firmware paths, 21 refusals, five pulse cases, physical register order, trace and staging passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_handoff.py, test_trace.py, test_stage.py</code>. Revision: `c69641b6a9dc596c09988c1a69cf0eb254c3fa2f`.
-- `device`: [K70U-F44s/boot.lab.bin. Qualified pair of overlays. START stopped, DSI\_EN did not read back. No drawing. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44s/boot.lab.bin. Qualified pair of overlays. START stopped, DSI\_EN did not read back. No drawing. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `1caee39db7f32e510d5c372ae7144e5f60068548`.
-- `host`: [Seven enable paths, 21 refusals, five pulse cases, handoff parity and trace tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [Seven enable paths, 21 refusals, five pulse cases, handoff parity and trace tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_handoff.py, test_trace.py</code>. Revision: `1caee39db7f32e510d5c372ae7144e5f60068548`.
-- `device`: [K70U-F44r/boot.lab.bin. Three identical snapshots, CON=0. No rendering. CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44r/boot.lab.bin. Three identical snapshots, CON=0. No rendering. CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `0b9081a95240baae2f3b63ee686b8067086d8a03`.
-- `host`: [116 patches, 28 reads, 21 refusals, 5 pulse states, two staging checks and 313323-byte trace passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_handoff.py)
+- `host`: [116 patches, 28 reads, 21 refusals, 5 pulse states, two staging checks and 313323-byte trace passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_handoff.py)
   Command: <code>python scripts/resolve-iphone.py DEPS and drivers/RothkoRamMedia/Test/test_handoff.py, test_trace.py, test_stage.py and test_panel.cpp</code>. Revision: `0b9081a95240baae2f3b63ee686b8067086d8a03`.
-- `device`: [K70U-F44q/boot.lab.bin. DSIEND 1/1 at 650020 and 650019 ticks. No frame sent. User observed brief flash then black.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44q/boot.lab.bin. DSIEND 1/1 at 650020 and 650019 ticks. No frame sent. User observed brief flash then black.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f2b4d79f1ca0d2da6bd397822b58c562c2978b34`.
-- `host`: [17 rejected states, 3 pulse outcomes, mirrored pixel and boundary checks passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [17 rejected states, 3 pulse outcomes, mirrored pixel and boundary checks passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_trace.py, test_stage.py</code>. Revision: `f2b4d79f1ca0d2da6bd397822b58c562c2978b34`.
-- `device`: [K70U-F44p/boot.lab.bin. Command mode busy, layer identities and geometry validated. CHECKFB ready=0. Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44p/boot.lab.bin. Command mode busy, layer identities and geometry validated. CHECKFB ready=0. Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b154061f2ae28ef02ffe672cd5a470787ddb7c3b`.
-- `host`: [Synthetic bounds, CRC, status, report type, distinct IDs, 10 contacts and coordinate limits passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/kits/rothko/test_focaltech.cpp)
+- `host`: [Synthetic bounds, CRC, status, report type, distinct IDs, 10 contacts and coordinate limits passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/kits/rothko/test_focaltech.cpp)
   Command: <code>zig cc -std=c++17 -fno-exceptions -fno-rtti -Wall -Werror kits/rothko/test_focaltech.cpp -o TEST &amp;&amp; TEST</code>. Revision: `0b707ad5d4261a3a2a129775392e9161a00c884c`.
-- `host`: [313323-byte synthetic trace passed. Runtime register state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313323-byte synthetic trace passed. Runtime register state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `b154061f2ae28ef02ffe672cd5a470787ddb7c3b`.
-- `device`: [K70U-F44o/boot.lab.bin. GOP, SCANOUT and FBMAP passed. PANEL 0/0/0. 367400-byte first trace CRC OK.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44o/boot.lab.bin. GOP, SCANOUT and FBMAP passed. PANEL 0/0/0. 367400-byte first trace CRC OK.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `07fab8f29810010bee3ba08f62d9a1e8d00d87c7`.
-- `host`: [12 rejected configurations, three pulse cases and frame bounds passed. Signed 24B156 image verified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [12 rejected configurations, three pulse cases and frame bounds passed. Signed 24B156 image verified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc drivers/RothkoRamMedia/Test/test_panel.cpp and test_trace.py, test_stage.py, strict_fileset.py</code>. Revision: `07fab8f29810010bee3ba08f62d9a1e8d00d87c7`.
-- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `54772fbb77d1e17ce2c63e52d62354b225161305`.
-- `device`: [K70U-F09/boot.lab.bin. 16 markers through LOCKIN. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F09/boot.lab.bin. 16 markers through LOCKIN. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F09 boot_b header and pmsg after A recovery</code>. Revision: `3c5b6e9653fa78a49237f722d1b5900c8566e2a6`.
-- `device`: [K70U-F08/boot.lab.bin. 117 markers through COMMPG after 20 IRQMAP calls. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F08/boot.lab.bin. 117 markers through COMMPG after 20 IRQMAP calls. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F08 boot_b header and pmsg after A recovery</code>. Revision: `83bad2b0c4a6223f7275338a0cdfc4f4592ffb94`.
-- `device`: [K70U-F07/boot.lab.bin. 68 markers through IRQMAP 16. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F07/boot.lab.bin. 68 markers through IRQMAP 16. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F07 boot_b header and pmsg after A recovery</code>. Revision: `58d83995424452d4465ffd2c46e9945812ac2e5b`.
-- `device`: [K70U-F06/boot.lab.bin. 25 markers through DTDATA in IODeviceTreeAlloc.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F06/boot.lab.bin. 25 markers through DTDATA in IODeviceTreeAlloc.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F06 boot_b header and pmsg after A recovery</code>. Revision: `8896f7456ab6bf75a8cf9579602fb5c97091e186`.
-- `device`: [K70U-F05/boot.lab.bin. 41 markers through IOKIT\! including MEMEND, THROK\! and THREAD.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F05/boot.lab.bin. 41 markers through IOKIT\! including MEMEND, THROK\! and THREAD.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F05 boot_b header and pmsg after A recovery</code>. Revision: `26c1db68cdffe464fc327308889791c4a646b3b6`.
-- `device`: [K70U-F04/boot.lab.bin. All 24 markers through KSTART, including VMDONE, CONEND and FIQEND.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F04/boot.lab.bin. All 24 markers through KSTART, including VMDONE, CONEND and FIQEND.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and K70U-F04 records from pmsg after A recovery</code>. Revision: `da1379db3fb52b230e4dca562c206a2c41129dd1`.
-- `device`: [K70U-F03/boot.lab.bin. All 14 markers from MAPPED to VMINIT. HIGHVA, CLOCKD and CPUDON confirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F03/boot.lab.bin. All 14 markers from MAPPED to VMINIT. HIGHVA, CLOCKD and CPUDON confirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F03 boot_b identity and pmsg after A recovery</code>. Revision: `97e8d2275c8fb344b9a9e56b984161d5c0ecb2f1`.
-- `device`: [K70U-F02/boot.lab.bin via DarwinBoot. STACK\! then TABLES before TCR\_EL1. No post-MMU evidence.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F02/boot.lab.bin via DarwinBoot. STACK\! then TABLES before TCR\_EL1. No post-MMU evidence.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Identify F02 from boot_b and read the two K70U-F02 markers from pmsg-ramoops-0 after A recovery</code>. Revision: `93818f02f74dc3f34da99fbeee1ec841218b909e`.
-- `device`: [K70U-F01/boot.lab.bin. Photo shows UniXNU F01, external menu, DarwinBoot ARM64 and 1220x2712 video parameters. A recovered automatically.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F01/boot.lab.bin. Photo shows UniXNU F01, external menu, DarwinBoot ARM64 and 1220x2712 video parameters. A recovered automatically.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Compare F01 boot_b readback and the physical display with DarwinBoot output sites</code>. Revision: `776f9227a8b31d32a5f00e0fefc54dd2a8c8874c`.
-- `device`: [K70U-uefi-68e275f/boot.lab.bin on boot\_b. Owner observed UEFI. Exact menu and DarwinBoot unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-uefi-68e275f/boot.lab.bin on boot\_b. Owner observed UEFI. Exact menu and DarwinBoot unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Check B selection in hardware fastboot and observe the display after reboot</code>. Revision: `6903f2f21b0a39ba433518d9bd9af687202d6d71`.
-- `device`: [K70U-b1720a/boot.lab.bin L:a6712d02. The L:a6712d02 marker encodes mutex 0, banks 0x7, buffer mask 1 and 11522 samples. The DSI controller toggled from idle to busy and back to idle after submission.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b1720a/boot.lab.bin L:a6712d02. The L:a6712d02 marker encodes mutex 0, banks 0x7, buffer mask 1 and 11522 samples. The DSI controller toggled from idle to busy and back to idle after submission.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read console-ramoops-0 and run banner_evidence.py on the installed boot_b body with the local Mach-O</code>. Revision: `78d24eda668ca6f8017dcdf64a14f7c8dd4e4b24`.
-- `device`: [K70U-b17209/boot.lab.bin L:80712d02. The L:80712d02 marker encodes mutex 0, banks 0x7, buffer mask 1 and 11522 samples. The panel appearance is not established by register writes alone.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17209/boot.lab.bin L:80712d02. The L:80712d02 marker encodes mutex 0, banks 0x7, buffer mask 1 and 11522 samples. The panel appearance is not established by register writes alone.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read console-ramoops-0 and run banner_evidence.py on the installed boot_b body with the local Mach-O</code>. Revision: `d1ac6384006c4b15634774698d3aceb6adc076c4`.
-- `device`: [K70U-b17208/boot.lab.bin returned L:00002d02. Owner observed no visible Apple logo. Two boot RAM layers yielded 11522 nonblack samples.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17208/boot.lab.bin returned L:00002d02. Owner observed no visible Apple logo. Two boot RAM layers yielded 11522 nonblack samples.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `d6e442e4c9bd14dd87409272fab6bac5c3d0ca3b`.
-- `host`: [Both boot layers match expected pixels on the host. Invalid SecureDT bounds prevent any display writes.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `host`: [Both boot layers match expected pixels on the host. Invalid SecureDT bounds prevent any display writes.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>python scripts/legacy/table_probe.py b17208.offline.bin clean-native.macho &lt; live.dtb</code>. Revision: `d6e442e4c9bd14dd87409272fab6bac5c3d0ca3b`.
 
 ## 输入 {#input}
@@ -1196,11 +1490,11 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 证据 {#input-evidence}
 
-- `device`: [K70U-F44q/boot.lab.bin. DSIEND 1/1 at 650020 and 650019 ticks. No frame sent. User observed brief flash then black.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44q/boot.lab.bin. DSIEND 1/1 at 650020 and 650019 ticks. No frame sent. User observed brief flash then black.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f2b4d79f1ca0d2da6bd397822b58c562c2978b34`.
-- `host`: [Synthetic bounds, CRC, status, report type, distinct IDs, 10 contacts and coordinate limits passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/kits/rothko/test_focaltech.cpp)
+- `host`: [Synthetic bounds, CRC, status, report type, distinct IDs, 10 contacts and coordinate limits passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/kits/rothko/test_focaltech.cpp)
   Command: <code>zig cc -std=c++17 -fno-exceptions -fno-rtti -Wall -Werror kits/rothko/test_focaltech.cpp -o TEST &amp;&amp; TEST</code>. Revision: `0b707ad5d4261a3a2a129775392e9161a00c884c`.
-- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `54772fbb77d1e17ce2c63e52d62354b225161305`.
 
 ## GPU {#gpu}
@@ -1242,7 +1536,7 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 证据 {#gpu-evidence}
 
-- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `54772fbb77d1e17ce2c63e52d62354b225161305`.
 
 ## 网络 {#network}
@@ -1411,6 +1705,33 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 开发经验 {#packaging-findings}
 
+- F45q uses the strict F45p kernel from 4319eb4. Only the chosen size value differs between the two parsed 16168-byte device trees.
+- F45p native 24095872 bytes. Strict 93618176, zero unresolved or stubbed references. 214 branch targets match F45o. AVB verified 49856512 bytes.
+- F45p host staging, block transport and trace tests passed.
+- F45o native 24095560 bytes. Strict 93618176, zero unresolved or stubbed references. 214 branch targets match F45n. AVB verified 49856512 bytes.
+- F45o resolved 122 patches and replayed the dual-process receiver probe.
+- F45n native 24095512 bytes. Strict 93618176, zero unresolved or stubbed references. 214 branch targets match F45m. AVB verified 49856512 bytes.
+- F45n resolves 122 patches and pins the new layout export.
+- F45m native 24095336 bytes. Strict 93618176, zero unresolved or stubbed references. 214 branch targets match F45l. AVB verified 49856512 bytes.
+- F45m resolved 122 patches for the extended trace.
+- F45l native 24095144 bytes, strict 93618176 with no unresolved or stubbed references, 214 targets match F45k. AVB verified 49856512 bytes.
+- F45l resolved all 122 patches with the spawn layout checks.
+- F45k native 24094976 bytes. Strict 93618176, zero unresolved or stubbed, 214 targets match F45j. AVB verified 49856512 bytes.
+- F45k resolved all 121 patches.
+- F45j native 24094696 bytes. Strict 93618176, zero unresolved or stubbed. 214 targets match F45i2. AVB verified 49856512 bytes.
+- F45j resolved 121 patches including 0018-lsd-exit.
+- F45i2 native 24093424 bytes. Strict 93618176 bytes, zero unresolved or stubbed. 214 branch targets match F45i. AVB verified 49848320 bytes.
+- F45i2 resolved all 120 patches at 553cc16.
+- F45i native 24092448 bytes. Strict 93618176, zero unresolved or stubbed. All 214 branch targets match F45h. AVB verified 49844224 bytes.
+- F45i resolved 120 patches including the development-only context probe.
+- F45h native 24091504 bytes. Strict 93618176, zero unresolved or stubbed. All 214 branch targets match F45f. AVB verified 49844224 bytes.
+- F45h resolved 120 patches. Host 24B156 ABI, layer and bounds checks passed.
+- F45g native 24092848 bytes. Strict 93618176, zero unresolved or stubbed. 213 direct native branches unchanged. Legacy setPowerState via original vtable target verified. AVB verified 49844224 bytes.
+- F45g updated source resolved 120 patches, host trace replay passed.
+- F45g resolved 120 patches. Host ABI and layer checks passed.
+- F45f native 24091008 bytes. Strict 93618176, zero unresolved or stubbed, 214 native branches, AVB verified 49844224 bytes.
+- F45f retained 120 patches and the generated 379-slot Legacy ABI.
+- F45e native 24073904 bytes. Strict 93618176, zero unresolved or stubbed, 214 native branches, AVB verified 49840128 bytes.
 - F45e patch 0017 replays in the original 120-patch series without a new binding.
 - F45d native 24073632 bytes. Strict 93618176, zero unresolved or stubbed, 214 native branches, AVB verified 49840128 bytes.
 - F45d updated patch 0017 in the existing 120-patch chain. No changes to the driver binding list or fileset layout.
@@ -1498,183 +1819,237 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 证据 {#packaging-evidence}
 
-- `host`: [24B156 arm64e 4K, 120 patches applied. 334493-byte host trace including simulated update frame and negative cases passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Compared parsed ADTs with the 384 MiB handoff. All other properties identical. Invalid sizes rejected. 28 handoff reads checked.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python scripts/entry/fileset_volume.py --f44 --window-mib 768 --ram-var LAYOUT.json ...</code>. Revision: `66d3c8276adcad60b0348fdd76e47acdffa1f7f0`.
+- `device`: [K70U-F45p/boot.lab.bin. Lsd reached CSStore garbage collection and two high-water kills under the 384 MiB allocation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `4319eb4887e1cf2ef82b4805563e1ab5704c25f3`.
+- `host`: [Compiled the actual fetch path and tested hits, collision, failed fill, reinitialization, bounds, RAM access and three read-only providers.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_vario.py zig cc</code>. Revision: `4319eb4887e1cf2ef82b4805563e1ab5704c25f3`.
+- `device`: [K70U-F45o/boot.lab.bin. Observed a transient synchronous container lookup before LaunchServices registration.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `140bd82da522fdc813e99ae70c105c94c9f560b3`.
+- `host`: [Verified independent sequence numbers, receive filtering, thread identity and stack deduplication for lsd and SpringBoard.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `140bd82da522fdc813e99ae70c105c94c9f560b3`.
+- `device`: [K70U-F45n/boot.lab.bin. Volatile lsd directory created. Both lsd and SpringBoard first threads waiting for Mach receive.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `e86f73cdb0fd9c8bcdaa21979c91f003818af796`.
+- `host`: [Trace replay passed including exact RAM completion, namei result classes and path component boundaries. New export compared to the original 22 rows.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `e86f73cdb0fd9c8bcdaa21979c91f003818af796`.
+- `device`: [K70U-F45m/boot.lab.bin. Registration work in progress, no evidence of synchronous reply through sample 92.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `62fdb693876b81d8c44acb1a0234c3c4c35f2544`.
+- `host`: [Trace replay passed at 55, 80 and 110 seconds, including the ten reload cap and new lsd records.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `62fdb693876b81d8c44acb1a0234c3c4c35f2544`.
+- `device`: [K70U-F45l/boot.lab.bin. lsd relaunch loop cleared, LaunchServices synchronous reply pending at cutoff.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `5ca29f44a20e5cc7bbe961f076d101957a851122`.
+- `host`: [Compiled actual import branch with distinct throttle, KQ limits and memory cap. Native fallback, copyin failure and trace replay passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `5ca29f44a20e5cc7bbe961f076d101957a851122`.
+- `device`: [K70U-F45k/boot.lab.bin. Earlier exits, no lsd observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `host`: [Host replay verified first sender retention, zero and oversized stack counts and unsigned 32-bit text offsets.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `device`: [K70U-F45j/boot.lab.bin. Twelve matching SIGKILL exits in lsd. No external sender identified. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b9fe6c9dbc7daad7520315b180e1ccecd4965a93`.
+- `host`: [Trace replay passed with 64-bit reasons, absent vs PID 0, ring rollover and per-PID isolation. No device claim from replay.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `b9fe6c9dbc7daad7520315b180e1ccecd4965a93`.
+- `device`: [K70U-F45i2/boot.lab.bin. The second context skipped the merge. LaunchServices synchronous reply pending at the 80 s cutoff. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `553cc16a73c3175927d6311bdba9238b9e0d8581`.
+- `host`: [338030-byte replay passed, including both bypasses, comparator rearm, exact Setup path and receive stack deduplication.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `553cc16a73c3175927d6311bdba9238b9e0d8581`.
+- `device`: [K70U-F45i/boot.lab.bin. Seven matched gates with two backboardd context IDs. Apple logo only. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `6017fc5c59cd2305e30a7470d1c2f32a9e66edae`.
+- `host`: [336187-byte trace passed. Five PC positions, rejection of occupied debug state, 64-bit flags and disarm verified in host simulation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `6017fc5c59cd2305e30a7470d1c2f32a9e66edae`.
+- `device`: [K70U-F45h/boot.lab.bin. SwapWait succeeded. Six samples with both tested update bits clear. Apple logo only. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `7f047791635805af792976b2fc74c63c82d14552`.
+- `host`: [335633-byte host trace, matched wait and cleanup states, ABI, masks, rectangles, format and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `7f047791635805af792976b2fc74c63c82d14552`.
+- `device`: [K70U-F45g/boot.lab.bin. Early backboardd exits before matched render samples. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `a79be6e3c4f722ac2922dc5f79a63787cba6f0a3`.
+- `host`: [335633-byte trace with both call chains, state bytes, vtable rejection and 64-bit flags passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `a79be6e3c4f722ac2922dc5f79a63787cba6f0a3`.
+- `host`: [335489-byte trace, two independent update flags, 24B156 ABI, masks, packed rectangles and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `d5ef74b84b1672110eceb7d209162eb6bc50b868`.
+- `device`: [K70U-F45f/boot.lab.bin. Only Apple logo observed. Mode properties read, 0xf7 persisted. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b357a788df2880542557f603b7f34c6bdcb73538`.
+- `host`: [335404-byte host trace and 24B156 ABI, layer masks, packed rectangles and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `b357a788df2880542557f603b7f34c6bdcb73538`.
+- `device`: [K70U-F45e/boot.lab.bin. Only Apple logo observed. 0xf7 in five matched samples. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f0fe149028d82cebed4dee965255bb521723bd87`.
+- `host`: [24B156 arm64e 4K, 120 patches applied. 334493-byte host trace including simulated update frame and negative cases passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `f0fe149028d82cebed4dee965255bb521723bd87`.
-- `device`: [K70U-F45d/boot.lab.bin. Native IOSurface initialization reply confirmed, no first frame. Automatic A. Paused for review.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45d/boot.lab.bin. Native IOSurface initialization reply confirmed, no first frame. Automatic A. Paused for review.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `8ee332600acd12053c6400203cf2c67a82968146`.
-- `host`: [8ee3326, iOS 27.2.1 24B156 arm64e, 4096 byte pages, 120 patches applied.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [8ee3326, iOS 27.2.1 24B156 arm64e, 4096 byte pages, 120 patches applied.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `8ee332600acd12053c6400203cf2c67a82968146`.
-- `device`: [K70U-F45c/boot.lab.bin. 80 s complete. Earlier backboardd SIGKILL prevented selector 82 sampling. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45c/boot.lab.bin. 80 s complete. Earlier backboardd SIGKILL prevented selector 82 sampling. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `host`: [334373 bytes. Trace, error samples and both progress caps passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [334373 bytes. Trace, error samples and both progress caps passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `device`: [K70U-F45b/boot.lab.bin. Passed the old polling point and opened IOSurfaceRoot, no compositor commit yet. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45b/boot.lab.bin. Passed the old polling point and opened IOSurfaceRoot, no compositor commit yet. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `9228d10d42d669f831ec6854ecf2ff41f8dbd5be`.
-- `host`: [CPU staging and negative configuration, packed frames, 333950-byte trace and reset tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [CPU staging and negative configuration, packed frames, 333950-byte trace and reset tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `9228d10d42d669f831ec6854ecf2ff41f8dbd5be`.
-- `device`: [K70U-F45a/boot.lab.bin. QuartzCore waited for IOAcceleratorES. No compositor frame. Automatic return to A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45a/boot.lab.bin. QuartzCore waited for IOAcceleratorES. No compositor frame. Automatic return to A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `503c3a852d038e64b82ed6f9da551c3282a1c07e`.
-- `host`: [120 patches applied. 333830-byte synthetic trace passed including stack limits.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [120 patches applied. 333830-byte synthetic trace passed including stack limits.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `503c3a852d038e64b82ed6f9da551c3282a1c07e`.
-- `device`: [K70U-F44z/boot.lab.bin. Active native clients with no observed vsync subscription. No swap. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44z/boot.lab.bin. Active native clients with no observed vsync subscription. No swap. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `50b41e17e754c62270111dbb1a0da9a7961f737a`.
-- `host`: [Pinned display and 320256-byte trace fixtures passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Pinned display and 320256-byte trace fixtures passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `50b41e17e754c62270111dbb1a0da9a7961f737a`.
-- `device`: [K70U-F44y/boot.lab.bin. Native type 0 mobile client opened by backboardd. No recorded swap. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44y/boot.lab.bin. Native type 0 mobile client opened by backboardd. No recorded swap. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `4d39c4b1311b965e8cf2cb4e204ffecd77069e1d`.
-- `host`: [119 patches applied. 318949-byte fixture, extended progress cap and reset retention passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [119 patches applied. 318949-byte fixture, extended progress cap and reset retention passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `4d39c4b1311b965e8cf2cb4e204ffecd77069e1d`.
-- `device`: [K70U-F44x/boot.lab.bin. Both services matched. Owner observed only the XNU Apple logo. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44x/boot.lab.bin. Both services matched. Owner observed only the XNU Apple logo. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ef739ca86ff3c84f4b6556942abe4a053158f4ed`.
-- `host`: [Packed request and state tests passed. 316953-byte trace fixture. Linux media archive and separate AppleKeyStoreState arm64e audit passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Packed request and state tests passed. 316953-byte trace fixture. Linux media archive and separate AppleKeyStoreState arm64e audit passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python3 drivers/NativeKeyStoreEvents/test_closed_boundary.py</code>. Revision: `ef739ca86ff3c84f4b6556942abe4a053158f4ed`.
-- `device`: [K70U-F44w/boot.lab.bin. Panel identity only. One dual-buffer XNU frame recorded. No compositor frame confirmed. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44w/boot.lab.bin. Panel identity only. One dual-buffer XNU frame recorded. No compositor frame confirmed. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `0398a26c265682e47d582109e86150850705dd18`.
-- `host`: [Original 16116-byte ADT expanded to 16284. 16384 accepted in fixture, 16388 rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Original 16116-byte ADT expanded to 16284. 16384 accepted in fixture, 16388 rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/check-iphone-adt.py DEPS DTB and fileset_volume.py --f44 --display-node --ram-var LAYOUT --window-mib 384</code>. Revision: `0398a26c265682e47d582109e86150850705dd18`.
-- `device`: [K70U-F44v/boot.lab.bin. Full 25 s sample. F44u trap not reproduced. Automatic Android A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44v/boot.lab.bin. Full 25 s sample. F44u trap not reproduced. Automatic Android A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `345239fcdebd734e3aefa96fdec5fdec7b1fd6d9`.
-- `host`: [118 patches applied. 315436-byte synthetic trace decoded. Unknown path omitted.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [118 patches applied. 315436-byte synthetic trace decoded. Unknown path omitted.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `345239fcdebd734e3aefa96fdec5fdec7b1fd6d9`.
-- `device`: [K70U-F44u/boot.lab.bin. Retained partial first attempt. Owner saw only the Apple logo. SpringBoard SIGTRAP. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44u/boot.lab.bin. Retained partial first attempt. Owner saw only the Apple logo. SpringBoard SIGTRAP. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and read-only boot timing inspection</code>. Revision: `0d92ee9e8596fdaeb7bed5e49aa03f1f233d8acd`.
-- `host`: [117 patches applied. 315232-byte synthetic trace decoded. Role filter, unknown name, method limit and independent open passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [117 patches applied. 315232-byte synthetic trace decoded. Role filter, unknown name, method limit and independent open passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `0d92ee9e8596fdaeb7bed5e49aa03f1f233d8acd`.
-- `device`: [K70U-F44t/boot.lab.bin. Owner saw the Apple logo persist. One XNU submission, two verified layers. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44t/boot.lab.bin. Owner saw the Apple logo persist. One XNU submission, two verified layers. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and owner observation</code>. Revision: `c69641b6a9dc596c09988c1a69cf0eb254c3fa2f`.
-- `host`: [Seven firmware paths, 21 refusals, five pulse cases, physical register order, trace and staging passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [Seven firmware paths, 21 refusals, five pulse cases, physical register order, trace and staging passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_handoff.py, test_trace.py, test_stage.py</code>. Revision: `c69641b6a9dc596c09988c1a69cf0eb254c3fa2f`.
-- `device`: [K70U-F44s/boot.lab.bin. Qualified pair of overlays. START stopped, DSI\_EN did not read back. No drawing. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44s/boot.lab.bin. Qualified pair of overlays. START stopped, DSI\_EN did not read back. No drawing. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `1caee39db7f32e510d5c372ae7144e5f60068548`.
-- `host`: [Seven enable paths, 21 refusals, five pulse cases, handoff parity and trace tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [Seven enable paths, 21 refusals, five pulse cases, handoff parity and trace tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_handoff.py, test_trace.py</code>. Revision: `1caee39db7f32e510d5c372ae7144e5f60068548`.
-- `device`: [K70U-F44r/boot.lab.bin. Three identical snapshots, CON=0. No rendering. CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44r/boot.lab.bin. Three identical snapshots, CON=0. No rendering. CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `0b9081a95240baae2f3b63ee686b8067086d8a03`.
-- `host`: [116 patches, 28 reads, 21 refusals, 5 pulse states, two staging checks and 313323-byte trace passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_handoff.py)
+- `host`: [116 patches, 28 reads, 21 refusals, 5 pulse states, two staging checks and 313323-byte trace passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_handoff.py)
   Command: <code>python scripts/resolve-iphone.py DEPS and drivers/RothkoRamMedia/Test/test_handoff.py, test_trace.py, test_stage.py and test_panel.cpp</code>. Revision: `0b9081a95240baae2f3b63ee686b8067086d8a03`.
-- `device`: [K70U-F44q/boot.lab.bin. DSIEND 1/1 at 650020 and 650019 ticks. No frame sent. User observed brief flash then black.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44q/boot.lab.bin. DSIEND 1/1 at 650020 and 650019 ticks. No frame sent. User observed brief flash then black.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f2b4d79f1ca0d2da6bd397822b58c562c2978b34`.
-- `host`: [17 rejected states, 3 pulse outcomes, mirrored pixel and boundary checks passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [17 rejected states, 3 pulse outcomes, mirrored pixel and boundary checks passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_trace.py, test_stage.py</code>. Revision: `f2b4d79f1ca0d2da6bd397822b58c562c2978b34`.
-- `device`: [K70U-F44p/boot.lab.bin. Command mode busy, layer identities and geometry validated. CHECKFB ready=0. Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44p/boot.lab.bin. Command mode busy, layer identities and geometry validated. CHECKFB ready=0. Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b154061f2ae28ef02ffe672cd5a470787ddb7c3b`.
-- `host`: [313323-byte synthetic trace passed. Runtime register state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313323-byte synthetic trace passed. Runtime register state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `b154061f2ae28ef02ffe672cd5a470787ddb7c3b`.
-- `device`: [K70U-F44o/boot.lab.bin. GOP, SCANOUT and FBMAP passed. PANEL 0/0/0. 367400-byte first trace CRC OK.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44o/boot.lab.bin. GOP, SCANOUT and FBMAP passed. PANEL 0/0/0. 367400-byte first trace CRC OK.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `07fab8f29810010bee3ba08f62d9a1e8d00d87c7`.
-- `host`: [12 rejected configurations, three pulse cases and frame bounds passed. Signed 24B156 image verified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [12 rejected configurations, three pulse cases and frame bounds passed. Signed 24B156 image verified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc drivers/RothkoRamMedia/Test/test_panel.cpp and test_trace.py, test_stage.py, strict_fileset.py</code>. Revision: `07fab8f29810010bee3ba08f62d9a1e8d00d87c7`.
-- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `54772fbb77d1e17ce2c63e52d62354b225161305`.
-- `host`: [Incremental kernel build, local strict fileset and signed boot verification passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Incremental kernel build, local strict fileset and signed boot verification passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/build-iphone-linux.py DEPS OUT --trust-media ANCHOR --audit-crypto source --ram-var --fast-reset --graphics-seconds 25 and strict_fileset.py</code>. Revision: `54772fbb77d1e17ce2c63e52d62354b225161305`.
-- `host`: [Synthetic trace 313323 bytes. Replay of 115 patches passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Synthetic trace 313323 bytes. Replay of 115 patches passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `4067c61a05cd9fe958c8ab8629c843bbfa325e68`.
-- `host`: [733 jobs inspected. No dynamic readiness inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/var_input.py)
+- `host`: [733 jobs inspected. No dynamic readiness inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/var_input.py)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect</code>. Revision: `075a08f909b866b7b19c8982733a319fe36054ef`.
-- `host`: [313323-byte trace, timed/panic reset, retained CRC and 115-patch replay passed. Runtime process state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313323-byte trace, timed/panic reset, retained CRC and 115-patch replay passed. Runtime process state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `ac57b7a6a8d150634760d25c8b8db3003121fa65`.
-- `device`: [K70U-F44m/boot.lab.bin. Positive event deliveries, SpringBoard syscall 128, PID 1 fstat64 at 8192, first trace CRC intact, A fallback 295 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44m/boot.lab.bin. Positive event deliveries, SpringBoard syscall 128, PID 1 fstat64 at 8192, first trace CRC intact, A fallback 295 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `e8efc189e7d65320a5ee4cd21fed2ff01b7ee845`.
-- `host`: [313165-byte host replay, mock PSCI request and 115 patches passed. Hardware reset latency pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313165-byte host replay, mock PSCI request and 115 patches passed. Hardware reset latency pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `e8efc189e7d65320a5ee4cd21fed2ff01b7ee845`.
-- `device`: [K70U-F44l/boot.lab.bin. First sample at 8192 retained, CRC OK, zero trailing bytes, Android A fallback 311 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44l/boot.lab.bin. First sample at 8192 retained, CRC OK, zero trailing bytes, Android A fallback 311 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f8a074f8ead8ba4ba60502173c0555a2a58031cc`.
-- `host`: [313102-byte synthetic baseline and fast reset simulations passed with forced writer, 430-byte suffix and rolling slot cases.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313102-byte synthetic baseline and fast reset simulations passed with forced writer, 430-byte suffix and rolling slot cases.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `f8a074f8ead8ba4ba60502173c0555a2a58031cc`.
-- `device`: [K70U-F44k/boot.lab.bin. PID 1 passed the previous abort and reached at least 9217 calls. SpringBoard activation candidate, no display confirmation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44k/boot.lab.bin. PID 1 passed the previous abort and reached at least 9217 calls. SpringBoard activation candidate, no display confirmation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `972fe417e12e5b74d7b13330e8038d4c8b2da101`.
-- `host`: [Synthetic 313070-byte baseline and isolated fast-reset pilot passed, including corruption and retry simulations. Device retention unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Synthetic 313070-byte baseline and isolated fast-reset pilot passed, including corruption and retry simulations. Device retention unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `972fe417e12e5b74d7b13330e8038d4c8b2da101`.
-- `host`: [115 patches applied. Native kernel build succeeded. Runtime state lookup pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/patches/xnu/ios27/0012-public-state.patch)
+- `host`: [115 patches applied. Native kernel build succeeded. Runtime state lookup pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/patches/xnu/ios27/0012-public-state.patch)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `590651770fe2241a394f121d9de1dc67a12291d5`.
-- `device`: [K70U-F44j/boot.lab.bin. RAMVAR 8/0/31, 81/81, call 2854 ENOENT then SIGABRT at call 2858.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44j/boot.lab.bin. RAMVAR 8/0/31, 81/81, call 2854 ENOENT then SIGABRT at call 2858.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ba1e3c29e3f193ce48c6d27bba39524e0e6fa142`.
-- `host`: [313070-byte synthetic trace and 114-patch replay passed. Signal path not yet tested on device.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313070-byte synthetic trace and 114-patch replay passed. Signal path not yet tested on device.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `ba1e3c29e3f193ce48c6d27bba39524e0e6fa142`.
-- `device`: [K70U-F44i/boot.lab.bin. RAMVAR 8/0/31, 81/81, 22 successful PID 1 spawns then SIGABRT.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44i/boot.lab.bin. RAMVAR 8/0/31, 81/81, 22 successful PID 1 spawns then SIGABRT.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `90dc0a49337d14a8da14e1e7fe3d42418234170e`.
-- `host`: [24 F44h matches, no new seed generated.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/var_input.py)
+- `host`: [24 F44h matches, no new seed generated.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/var_input.py)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg SEED --inspect --spawns PMSG</code>. Revision: `857a512abddc8c69386ebe666a2ce2d2cf728614`.
-- `host`: [Parsed both ADTs and compared every other field. Only the additional 44-byte size property differs. Other sizes rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/fileset_volume.py)
+- `host`: [Parsed both ADTs and compared every other field. Only the additional 44-byte size property differs. Other sizes rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/fileset_volume.py)
   Command: <code>python scripts/entry/fileset_volume.py --f44 --window-mib 384 --ram-var LAYOUT ...</code>. Revision: `90dc0a49337d14a8da14e1e7fe3d42418234170e`.
-- `device`: [K70U-F44h/boot.lab.bin. 22/23 PID 1 spawns. Call 1826 mprotect returned 0 before memorystatus panic. Timers mask 1, secondaries 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44h/boot.lab.bin. 22/23 PID 1 spawns. Call 1826 mprotect returned 0 before memorystatus panic. Timers mask 1, secondaries 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and local program ID correlation</code>. Revision: `157f9119f0a5bdc82c4161a33652087d0a6020d5`.
-- `host`: [186113-byte synthetic trace and 114-patch replay passed. Runtime service availability pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [186113-byte synthetic trace and 114-patch replay passed. Runtime service availability pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `157f9119f0a5bdc82c4161a33652087d0a6020d5`.
-- `device`: [K70U-F44g/boot.lab.bin. 13/14 successful PID 1 spawns. Last entry 1367 workq\_kernreturn. No panic, PID 1 exit or service identity captured.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44g/boot.lab.bin. 13/14 successful PID 1 spawns. Last entry 1367 workq\_kernreturn. No panic, PID 1 exit or service identity captured.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `33a30e0223f94abcb7ceca0f5d8f14c281e06873`.
-- `host`: [The launchd tracing patch replayed in the 114-patch series for 24B156.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [The launchd tracing patch replayed in the 114-patch series for 24B156.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `33a30e0223f94abcb7ceca0f5d8f14c281e06873`.
-- `device`: [K70U-F44f/boot.lab.bin. RAMVAR 8/0/31, SYS32K and repeated PID 1 event processing. Child readiness and reset cause unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44f/boot.lab.bin. RAMVAR 8/0/31, SYS32K and repeated PID 1 event processing. Child readiness and reset cause unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and bsd/kern/syscalls.master</code>. Revision: `9197763ddabca9a819c9d69ced779addde32df71`.
-- `host`: [114 patches selected for the existing iPhone profile.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [114 patches selected for the existing iPhone profile.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `9197763ddabca9a819c9d69ced779addde32df71`.
-- `device`: [K70U-F44e/boot.lab.bin. Writable RAM Data seeded. VMSTART 43/38/0. ESR 0x72000002 in kernel IPC. No user calls.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44e/boot.lab.bin. Writable RAM Data seeded. VMSTART 43/38/0. ESR 0x72000002 in kernel IPC. No user calls.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and matching native __TEXT_EXEC offset</code>. Revision: `9723e628a6329768bd9ad551fee1185330fca68c`.
-- `host`: [114 patches replayed and 23938616-byte 24B156 arm64e kernel built. Device test pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/build-iphone-linux.py)
+- `host`: [114 patches replayed and 23938616-byte 24B156 arm64e kernel built. Device test pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/build-iphone-linux.py)
   Command: <code>python scripts/resolve-iphone.py DEPS and incremental unixnu kernel --skip-prelink</code>. Revision: `9723e628a6329768bd9ad551fee1185330fca68c`.
-- `device`: [K70U-F44d/boot.lab.bin. SystemOS disk3s1, VARPATH 0/0/0, RAMVAR 4/2/0, SWITCH followed by K70PAN. No user calls observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44d/boot.lab.bin. SystemOS disk3s1, VARPATH 0/0/0, RAMVAR 4/2/0, SWITCH followed by K70PAN. No user calls observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `8a468a1be210b46924e706de8c5b0fd5ff826914`.
-- `host`: [Host replay of 114 ordered patches for iPhone18,2 on 4 KiB arm64e. No device outcome inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [Host replay of 114 ordered patches for iPhone18,2 on 4 KiB arm64e. No device outcome inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `85ae0bca3d111e0aebfb20a58a0d0642a39a91ff`.
-- `device`: [K70U-F44c/boot.lab.bin. SystemOS disk3s1, RAMVAR 4/2/0, 81/81, REGION 83/105/0. Signal 11 at the same unslid address as F44b.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44c/boot.lab.bin. SystemOS disk3s1, RAMVAR 4/2/0, 81/81, REGION 83/105/0. Signal 11 at the same unslid address as F44b.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and local 24B156 cache address correlation</code>. Revision: `204bb98b5b36031f7a04cc34be42f3d2e0253e4f`.
-- `host`: [Extracted 22 directory attributes. Added nine startup directories and parents. ADT readback changed only the requested property.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `host`: [Extracted 22 directory attributes. Added nine startup directories and parents. ADT readback changed only the requested property.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect --layout LAYOUT</code>. Revision: `ab5f82ca12dfd6b35fb9fa05e5f5425b17dcd94c`.
-- `device`: [K70U-F44b/boot.lab.bin, 966c370. HS-G1 104.86 MiB/s. ACCEPT, SystemOS disk4s1, DYLD\_FLAGS\_8. CALL \#520 syscall 536 returned 0. FAIL and REASON after \#646.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44b/boot.lab.bin, 966c370. HS-G1 104.86 MiB/s. ACCEPT, SystemOS disk4s1, DYLD\_FLAGS\_8. CALL \#520 syscall 536 returned 0. FAIL and REASON after \#646.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG after Android A recovery</code>. Revision: `091c368d39c0c733ef2a3f577ca407fb7d2f08f4`.
-- `host`: [Host resolver replayed 112 patches for arm64e 24B156 including the last two cache trace patches.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [Host resolver replayed 112 patches for arm64e 24B156 including the last two cache trace patches.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `091c368d39c0c733ef2a3f577ca407fb7d2f08f4`.
-- `host`: [Simulated 512 KiB pmsg and watchdog registers. Disabled, duplicate, failed and expired reads did not reload. A new valid part reloaded once.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Simulated 512 KiB pmsg and watchdog registers. Disabled, duplicate, failed and expired reads did not reload. A new valid part reloaded once.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `278bc719bfb74fc6bea6284d168af61fa15a2337`.
-- `device`: [K70U-F44/boot.lab.bin, kernel 83823b3, firmware 966c370. HS-G1 104.84 MiB/s, ACCEPT, SYS\_MOUNT\_OK /dev/disk1s1, DYLD\_FLAGS\_8, PID 1, 17/81 positive numbered reads, fcntl \#129 outstanding.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44/boot.lab.bin, kernel 83823b3, firmware 966c370. HS-G1 104.84 MiB/s, ACCEPT, SYS\_MOUNT\_OK /dev/disk1s1, DYLD\_FLAGS\_8, PID 1, 17/81 positive numbered reads, fcntl \#129 outstanding.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG after boot_b header readback and Android A recovery</code>. Revision: `c3c5be6dc71383f82a45d03002e72713e731b377`.
-- `host`: [24B156. Found launchd configuration, log and run directories. The catalog lists 733 jobs. All eight sampled executables resolve to regular files.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `host`: [24B156. Found launchd configuration, log and run directories. The catalog lists 733 jobs. All eight sampled executables resolve to regular files.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect</code>. Revision: `c3c5be6dc71383f82a45d03002e72713e731b377`.
-- `host`: [Repacked the existing F43b fileset offline. LZ4 49784632 bytes, ADT 14352 bytes, trust caches 97432 bytes.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `host`: [Repacked the existing F43b fileset offline. LZ4 49784632 bytes, ADT 14352 bytes, trust caches 97432 bytes.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/fileset_volume.py --f43 DEPS DTB MANIFEST FILESET IMAGES SHIM FD OUTPUT.offline.bin</code>. Revision: `9b009c81644b5ebf4503e2c49729b5a8e42ee5ab`.
-- `host`: [105 patches applied to pinned 4 KiB target.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [105 patches applied to pinned 4 KiB target.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py ../../work</code>. Revision: `283db29457000c331854b73c26fc0ac37ca938c0`.
-- `device`: [K70U-F09/boot.lab.bin. 16 markers through LOCKIN. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F09/boot.lab.bin. 16 markers through LOCKIN. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F09 boot_b header and pmsg after A recovery</code>. Revision: `3c5b6e9653fa78a49237f722d1b5900c8566e2a6`.
-- `device`: [K70U-F08/boot.lab.bin. 117 markers through COMMPG after 20 IRQMAP calls. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F08/boot.lab.bin. 117 markers through COMMPG after 20 IRQMAP calls. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F08 boot_b header and pmsg after A recovery</code>. Revision: `83bad2b0c4a6223f7275338a0cdfc4f4592ffb94`.
-- `device`: [K70U-F07/boot.lab.bin. 68 markers through IRQMAP 16. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F07/boot.lab.bin. 68 markers through IRQMAP 16. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F07 boot_b header and pmsg after A recovery</code>. Revision: `58d83995424452d4465ffd2c46e9945812ac2e5b`.
-- `device`: [K70U-F06/boot.lab.bin. 25 markers through DTDATA in IODeviceTreeAlloc.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F06/boot.lab.bin. 25 markers through DTDATA in IODeviceTreeAlloc.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F06 boot_b header and pmsg after A recovery</code>. Revision: `8896f7456ab6bf75a8cf9579602fb5c97091e186`.
-- `device`: [K70U-F05/boot.lab.bin. 41 markers through IOKIT\! including MEMEND, THROK\! and THREAD.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F05/boot.lab.bin. 41 markers through IOKIT\! including MEMEND, THROK\! and THREAD.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F05 boot_b header and pmsg after A recovery</code>. Revision: `26c1db68cdffe464fc327308889791c4a646b3b6`.
-- `device`: [K70U-F04/boot.lab.bin. All 24 markers through KSTART, including VMDONE, CONEND and FIQEND.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F04/boot.lab.bin. All 24 markers through KSTART, including VMDONE, CONEND and FIQEND.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and K70U-F04 records from pmsg after A recovery</code>. Revision: `da1379db3fb52b230e4dca562c206a2c41129dd1`.
-- `device`: [K70U-F03/boot.lab.bin. All 14 markers from MAPPED to VMINIT. HIGHVA, CLOCKD and CPUDON confirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F03/boot.lab.bin. All 14 markers from MAPPED to VMINIT. HIGHVA, CLOCKD and CPUDON confirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F03 boot_b identity and pmsg after A recovery</code>. Revision: `97e8d2275c8fb344b9a9e56b984161d5c0ecb2f1`.
-- `device`: [K70U-F02/boot.lab.bin via DarwinBoot. STACK\! then TABLES before TCR\_EL1. No post-MMU evidence.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F02/boot.lab.bin via DarwinBoot. STACK\! then TABLES before TCR\_EL1. No post-MMU evidence.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Identify F02 from boot_b and read the two K70U-F02 markers from pmsg-ramoops-0 after A recovery</code>. Revision: `93818f02f74dc3f34da99fbeee1ec841218b909e`.
-- `device`: [K70U-F01/boot.lab.bin. Photo shows UniXNU F01, external menu, DarwinBoot ARM64 and 1220x2712 video parameters. A recovered automatically.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F01/boot.lab.bin. Photo shows UniXNU F01, external menu, DarwinBoot ARM64 and 1220x2712 video parameters. A recovered automatically.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Compare F01 boot_b readback and the physical display with DarwinBoot output sites</code>. Revision: `776f9227a8b31d32a5f00e0fefc54dd2a8c8874c`.
-- `device`: [K70U-uefi-68e275f/boot.lab.bin on boot\_b. Owner observed UEFI. Exact menu and DarwinBoot unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-uefi-68e275f/boot.lab.bin on boot\_b. Owner observed UEFI. Exact menu and DarwinBoot unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Check B selection in hardware fastboot and observe the display after reboot</code>. Revision: `6903f2f21b0a39ba433518d9bd9af687202d6d71`.
-- `device`: [K70U-b1720b/boot.lab.bin K:0802000d. B used the b17201 parent and init image and recovered to a successful A with root.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b1720b/boot.lab.bin K:0802000d. B used the b17201 parent and init image and recovered to a successful A with root.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read console-ramoops-0 and run banner_evidence.py on the installed boot_b body with the local Mach-O</code>. Revision: `6a049de3b9a0f66b83b2ef50a7e96c6ebfdebf09`.
-- `device`: [K70U-b1720a/boot.lab.bin L:a6712d02. Only boot\_b changed. b17201 init\_boot\_b and vbmeta\_b were retained. A recovered with root.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b1720a/boot.lab.bin L:a6712d02. Only boot\_b changed. b17201 init\_boot\_b and vbmeta\_b were retained. A recovered with root.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read console-ramoops-0 and run banner_evidence.py on the installed boot_b body with the local Mach-O</code>. Revision: `78d24eda668ca6f8017dcdf64a14f7c8dd4e4b24`.
-- `device`: [K70U-b17209/boot.lab.bin L:80712d02. The known b17201 init\_boot and lab parent replaced d02. Only boot\_b, init\_boot\_b and vbmeta\_b changed. A recovered with root.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17209/boot.lab.bin L:80712d02. The known b17201 init\_boot and lab parent replaced d02. Only boot\_b, init\_boot\_b and vbmeta\_b changed. A recovered with root.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read console-ramoops-0 and run banner_evidence.py on the installed boot_b body with the local Mach-O</code>. Revision: `d1ac6384006c4b15634774698d3aceb6adc076c4`.
-- `device`: [K70U-b17208/boot.lab.bin returned L:00002d02. Only boot\_b changed. The display helper ran after XNU platform init and A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17208/boot.lab.bin returned L:00002d02. Only boot\_b changed. The display helper ran after XNU platform init and A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `d6e442e4c9bd14dd87409272fab6bac5c3d0ca3b`.
-- `device`: [K70U-b17207/boot.lab.bin returned P:087bc001. Read back the adapted Mach-O and 369 chain starts from boot\_b. Six loader length records match. A restored with root.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17207/boot.lab.bin returned P:087bc001. Read back the adapted Mach-O and 369 chain starts from boot\_b. Six loader length records match. A restored with root.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `13e5c840465f733cf2a9e068ba4f7119230e98a5`.
-- `device`: [K70U-b17206/boot.lab.bin returned N:07e53ff1. Only boot\_b changed. The matching B loader length occurred six times. A recovered with root.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17206/boot.lab.bin returned N:07e53ff1. Only boot\_b changed. The matching B loader length occurred six times. A recovered with root.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `475afaa8e5f57e9a7351ba9686fb845625d5a580`.
-- `device`: [K70U b17205 boot\_b logged S:56007205 after a high EL1h SVC, exception return and descriptor checks. The active A system recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U b17205 boot\_b logged S:56007205 after a high EL1h SVC, exception return and descriptor checks. The active A system recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `e2909f9a35fa5960fff73129f357995fa4b4110e`.
-- `device`: [K70U b17204 boot\_b returned H:07000681 after XNU configured TCR, TTBR0, TTBR1 and MAIR. The diagnostic shim enabled translation and executed at a high VA.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U b17204 boot\_b returned H:07000681 after XNU configured TCR, TTBR0, TTBR1 and MAIR. The diagnostic shim enabled translation and executed at a high VA.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `ca41c4274d9a9fadfd60dcab500728a41598e557`.
-- `device`: [Redmi K70 Ultra boot\_b b17202 recorded X:425b7001 at EL1 through the XNU entry and boot\_args loads. Intentional return before MMU. Automatic fallback to A succeeded.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/entry-b17202.md)
+- `device`: [Redmi K70 Ultra boot\_b b17202 recorded X:425b7001 at EL1 through the XNU entry and boot\_args loads. Intentional return before MMU. Automatic fallback to A succeeded.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/entry-b17202.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' | python scripts/legacy/banner_evidence.py /local/K70U-b17202/boot.lab.bin /local/clean-native.macho</code>. Revision: `3240c0cef6dddabbc8e3c3945ea5af91a5f46c69`.
-- `host`: [Native-only MH\_EXECUTE, 23760648 bytes, 18 segments and 27 load commands. No boot image.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Native-only MH\_EXECUTE, 23760648 bytes, 18 segments and 27 load commands. No boot image.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>MAKEFLAGS=-j32 python3 scripts/build-iphone-linux.py ../deps ../full-b -j 48</code>. Revision: `c94ea7278c0257aaa2552c605efd46d8dc2d37ad`.
 
 ## 诊断 {#diagnostics}
@@ -1695,6 +2070,34 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 开发经验 {#diagnostics-findings}
 
+- F45q checks the allocation via MEMORY and tracks high-water exits using the same trace.
+- F45p lsd PIDs 112 and 117 reached 7053 and 6773 calls and exited with OS\_REASON\_JETSAM / JETSAM\_REASON\_MEMORY\_HIGHWATER \(1/2\). CS\_KILLED clear. Saw CSStore garbage collection.
+- F45p RAWIO reports cumulative index page requests and transport hits for the two read-only volumes.
+- F45o lsd PID 113 receive 37 maps to \_LSServerMain via container query and synchronous XPC at 57, 62 and 67 s. Progress resumed by 72 s. One exec and 660 calls at 85 s.
+- F45o captures the first lsd caller's Mach receive stack independently of SpringBoard and reports only while the census still identifies that waiting thread.
+- F45n lsd PID 114 executed once. 166 calls, two waiting threads, first hint Mach receive at 72, 77, 82 and 85 seconds. No exit.
+- F45n counts regular namei exits with a leaf, without a leaf and with an error by path group. Lookup does not establish successful file I/O.
+- F45m one lsd PID 109. Call 768 in \_LSCreateRegistrationData, 1024 reading bundle information, 1536 reading plist data and 2048 looking up localized resources.
+- F45m captures lsd syscall stacks and recent lookup failures independently of exit.
+- F45l lsd PID 110 exec once, 256-byte attributes, throttle 1 and KQ soft/hard 0/0. Alive from 32 through 77 s, 157 calls at 67 s and 533 at 77 s. No lsd exit recorded.
+- F45l decodes SPAWNLIM and adds lsd to the process census.
+- F45k2 nine identical kernel stacks confirm a fatal kqworkloop resource notification caused SIGKILL in lsd. The 24B156 throttle field at 0xb8 aliases the native hard limit field.
+- F45k first 80 s run did not capture any lsd exec or signal. PIDs 65 and 113 were killed, SpringBoard 29 exited and 116 and 118 received SIGKILL. Recheck identical image for timing variation.
+- F45k takes bounded kernel text offsets at first SIGKILL delivery to lsd. The signal path does not emit log records.
+- F45j all 12 lsd exits report namespace 2 code 9, self PID as sender and delivery context, no direct kill caller, no CS\_KILLED or jetsam flags. Identical kevent\_id exit stacks. The kernel signal path is unresolved.
+- F45j reports committed lsd exit reasons, signal provenance, code signing and memory flags. Isolated bounded failure histories cover syscalls and namei.
+- F45i2 SpringBoard first thread remained at receive 260 from 57 through 80 s. The waiting synchronous proxy calls getServerStoreNonBlockingWithCompletionHandler: during LSApplicationRecord lookup for ControlCenterServices. All eight observed lsd execs ended with SIGKILL. Sender unknown.
+- F45i2 exercises two AddContext bypass paths and a thread-correlated Mach receive census, with no IPC payload logging.
+- F45i SpringBoard PID 29 had four waiting threads from 57 through 77 s. First thread hint 2 is Mach receive. No SpringBoard-owned context in sampled updates. Second context not sampled at aggregation.
+- F45i replays AddContext entry, traversal, aggregation and gate with a mock per-thread debug interface. No live breakpoint claim from host replay.
+- F45h backboardd 65 and SpringBoard 29 visible at 77 s. Selector 6 used the callback path. No in-call power sample. No observed signal 9 exit for either process.
+- F45h verified a79be6e probe and decoder identity. Matched wait and cleanup replay passed.
+- F45g backboardd PIDs 65 and 113 exited on signal 9. PID 61 client open is not evidence of compositor progress. Pause for review after F45e through F45g.
+- F45g correlates site 1006 and cleanup using a validated 24B156 display frame. Reject mismatched vtables and invalid copyin.
+- F45g matched stack replay separates bits 1 and 3, rejects other return chains and handles copyin failure.
+- F45f 79 queries 76, 74, 121, 65 returned 0xe00002c7. No observed request 64. backboardd and SpringBoard present at 77 s.
+- F45f identifies timing and color property queries and caps MBLOCK at 24 independent records.
+- F45e distinguishes a pre-begin\_update branch from failed allocation. backboardd and SpringBoard still present at 77 s. No APPTRAP, MSWAP or MCOMMIT.
 - F45e matches four 24B156 return sites and records only bounded numeric state at the update cleanup path. Host replay rejects alternate callers and failed reads.
 - F45d 4 of 6 madvise samples in QuartzCore run loop, 2 different AGX lookup sites, at least 2048 GetProtectionOptions calls. No APPTRAP or exit observed for backboardd or SpringBoard.
 - F45d separates stack budgets for AGX lookups, IOSurface calls, framebuffer operations and madvise after queries.
@@ -1785,241 +2188,297 @@ Redmi K70 Ultra 24B156. F45d passed IOAcceleratorES discovery, native display an
 
 ### 证据 {#diagnostics-evidence}
 
-- `host`: [24B156 arm64e 4K, 120 patches applied. 334493-byte host trace including simulated update frame and negative cases passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Compared parsed ADTs with the 384 MiB handoff. All other properties identical. Invalid sizes rejected. 28 handoff reads checked.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python scripts/entry/fileset_volume.py --f44 --window-mib 768 --ram-var LAYOUT.json ...</code>. Revision: `66d3c8276adcad60b0348fdd76e47acdffa1f7f0`.
+- `device`: [K70U-F45p/boot.lab.bin. Lsd reached CSStore garbage collection and two high-water kills under the 384 MiB allocation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `4319eb4887e1cf2ef82b4805563e1ab5704c25f3`.
+- `host`: [Compiled the actual fetch path and tested hits, collision, failed fill, reinitialization, bounds, RAM access and three read-only providers.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_vario.py zig cc</code>. Revision: `4319eb4887e1cf2ef82b4805563e1ab5704c25f3`.
+- `device`: [K70U-F45o/boot.lab.bin. Observed a transient synchronous container lookup before LaunchServices registration.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `140bd82da522fdc813e99ae70c105c94c9f560b3`.
+- `host`: [Verified independent sequence numbers, receive filtering, thread identity and stack deduplication for lsd and SpringBoard.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `140bd82da522fdc813e99ae70c105c94c9f560b3`.
+- `device`: [K70U-F45n/boot.lab.bin. Volatile lsd directory created. Both lsd and SpringBoard first threads waiting for Mach receive.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `e86f73cdb0fd9c8bcdaa21979c91f003818af796`.
+- `host`: [Trace replay passed including exact RAM completion, namei result classes and path component boundaries. New export compared to the original 22 rows.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `e86f73cdb0fd9c8bcdaa21979c91f003818af796`.
+- `device`: [K70U-F45m/boot.lab.bin. Registration work in progress, no evidence of synchronous reply through sample 92.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `62fdb693876b81d8c44acb1a0234c3c4c35f2544`.
+- `host`: [Trace replay passed at 55, 80 and 110 seconds, including the ten reload cap and new lsd records.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `62fdb693876b81d8c44acb1a0234c3c4c35f2544`.
+- `device`: [K70U-F45l/boot.lab.bin. lsd relaunch loop cleared, LaunchServices synchronous reply pending at cutoff.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `5ca29f44a20e5cc7bbe961f076d101957a851122`.
+- `host`: [Compiled actual import branch with distinct throttle, KQ limits and memory cap. Native fallback, copyin failure and trace replay passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `5ca29f44a20e5cc7bbe961f076d101957a851122`.
+- `device`: [K70U-F45k/boot.lab.bin. Identical-image repeat reached nine lsd exits from the hard KQ workloop limit.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `device`: [K70U-F45k/boot.lab.bin. Earlier exits, no lsd observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `host`: [Host replay verified first sender retention, zero and oversized stack counts and unsigned 32-bit text offsets.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `f595c4c1966920a565e6b374d78276308f59bfce`.
+- `device`: [K70U-F45j/boot.lab.bin. Twelve matching SIGKILL exits in lsd. No external sender identified. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b9fe6c9dbc7daad7520315b180e1ccecd4965a93`.
+- `host`: [Trace replay passed with 64-bit reasons, absent vs PID 0, ring rollover and per-PID isolation. No device claim from replay.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `b9fe6c9dbc7daad7520315b180e1ccecd4965a93`.
+- `device`: [K70U-F45i2/boot.lab.bin. The second context skipped the merge. LaunchServices synchronous reply pending at the 80 s cutoff. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `553cc16a73c3175927d6311bdba9238b9e0d8581`.
+- `host`: [338030-byte replay passed, including both bypasses, comparator rearm, exact Setup path and receive stack deduplication.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `553cc16a73c3175927d6311bdba9238b9e0d8581`.
+- `device`: [K70U-F45i/boot.lab.bin. Seven matched gates with two backboardd context IDs. Apple logo only. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `6017fc5c59cd2305e30a7470d1c2f32a9e66edae`.
+- `host`: [336187-byte trace passed. Five PC positions, rejection of occupied debug state, 64-bit flags and disarm verified in host simulation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `6017fc5c59cd2305e30a7470d1c2f32a9e66edae`.
+- `device`: [K70U-F45h/boot.lab.bin. SwapWait succeeded. Six samples with both tested update bits clear. Apple logo only. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `7f047791635805af792976b2fc74c63c82d14552`.
+- `host`: [335633-byte host trace, matched wait and cleanup states, ABI, masks, rectangles, format and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `7f047791635805af792976b2fc74c63c82d14552`.
+- `device`: [K70U-F45g/boot.lab.bin. Early backboardd exits before matched render samples. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `a79be6e3c4f722ac2922dc5f79a63787cba6f0a3`.
+- `host`: [335633-byte trace with both call chains, state bytes, vtable rejection and 64-bit flags passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `a79be6e3c4f722ac2922dc5f79a63787cba6f0a3`.
+- `host`: [335489-byte trace, two independent update flags, 24B156 ABI, masks, packed rectangles and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `d5ef74b84b1672110eceb7d209162eb6bc50b868`.
+- `device`: [K70U-F45f/boot.lab.bin. Only Apple logo observed. Mode properties read, 0xf7 persisted. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b357a788df2880542557f603b7f34c6bdcb73538`.
+- `host`: [335404-byte host trace and 24B156 ABI, layer masks, packed rectangles and bounds passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
+  Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc</code>. Revision: `b357a788df2880542557f603b7f34c6bdcb73538`.
+- `device`: [K70U-F45e/boot.lab.bin. Only Apple logo observed. 0xf7 in five matched samples. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
+  Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f0fe149028d82cebed4dee965255bb521723bd87`.
+- `host`: [24B156 arm64e 4K, 120 patches applied. 334493-byte host trace including simulated update frame and negative cases passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `f0fe149028d82cebed4dee965255bb521723bd87`.
-- `device`: [K70U-F45d/boot.lab.bin. Native IOSurface initialization reply confirmed, no first frame. Automatic A. Paused for review.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45d/boot.lab.bin. Native IOSurface initialization reply confirmed, no first frame. Automatic A. Paused for review.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `8ee332600acd12053c6400203cf2c67a82968146`.
-- `host`: [334427 bytes. MSABI actor filter, short and matching reply trace decoding, late method counters and reset windows passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [334427 bytes. MSABI actor filter, short and matching reply trace decoding, late method counters and reset windows passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `8ee332600acd12053c6400203cf2c67a82968146`.
-- `device`: [K70U-F45c/boot.lab.bin. Reused without flashing. Property present, IOSurfaceRoot opened, no MSWAP or MCOMMIT. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45c/boot.lab.bin. Reused without flashing. Property present, IOSurfaceRoot opened, no MSWAP or MCOMMIT. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `device`: [K70U-F45c/boot.lab.bin. 80 s complete. Earlier backboardd SIGKILL prevented selector 82 sampling. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45c/boot.lab.bin. 80 s complete. Earlier backboardd SIGKILL prevented selector 82 sampling. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `host`: [334373 bytes. Trace, error samples and both progress caps passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [334373 bytes. Trace, error samples and both progress caps passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `ba8e760edbcadec65cbe699c3f89bc1b43a57e86`.
-- `device`: [K70U-F45b/boot.lab.bin. Passed the old polling point and opened IOSurfaceRoot, no compositor commit yet. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45b/boot.lab.bin. Passed the old polling point and opened IOSurfaceRoot, no compositor commit yet. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `9228d10d42d669f831ec6854ecf2ff41f8dbd5be`.
-- `host`: [CPU staging and negative configuration, packed frames, 333950-byte trace and reset tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [CPU staging and negative configuration, packed frames, 333950-byte trace and reset tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `9228d10d42d669f831ec6854ecf2ff41f8dbd5be`.
-- `device`: [K70U-F45a/boot.lab.bin. QuartzCore waited for IOAcceleratorES. No compositor frame. Automatic return to A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F45a/boot.lab.bin. QuartzCore waited for IOAcceleratorES. No compositor frame. Automatic return to A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `503c3a852d038e64b82ed6f9da551c3282a1c07e`.
-- `host`: [120 patches applied. 333830-byte synthetic trace passed including stack limits.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [120 patches applied. 333830-byte synthetic trace passed including stack limits.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `503c3a852d038e64b82ed6f9da551c3282a1c07e`.
-- `device`: [K70U-F44z/boot.lab.bin. Active native clients with no observed vsync subscription. No swap. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44z/boot.lab.bin. Active native clients with no observed vsync subscription. No swap. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `50b41e17e754c62270111dbb1a0da9a7961f737a`.
-- `host`: [Pinned display and 320256-byte trace fixtures passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Pinned display and 320256-byte trace fixtures passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `50b41e17e754c62270111dbb1a0da9a7961f737a`.
-- `device`: [K70U-F44y/boot.lab.bin. Native type 0 mobile client opened by backboardd. No recorded swap. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44y/boot.lab.bin. Native type 0 mobile client opened by backboardd. No recorded swap. No visual observation. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `4d39c4b1311b965e8cf2cb4e204ffecd77069e1d`.
-- `host`: [119 patches applied. 318949-byte fixture, extended progress cap and reset retention passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [119 patches applied. 318949-byte fixture, extended progress cap and reset retention passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `4d39c4b1311b965e8cf2cb4e204ffecd77069e1d`.
-- `device`: [K70U-F44x/boot.lab.bin. Both services matched. Owner observed only the XNU Apple logo. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44x/boot.lab.bin. Both services matched. Owner observed only the XNU Apple logo. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ef739ca86ff3c84f4b6556942abe4a053158f4ed`.
-- `host`: [Packed request and state tests passed. 316953-byte trace fixture. Linux media archive and separate AppleKeyStoreState arm64e audit passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Packed request and state tests passed. 316953-byte trace fixture. Linux media archive and separate AppleKeyStoreState arm64e audit passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python drivers/RothkoRamMedia/Test/test_mobile.py DITING zig cc and python3 drivers/NativeKeyStoreEvents/test_closed_boundary.py</code>. Revision: `ef739ca86ff3c84f4b6556942abe4a053158f4ed`.
-- `device`: [K70U-F44w/boot.lab.bin. Panel identity only. One dual-buffer XNU frame recorded. No compositor frame confirmed. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44w/boot.lab.bin. Panel identity only. One dual-buffer XNU frame recorded. No compositor frame confirmed. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `0398a26c265682e47d582109e86150850705dd18`.
-- `host`: [Original 16116-byte ADT expanded to 16284. 16384 accepted in fixture, 16388 rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Original 16116-byte ADT expanded to 16284. 16384 accepted in fixture, 16388 rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/check-iphone-adt.py DEPS DTB and fileset_volume.py --f44 --display-node --ram-var LAYOUT --window-mib 384</code>. Revision: `0398a26c265682e47d582109e86150850705dd18`.
-- `device`: [K70U-F44v/boot.lab.bin. Full 25 s sample. F44u trap not reproduced. Automatic Android A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44v/boot.lab.bin. Full 25 s sample. F44u trap not reproduced. Automatic Android A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `345239fcdebd734e3aefa96fdec5fdec7b1fd6d9`.
-- `host`: [118 patches applied. 315436-byte synthetic trace decoded. Unknown path omitted.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [118 patches applied. 315436-byte synthetic trace decoded. Unknown path omitted.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `345239fcdebd734e3aefa96fdec5fdec7b1fd6d9`.
-- `device`: [K70U-F44u/boot.lab.bin. Retained partial first attempt. Owner saw only the Apple logo. SpringBoard SIGTRAP. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44u/boot.lab.bin. Retained partial first attempt. Owner saw only the Apple logo. SpringBoard SIGTRAP. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and read-only boot timing inspection</code>. Revision: `0d92ee9e8596fdaeb7bed5e49aa03f1f233d8acd`.
-- `host`: [117 patches applied. 315232-byte synthetic trace decoded. Role filter, unknown name, method limit and independent open passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [117 patches applied. 315232-byte synthetic trace decoded. Role filter, unknown name, method limit and independent open passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/resolve-iphone.py DEPS and python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `0d92ee9e8596fdaeb7bed5e49aa03f1f233d8acd`.
-- `device`: [K70U-F44t/boot.lab.bin. Owner saw the Apple logo persist. One XNU submission, two verified layers. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44t/boot.lab.bin. Owner saw the Apple logo persist. One XNU submission, two verified layers. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and owner observation</code>. Revision: `c69641b6a9dc596c09988c1a69cf0eb254c3fa2f`.
-- `host`: [Seven firmware paths, 21 refusals, five pulse cases, physical register order, trace and staging passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [Seven firmware paths, 21 refusals, five pulse cases, physical register order, trace and staging passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_handoff.py, test_trace.py, test_stage.py</code>. Revision: `c69641b6a9dc596c09988c1a69cf0eb254c3fa2f`.
-- `device`: [K70U-F44s/boot.lab.bin. Qualified pair of overlays. START stopped, DSI\_EN did not read back. No drawing. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44s/boot.lab.bin. Qualified pair of overlays. START stopped, DSI\_EN did not read back. No drawing. Automatic A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `1caee39db7f32e510d5c372ae7144e5f60068548`.
-- `host`: [Seven enable paths, 21 refusals, five pulse cases, handoff parity and trace tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [Seven enable paths, 21 refusals, five pulse cases, handoff parity and trace tests passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_handoff.py, test_trace.py</code>. Revision: `1caee39db7f32e510d5c372ae7144e5f60068548`.
-- `device`: [K70U-F44r/boot.lab.bin. Three identical snapshots, CON=0. No rendering. CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44r/boot.lab.bin. Three identical snapshots, CON=0. No rendering. CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `0b9081a95240baae2f3b63ee686b8067086d8a03`.
-- `host`: [116 patches, 28 reads, 21 refusals, 5 pulse states, two staging checks and 313323-byte trace passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_handoff.py)
+- `host`: [116 patches, 28 reads, 21 refusals, 5 pulse states, two staging checks and 313323-byte trace passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_handoff.py)
   Command: <code>python scripts/resolve-iphone.py DEPS and drivers/RothkoRamMedia/Test/test_handoff.py, test_trace.py, test_stage.py and test_panel.cpp</code>. Revision: `0b9081a95240baae2f3b63ee686b8067086d8a03`.
-- `device`: [K70U-F44q/boot.lab.bin. DSIEND 1/1 at 650020 and 650019 ticks. No frame sent. User observed brief flash then black.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44q/boot.lab.bin. DSIEND 1/1 at 650020 and 650019 ticks. No frame sent. User observed brief flash then black.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f2b4d79f1ca0d2da6bd397822b58c562c2978b34`.
-- `host`: [17 rejected states, 3 pulse outcomes, mirrored pixel and boundary checks passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [17 rejected states, 3 pulse outcomes, mirrored pixel and boundary checks passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc -std=c++17 drivers/RothkoRamMedia/Test/test_panel.cpp and test_trace.py, test_stage.py</code>. Revision: `f2b4d79f1ca0d2da6bd397822b58c562c2978b34`.
-- `device`: [K70U-F44p/boot.lab.bin. Command mode busy, layer identities and geometry validated. CHECKFB ready=0. Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44p/boot.lab.bin. Command mode busy, layer identities and geometry validated. CHECKFB ready=0. Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `b154061f2ae28ef02ffe672cd5a470787ddb7c3b`.
-- `host`: [313323-byte synthetic trace passed. Runtime register state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313323-byte synthetic trace passed. Runtime register state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `b154061f2ae28ef02ffe672cd5a470787ddb7c3b`.
-- `device`: [K70U-F44o/boot.lab.bin. GOP, SCANOUT and FBMAP passed. PANEL 0/0/0. 367400-byte first trace CRC OK.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44o/boot.lab.bin. GOP, SCANOUT and FBMAP passed. PANEL 0/0/0. 367400-byte first trace CRC OK.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `07fab8f29810010bee3ba08f62d9a1e8d00d87c7`.
-- `host`: [12 rejected configurations, three pulse cases and frame bounds passed. Signed 24B156 image verified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_panel.cpp)
+- `host`: [12 rejected configurations, three pulse cases and frame bounds passed. Signed 24B156 image verified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_panel.cpp)
   Command: <code>zig cc drivers/RothkoRamMedia/Test/test_panel.cpp and test_trace.py, test_stage.py, strict_fileset.py</code>. Revision: `07fab8f29810010bee3ba08f62d9a1e8d00d87c7`.
-- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44n/boot.lab.bin. Two active UI processes, IOSurfaceRoot match, 367785 bytes retained CRC OK, Android A successful.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `54772fbb77d1e17ce2c63e52d62354b225161305`.
-- `host`: [Incremental kernel build, local strict fileset and signed boot verification passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Incremental kernel build, local strict fileset and signed boot verification passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>python scripts/build-iphone-linux.py DEPS OUT --trust-media ANCHOR --audit-crypto source --ram-var --fast-reset --graphics-seconds 25 and strict_fileset.py</code>. Revision: `54772fbb77d1e17ce2c63e52d62354b225161305`.
-- `host`: [Synthetic trace 313323 bytes. Replay of 115 patches passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Synthetic trace 313323 bytes. Replay of 115 patches passed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `4067c61a05cd9fe958c8ab8629c843bbfa325e68`.
-- `host`: [733 jobs inspected. No dynamic readiness inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/var_input.py)
+- `host`: [733 jobs inspected. No dynamic readiness inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/var_input.py)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect</code>. Revision: `075a08f909b866b7b19c8982733a319fe36054ef`.
-- `host`: [313323-byte trace, timed/panic reset, retained CRC and 115-patch replay passed. Runtime process state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313323-byte trace, timed/panic reset, retained CRC and 115-patch replay passed. Runtime process state pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `ac57b7a6a8d150634760d25c8b8db3003121fa65`.
-- `device`: [K70U-F44m/boot.lab.bin. Positive event deliveries, SpringBoard syscall 128, PID 1 fstat64 at 8192, first trace CRC intact, A fallback 295 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44m/boot.lab.bin. Positive event deliveries, SpringBoard syscall 128, PID 1 fstat64 at 8192, first trace CRC intact, A fallback 295 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `e8efc189e7d65320a5ee4cd21fed2ff01b7ee845`.
-- `host`: [313165-byte host replay, mock PSCI request and 115 patches passed. Hardware reset latency pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313165-byte host replay, mock PSCI request and 115 patches passed. Hardware reset latency pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `e8efc189e7d65320a5ee4cd21fed2ff01b7ee845`.
-- `device`: [K70U-F44l/boot.lab.bin. First sample at 8192 retained, CRC OK, zero trailing bytes, Android A fallback 311 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44l/boot.lab.bin. First sample at 8192 retained, CRC OK, zero trailing bytes, Android A fallback 311 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `f8a074f8ead8ba4ba60502173c0555a2a58031cc`.
-- `host`: [313102-byte synthetic baseline and fast reset simulations passed with forced writer, 430-byte suffix and rolling slot cases.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313102-byte synthetic baseline and fast reset simulations passed with forced writer, 430-byte suffix and rolling slot cases.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `f8a074f8ead8ba4ba60502173c0555a2a58031cc`.
-- `device`: [K70U-F44k/boot.lab.bin. PID 1 passed the previous abort and reached at least 9217 calls. SpringBoard activation candidate, no display confirmation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44k/boot.lab.bin. PID 1 passed the previous abort and reached at least 9217 calls. SpringBoard activation candidate, no display confirmation.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `972fe417e12e5b74d7b13330e8038d4c8b2da101`.
-- `host`: [Synthetic 313070-byte baseline and isolated fast-reset pilot passed, including corruption and retry simulations. Device retention unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Synthetic 313070-byte baseline and isolated fast-reset pilot passed, including corruption and retry simulations. Device retention unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `972fe417e12e5b74d7b13330e8038d4c8b2da101`.
-- `host`: [115 patches applied. Native kernel build succeeded. Runtime state lookup pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/patches/xnu/ios27/0012-public-state.patch)
+- `host`: [115 patches applied. Native kernel build succeeded. Runtime state lookup pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/patches/xnu/ios27/0012-public-state.patch)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `590651770fe2241a394f121d9de1dc67a12291d5`.
-- `device`: [K70U-F44j/boot.lab.bin. RAMVAR 8/0/31, 81/81, call 2854 ENOENT then SIGABRT at call 2858.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44j/boot.lab.bin. RAMVAR 8/0/31, 81/81, call 2854 ENOENT then SIGABRT at call 2858.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `ba1e3c29e3f193ce48c6d27bba39524e0e6fa142`.
-- `host`: [313070-byte synthetic trace and 114-patch replay passed. Signal path not yet tested on device.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [313070-byte synthetic trace and 114-patch replay passed. Signal path not yet tested on device.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `ba1e3c29e3f193ce48c6d27bba39524e0e6fa142`.
-- `device`: [K70U-F44i/boot.lab.bin. RAMVAR 8/0/31, 81/81, 22 successful PID 1 spawns then SIGABRT.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44i/boot.lab.bin. RAMVAR 8/0/31, 81/81, 22 successful PID 1 spawns then SIGABRT.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `90dc0a49337d14a8da14e1e7fe3d42418234170e`.
-- `host`: [F44h trace replay. 24 unique candidate matches across 23 distinct paths. No executable or trace exported.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/var_input.py)
+- `host`: [F44h trace replay. 24 unique candidate matches across 23 distinct paths. No executable or trace exported.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/var_input.py)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect --spawns PMSG</code>. Revision: `857a512abddc8c69386ebe666a2ce2d2cf728614`.
-- `host`: [Identical F44h kernel and trace format in a locally verified payload.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/entry/fileset_volume.py)
+- `host`: [Identical F44h kernel and trace format in a locally verified payload.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/entry/fileset_volume.py)
   Command: <code>python scripts/entry/fileset_volume.py --f44 --window-mib 384 --ram-var LAYOUT ...</code>. Revision: `90dc0a49337d14a8da14e1e7fe3d42418234170e`.
-- `device`: [K70U-F44h/boot.lab.bin. 22/23 PID 1 spawns. Call 1826 mprotect returned 0 before memorystatus panic. Timers mask 1, secondaries 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44h/boot.lab.bin. 22/23 PID 1 spawns. Call 1826 mprotect returned 0 before memorystatus panic. Timers mask 1, secondaries 0.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and local program ID correlation</code>. Revision: `157f9119f0a5bdc82c4161a33652087d0a6020d5`.
-- `host`: [186113-byte synthetic trace and 114-patch replay passed. Runtime service availability pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [186113-byte synthetic trace and 114-patch replay passed. Runtime service availability pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and python scripts/resolve-iphone.py DEPS</code>. Revision: `157f9119f0a5bdc82c4161a33652087d0a6020d5`.
-- `device`: [K70U-F44g/boot.lab.bin. 13/14 successful PID 1 spawns. Last entry 1367 workq\_kernreturn. No panic, PID 1 exit or service identity captured.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44g/boot.lab.bin. 13/14 successful PID 1 spawns. Last entry 1367 workq\_kernreturn. No panic, PID 1 exit or service identity captured.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and var_input.py --inspect --spawns PMSG</code>. Revision: `33a30e0223f94abcb7ceca0f5d8f14c281e06873`.
-- `host`: [Synthetic 186084-byte trace and local catalog lookup passed. No child readiness inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Synthetic 186084-byte trace and local catalog lookup passed. No child readiness inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc and var_input.py --inspect --spawns PMSG</code>. Revision: `fbedbea158064dd2ce7cde8e20466d63e83a1cac`.
-- `host`: [The launchd tracing patch replayed in the 114-patch series for 24B156.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [The launchd tracing patch replayed in the 114-patch series for 24B156.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `33a30e0223f94abcb7ceca0f5d8f14c281e06873`.
-- `device`: [K70U-F44f/boot.lab.bin. RAMVAR 8/0/31, SYS32K and repeated PID 1 event processing. Child readiness and reset cause unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44f/boot.lab.bin. RAMVAR 8/0/31, SYS32K and repeated PID 1 event processing. Child readiness and reset cause unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and bsd/kern/syscalls.master</code>. Revision: `9197763ddabca9a819c9d69ced779addde32df71`.
-- `host`: [114 patches replayed on 24B156 arm64e. Boot timing still needs a device measurement.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [114 patches replayed on 24B156 arm64e. Boot timing still needs a device measurement.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `9197763ddabca9a819c9d69ced779addde32df71`.
-- `device`: [K70U-F44e/boot.lab.bin. Writable RAM Data seeded. VMSTART 43/38/0. ESR 0x72000002 in kernel IPC. No user calls.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44e/boot.lab.bin. Writable RAM Data seeded. VMSTART 43/38/0. ESR 0x72000002 in kernel IPC. No user calls.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and matching native __TEXT_EXEC offset</code>. Revision: `9723e628a6329768bd9ad551fee1185330fca68c`.
-- `host`: [114 patches replayed and 23938616-byte 24B156 arm64e kernel built. Device test pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/build-iphone-linux.py)
+- `host`: [114 patches replayed and 23938616-byte 24B156 arm64e kernel built. Device test pending.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/build-iphone-linux.py)
   Command: <code>python scripts/resolve-iphone.py DEPS and incremental unixnu kernel --skip-prelink</code>. Revision: `9723e628a6329768bd9ad551fee1185330fca68c`.
-- `device`: [K70U-F44d/boot.lab.bin. SystemOS disk3s1, VARPATH 0/0/0, RAMVAR 4/2/0, SWITCH followed by K70PAN. No user calls observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44d/boot.lab.bin. SystemOS disk3s1, VARPATH 0/0/0, RAMVAR 4/2/0, SWITCH followed by K70PAN. No user calls observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG</code>. Revision: `8a468a1be210b46924e706de8c5b0fd5ff826914`.
-- `host`: [Host replay passed with Zig cc, 185489 bytes. The simulated TCR does not measure hardware.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Host replay passed with Zig cc, 185489 bytes. The simulated TCR does not measure hardware.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py clang++</code>. Revision: `da41677bcb5a0356e21c183a4eee5ed1c59e6050`.
-- `host`: [Host replay of 114 ordered patches for iPhone18,2 on 4 KiB arm64e. No device outcome inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [Host replay of 114 ordered patches for iPhone18,2 on 4 KiB arm64e. No device outcome inferred.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `85ae0bca3d111e0aebfb20a58a0d0642a39a91ff`.
-- `device`: [K70U-F44c/boot.lab.bin. SystemOS disk3s1, RAMVAR 4/2/0, 81/81, REGION 83/105/0. Signal 11 at the same unslid address as F44b.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44c/boot.lab.bin. SystemOS disk3s1, RAMVAR 4/2/0, 81/81, REGION 83/105/0. Signal 11 at the same unslid address as F44b.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG and local 24B156 cache address correlation</code>. Revision: `204bb98b5b36031f7a04cc34be42f3d2e0253e4f`.
-- `host`: [Extracted 22 directory attributes. Added nine startup directories and parents. ADT readback changed only the requested property.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `host`: [Extracted 22 directory attributes. Added nine startup directories and parents. ADT readback changed only the requested property.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect --layout LAYOUT</code>. Revision: `ab5f82ca12dfd6b35fb9fa05e5f5425b17dcd94c`.
-- `device`: [K70U-F44b/boot.lab.bin, 966c370. HS-G1 104.86 MiB/s. ACCEPT, SystemOS disk4s1, DYLD\_FLAGS\_8. CALL \#520 syscall 536 returned 0. FAIL and REASON after \#646.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44b/boot.lab.bin, 966c370. HS-G1 104.86 MiB/s. ACCEPT, SystemOS disk4s1, DYLD\_FLAGS\_8. CALL \#520 syscall 536 returned 0. FAIL and REASON after \#646.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG after Android A recovery</code>. Revision: `091c368d39c0c733ef2a3f577ca407fb7d2f08f4`.
-- `host`: [Host resolver replayed 112 patches for arm64e 24B156 including the last two cache trace patches.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/scripts/resolve-iphone.py)
+- `host`: [Host resolver replayed 112 patches for arm64e 24B156 including the last two cache trace patches.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/scripts/resolve-iphone.py)
   Command: <code>python scripts/resolve-iphone.py DEPS</code>. Revision: `091c368d39c0c733ef2a3f577ca407fb7d2f08f4`.
-- `host`: [Simulated 512 KiB pmsg and watchdog registers. Disabled, duplicate, failed and expired reads did not reload. A new valid part reloaded once.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/drivers/RothkoRamMedia/Test/test_trace.py)
+- `host`: [Simulated 512 KiB pmsg and watchdog registers. Disabled, duplicate, failed and expired reads did not reload. A new valid part reloaded once.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/drivers/RothkoRamMedia/Test/test_trace.py)
   Command: <code>python drivers/RothkoRamMedia/Test/test_trace.py zig cc</code>. Revision: `278bc719bfb74fc6bea6284d168af61fa15a2337`.
-- `device`: [K70U-F44/boot.lab.bin, kernel 83823b3, firmware 966c370. HS-G1 104.84 MiB/s, ACCEPT, SYS\_MOUNT\_OK /dev/disk1s1, DYLD\_FLAGS\_8, PID 1, 17/81 positive numbered reads, fcntl \#129 outstanding.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F44/boot.lab.bin, kernel 83823b3, firmware 966c370. HS-G1 104.84 MiB/s, ACCEPT, SYS\_MOUNT\_OK /dev/disk1s1, DYLD\_FLAGS\_8, PID 1, 17/81 positive numbered reads, fcntl \#129 outstanding.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/boot_trace.py PMSG after boot_b header readback and Android A recovery</code>. Revision: `c3c5be6dc71383f82a45d03002e72713e731b377`.
-- `host`: [24B156. Found launchd configuration, log and run directories. The catalog lists 733 jobs. All eight sampled executables resolve to regular files.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `host`: [24B156. Found launchd configuration, log and run directories. The catalog lists 733 jobs. All eight sampled executables resolve to regular files.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>python scripts/entry/var_input.py DITING OS.dmg first-var.tar.gz --inspect</code>. Revision: `c3c5be6dc71383f82a45d03002e72713e731b377`.
-- `device`: [K70U-F43b/boot.lab.bin, firmware 966c370. INIT index=1 errno=0, launchd PID 1. FAULT \#1..32/\#128 all result=0. CALL \#128 returned from 153 with error=0. SYS02K observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F43b/boot.lab.bin, firmware 966c370. INIT index=1 errno=0, launchd PID 1. FAULT \#1..32/\#128 all result=0. CALL \#128 returned from 153 with error=0. SYS02K observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read boot_b identity and pmsg-ramoops-0 after Android A recovery. Decode PID 1 records with python scripts/entry/boot_trace.py PMSG.</code>. Revision: `b441cafa54ce6a9fa8323e0ca12185ef061a75b9`.
-- `device`: [K70U-F42/boot.lab.bin firmware 966c370. HS-G1 104.84 MiB/s. VRFREE VROK\!\! SUBMIT OSR001 OSUUID ROOT BIND POLICY AUTH. owner=1 readonly=1 mount\_device=selected\_device=rootdev=0x1000008 apple\_autherr=80 trust=0 owner\_authorized=0. No ACCEPT. Android A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F42/boot.lab.bin firmware 966c370. HS-G1 104.84 MiB/s. VRFREE VROK\!\! SUBMIT OSR001 OSUUID ROOT BIND POLICY AUTH. owner=1 readonly=1 mount\_device=selected\_device=rootdev=0x1000008 apple\_autherr=80 trust=0 owner\_authorized=0. No ACCEPT. Android A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F42 boot_b header and decode pmsg-ramoops-0 on Android A</code>. Revision: `dce666e3b205a9b91231d786baeeffa3fcaa3b64`.
-- `device`: [K70U-F40/boot.lab.bin firmware 966c370. 480 bytes. G1GOOD VRLOAD VRHEAD VRYLD\! without VRWAKE before publication.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F40/boot.lab.bin firmware 966c370. 480 bytes. G1GOOD VRLOAD VRHEAD VRYLD\! without VRWAKE before publication.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F40 boot_b header and decode pmsg-ramoops-0 on Android A</code>. Revision: `948162fb1b9c7494488cc2cb1a142d7a6b54ea43`.
-- `device`: [K70U-F39/boot.lab.bin firmware 966c370. 1824 bytes. OSPASS SYPASS and NOTIFY OSSYNC OSPUB\! MSTATE OSMAT\! without OSBACK or first upper request.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F39/boot.lab.bin firmware 966c370. 1824 bytes. OSPASS SYPASS and NOTIFY OSSYNC OSPUB\! MSTATE OSMAT\! without OSBACK or first upper request.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F39 boot_b header and decode pmsg-ramoops-0 on Android A</code>. Revision: `6cb891a5850ba8b3f3e475d7fbaf8096126a98c0`.
-- `device`: [K70U-F38/boot.lab.bin firmware 966c370. 1776 bytes. VRREAD at 1201210 us, policy opening 175958 us, OSPASS and SYPASS then SUBMIT. No MSTATE or upper read observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F38/boot.lab.bin firmware 966c370. 1776 bytes. VRREAD at 1201210 us, policy opening 175958 us, OSPASS and SYPASS then SUBMIT. No MSTATE or upper read observed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F38 boot_b header and decode pmsg-ramoops-0 on Android A</code>. Revision: `e8a54f9c33fd9219dfcc10f548feadb6b26a7639`.
-- `device`: [K70U-F37/boot.lab.bin kernel 2801c8d firmware 966c370. 1648 bytes. G1GOOD, VRREAD, VROK\!\!, SUBMIT. 104.92 MiB/s for policy load. No ROOT or AUTH. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F37/boot.lab.bin kernel 2801c8d firmware 966c370. 1648 bytes. G1GOOD, VRREAD, VROK\!\!, SUBMIT. 104.92 MiB/s for policy load. No ROOT or AUTH. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F37 boot_b header and decode pmsg-ramoops-0 on Android A</code>. Revision: `088debee42c0d1d7a9758611add2260ad0616ac9`.
-- `device`: [K70U-F36/boot.lab.bin kernel 243a9e7 firmware 966c370. 272 bytes, reached VRHEAD but no VRHALF or policy decision. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F36/boot.lab.bin kernel 243a9e7 firmware 966c370. 272 bytes, reached VRHEAD but no VRHALF or policy decision. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F36 boot_b header and decode pmsg-ramoops-0 on Android A</code>. Revision: `434a0b1d6e9e7d39fd62a3a61f937dd2c5c08676`.
-- `device`: [K70U-F35/boot.lab.bin on rothko, 966c370. 632 bytes. ROOT and AUTH reported 0x1000006, APFS errno 80, owner\_authorized 0. No ACCEPT or INIT.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [K70U-F35/boot.lab.bin on rothko, 966c370. 632 bytes. ROOT and AUTH reported 0x1000006, APFS errno 80, owner\_authorized 0. No ACCEPT or INIT.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read boot_b header and decode pmsg-ramoops-0 using scripts/entry/boot_trace.py after Android A fallback</code>. Revision: `e23e540e11f5c575572a29310c0f67a8d2c8f6c5`.
-- `device`: [F34 boot.lab.bin handover and 1712-byte device log. OS and SystemOS mounted. Root auth returned 80. The experiment continued to launchd exec and four EL0 faults. No verified root or launchd main loop.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/rothko-lab.md)
+- `device`: [F34 boot.lab.bin handover and 1712-byte device log. OS and SystemOS mounted. Root auth returned 80. The experiment continued to launchd exec and four EL0 faults. No verified root or launchd main loop.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/rothko-lab.md)
   Command: <code>Read F34 boot_b header, sdc93 geometry and pmsg-ramoops-0 on Android A</code>. Revision: `92e33047fe15f42540e1423cc20448f016c722e4`.
-- `device`: [K70U-F26/boot.lab.bin 12 markers in 288 bytes. BASEOK CLASOK LISTEN SUBMIT WHOLER READOK WHOLER APPUUI. The descendant IOMedia UUID matched AppCryptex. Android A booted at 251 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F26/boot.lab.bin 12 markers in 288 bytes. BASEOK CLASOK LISTEN SUBMIT WHOLER READOK WHOLER APPUUI. The descendant IOMedia UUID matched AppCryptex. Android A booted at 251 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 after automatic recovery to Android A</code>. Revision: `356faa9d1799e1870215eca70a07c1500f51c7eb`.
-- `device`: [K70U-F25/boot.lab.bin observed 23 markers in 464 bytes. STORAG BLOCKD BLOCKR IMEDIA MEDBSD before PLATOK, APFSLD APCONT APVOLM VOLBSD SCHEME between ROOTIN and MDGOOD, then RDWAIT. No ROOTOK or MOUNT\!. Android A booted at 250 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F25/boot.lab.bin observed 23 markers in 464 bytes. STORAG BLOCKD BLOCKR IMEDIA MEDBSD before PLATOK, APFSLD APCONT APVOLM VOLBSD SCHEME between ROOTIN and MDGOOD, then RDWAIT. No ROOTOK or MOUNT\!. Android A booted at 250 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 after automatic recovery to Android A</code>. Revision: `e99d90ab3f92bce1416a2027bde175364f2ce253`.
-- `device`: [K70U-F24/boot.lab.bin MDADD\! MDNXSB RDWAIT. XNU registered a memory device with the expected 16 MiB APFS header. No root mount. Android A returned at 253 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F24/boot.lab.bin MDADD\! MDNXSB RDWAIT. XNU registered a memory device with the expected 16 MiB APFS header. No root mount. Android A returned at 253 s.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 after automatic recovery to Android A</code>. Revision: `425700832c9835cdd3ca47f4348a28fa4b7fd085`.
-- `device`: [K70U-F23/boot.lab.bin pmsg REF=3 XOU=102 IPV=01450000 with HCE=0. RDWAIT without ROOTOK or MOUNT. Android A returned at 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F23/boot.lab.bin pmsg REF=3 XOU=102 IPV=01450000 with HCE=0. RDWAIT without ROOTOK or MOUNT. Android A returned at 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `cbd2572fcf7783af8cfa88bb789f8139fb89b2fb`.
-- `device`: [K70U-F22/boot.lab.bin PWR and PHY e2f3000d PDN 0 CAP 55c7051f VER 400 HCE 0 then RDWAIT. No register writes. Recovered A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F22/boot.lab.bin PWR and PHY e2f3000d PDN 0 CAP 55c7051f VER 400 HCE 0 then RDWAIT. No register writes. Recovered A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `ad14ae795d862b4ccef46222512e9f9b3d8a87c7`.
-- `device`: [K70U-F21/boot.lab.bin TOP 07050202 AO 00000000 then RDWAIT. No root or UFS access. Recovered A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F21/boot.lab.bin TOP 07050202 AO 00000000 then RDWAIT. No root or UFS access. Recovered A.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `a530be010bf694746aaf3044a67c503979e3dd2f`.
-- `device`: [F20 boot.lab.bin reached RDXML\! RDCAST RDWAIT TIMED\! with no HFS fallback observed. A recovered after 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [F20 boot.lab.bin reached RDXML\! RDCAST RDWAIT TIMED\! with no HFS fallback observed. A recovered after 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `10a94c94c5192703779c57169b150182e558082e`.
-- `device`: [K70U-F19/boot.lab.bin reached VFSOUT BSDOUT ROOTIN RDWAIT W19:IOMedia TIMED\!. No root mounted. Android A recovered in 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F19/boot.lab.bin reached VFSOUT BSDOUT ROOTIN RDWAIT W19:IOMedia TIMED\!. No root mounted. Android A recovered in 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `f272c74836842514503aecab2890dda73131c676`.
-- `device`: [K70U-F18/boot.lab.bin reached BSD initialization and the call to vfsinit. Android A recovered after 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F18/boot.lab.bin reached BSD initialization and the call to vfsinit. Android A recovered after 253 seconds.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and pmsg-ramoops-0 from Android A after automatic recovery</code>. Revision: `7083ad36cf1debe671590d8d18b1d68151904832`.
-- `device`: [K70U-F17/boot.lab.bin. 17 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F17/boot.lab.bin. 17 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F17 pmsg after Android recovery</code>. Revision: `6f83805afd37012055c4cc675190a9f922330715`.
-- `device`: [K70U-F16/boot.lab.bin. 53 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F16/boot.lab.bin. 53 stage markers ending at SLEEP\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F16 pmsg after Android recovery</code>. Revision: `9e92121a4507e7b0a8b76792543c9ba8b7167c7d`.
-- `device`: [K70U-F15/boot.lab.bin. ITEMOK, PMDONE and CPUDRN followed by another STARTD. Android A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F15/boot.lab.bin. ITEMOK, PMDONE and CPUDRN followed by another STARTD. Android A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read pmsg following F15 recovery</code>. Revision: `e29b2898f6e2be75ef4a431fab0976e460c9d326`.
-- `device`: [K70U-F14/boot.lab.bin. 14 markers through PLATPM. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F14/boot.lab.bin. 14 markers through PLATPM. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F14 boot_b and pmsg following recovery</code>. Revision: `4ba2aea92046db319326aeb556fca29a248ce1ef`.
-- `device`: [K70U-F13/boot.lab.bin. 8 markers through STARTD. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F13/boot.lab.bin. 8 markers through STARTD. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F13 boot_b and pmsg following recovery</code>. Revision: `6ffd8982f892d0f9b0bc0d4dd20f9640bcb67107`.
-- `device`: [K70U-F12/boot.lab.bin. 11 markers through CPUSLP. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F12/boot.lab.bin. 11 markers through CPUSLP. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F12 boot_b and pmsg following recovery</code>. Revision: `fd93b12a53842ece37ed0156a9f86edc50d071de`.
-- `device`: [K70U-F11/boot.lab.bin. 25 markers through VMLIM\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F11/boot.lab.bin. 25 markers through VMLIM\!. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F11 boot_b and pmsg following recovery</code>. Revision: `3029c4975e4b45090a674621cffaf4f20adfbe65`.
-- `device`: [K70U-F10/boot.lab.bin. 8 markers through PLKTXT. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F10/boot.lab.bin. 8 markers through PLKTXT. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F10 boot_b and pmsg following recovery</code>. Revision: `9bd1d072d8d0c69a5dad4a6119ce0a6af43d2596`.
-- `device`: [K70U-F09/boot.lab.bin. 16 markers through LOCKIN. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F09/boot.lab.bin. 16 markers through LOCKIN. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F09 boot_b header and pmsg after A recovery</code>. Revision: `3c5b6e9653fa78a49237f722d1b5900c8566e2a6`.
-- `device`: [K70U-F08/boot.lab.bin. 117 markers through COMMPG after 20 IRQMAP calls. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F08/boot.lab.bin. 117 markers through COMMPG after 20 IRQMAP calls. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F08 boot_b header and pmsg after A recovery</code>. Revision: `83bad2b0c4a6223f7275338a0cdfc4f4592ffb94`.
-- `device`: [K70U-F07/boot.lab.bin. 68 markers through IRQMAP 16. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F07/boot.lab.bin. 68 markers through IRQMAP 16. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F07 boot_b header and pmsg after A recovery</code>. Revision: `58d83995424452d4465ffd2c46e9945812ac2e5b`.
-- `device`: [K70U-F06/boot.lab.bin. 25 markers through DTDATA in IODeviceTreeAlloc.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F06/boot.lab.bin. 25 markers through DTDATA in IODeviceTreeAlloc.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F06 boot_b header and pmsg after A recovery</code>. Revision: `8896f7456ab6bf75a8cf9579602fb5c97091e186`.
-- `device`: [K70U-F05/boot.lab.bin. 41 markers through IOKIT\! including MEMEND, THROK\! and THREAD.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F05/boot.lab.bin. 41 markers through IOKIT\! including MEMEND, THROK\! and THREAD.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F05 boot_b header and pmsg after A recovery</code>. Revision: `26c1db68cdffe464fc327308889791c4a646b3b6`.
-- `device`: [K70U-F04/boot.lab.bin. All 24 markers through KSTART, including VMDONE, CONEND and FIQEND.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F04/boot.lab.bin. All 24 markers through KSTART, including VMDONE, CONEND and FIQEND.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read boot_b header and K70U-F04 records from pmsg after A recovery</code>. Revision: `da1379db3fb52b230e4dca562c206a2c41129dd1`.
-- `device`: [K70U-F03/boot.lab.bin. All 14 markers from MAPPED to VMINIT. HIGHVA, CLOCKD and CPUDON confirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F03/boot.lab.bin. All 14 markers from MAPPED to VMINIT. HIGHVA, CLOCKD and CPUDON confirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read F03 boot_b identity and pmsg after A recovery</code>. Revision: `97e8d2275c8fb344b9a9e56b984161d5c0ecb2f1`.
-- `device`: [K70U-F02/boot.lab.bin via DarwinBoot. STACK\! then TABLES before TCR\_EL1. No post-MMU evidence.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F02/boot.lab.bin via DarwinBoot. STACK\! then TABLES before TCR\_EL1. No post-MMU evidence.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Identify F02 from boot_b and read the two K70U-F02 markers from pmsg-ramoops-0 after A recovery</code>. Revision: `93818f02f74dc3f34da99fbeee1ec841218b909e`.
-- `device`: [K70U-F01/boot.lab.bin. Photo shows UniXNU F01, external menu, DarwinBoot ARM64 and 1220x2712 video parameters. A recovered automatically.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-F01/boot.lab.bin. Photo shows UniXNU F01, external menu, DarwinBoot ARM64 and 1220x2712 video parameters. A recovered automatically.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Compare F01 boot_b readback and the physical display with DarwinBoot output sites</code>. Revision: `776f9227a8b31d32a5f00e0fefc54dd2a8c8874c`.
-- `device`: [K70U-uefi-68e275f/boot.lab.bin on boot\_b. Owner observed UEFI. Exact menu and DarwinBoot unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-uefi-68e275f/boot.lab.bin on boot\_b. Owner observed UEFI. Exact menu and DarwinBoot unconfirmed.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Check B selection in hardware fastboot and observe the display after reboot</code>. Revision: `6903f2f21b0a39ba433518d9bd9af687202d6d71`.
-- `device`: [K70U-b1720b/boot.lab.bin K:0802000d. The static pending banner changed to a checked early clock result in ramoops.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b1720b/boot.lab.bin K:0802000d. The static pending banner changed to a checked early clock result in ramoops.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read console-ramoops-0 and run banner_evidence.py on the installed boot_b body with the local Mach-O</code>. Revision: `6a049de3b9a0f66b83b2ef50a7e96c6ebfdebf09`.
-- `device`: [K70U-b1720a/boot.lab.bin L:a6712d02. The boot\_b readback and previous kernel banner agree. All three negative refresh markers were rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b1720a/boot.lab.bin L:a6712d02. The boot\_b readback and previous kernel banner agree. All three negative refresh markers were rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read console-ramoops-0 and run banner_evidence.py on the installed boot_b body with the local Mach-O</code>. Revision: `78d24eda668ca6f8017dcdf64a14f7c8dd4e4b24`.
-- `device`: [K70U-b17209/boot.lab.bin L:80712d02. The boot\_b readback and previous kernel banner agree. All three negative refresh markers were rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17209/boot.lab.bin L:80712d02. The boot\_b readback and previous kernel banner agree. All three negative refresh markers were rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>Read console-ramoops-0 and run banner_evidence.py on the installed boot_b body with the local Mach-O</code>. Revision: `d1ac6384006c4b15634774698d3aceb6adc076c4`.
-- `device`: [K70U-b17208-d01/init\_boot.img and vbmeta.img ran. XNU L:00002d02, PID 1 gate 0, no module request, black panel. A restored.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17208-d01/init\_boot.img and vbmeta.img ran. XNU L:00002d02, PID 1 gate 0, no module request, black panel. A restored.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `2721d92f5466f7ef875ff758e516b07ea991cb25`.
-- `device`: [K70U-b17208/boot.lab.bin returned L:00002d02. The display helper counted both boot layers. The panel did not show the logo.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17208/boot.lab.bin returned L:00002d02. The display helper counted both boot layers. The panel did not show the logo.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `d6e442e4c9bd14dd87409272fab6bac5c3d0ca3b`.
-- `device`: [K70U-b17207/boot.lab.bin returned P:087bc001. The marker joins the observed SecureDT root and initialized flag. Negative cases rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17207/boot.lab.bin returned P:087bc001. The marker joins the observed SecureDT root and initialized flag. Negative cases rejected.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `13e5c840465f733cf2a9e068ba4f7119230e98a5`.
-- `device`: [K70U-b17206/boot.lab.bin returned N:07e53ff1. The EL1t vector handled the SVC prefix. The diagnostic handler checked ELR and SPSR and executed ERET.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U-b17206/boot.lab.bin returned N:07e53ff1. The EL1t vector handled the SVC prefix. The diagnostic handler checked ELR and SPSR and executed ERET.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `475afaa8e5f57e9a7351ba9686fb845625d5a580`.
-- `device`: [K70U b17205 boot\_b logged S:56007205 after a high EL1h SVC, exception return and descriptor checks. The active A system recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U b17205 boot\_b logged S:56007205 after a high EL1h SVC, exception return and descriptor checks. The active A system recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `e2909f9a35fa5960fff73129f357995fa4b4110e`.
-- `device`: [K70U b17204 boot\_b returned H:07000681 after XNU configured TCR, TTBR0, TTBR1 and MAIR. The diagnostic shim enabled translation and executed at a high VA.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [K70U b17204 boot\_b returned H:07000681 after XNU configured TCR, TTBR0, TTBR1 and MAIR. The diagnostic shim enabled translation and executed at a high VA.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `ca41c4274d9a9fadfd60dcab500728a41598e557`.
-- `device`: [Redmi K70 Ultra b17203 boot\_b recorded T:43a00601 after checking both roots and 12 pairs of bootstrap descriptors. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/archive/rothko-lab-f01-f26.md)
+- `device`: [Redmi K70 Ultra b17203 boot\_b recorded T:43a00601 after checking both roots and 12 pairs of bootstrap descriptors. A recovered.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/archive/rothko-lab-f01-f26.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' and inspect the prior kernel version line against boot_b</code>. Revision: `622293df7b1751afc1961a3370450947baf517bd`.
-- `device`: [Redmi K70 Ultra boot\_b b17202 recorded X:425b7001 at EL1 through the XNU entry and boot\_args loads. Intentional return before MMU. Automatic fallback to A succeeded.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/entry-b17202.md)
+- `device`: [Redmi K70 Ultra boot\_b b17202 recorded X:425b7001 at EL1 through the XNU entry and boot\_args loads. Intentional return before MMU. Automatic fallback to A succeeded.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/entry-b17202.md)
   Command: <code>adb exec-out su -c 'cat /sys/fs/pstore/console-ramoops-0' | python scripts/legacy/banner_evidence.py /local/K70U-b17202/boot.lab.bin /local/clean-native.macho</code>. Revision: `3240c0cef6dddabbc8e3c3945ea5af91a5f46c69`.
-- `host`: [Compiler checks passed for runtime authenticated null operations. Static authenticated null initialization and hardware PAC remain unqualified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/ceadf9334f0a195e1f802dd428aa1d3576b35c34/docs/linux-build.md)
+- `host`: [Compiler checks passed for runtime authenticated null operations. Static authenticated null initialization and hardware PAC remain unqualified.](https://github.com/ikun514/K70U-UniXNU-Port/blob/9252e7038836a9d087b678d18d4de25958e41c59/docs/linux-build.md)
   Command: <code>MAKEFLAGS=-j32 python3 scripts/build-iphone-linux.py ../deps ../full-b -j 48</code>. Revision: `c94ea7278c0257aaa2552c605efd46d8dc2d37ad`.
 
 </div>

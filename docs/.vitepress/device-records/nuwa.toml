@@ -43,7 +43,7 @@ kind = "device"
 reference = "docs/verification-ios18.md"
 command = "python3 ../UniXNU-upstream/scripts/porting-record.py check --device . && COM5 status"
 revision = "fe4a08421e31a97cb37cb81749147f9e7c447561"
-result = "Booted vendor_boot_ios18_w123_all.img (SHA-256 dc6e7b6c5e92d8a92081c3d3fc5922cf29815ecb9c7fef0177c690d9e920bbe9) on slot b (2x boot verified: ADDN files=39 wr=0 same=39 fail=0, #45/#44 closed, #38 opaque, HOME_SWIPE10X REPEAT avg=113.11fps p99=16.59ms THERM=50.1->56.9C, boot-time stage1=45.0s stage2=22.9s, SLEEP asleep_ms=135814 spur=0 rc=0, crashes=0, LAST_HANG none, GPUL=982/0/0/0)."
+result = "Booted vendor_boot_ios18_final_clean.img (SHA-256 7a78977f622b523c8b10161580a49c1f181fe43f9baeaa31186ed85f3a401344) on slot b: ADDN files=39 wr=0 same=39 fail=0, SLEEP st=1 phase=1 entries=1 pwr_wakes=1 wifi_m3=0 usb_inh=1 asleep_ms=77206 spur=0 rc=0, GPUL=645/0/0/0, UFS aq=46779/46779 aq_e=0x0 poison=0/0/0, DATA st=2 er=0, BAT 100%/4467mV/ma=0, THERM 48.3/47.5/47.3C, crashes=0, LAST_HANG none."
 
 [[area]]
 id = "firmware"
@@ -83,7 +83,7 @@ paths = [
 inputs = ["SM8550 3+4+1 EPSS DVFS tables", "PSCI v1.1 suspend states"]
 configuration = ["PSCI mode=1 active / mode=2 screen-off deep sleep", "X3 dual-gate + AST_QUANTUM up-migrate + lsb_next rotation", "connectivity TG E-steering", "WI/quantum perfcontrol v7 boost", "ThermalPolicy slew-rate clamping"]
 procedure = ["Run host policy tests and verify 8-core online + 4-track NUWABIN1 + 120s screen-off deep sleep on device"]
-findings = ["Closed #42: landed X3 dual-gate, AST_QUANTUM Gold->Prime up-migrate, BG Prime isolation, priority-tiered lsb_next rotation, 64 KiB vm_object preheat, connectivity TG isolation (coreaudiod exempt), and WI/quantum v7 instant CPU/GPU boost (300ms touch / 200ms hold)."]
+findings = ["All 8 CPUs online; added tcp_log.o/udp_log.o leaf-object replacement (net_log_objects.py) silencing XNU 11417 DEVELOPMENT network log spam (3x live COM5 klog dumps: tcp/udp=0) and ThermalProbe.h TSENS [-40C, +150C] range bounds guard."]
 completion = ["HOME_SWIPE10X_post_w12 REPEAT avg=108.69fps p50=8.27ms p95=16.58ms p99=16.63ms 1%low=60.11fps >=3x=0.0%; SLEEP st=1 phase=1 entries=2 pwr_wakes=2 asleep_ms=155308 spur=0 rc=0; THERM cpu=38.1C gpu=38.5C ddr=38.2C cap=100%/L8."]
 limits = ["Unplugged battery mA drain measurement remains open in ISSUES.md (#28/#20)."]
 next_action = ["Measure unplugged screen-off standby drain and tune background CPUMON (#32)."]
@@ -156,12 +156,12 @@ paths = [
   "scripts/policies/**",
 ]
 inputs = ["SM8550 UFS 4.0 LUNs", "RetainedPersist Data store"]
-configuration = ["kUcdStride=4096", "kMaxPrds=192", "kPipe=16", "Stage 1 cross-thread async read pool (31-slot, 16-write cap)"]
-procedure = ["Run host ASan+UBSan async test and verify UFS async/zero-copy counters, poison=0/0/0, and DATA mount across reboots"]
-findings = ["Landed Wave 2 Stage 1 cross-thread async read path with dedicated ufs-cb completion ring, atomic watchdog claim, and doorbell-before-mark_async_active ordering; SM8550 silicon probe confirmed CAP.MCQS=0 (cap=0x3587031f, mcq=0x0, ver=0x400), ruling out MCQ Stage 2 in this firmware view."]
-completion = ["UFS aq=22006/22006/2/0 zc=22020/30837 poison=0/0/0 coh=1/1; DATA st=2 gib=210 er=0; COM5 online in 23.5s."]
-limits = ["LaunchServices .csstore persistence remains disabled to preserve all 50+ system apps (#9)."]
-next_action = ["Investigate lsd .csstore validation fields before re-enabling persistence (#9)."]
+configuration = ["kUcdStride=4096", "kMaxPrds=192", "kPipe=16", "31-slot cross-thread async R/W pool (16-write cap, thread-agnostic WriteFlushGate)"]
+procedure = ["Run host ASan+UBSan+TSan async/telemetry/window tests and verify ufs-bench, ufs-wbench, aq_r/aq_w counters, poison=0/0/0, and DATA mount across reboots"]
+findings = ["Closed #33: fixed runBatch() index-0 zombie-slot HoL inversion with out-of-order sliding-window harvesting (seq1=1296->seq16=3142MB/s, r4k1=13730->r4k16=164782IOPS avg=6us, err=0); replaced thread-owned IORWLock flushRw with thread-agnostic WriteFlushGate and preCb commitRun/endWrite ordering to enable true cross-thread async writes (sync_seq=798->async_seq=1736MB/s 2.18x, async_w4k16=295910IOPS, verr=0, aq_w=23645/23645, aq_e=0x0, DATA st=2 er=0); fixed DME_GET return-value inversion (HS-Gear5x2: tx:HG5x2/rx:HG5x2/hs:A)."]
+completion = ["UFS2 link=pm:0x11/tx:HG5x2/rx:HG5x2/hs:A wb=st:2/en:1/fl:0x7->0x7/life:6/av:10/cur:6144 iacr=0x81010401; UFS_BENCH rc=0 st=0 seq1=1296MB/s seq16=3142MB/s r4k1=13730IOPS(avg=72us,p99=82us) r4k16=164782IOPS(avg=6us) err=0; UFS_WBENCH rc=0 sync_seq=798MB/s async_seq=1736MB/s sync_w4k16=288898IOPS async_w4k1=111255IOPS async_w4k16=295910IOPS verr=0 aqw_dt=127; aq=45666/45666/1/5 aq_r=22021/22021 aq_w=23645/23645 aq_e=0x0; DATA st=2 er=0."]
+limits = ["LaunchServices .csstore persistence remains disabled to preserve all 50+ system apps (native_ls_store_drop retained)."]
+next_action = ["Maintain UFS 4.0 async R/W and HS-Gear5x2 baseline; monitor poison/aq_e counters on future kernel updates."]
 
 [[area.evidence]]
 kind = "device"
@@ -186,10 +186,12 @@ paths = [
   "package/NuwaPanelProbe.cpp",
   "package/NuwaPanelLtpoPolicy.h",
   "package/NuwaWakeRampPolicy.h",
+  "package/NuwaBacklightCurve.h",
   "package/AppleARMBacklight.cpp",
   "package/BootProgressDisplay.h",
   "package/tests/test_nuwa_panel_ltpo_host.c",
   "tests/test_nuwa_wake_ramp_host.c",
+  "tests/test_nuwa_backlight_curve_host.c",
   "scripts/build-nuwa-legacy-display-27.py",
   "scripts/derive-nuwa-display-abi.py",
 ]
@@ -214,6 +216,13 @@ reference = "tests/test_nuwa_wake_ramp_host.c"
 command = "clang -O0 -g -Wall -Wextra -Werror -fsanitize=address,undefined -Ipackage tests/test_nuwa_wake_ramp_host.c -o /tmp/t && setarch x86_64 -R /tmp/t"
 revision = "fe4a08421e31a97cb37cb81749147f9e7c447561"
 result = "TEST_NUWA_WAKE_RAMP PASS (Q16 ease-out ramp, timeout, sleep/dim interrupts)."
+
+[[area.evidence]]
+kind = "host"
+reference = "tests/test_nuwa_backlight_curve_host.c"
+command = "clang -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -Ipackage tests/test_nuwa_backlight_curve_host.c -o /tmp/t && setarch x86_64 -R /tmp/t"
+revision = "fe4a08421e31a97cb37cb81749147f9e7c447561"
+result = "TEST_NUWA_BACKLIGHT_CURVE PASS (33-pt Q16 LUT gamma=2.2, zero-float, monotonicity, wake-ramp compat)."
 
 [[area.evidence]]
 kind = "source"
@@ -404,8 +413,10 @@ paths = [
   "package/ShengBattery.cpp",
   "package/NuwaBatteryPolicy.h",
   "package/NuwaChargePolicy.h",
+  "package/power/NuwaPowerOptPolicy.h",
   "tests/test_battery_wake_policy_host.c",
   "tests/test_nuwa_charge_policy_host.c",
+  "tests/test_nuwa_power_opt_host.c",
 ]
 inputs = ["SM8550 ADSP PMIC battmgr", "UCSI type-C controller"]
 configuration = ["XM_PROP_MTBF_CURRENT = 0x62", "event-driven UCSI backoff", "chg-limit bypass control"]
@@ -435,6 +446,13 @@ reference = "tests/test_nuwa_charge_policy_host.c"
 command = "clang -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -Ipackage tests/test_nuwa_charge_policy_host.c package/ShengBattmgr.c -o /tmp/t && /tmp/t"
 revision = "fe4a08421e31a97cb37cb81749147f9e7c447561"
 result = "TEST_NUWA_CHARGE_POLICY PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "tests/test_nuwa_power_opt_host.c"
+command = "clang -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -Ipackage tests/test_nuwa_power_opt_host.c -o /tmp/t && setarch x86_64 -R /tmp/t"
+revision = "fe4a08421e31a97cb37cb81749147f9e7c447561"
+result = "TEST_NUWA_POWER_OPT PASS (idle tail step-down, IFPC quiet guard, USB backoff)."
 
 [[area]]
 id = "packaging"

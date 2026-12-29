@@ -29,23 +29,28 @@ evidence = [
   { kind = "source", reference = "scripts/patch-sandbox-collections.py", result = "Replaces the sandbox profile collections with 24N124's." },
   { kind = "source", reference = "configs/axrpuck_defconfig", result = "A kernel build from an empty output tree passed under visionos-27.2.1-24N124 on 2026-12-22, without warnings in the kernel passes' output." },
   { kind = "source", reference = "patches/xnu-12377/niobe-arkitd.patch", result = "com.apple.fairplayd.H2 is switched off beside arkitd: it cannot start here, and callers waited for it without end. On 2026-12-28 Freeform and the App Store opened with it off (v577)." },
+  { kind = "source", reference = "patches/xnu-12377/niobe-panic-told.patch", result = "tmp/v597-sway.img stopped with an empty panic log, a panic within a panic. The patch is built and linked in both kernels and boots (v598); no panic has used it yet." },
+  { kind = "source", reference = "board.toml", result = "v600: a pinch draws in Freeform. text_fixups lets its isVirtualDevice say yes; before, its own debug lines said the pen refuses a finger touch, and the canvas moved." },
 ]
 
 [[area]]
 id = "firmware"
 status = "implemented"
 components = ["DarwinBoot"]
-paths = ["proprietary-files.txt", "reports/**"]
+paths = ["proprietary-files.txt", "reports/**", "sources/**"]
 inputs = ["Mu-Silicium fork with NiobePkg and axrpuckPkg; the stock ABL loads it with fastboot boot; no stock Qualcomm DXEs."]
 configuration = ["FD_BASE 0xA7100000, FD_SIZE 0x300000; boot shim at 0xa8000000; RAM-emulated variables; DEBUG log in the RAM mailbox at 0xc1500000."]
 procedure = ["Pack boot shim, firmware volume, Linux fallback and FAT payload into one kernel image; boot it with fastboot boot only."]
 findings = ["The stock ABL rejects a boot.img ramdisk, so the payload travels in the kernel blob and an FDT copy hands it to UniXNURamDiskDxe.", "The UEFI memory map needs the HLOS RAM regions from ABL's FDT; without them DarwinBoot has no room for its window."]
 completion = ["The firmware enters the UniXNU menu from the payload and DarwinBoot hands off to XNU."]
 limits = ["Tethered only: nothing is installed to flash."]
-next_action = ["Publish the firmware platform packages."]
+next_action = ["Give the firmware packages and the drivers in sources/ repositories of their own."]
 evidence = [
   { kind = "source", reference = "reports/bringup-2026-12-16.md", result = "First firmware boots, payload discovery and the Android chainload." },
   { kind = "source", reference = "proprietary-files.txt", result = "Names the optional radio and video processor files a user takes from their own puck; none is pinned or included." },
+  { kind = "source", reference = "sources/README.md", result = "The firmware packages, the GPU driver, the older Metal driver, hardware video and the visionOS bluetoothd tools as patches on public revisions; fetch.py rebuilt the four that are commits from GitHub with the same trees as ours; the firmware packages came out the same files, its build from there has not been tried." },
+  { kind = "source", reference = "sources/Adreno830.patch", result = "Now with 64 GiB of GPU addresses: windows of 1 GiB for 55 apps. Dusklight, which stopped at its first buffers with 384 MiB, draws its title scene in tmp/v598-sway.img (2026-12-28). fetch.py makes the same tree." },
+  { kind = "source", reference = "sources/Adreno830.patch", result = "v601's driver patch: the GPU's temperature sensors on niobe and the governor's window. fetch.py builds the same tree from the public base." },
 ]
 
 [[area]]
@@ -158,6 +163,10 @@ evidence = [
   { kind = "source", reference = "xr/AxrpuckXr.c", result = "Says every ten seconds how many pictures of a layer had no known head pose, if there were any." },
   { kind = "source", reference = "xr/AxrpuckMove.h", result = "Screenshots and recordings have the drawn hands too, and what is black in them lets the room's picture through. Seen on 2026-12-28 with a made-up hand in a screenshot, in the same shape as on the display; xr/tests/HandsPicture.m checks it on the Mac." },
   { kind = "source", reference = "package/AxrpuckDp.cpp", result = "wb-sweep=1 tries 5 to 13 ms. On 2026-12-28 a film in full screen with an environment around it reached 57 of 72 pictures a second at 8 to 12 ms alike, the same film in its window up to 72: the compositor waits for the long passes of backboardd, which drew about 21 pictures a second." },
+  { kind = "source", reference = "xr/AxrpuckPlaces.h", result = "v597, film in full screen: 48 to 89 of 720 refreshes had no place of the head, because the poses came over 0.1 s late. v598, poses from a thread with a time constraint: 0 of 720 with film and environment, also while seven apps started. Their windows were up to 2 s old then, and 78 of 720 pictures were older than the one second of kept places; two seconds are kept since. The wearer has not judged it yet." },
+  { kind = "source", reference = "xr/AxrpuckReach.h", result = "A pinch from a distance carries as far as with Apple's own code for real hands (24N124: distance, speed, 1.25 to the side and in depth), which simulated hands go past: until now a metre was a metre. The wearer found resizing windows much better on 2026-12-28 (v608), moving them not: a moved window lies on the line from the head or shoulder through the hand and is amplified already. Since then its pinch is left alone and smoothed instead: 12 ms late at 20 cm a second, a tremble of 1.2 mm becomes 0.4 (test_reach in xr/tests, on a Mac). Not yet worn." },
+  { kind = "source", reference = "xr/AxrpuckHandOver.h", result = "Drag and drop with a pinch: druid asks backboardd for the touch, and the simulated hands' source (24N124, AttentionEventProvider) may only hand one over when its byte 0x11 is set, which nothing found in visionOS does. On 2026-12-28 without it: could not detach touches; with it an icon of the Home View followed the hand and was dropped in a new place." },
+  { kind = "source", reference = "xr/AxrpuckReach.h", result = "Window moves are left to visionOS's own scaling and only smoothed: seen through the two begin methods of RSPlacementServer, which are sent as messages. The method both share is called directly, so replacing it did nothing. On 2026-12-28 the made-up hand moved a window out and back, and the library said so." },
 ]
 
 [[area]]
@@ -185,6 +194,7 @@ evidence = [
   { kind = "source", reference = "package/tests/smmu_host.cpp", result = "Not input: the host test of the translation bank of area video." },
   { kind = "source", reference = "package/tests/wireless_host.c", result = "Not input: the host test of area wireless, kept with the other tests." },
   { kind = "source", reference = "package/AxrpuckHeadTrack.h", result = "While the camera tracker holds the upright, the accelerometer no longer tilts the head; the tracker's own lean is corrected by at most 1.5 degrees a second. Checked on the host by headtrack_host.c and headplace_host.c and by a replay of recorded turns; not yet judged by a wearer." },
+  { kind = "source", reference = "package/AxrpuckTouch.cpp", result = "The keyboard for keys from the Mac is unplugged ten seconds after the last key: while it is attached visionOS shows a bar without keys. Plugged and unplugged three times in one run, and the full keyboard came up afterwards" },
 ]
 
 [[area]]
@@ -205,6 +215,8 @@ evidence = [
   { kind = "source", reference = "scripts/data/mesa/ir3-mad-mixed-size-delay.patch", result = "The mad timing rule, with the measurement it comes from." },
   { kind = "source", reference = "scripts/axrpuck_video.py", result = "Not GPU: called by build-axrpuck-gpu.py, which fills the kernel archive, for area video." },
   { kind = "source", reference = "scripts/axrpuck_wireless.py", result = "Not GPU: called by build-axrpuck-gpu.py, which fills the kernel archive, for area wireless." },
+  { kind = "source", reference = "package/AxrpuckGpuBoard.cpp", result = "The compositor has its own GPU ring and interrupts other jobs (gpu-preempt, on by default): a film in full screen with an environment draws 72 of 72 pictures a second instead of 57 (v595, 2026-12-28), and reaches the GPU after 0.2 to 0.7 ms instead of 3.5 to 4.2. Needs a NativeMetal that forbids the switch inside tiled passes; without that the GPU hung within a minute. Two new lines every 10 s: gpu switch, gpu wait." },
+  { kind = "source", reference = "package/AxrpuckGpuBoard.cpp", result = "v601: the driver reads gpuss-0..7 (tsens1 sensors 5..12) and its governor runs the GPU at 576 to 753 MHz instead of a fixed 576. Film in full screen with an environment: 35 instead of 29 new window pictures a second, 17 instead of 38 ms old; six windows with an environment: 20 instead of 16. GPU at 65 C, no hang." },
 ]
 
 [[area]]
@@ -276,6 +288,7 @@ next_action = ["Play media in an app; report the output latency."]
 evidence = [
   { kind = "source", reference = "hal/AxrpuckAudio/README.md", result = "Null-sink CoreAudio driver." },
   { kind = "source", reference = "package/AxrpuckDpAudio.cpp", result = "DisplayPort playback through the ADSP: 48000 frames/s for nine minutes, no stall; the test tone was heard on the monitor and visionOS's own sound was recorded from the port." },
+  { kind = "source", reference = "hal/AxrpuckAudio/AxrpuckAudioPlugin.m", result = "12 dB of make-up gain instead of 18, which was a little loud in the glasses (the user's wish)" },
 ]
 
 [[area]]
@@ -317,13 +330,21 @@ evidence = [
   { kind = "source", reference = "userspace/apps/installer.m", result = "A pushed file is moved from its end and cut off the received copy as it goes, so that it needs its room only once: 200 MB came back unchanged on 2026-12-28, at 58 MB/s." },
   { kind = "source", reference = "userspace/glassesd/slamalign.h", result = "The lean between the tracker's upright and the kernel's, for the kernel to follow; tests/align_test.c. The tracker rests after 30 s off the head: on 2026-12-28 the load without a wearer fell from 39 to 14 percent, together with the lower clocks." },
   { kind = "source", reference = "userspace/hands/main.cpp", result = "The four threads of the hand tracker have a fixed priority above ordinary programs, and a hand that is missed for up to 150 ms stays (handworld.h, tests/handworld_test.c). The log says 4 of 4 threads; the rate under load is not measured yet." },
+  { kind = "source", reference = "userspace/apps/keys.py", result = "Sends to the newest control socket: the bridge starts a new folder each time it finds the puck again (2026-12-28)." },
+  { kind = "source", reference = "userspace/glassesd/headfeed.c", result = "The poses come from a thread with a time constraint since 2026-12-28: on a busy processor they were over 0.1 s late, and windows stuck to the head for that long (xr/AxrpuckPlaces.h)." },
+  { kind = "source", reference = "userspace/hands/tests/hands_madeup.cpp", result = "DRAW=300 sh build.sh madeup: a made-up hand that pinches and moves; with it Freeform drew a marker stroke on v600 and moved the canvas on v599. logs PROGRAM.debug passes debug lines on, PROGRAM.off undoes it." },
+  { kind = "source", reference = "userspace/glassesd/headsway.h", result = "2026-12-28: a made-up head comes down onto the lower rows of the keyboard in half degrees (head-sway=3) while a made-up hand pinches (KEYS=1) or touches along the line of sight (KEYS=2). In web search and text layouts every letter was the key at the line of sight: m up to 22.0 degrees down, period or return from 22.5, whether the pinch came 0, 200 or 800 ms after the head stopped. The wearer's taps that land one row too high are not reproduced yet." },
+  { kind = "source", reference = "userspace/glassesd/glassesd.mm", result = "RealityKit waits for shaders it has to build (com.apple.re.compilePipelinesSynchronously); before, the first finger near a keyboard made all keys vanish for about 0.1 s after each start" },
+  { kind = "source", reference = "userspace/glassesd/headsway.h", result = "Test pattern with the made-up head also 10 cm lower, higher and further back. In place and 10 cm lower, pinch and finger typed the key looked at in the lowest two rows of the keyboard" },
+  { kind = "source", reference = "userspace/hands/build.sh", result = "A made-up build sets the real app aside only when it is complete, and puts it back" },
+  { kind = "source", reference = "userspace/hands/pinch.h", result = "Pinches of fingers that stay far apart: how much closer they must come grows with the gap that is left. Replayed on the finger gaps of six real sessions with 753 pinches: 48 that never closed are gone, none of the 610 in which the fingers touched" },
 ]
 
 [[area]]
 id = "packaging"
 status = "planned"
 components = []
-paths = ["scripts/package.sh", "scripts/patch-sandbox-collections.py", "package/.gitkeep"]
+paths = ["host/**", "scripts/package.sh", "scripts/patch-sandbox-collections.py", "package/.gitkeep"]
 inputs = ["Boot image: shim, firmware volume, Linux fallback and the compressed FAT payload."]
 configuration = ["The upstream bootimg path is not used: the ABL rejects boot.img ramdisks and vendor_boot must stay stock."]
 procedure = ["./unixnu build kernel payload -D ../UniXNU-axrpuck, then pack the payload into the kernel image."]
@@ -333,6 +354,9 @@ limits = ["The boot image packer and the USB block server live outside this repo
 next_action = ["Move the packer into this repository."]
 evidence = [
   { kind = "source", reference = "userspace/README.md", result = "Which programs the add-on carries, and how each is built; patch-sandbox-collections.py changed in a comment only." },
+  { kind = "source", reference = "host/README.md", result = "The scripts on the Mac that pack, start and drive an image, copied from the private workspace in which they built tmp/v599.img. No image has been built from a fresh clone of this repository." },
+  { kind = "source", reference = "host/tools/puck_dev/image.sh", result = "v601 is packed without gpu-level: the driver picks the GPU clock itself (576 to 753 MHz)." },
+  { kind = "source", reference = "host/tools/puck_dev/worn.py", result = "Whether somebody wears the glasses is read from the whole log and from the tracker's line too; try.sh with FORCE=1 ignores hands but never a sensor that says worn" },
 ]
 
 [[area]]

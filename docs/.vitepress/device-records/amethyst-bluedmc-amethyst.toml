@@ -333,7 +333,7 @@ inputs = [
 ]
 configuration = [
   "sheng-touch-hid=1 publishes touches as a HID digitizer; amethyst-touch-ids=N cycles contact identifiers 1..N (default 8); amethyst-touch-record-button=1 records frames until a button press.",
-  "Typing tuning (GoodixBerlinDiff.h GoodixDiffTuning): amethyst-touch-hold=N frames to start a press (default 3), amethyst-touch-release=N weak frames to end a moving press (3), amethyst-touch-tap-release=N to end a tap (2), amethyst-touch-rollover=0 turns the two-finger rollover off.",
+  "Typing tuning (GoodixBerlinDiff.h GoodixDiffTuning): amethyst-touch-hold=N frames to start a press (default 3), amethyst-touch-release=N weak frames to end a moving press (3), amethyst-touch-tap-release=N to end a tap (2), amethyst-touch-rollover=0 turns the two-finger rollover off. amethyst-touch-split=0 lets a contact jump to another finger again (fast typing then slides from key to key); amethyst-touch-log-presses=1 logs the last six press positions (they show what was typed) instead of the contact counts.",
 ]
 procedure = [
   "pack-log.py --touch-snapshot --touch-goodix --touch-frames --touch-hid --buttons, boot, read the AmethystTouch and AmethystHid rows in the pulled log.",
@@ -487,7 +487,8 @@ inputs = [
 ]
 configuration = [
   "No network component is selected.",
-  "bt=1..5 (off without it) runs package/bluetooth in stages behind a settled Wi-Fi: 1 reads and logs, 2 UART loopback, 3 chip version, 4 firmware, 5 transport for bluetoothd. Host-tested only (scripts/test-bluetooth.py).",
+  "bt=1..5 (off without it) runs package/bluetooth in stages behind a settled Wi-Fi: 1 reads and logs, 2 UART loopback, 3 chip version, 4 firmware, 5 transport for bluetoothd. Stage 4 ran on the phone (kaud103-bt); stage 5 is host-tested only (scripts/test-bluetooth.py).",
+  "bt=5 also needs bluetooth-bin/ and bluetooth-lib/ in the add-on (scripts/build-bluetooth-userspace.py: a patched, re-signed bluetoothd, never committed); patches/xnu/native-bluetooth-runtime-mounts.patch shows them over /usr/sbin and /usr/lib. Without them the OS's own programs run. Not run on the phone.",
   "amethyst-wifi=3 keeps VERSION/ACK only; amethyst-wifi=4 opts into one IPCRTR OPEN/ACK probe.",
   "amethyst-wifi=7 adds one RX_INTENT_REQ grant (a 1,024-byte intent then RX_INTENT_REQ_ACK) to the mode 6 receive checkpoint; mode 6 is unchanged.",
   "amethyst-wifi=9 runs QRTR name-service discovery on the open IPCRTR channel for up to 10 s: Sheng QcomQrtr (vendored unchanged, node 1) over a GLINK pump with a remote intent table, TX_DATA, RX_DONE, intent requests and READ_NOTIF.",

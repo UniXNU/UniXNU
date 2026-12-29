@@ -6,7 +6,7 @@
 
 Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11 \(21H461, arm64, 4 KiB page\) with persistent UFS 3.1 root, 120 Hz DPU+UBWC4, NativeMetal Adreno 650, QCA6390 Wi-Fi/BT, 8x CS35L41 audio, NT36523 touch, SLPI sensors, Venus HW decode, App Store/iCloud, and Camera Phase 1/2 capture.
 
-源记录: [porting.toml](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/porting.toml), `62fd2a6652eda42ac10b6b94d1cf05dcadecb417`.
+源记录: [porting.toml](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/porting.toml), `6fdc8baf9aba47913c64c9c8a8836820f03f167d`.
 
 本页按设备记录自动生成。
 
@@ -70,7 +70,7 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#configuration-evidence}
 
-- `device`: [Current 21H461 UFS boot image \(174.09 MiB\) verified end-to-end on enuma hardware.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [Current 21H461 UFS boot image \(174.09 MiB\) verified end-to-end on enuma hardware.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>python3 scripts/porting-record.py check --device /mnt/d/Code/PortingiOS/enuma/UniXNU-enuma</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## 固件与启动 {#firmware}
@@ -112,7 +112,7 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#firmware-evidence}
 
-- `device`: [Booted cleanly via DarwinBoot into iPadOS 17.7.11 desktop with zero firmware faults.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
+- `device`: [Booted cleanly via DarwinBoot into iPadOS 17.7.11 desktop with zero firmware faults.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
   Command: <code>fastboot -s &lt;serial&gt; boot out/current/bootimg-0.bin</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## CPU 与中断 {#cpu}
@@ -155,7 +155,7 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#cpu-evidence}
 
-- `device`: [Stable 8-core execution over 34-minute run \(7,724 flips, 2 expected boot crashes, 0 runtime crashes\).](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
+- `device`: [Stable 8-core execution over 34-minute run \(7,724 flips, 2 expected boot crashes, 0 runtime crashes\).](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
   Command: <code>python scripts/enuma_autotest.py</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## 内存与 DMA {#memory}
@@ -199,7 +199,7 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#memory-evidence}
 
-- `device`: [pg=4096 comp\_pool=7511998464 thr=200/80 free\_tgt=8000; avail=5.04-5.12 GiB during video stress.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [pg=4096 comp\_pool=7511998464 thr=200/80 free\_tgt=8000; avail=5.04-5.12 GiB during video stress.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>COM4 vm</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## 存储与根卷 {#storage}
@@ -227,10 +227,11 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 - Verified zero-copy UFS operation \(zc=1383/31, pk=8, sense=0x0\) across cold boots, app launches, and video playback.
 - Wave 2 \(\#39\) upgraded to cross-thread 31-slot async pool + GICv3 SPI 297 level-high IRQ completion + concurrent write path \(zero-copy 54,172 ops, 51,845 IRQs, 13,783 ZC writes, pkb=7, slp=5,820, bnc=1, sense=0x0\).
+- Wave 2 \(\#46\) fixed enumaUfsDmeGet HCS \(0x30\) polling \(UFS\_LINK mask=0x1f txG=3 rxG=3 lanes=2 hs=2 wb=0 ia=0x0\) and shipped true non-blocking async read/write callbacks on both NativeUfsBlock and NativeRamBlock disk1 userdata \(2/2 cold boots: r=341560/293084 w=33749/8188 err=0 pk=31 sense=0x0 irq/op=0.946/0.920&lt;=1.0x; UFS\_BENCH seq1=601.1MB/s +15.6%\).
 
 ### 完成条件 {#storage-completion}
 
-- Persistent UFS root and writable Data overlay survive reboots with zero SCSI sense errors.
+- Persistent UFS root, writable Data overlay, DME\_GET link telemetry, and non-blocking 31-slot async read/write callbacks verified across 2/2 consecutive cold boots with zero SCSI sense errors.
 
 ### 当前范围 {#storage-limits}
 
@@ -242,9 +243,11 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#storage-evidence}
 
-- `device`: [UFS zc=1383/31 sense=0x0 with zero I/O errors across multi-app playback.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [UFS\_LINK mask=0x1f txG=3 rxG=3 lanes=2 hs=2 wb=0 ia=0x0; UFS\_ASYNC en=1 r=341560/293084 w=33749/8188 err=0 pk=31 sense=0x0 irq/op=0.946/0.920; seq1=601.1MB/s.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/wave2-3-ufs-pso-boot-cam-20261229-observation.md)
+  Command: <code>COM4 ufs &amp;&amp; COM4 ufs-bench</code>. Revision: `31e6c1734e4cb02ebfd89fc57374657b7270a516`.
+- `device`: [UFS zc=1383/31 sense=0x0 with zero I/O errors across multi-app playback.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>COM4 ufs</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
-- `device`: [UFS hci=0x300 hw=0x40020000 fua=0 s35=389/0 sense=0x0 rv=1180/550 zc=54172/31 pk=4 irq=1/51845 slp=5820 pkb=7 wzc=13783 bnc=1.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/wave2-ufs-async-20261228-observation.md)
+- `device`: [UFS hci=0x300 hw=0x40020000 fua=0 s35=389/0 sense=0x0 rv=1180/550 zc=54172/31 pk=4 irq=1/51845 slp=5820 pkb=7 wzc=13783 bnc=1.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/wave2-ufs-async-20261228-observation.md)
   Command: <code>COM4 status</code>. Revision: `b26a3189c84889f71f940f800835900fa0c064a5`.
 
 ## 显示 {#display}
@@ -276,6 +279,7 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 - Zero DPU misses \(mfail=0, fmt0/fmt1=0xfa0000\); cold-start Bilibili HD plays 900/900 frames at 30 fps with zero green frames; Camera Phase 2 captures real OV8856 RAW10 frames \(pkts=1234, ecc=0, crc=0, bytes=2467008, fsr=0x0\); Camera C5 EnumaCamera IOUserClient and C6 enuma-camerad CMIOExtension are connected by mediaserverd on device \(r0=0x1f\).
 - Wave 3 C7 enuma\_cam\_hook.dylib verified on unlocked device: CAM\_C5 svc=1 ops=0x01020002 st=0 seq=0 r0..3=0x1f,0x0,0x0,0x0 r4..7=0x23,0x0,0x0,0x1 \(IOServiceOpen rc=0, BWFigCaptureDeviceVendor loaded, \_handleCMIOExtensionDevicesChangedNotification: hooked\).
+- Wave 1 \(\#52\) fixed lock/unlock 120 Hz Apple Logo flicker via idempotent enumaUbwcStore, native\_adreno\_ensure\_ubwc\_companion, slot eviction cleanup, and clearBootFramebufferOnce \(25/25 host C tests ASan+UBSan PASS; 5x lock/unlock + 12 home swipes keep map=6, boot=2, all 3 slots +0x14000 UBWC offset, mfail=0, GPU\_REC n=0, CRASH=2\).
 
 ### 完成条件 {#display-completion}
 
@@ -291,9 +295,11 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#display-evidence}
 
-- `device`: [CAM st=6 front=0x885a rear=0x565043 bytes=2465856 fsr=0x0; CAM\_C5 svc=1 r0..3=0x1f,0x0,0x0,0x0 r4..7=0x23,0x0,0x0,0x1.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/wave3-thermal-sched-cam-c7-20261228-observation.md)
+- `device`: [flips 411-&gt;1457, map=6, boot=2, slots 0xca014000/0xcc014000/0xce014000 \(+0x14000 UBWC\), fmt0/fmt1=0xfa0000, mfail=0, GPU\_REC n=0, CRASH=2.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/wave1-display-flicker-landscape-20261229-observation.md)
+  Command: <code>COM4 dpu (5x lock/unlock + 12 home swipes)</code>. Revision: `62fd2a6652eda42ac10b6b94d1cf05dcadecb417`.
+- `device`: [CAM st=6 front=0x885a rear=0x565043 bytes=2465856 fsr=0x0; CAM\_C5 svc=1 r0..3=0x1f,0x0,0x0,0x0 r4..7=0x23,0x0,0x0,0x1.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/wave3-thermal-sched-cam-c7-20261228-observation.md)
   Command: <code>COM4 cam</code>. Revision: `c774355d81bf920243c8b6de24cc5e3618cd81b1`.
-- `device`: [Zero green frames \(900/900\), DISP\_SWAP dir9=2034 sw=2035, CAM\_CAP st=7 pkts=1234 ecc=0 crc=0 bytes=2466624 fsr=0x0.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [Zero green frames \(900/900\), DISP\_SWAP dir9=2034 sw=2035, CAM\_CAP st=7 pkts=1234 ecc=0 crc=0 bytes=2466624 fsr=0x0.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>COM4 cam &amp;&amp; COM4 dpu</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## 输入 {#input}
@@ -339,7 +345,7 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#input-evidence}
 
-- `device`: [SENSOR st=11 PROX hid=1/0 mode=0; ORIENT\_OK 1/3/auto rc=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
+- `device`: [SENSOR st=11 PROX hid=1/0 mode=0; ORIENT\_OK 1/3/auto rc=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
   Command: <code>COM4 sensor &amp;&amp; COM4 orient 1</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## GPU {#gpu}
@@ -351,7 +357,7 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 ### 硬件与依赖 {#gpu-inputs}
 
 - Adreno 650
-- wh1stl3/NativeMetal feat/enuma-a650 @ aebaa40
+- wh1stl3/NativeMetal feat/enuma-a650 @ edba70a
 - 7,642 precompiled air-cache.nmpack entries \(fmt\_ver=13, cabi\_ver=6, chip\_id=0x06050002\)
 
 ### 配置 {#gpu-configuration}
@@ -361,21 +367,23 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 - gpu-owned-coherent=1
 - gpu-bo-contig=64
 - UBWC 4.0 rotated logical twin
+- pso-v2 disk cache enabled
 - BO\_MEM ledger
 
 ### 操作步骤 {#gpu-procedure}
 
-- Initialize Adreno 650 via ZAP/GMU, run zero-Vulkan NativeMetal frontend with UBWC 4.0 scanout twins and precompiled shader cache.
+- Initialize Adreno 650 via ZAP/GMU, run zero-Vulkan NativeMetal frontend with UBWC 4.0 scanout twins, pso-v2 disk cache, and precompiled shader cache.
 
 ### 开发经验 {#gpu-findings}
 
 - Unlocked 2560x1600 home/CC hits 119.9 fps \(p50=8.33 ms, j16=0, j33=0\) landscape and 118.3 fps portrait; GPU\_REC=0, fsr=0x400, idle drops to lvl=1, BO\_MEM live=38M.
 - NativeMetal 6fef6f2 restores TPL1 &\#123;Z,X,Y,ONE&\#125; swizzle for 2-plane YCbCr 420v/420f/P010 \(MTLPixelFormat 540/543\), eliminating App Store screenshot magenta/green cast \(user-confirmed\).
-- Wave 2 \(\#47\) bisected upstream 4c7f132 A650 hang to PR \#137 pso-v1 warm reload and gated it off for A650 \(0x0605xxxx\) in wh1stl3/NativeMetal aebaa40 \(2/2 gate boots, GPU\_REC n=0, CRASH=2, 118.0/114.2 fps\). Combined with \#40 \(DEVELOPMENT strip + ARMv8.2-A LSE\), Settings transition improved p99 75.00-&gt;25.23 ms \(&gt;33.3ms 13-&gt;2\).
+- Wave 1 \(\#53\) restored useRotPhys in \_packA740Descriptor, gated rotWritable UBWC4 strip/evict, guarded RO self-copy in nm\_v2\_init\_gpu\_rot\_logical\_from\_phys, and relaxed needRotFlush in wh1stl3/NativeMetal 4f24e00 \(test\_pso\_sds\_roundtrip ASan+UBSan PASS, orient 3 VIG0=0xca014000 map=6 mfail=0 GPU\_REC n=0 CRASH=2; visual pixel check pending human eye check\).
+- Wave 2 \(\#47\) fixed A650 CP\_LOAD\_STATE6\_GEOM/FRAG indirect shader VA relocation in NativeMetalPsoCache.hpp \(kFormatVersion=2, fail-closed checks\) and re-enabled pso-v2 disk cache by default on A650 in wh1stl3/NativeMetal edba70a \(CDHash=4edfe7df3b2a71ff998025b5e49daca8bbd81775, 2/2 consecutive cold boots PASS: GPU\_REC n=0, rbbm=0x1, zero SpringBoard/backboardd crash\).
 
 ### 完成条件 {#gpu-completion}
 
-- Full 120 Hz Metal UI acceleration verified across portrait and landscape with zero GPU recovery faults.
+- Full 120 Hz Metal UI acceleration and A650 pso-v2 disk cache verified across portrait/landscape and 2/2 consecutive cold boots with zero GPU recovery faults.
 
 ### 当前范围 {#gpu-limits}
 
@@ -387,11 +395,15 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#gpu-evidence}
 
-- `device`: [L1\_1st 119.9 fps p50=8.33ms j16=0 j33=0; GPU\_REC=0 fsr=0x400 GPU\_MEM credit\_ok=2156 err=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
+- `device`: [NativeMetal edba70a \(pso-v2 enabled\): Boot \#1 GPU\_REC n=0 GPU\_JOB n=1096 long=0 max=5678; Boot \#2 GPU\_REC n=0 rbbm=0x1 GPU\_JOB n=230 long=0 max=6794 flips=205 mfail=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/wave2-3-ufs-pso-boot-cam-20261229-observation.md)
+  Command: <code>COM4 gpu (2/2 consecutive cold boots)</code>. Revision: `31e6c1734e4cb02ebfd89fc57374657b7270a516`.
+- `device`: [NativeMetal 4f24e00 \(CDHash=6eae9ecacfeb0e45a5fed55197031e5d86e0a2a8, bootimg 174.09 MiB\): orient 3 VIG0=0xca014000, map=6, mfail=0, fmt0/fmt1=0xfa0000, GPU\_REC n=0, CRASH=2 \(visual pixel check pending human eye\).](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/wave1-display-flicker-landscape-20261229-observation.md)
+  Command: <code>COM4 orient 3 &amp;&amp; COM4 dpu</code>. Revision: `62fd2a6652eda42ac10b6b94d1cf05dcadecb417`.
+- `device`: [L1\_1st 119.9 fps p50=8.33ms j16=0 j33=0; GPU\_REC=0 fsr=0x400 GPU\_MEM credit\_ok=2156 err=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
   Command: <code>python scripts/enuma_autotest.py</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
-- `device`: [enuma-ufs-ia=0 irq/op=0.94 \(zc=30589/irq=28870\); UFS\_BENCH ok=1 seq1=520.1MB/s seq8=678.0MB/s r4k1=12380IOPS\(80us\) r4k16=70495IOPS\(275.3MB/s\); boot COM4\_READY=22.6-29.8s FLIP\_4=72.9s.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/wave1-3-20261228-observation.md)
+- `device`: [enuma-ufs-ia=0 irq/op=0.94 \(zc=30589/irq=28870\); UFS\_BENCH ok=1 seq1=520.1MB/s seq8=678.0MB/s r4k1=12380IOPS\(80us\) r4k16=70495IOPS\(275.3MB/s\); boot COM4\_READY=22.6-29.8s FLIP\_4=72.9s.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/wave1-3-20261228-observation.md)
   Command: <code>COM4 ufs-bench &amp;&amp; COM4 boot-timing</code>. Revision: `1326afaa8b95544e80293d94dbf4f7ecebad520b`.
-- `device`: [NativeMetal 6fef6f2 pm4\_a650\_test PASS; App Store static screenshot colors restored \(user-confirmed\); GPU err=0 rc=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/wave1-ycbcr-swizzle-20261228-observation.md)
+- `device`: [NativeMetal 6fef6f2 pm4\_a650\_test PASS; App Store static screenshot colors restored \(user-confirmed\); GPU err=0 rc=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/wave1-ycbcr-swizzle-20261228-observation.md)
   Command: <code>fastboot boot out/current/bootimg-0.bin</code>. Revision: `53b3d64fdd64e035920cda2949bf5ed437bef645`.
 
 ## 网络 {#network}
@@ -434,7 +446,7 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#network-evidence}
 
-- `device`: [BT st=2 drop=0; Wi-Fi active with cb6\_fsr=0x400 and zero packet drops.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [BT st=2 drop=0; Wi-Fi active with cb6\_fsr=0x400 and zero packet drops.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>COM4 bt &amp;&amp; COM4 wifi</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## 音频 {#audio}
@@ -477,7 +489,7 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#audio-evidence}
 
-- `device`: [AUDIO 8/8 HALO active with zero amp faults during multi-app video playback.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [AUDIO 8/8 HALO active with zero amp faults during multi-app video playback.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>COM4 audio</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## 电源 {#power}
@@ -523,9 +535,9 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#power-evidence}
 
-- `device`: [BATT 100% 4463 mV with stable thermal reading and zero unexpected discharge.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [BATT 100% 4463 mV with stable thermal reading and zero unexpected discharge.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>COM4 batt</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
-- `device`: [TEMP active=1 th=0 v0=0xffff v1=0x1ff; idle CPU=1075/710..1056/844..960 L3=1017 T=36/32/26; BATT 100% 0 mA.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/wave3-thermal-sched-cam-c7-20261228-observation.md)
+- `device`: [TEMP active=1 th=0 v0=0xffff v1=0x1ff; idle CPU=1075/710..1056/844..960 L3=1017 T=36/32/26; BATT 100% 0 mA.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/wave3-thermal-sched-cam-c7-20261228-observation.md)
   Command: <code>COM4 temp</code>. Revision: `3b3f0fb957020e7591bc7f657067292f7247a879`.
 
 ## 镜像组装 {#packaging}
@@ -569,9 +581,9 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#packaging-evidence}
 
-- `device`: [out/current/bootimg-0.bin = 174.09 MiB \(&lt;= 176 MiB\) booted cleanly to desktop.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [out/current/bootimg-0.bin = 174.09 MiB \(&lt;= 176 MiB\) booted cleanly to desktop.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>ls -lh out/current/bootimg-0.bin</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
-- `host`: [23/23 host C11 ASan+UBSan unit tests pass with -Wall -Wextra -Werror \(incl. test\_wechat\_tramp4k, test\_sched\_policy, test\_thermal\).](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/scripts/run_host_c_tests.sh)
+- `host`: [25/25 host C11 ASan+UBSan unit tests pass with -Wall -Wextra -Werror \(incl. test\_ubwc\_slots, test\_ufs\_queue, test\_camera, test\_boot\_timing\).](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/scripts/run_host_c_tests.sh)
   Command: <code>bash scripts/run_host_c_tests.sh</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## 诊断 {#diagnostics}
@@ -613,7 +625,7 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#diagnostics-evidence}
 
-- `device`: [All read-only diagnostic commands responsive with zero crashes.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [All read-only diagnostic commands responsive with zero crashes.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>COM4 gpu &amp;&amp; COM4 vm &amp;&amp; COM4 cam</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## cellular {#cellular}
@@ -652,7 +664,7 @@ Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11
 
 ### 证据 {#cellular-evidence}
 
-- `host`: [test\_baseband passes with -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined.](https://github.com/wh1stl3/UniXNU-enuma/blob/62fd2a6652eda42ac10b6b94d1cf05dcadecb417/package/baseband/test_baseband.c)
+- `host`: [test\_baseband passes with -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined.](https://github.com/wh1stl3/UniXNU-enuma/blob/6fdc8baf9aba47913c64c9c8a8836820f03f167d/package/baseband/test_baseband.c)
   Command: <code>bash scripts/run_host_c_tests.sh</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 </div>

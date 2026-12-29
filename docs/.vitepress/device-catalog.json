@@ -420,6 +420,11 @@
     "title_zh": "iceland"
   },
   {
+    "name": "models/infiniti",
+    "title": "infiniti",
+    "title_zh": "infiniti"
+  },
+  {
     "name": "models/instantnoodle",
     "title": "instantnoodle",
     "title_zh": "instantnoodle"
@@ -673,6 +678,11 @@
     "name": "models/opd2511",
     "title": "opd2511",
     "title_zh": "opd2511"
+  },
+  {
+    "name": "models/opd2512",
+    "title": "opd2512",
+    "title_zh": "opd2512"
   },
   {
     "name": "models/opd2515",

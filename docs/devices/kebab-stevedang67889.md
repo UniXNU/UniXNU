@@ -4,9 +4,9 @@
 
 <div v-pre>
 
-OnePlus 8T \(KB2000\). Firmware, boot menu, payload, DarwinBoot and UFS are verified on hardware. The kernel is native 16 KiB XNU; SMP=1 starts seven CPUs; Data/SystemOS, AppleKeyStore, PlugInKitDaemon, Cryptex, watchdog and skip-setup services work, and the CPU GOP display reaches the lock screen. ADT home-button-type=2 plus the synthetic HID edge swipe unlocks to SpringBoard \(last confirmed image analysis/16k-unlock2-34b2ad12-boot.img, 2026-12-28\). The open blocker is an automatic reset to fastboot after about 3m37s with SMP=1 and 6m51s with SMP=0, with no panic; disabling the software IOWatchdog makes watchdogd exit with SIGTRAP after about a minute. GPU/Metal, physical touch, Wi-Fi, audio and cellular remain missing. The 2026-12-28 framework sync merges upstream UniXNU 45d3308 and fork 9b2aa09 into local a85ca9c; uefi-kebab remains 236f272 with Mu-Silicium afbb34f. Hardware images predate the sync.
+OnePlus 8T \(KB2000\). Firmware, boot menu, payload, DarwinBoot and UFS are verified on hardware. The normal-firmware image now boots to SpringBoard and is stable: the firmware live-UFS-link/SMMU fix is in uefi-kebab 09f91d4; the 16 KiB XNU kernel includes the ArmCpu IPI/display fix \(armcpu-spi-ipi=0\), the launchd disabled policy \(thermalmonitord/CommCenter\) and the panic-restart filter. The formerly open 3m37 reset is resolved; the final image analysis/16k-normal-fw-noreset-3edcb524-boot.img ran for over ten minutes without reset. IOWatchdog remains in service and the old watchdogd SIGTRAP experiment is historical. GPU/Metal, physical touch, Wi-Fi, audio and cellular remain missing. AppleKeyStoreState 25b0619 compatibility is handled; the final kernel is d0787ff9.... The last fix was verified on hardware on 2026-12-29.
 
-Source record: [porting.toml](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/porting.toml), `8a80469697f1f8ac22b9d95477fba195ecbaa4a7`.
+Source record: [porting.toml](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/porting.toml), `a521d66f3bd7d9ce161fe38189bffc1132593551`.
 
 This page is generated from the device record.
 
@@ -14,7 +14,7 @@ This page is generated from the device record.
 | --- | --- |
 | [Configuration](#configuration) | `implemented` |
 | [Firmware and boot](#firmware) | `device-verified` |
-| [CPU and interrupts](#cpu) | `implemented` |
+| [CPU and interrupts](#cpu) | `device-verified` |
 | [Memory and DMA](#memory) | `implemented` |
 | [Storage and root](#storage) | `device-verified` |
 | [Display](#display) | `device-verified` |
@@ -83,7 +83,8 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `AppleKeyStoreState`, `She
 - 2026-12-24 upstream sync: merged upstream UniXNU 0c125dc \(GopFramebuffer 06b3fbf for the 4-layer DPU frontend and ABI v2\) into the fork 46537e3. The device configuration is unchanged; docs/patches/unixnu-bootimg-dtb.patch still applies unchanged because scripts/unixnu/bootimg.py did not move.
 - 2026-12-28 native 16K: CONFIG\_XNU\_ARM64\_16K\_PAGES=y in kebab\_defconfig and .config, prelink --page-size 16384, kernel.json page\_size 16384, boot log vm\_page\_bootstrap 191827 free pages. The source build reaches Data/SystemOS and SpringBoard. SMP=1 reports running=7 started=7/7.
 - 2026-12-28 upstream sync: local UniXNU main a85ca9c merges fork/main 9b2aa09 and upstream origin/main 45d3308; submodules ArmCpu 3c8744fc, ArmDTPlatform 8491e986, DarwinBoot e27fa7b0, GopFramebuffer 9c23b508, NativeMetal 19d7e705 and AppleKeyStoreState 25b0619f were updated. uefi-kebab 236f272 already contains Mu-Silicium afbb34f and had no newer upstream. The hardware images were built before this sync.
-- The board now has 42 active XNU patches covering native 16K, display/GOP, watchdog/bootstatus, Cryptex/PlugInKit, skip-setup, HID unlock and the earlier UFS/USB work. New board sources include GopFramebufferR20, NativeLegacyDisplay, AppleKeyStoreState/key-events, SmGopDisplay, NativeHidInput/Sm8250TouchHid, SmUfsBootStatus and SmUfsWatchdog.
+- The board now has 44 active XNU patches covering native 16K, display/GOP, watchdog/bootstatus, Cryptex/PlugInKit, skip-setup, HID unlock, the panic-restart filter and launchd disabled policy, and the earlier UFS/USB work. New board sources include GopFramebufferR20, NativeLegacyDisplay, AppleKeyStoreState/key-events, SmGopDisplay, NativeHidInput/Sm8250TouchHid, SmUfsBootStatus and SmUfsWatchdog.
+- 2026-12-29: upstream docs refresh 71222d6 \(kebab record 8a80469\) merged into local main 5253189. The AppleKeyStoreState submodule is 25b0619 while upstream components.toml still records f08daaa; NativeKeyStoreEvents.cpp changed from b639d5c0... to c12a09fb.... build-sm8250-key-events.py was updated and the kernel rebuilt successfully \(a1914227344dbc25a96da38dd7d99941d63440c7b63847c15261c0ec96cfd6f5, build log analysis/build-16k-upstream-sync-kernel-20261229.log\).
 
 ### Completion criteria {#configuration-completion}
 
@@ -91,19 +92,19 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `AppleKeyStoreState`, `She
 
 ### Current limits {#configuration-limits}
 
-- The last hardware images were built before the 2026-12-28 framework sync and were not rebuilt after it.
-- The earlier host/UFS pin diagnostics are historical; the current blocker is the delayed automatic reset recorded in the power and diagnostics areas.
+- The 2026-12-29 kernel rebuilt successfully with the synced AppleKeyStoreState 25b0619 and other upstream components; no new payload or boot image has been built or flashed.
+- 2026-12-29 final: uefi-kebab 09f91d4 carries the normal-firmware UFS live-link fix; the board passes armcpu-spi-ipi=0 and the payload includes both the trust cache and Data seed. The 44-patch XNU series includes the panic-restart filter and launchd disabled policy. The final image analysis/16k-normal-fw-noreset-3edcb524-boot.img \(kernel d0787ff9..., firmware FD 267c9dfd...\) reached SpringBoard and ran for over ten minutes without reset; the delayed automatic reset is resolved.
 
 ### Next action {#configuration-next_action}
 
-- Rebuild a 16K kernel after the 2026-12-28 sync and confirm the lock-screen/SpringBoard path still works.
-- Address the delayed automatic reset with new information; keep the known-good unlock image analysis/16k-unlock2-34b2ad12-boot.img available.
+- Use analysis/16k-normal-fw-noreset-3edcb524-boot.img and kernel d0787ff9... as the current known-good baseline and validate future changes against it.
+- Keep --trust-cache and --data-ramdisk in payload builds and armcpu-spi-ipi=0 in the boot arguments.
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [Format 2 board description with the SM8250 SoC feed and the five components above.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/board.toml)
-- `source`: [Thirteen areas with measured facts; python3 scripts/porting-record.py check --device ../UniXNU-kebab passes.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/porting.toml)
-- `device`: [The UEFI-stack diagnostic image \(boot.img fda9930..., kernel 2d093b3c...\) and the normal UTRL image \(boot.img f40dfe76..., kernel 251b7a17...\) boot the UniXNU menu; selecting xnu ends at MARK\_231\_PRE / MARK\_PRE followed by a 900E crash port. The UEFI stack binding/read success is unconfirmed.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `source`: [Format 2 board description with the SM8250 SoC feed and the five components above.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/board.toml)
+- `source`: [Thirteen areas with measured facts; python3 scripts/porting-record.py check --device ../UniXNU-kebab passes.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/porting.toml)
+- `device`: [The UEFI-stack diagnostic image \(boot.img fda9930..., kernel 2d093b3c...\) and the normal UTRL image \(boot.img f40dfe76..., kernel 251b7a17...\) boot the UniXNU menu; selecting xnu ends at MARK\_231\_PRE / MARK\_PRE followed by a 900E crash port. The UEFI stack binding/read success is unconfirmed.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>fastboot flash boot_a out/kebab/ipados-17.7.11-21H461/kebab/boot/boot.img; fastboot reboot</code>. Revision: `f2e686a985e3531c03a934f3cbe554223993e732`.
 
 ## Firmware and boot {#firmware}
@@ -155,6 +156,7 @@ Components: `DarwinBoot`.
 - 2026-12-22 kerneltest11 used firmware FD c482a4ca; all eight RPMh BCM votes completed, but the first UFS fetch still stalls. The remaining work is kernel host/list state, not the firmware stack or PHY supply.
 - 2026-12-23 firmware direction: the vendor UFSDxe is re-enabled in uefi-kebab f3411f3. The UFSDxe-only FD 9cee0e4d reaches the kernel and exposes a host/SMMU/task-list baseline, whereas FD ab773f91 with TzDxeLA/PILDxe black-screened before the menu. The device boot args now skip the kernel SMMU mapping and CFG2 writes and leave BCM off; the first NOP still ends at DBR 0x1.
 - 2026-12-23 sync: the vendor UFSDxe remains enabled in f3411f3; no new firmware upstream commits since 96d84de. The boot-image dtb patch is rebased to UniXNU 6a8a363 \(header version 2 with append\_dtb\).
+- 2026-12-29: uefi-kebab 09f91d4 fixes normal-firmware UFS. KebabUfsClockDxe checks GDSC/AXI/AHB/HCE/HCS and skips RCG/PHY reset on a live link, leaving the SMMU mapping in place with the corrected 0x068/0x070 TLB flush. Normal FD 267c9dfd... reaches UFS root and userland; payload builds must include the trust cache and Data seed.
 
 ### Completion criteria {#firmware-completion}
 
@@ -162,28 +164,28 @@ Components: `DarwinBoot`.
 
 ### Current limits {#firmware-limits}
 
-- USB is not brought up; the panel/firmware ring are the only transports. FD c482a4ca with kerneltest11 reaches the kernel and all eight BCM votes complete; the first UFS fetch still hangs. The firmware stack is not the remaining blocker.
-- Vendor UFSDxe is enabled in f3411f3; TzDxeLA/PILDxe are unbuilt. The UFS first fetch still stalls with UFSDxe-only; the black screen with TzDxe/PILDxe rules that chain out unless new evidence appears.
+- USB CDC-ACM console works, and the panel/firmware ring remain available. Normal firmware FD 267c9dfd... with uefi-kebab 09f91d4 reaches the kernel's UFS root and userland; the old first-fetch blocker is historical.
+- Vendor UFSDxe is enabled and TzDxeLA/PILDxe are unbuilt. KebabUfsClockDxe preserves a live link \(skips RCG/PHY and refreshes the SMMU mapping\), so the normal firmware works with the kernel UFS path.
 
 ### Next action {#firmware-next_action}
 
-- Keep the synced firmware and Mu\_Basecore feed; support the kernel host/list investigation.
-- Keep the UFSDxe-only firmware and TzDxeLA/PILDxe unbuilt; support the kernel SMMU/NOP-order experiments.
+- Keep uefi-kebab 09f91d4 and the live-link guard; do not reintroduce the old UFS stack experiments without new evidence.
+- Keep the panel/firmware ring and USB CDC-ACM transports, and preserve the corrected SMMU TLB flush.
 
 ### Evidence {#firmware-evidence}
 
-- `device`: [UniXNU menu on the KB2000 panel listing the payload entry, keys working, full firmware and DarwinBoot log readable.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `device`: [UniXNU menu on the KB2000 panel listing the payload entry, keys working, full firmware and DarwinBoot log readable.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>fastboot flash boot_a out/darwin-boot.img; fastboot reboot</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
-- `host`: [Firmware built with the rebased DarwinBoot patch and the staged live firmware FDT; SILICIUM\_UEFI.fd sha256 35b0360fea601c651cc040b585ccc951dbcc99698039e7f8d6e3581fe92ebfb3 \(boot.json fd\_sha256\).](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `host`: [Firmware built with the rebased DarwinBoot patch and the staged live firmware FDT; SILICIUM\_UEFI.fd sha256 35b0360fea601c651cc040b585ccc951dbcc99698039e7f8d6e3581fe92ebfb3 \(boot.json fd\_sha256\).](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>scripts/package.sh --os 17 --uefi ../uefi-kebab</code>. Revision: `c161729e3340dc13790f8ad16160b56dd85d7622`.
-- `device`: [The firmware reached the UniXNU menu with the staged live firmware FDT \(sha256 8ba6ed34...\) and the xnu entry launched the kernel \(2d093b3c...\). The kernel reaches bsd\_init and vfs\_mountroot and loops on the UFS root \(KEBAB UFS: root unavailable: 22; bdswp open failed 19; cannot mount root error 19\); no panic is visible. Screenshot sha256 651f78c3....](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `device`: [The firmware reached the UniXNU menu with the staged live firmware FDT \(sha256 8ba6ed34...\) and the xnu entry launched the kernel \(2d093b3c...\). The kernel reaches bsd\_init and vfs\_mountroot and loops on the UFS root \(KEBAB UFS: root unavailable: 22; bdswp open failed 19; cannot mount root error 19\); no panic is visible. Screenshot sha256 651f78c3....](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>fastboot flash boot_a out/kebab/ipados-17.7.11-21H461/kebab/boot/boot.img; fastboot reboot</code>. Revision: `c161729e3340dc13790f8ad16160b56dd85d7622`.
-- `device`: [Firmware 35b4ab2... adds QcomUfsDxe and EDK2 UfsPassThruDxe/ScsiBusDxe/ScsiDiskDxe and removes the vendor UFSDxe; FVMAIN contains the stack. The menu boots; XNU still stops at MARK\_PRE -&gt; 900E. The UEFI stack binding/read success is unconfirmed.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `device`: [Firmware 35b4ab2... adds QcomUfsDxe and EDK2 UfsPassThruDxe/ScsiBusDxe/ScsiDiskDxe and removes the vendor UFSDxe; FVMAIN contains the stack. The menu boots; XNU still stops at MARK\_PRE -&gt; 900E. The UEFI stack binding/read success is unconfirmed.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>fastboot flash boot_a out/kebab/ipados-17.7.11-21H461/kebab/boot/boot.img; fastboot reboot</code>. Revision: `f2e686a985e3531c03a934f3cbe554223993e732`.
 
 ## CPU and interrupts {#cpu}
 
-`implemented`
+`device-verified`
 
 Components: `ArmCpu`.
 
@@ -219,6 +221,7 @@ Components: `ArmCpu`.
 - The 4 GiB window loads the kernel at physical 0x20007C000 \(base A, measured by a temporary DarwinBoot colour band\). A one-stub BSS write at 0x7B281B0, dc cvac and PSCI reset reboots, but the next reader still sees no prefix, so normal DRAM does not carry the flag across the reset; pram 0x17F00FE0 is the persistent page.
 - The 2026-10-29 checkpoints reach IOLibInit, OSlibkernInit, IOMachPortInitialize, the OSSymbol interners, OSSet::withObjects, interruptAccountingInit and the IOPlatformExpertDevice allocation on the boot CPU.
 - cpus=1, and ret patches on ml\_wait\_max\_cpus, kperf\_init\_early and platform\_stall\_panic\_or\_spin, do not move the PE\_init\_iokit stall.
+- 2026-12-29: ArmCpu PR \#15 defaulted armcpu-spi-ipi to 1, but SM8250's GIC-600 has an INTID limit of 959 and the hard-coded SPI range 1004+ is invalid. The board sets armcpu-spi-ipi=0; SMP=1 starts seven CPUs, logs sgi\_delta=1..9, and the first-display-frame reset is gone.
 
 ### Completion criteria {#cpu-completion}
 
@@ -226,17 +229,17 @@ Components: `ArmCpu`.
 
 ### Current limits {#cpu-limits}
 
-- Only the boot CPU runs; secondary cores are not started and \_machine\_conf does not complete.
+- All seven CPUs start with SMP=1 and the SGI IPI path works with armcpu-spi-ipi=0. Boot-CPU-only and \_machine\_conf states are historical.
 
 ### Next action {#cpu-next_action}
 
-- Confirm the pram one-stub at 0x17F00FE0 \(out/prammap-boot.img\), then move the 32 checkpoint bytes from the ring to pram and read last/next in KebabBootLog.
+- Keep armcpu-spi-ipi=0 and validate future SMP/IPI changes on the seven-CPU baseline.
 
 ### Evidence {#cpu-evidence}
 
-- `device`: [Reboot six seconds after the stage bars with the probe after the MMU enable; no reboot with the probe after \_machine\_conf, so the kernel reached \_machine\_startup and stopped inside it.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `device`: [Reboot six seconds after the stage bars with the probe after the MMU enable; no reboot with the probe after \_machine\_conf, so the kernel reached \_machine\_startup and stopped inside it.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>flash the reset-probe image and observe the panel</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
-- `source`: [Resolves 32 call sites, verifies every original bl, places 80-byte stubs in \_\_TEXT\_EXEC padding and checks each branch.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/scripts/patch-xnu-log-probe.py)
+- `source`: [Resolves 32 call sites, verifies every original bl, places 80-byte stubs in \_\_TEXT\_EXEC padding and checks each branch.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/scripts/patch-xnu-log-probe.py)
 
 ## Memory and DMA {#memory}
 
@@ -283,7 +286,7 @@ Components: `ArmDTPlatform`.
 
 ### Evidence {#memory-evidence}
 
-- `device`: [DarwinBoot reports the kernel at physical 0xC007C000 inside the 3 GiB window, and the kernel reaches the MMU enable.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `device`: [DarwinBoot reports the kernel at physical 0xC007C000 inside the 3 GiB window, and the kernel reaches the MMU enable.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>flash the entry-probe image and read the DarwinBoot physical base line</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
 
 ## Storage and root {#storage}
@@ -353,7 +356,7 @@ Components: `VerifiedRoot`, `VirtioMmioBlock`.
 ### Current limits {#storage-limits}
 
 - UFS root/Data/SystemOS now work on hardware. The old first-doorbell and Experiment A/B/C limits above are historical.
-- The current open blocker is the automatic reset to fastboot after the desktop, tracked in the power and diagnostics areas.
+- Normal firmware UFS and the delayed reset are verified fixed: uefi-kebab 09f91d4 with kernel d0787ff9... boots Data/SystemOS and runs for over ten minutes. The old automatic-reset entry is historical.
 
 ### Next action {#storage-next_action}
 
@@ -361,12 +364,12 @@ Components: `VerifiedRoot`, `VirtioMmioBlock`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [Adds bsd/dev/kebab\_ufs.c, the bsd/conf/files entry and the rd=ufsroot0 hook in IOFindBSDRoot.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/patches/xnu-history/kebab-ufs-10063.patch)
-- `device`: [Early kernel log appears, but the last line is the btlog vm-tag warning and no bsd\_init/IOFindBSDRoot/KEBAB UFS marker appears.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `source`: [Adds bsd/dev/kebab\_ufs.c, the bsd/conf/files entry and the rd=ufsroot0 hook in IOFindBSDRoot.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/patches/xnu-history/kebab-ufs-10063.patch)
+- `device`: [Early kernel log appears, but the last line is the btlog vm-tag warning and no bsd\_init/IOFindBSDRoot/KEBAB UFS marker appears.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>flash the old-fw kernel with GIC/FB/bring-up and rd=ufsroot0</code>. Revision: `fab2f0f31aa13fa3a86579611c5df8b5e93c174a`.
-- `device`: [The source-built kernel reaches bsd\_init and vfs\_mountroot; the panel logs KEBAB UFS HCS 0x1cf, root unavailable: 22, bdswp: open failed 19 for dev 0x6000000 and cannot mount root, error = 19; the UFS root loop repeats without a visible panic.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `device`: [The source-built kernel reaches bsd\_init and vfs\_mountroot; the panel logs KEBAB UFS HCS 0x1cf, root unavailable: 22, bdswp: open failed 19 for dev 0x6000000 and cannot mount root, error = 19; the UFS root loop repeats without a visible panic.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>fastboot flash boot_a out/kebab/ipados-17.7.11-21H461/kebab/boot/boot.img; fastboot reboot</code>. Revision: `c161729e3340dc13790f8ad16160b56dd85d7622`.
-- `device`: [Normal UTRL image 251b7a17 with the UEFI UFS stack still ends at MARK\_PRE -&gt; 900E; the source kernel reached bsd\_init/vfs\_mountroot only when no ring was attempted. UFS root remains unavailable.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `device`: [Normal UTRL image 251b7a17 with the UEFI UFS stack still ends at MARK\_PRE -&gt; 900E; the source kernel reached bsd\_init/vfs\_mountroot only when no ring was attempted. UFS root remains unavailable.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>fastboot flash boot_a out/kebab/ipados-17.7.11-21H461/kebab/boot/boot.img; fastboot reboot</code>. Revision: `f2e686a985e3531c03a934f3cbe554223993e732`.
 
 ## Display {#display}
@@ -404,7 +407,7 @@ Components: `ArmDTPlatform`.
 ### Current limits {#display-limits}
 
 - Only the CPU GOP path is verified; there is no Adreno/Metal renderer, so frame responsiveness is limited.
-- The delayed automatic reset to fastboot is independent of the display path.
+- The first-frame reset was fixed by armcpu-spi-ipi=0; frames copy/retire and TOUCH45 work. The GPU/Metal renderer is still missing.
 
 ### Next action {#display-next_action}
 
@@ -412,7 +415,7 @@ Components: `ArmDTPlatform`.
 
 ### Evidence {#display-evidence}
 
-- `device`: [Menu, firmware log and DarwinBoot log render at 1080x2400 with correct geometry.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `device`: [Menu, firmware log and DarwinBoot log render at 1080x2400 with correct geometry.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>boot the firmware and read the panel</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
 
 ## Input {#input}
@@ -453,7 +456,7 @@ Components: `ArmDTPlatform`.
 
 ### Evidence {#input-evidence}
 
-- `device`: [Menu selection and confirmation work with the physical keys.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `device`: [Menu selection and confirmation work with the physical keys.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>boot the firmware and press volume and power</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
 
 ## GPU {#gpu}
@@ -592,17 +595,17 @@ Collect evidence using the next action.
 
 ### Current limits {#power-limits}
 
-- The delayed automatic reset after desktop is unresolved. IOWatchdog is required for watchdogd to stay alive; disabling it causes an earlier critical reset.
+- The 3m37 delayed reset is resolved \(panic filter plus launchd disabled policy\); IOWatchdog remains required and the old watchdogd SIGTRAP behavior is historical.
 - Only the APSS watchdog disable and software watchdog/boot-status services exist; PMIC regulators, battery reporting and an independent hardware WDT are not implemented.
 
 ### Next action {#power-next_action}
 
-- Identify what watchdogd resets after the desktop \(userspace watchdog monitor, missing critical service, or unfed hardware WDT\) without removing IOWatchdog.
-- Compare with the reference 8 Pro watchdogd heartbeat/status and the backboardd startup; test disabling the watchdogd launch job while keeping the service if that is reversible.
+- Keep IOWatchdog and the launchd disabled policy; reapply the panic filter and disabled policy after kernel rebuilds.
+- If a new watchdog panic appears, use the now-flushed panic text rather than disabling IOWatchdog.
 
 ### Evidence {#power-evidence}
 
-- `source`: [IOPMUPrimary and the software IOWatchdog backend are registered; the 2026-12-28 timed-reset and watchdogd SIGTRAP observations are recorded in the chronology.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `source`: [IOPMUPrimary and the software IOWatchdog backend are registered; the 2026-12-28 timed-reset and watchdogd SIGTRAP observations are recorded in the chronology.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
 
 ## Image assembly {#packaging}
 
@@ -674,24 +677,24 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Current limits {#packaging-limits}
 
-- The latest hardware image is kerneltest11 \(boot 3f8643a7, kernel 3efcc244, FD c482a4ca\); all eight BCM votes complete but NOP\_WR still reads DBR 0x1. The next patch compares the host/request-list state with the working reference production paths. The package workflow pins upstream UniXNU 484b8a6 and uefi-kebab a707a02.
-- Latest flashed kerneltest14 \(boot 51c9a076, kernel 45ada596\); kerneltest15/16 are prepared. The first NOP still stops at DBR 0x1; no NOP\_DONE or timeout.
+- The current baseline is normal firmware 09f91d4 + kernel d0787ff9... + image 3edcb524...; it reaches SpringBoard and runs more than ten minutes without reset. The older kerneltest14/15/16 observations are historical.
+- The XNU series now has 44 active entries; the panic-restart-filter and launchd-disabled patches are applied before payload packing. Each kernel rebuild still requires the watchdog-owner policy and the AppleARMCPU xpu patch.
 
 ### Next action {#packaging-next_action}
 
-- Add boot-arg switches for the next comparison and build the reference-shaped images; test CFG2/clk\_req on/off, BCM on/off, and TUR-first.
-- Flash kerneltest15/16 and record the first command result; then update the framework/firmware pins for the 2026-12-23 upstream sync.
+- Use image 3edcb524... and kernel d0787ff9... as the baseline; keep --trust-cache and --data-ramdisk in payload builds and armcpu-spi-ipi=0 in boot args.
+- Run scripts/porting-record.py check after each kernel/patch change and add findings to the affected areas.
 
 ### Evidence {#packaging-evidence}
 
-- `device`: [The image boots to the menu, the payload volume mounts and the kernel entry bar appears after the DarwinBoot hand-off.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `device`: [The image boots to the menu, the payload volume mounts and the kernel entry bar appears after the DarwinBoot hand-off.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>fastboot flash boot_a out/probe-final-boot.img; fastboot reboot</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
-- `source`: [Firmware preflight: applies docs/patches/darwinboot-kebab.patch to the DarwinBoot component \(idempotent\); the payload no longer needs a preflight, it is the boot image Android ramdisk.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/scripts/kebab-firmware-preflight.py)
-- `host`: [Build completed with upstream UniXNU d85c45e8 and uefi-kebab fe6fb2bf: kernel.macho 2d093b3c... \(46,956,544 B\), payload.img 812bb10c... \(67,108,864 B\), boot.img f42cf528... \(10,326,016 B; firmware FDT 8ba6ed34..., FD 35b0360f...\).](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `source`: [Firmware preflight: applies docs/patches/darwinboot-kebab.patch to the DarwinBoot component \(idempotent\); the payload no longer needs a preflight, it is the boot image Android ramdisk.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/scripts/kebab-firmware-preflight.py)
+- `host`: [Build completed with upstream UniXNU d85c45e8 and uefi-kebab fe6fb2bf: kernel.macho 2d093b3c... \(46,956,544 B\), payload.img 812bb10c... \(67,108,864 B\), boot.img f42cf528... \(10,326,016 B; firmware FDT 8ba6ed34..., FD 35b0360f...\).](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>scripts/package.sh --os 17 --uefi ../uefi-kebab</code>. Revision: `c161729e3340dc13790f8ad16160b56dd85d7622`.
-- `device`: [The KB2000 booted the 2026-12-19 build \(boot.img sha256 f42cf528..., kernel 2d093b3c...\) to the UniXNU menu; selecting the xnu entry started the kernel with the format-2 ADT. The kernel reaches bsd\_init and vfs\_mountroot and loops on the UFS root: KEBAB UFS: root unavailable: 22, bdswp: open failed 19 for dev 0x6000000, vfs\_mountroot: can't setup bdevp, cannot mount root, error = 19. No panic is visible. Screenshot sha256 651f78c3....](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `device`: [The KB2000 booted the 2026-12-19 build \(boot.img sha256 f42cf528..., kernel 2d093b3c...\) to the UniXNU menu; selecting the xnu entry started the kernel with the format-2 ADT. The kernel reaches bsd\_init and vfs\_mountroot and loops on the UFS root: KEBAB UFS: root unavailable: 22, bdswp: open failed 19 for dev 0x6000000, vfs\_mountroot: can't setup bdevp, cannot mount root, error = 19. No panic is visible. Screenshot sha256 651f78c3....](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>fastboot flash boot_a out/kebab/ipados-17.7.11-21H461/kebab/boot/boot.img; fastboot reboot</code>. Revision: `c161729e3340dc13790f8ad16160b56dd85d7622`.
-- `device`: [Images fda9930... \(kernel 2d093b3c, diagnostic flags\) and f40dfe76... \(kernel 251b7a17, normal UTRL args\) boot the menu and reach XNU; both end at the first doorbell, MARK\_PRE -&gt; 900E. The UEFI stack does not unblock the first doorbell.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `device`: [Images fda9930... \(kernel 2d093b3c, diagnostic flags\) and f40dfe76... \(kernel 251b7a17, normal UTRL args\) boot the menu and reach XNU; both end at the first doorbell, MARK\_PRE -&gt; 900E. The UEFI stack does not unblock the first doorbell.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>fastboot flash boot_a out/kebab/ipados-17.7.11-21H461/kebab/boot/boot.img; fastboot reboot</code>. Revision: `f2e686a985e3531c03a934f3cbe554223993e732`.
 
 ## Diagnostics {#diagnostics}
@@ -770,7 +773,7 @@ Components: `DarwinBoot`.
 - 2026-12-23 sync: the bootimg patch rebase is build-only; no new hardware measurement. kerneltest15/16 remain prepared and unflashed.
 - 2026-12-24 photo re-read: the kerneltest14 console prints \`\[Di\]sabling local signing due to allow3rdParty = false\` after NOP\_WR, so other CPUs and the framebuffer console are alive; the UFS polling context may be the only wedged CPU. Correct K14 values: DMA PA 0x206f30000, UTRLBA 0x206f30000, UTMRBA/readback 0x206f33000, SMMU IDR0 0x4c017e57, CFG2 0x3f011300.
 - 2026-12-28: the USB CDC-ACM console is hardware-validated and carried all 2026-12-27/28 runs, including panic lines. kebabfastboot=1 arms the PM8150 PON FASTBOOT reason at boot and the console FASTBOOT\! command maps to panic\("KEBAB FASTBOOT\!"\); a real panic, userland reset or watchdog reset therefore lands in fastboot.
-- The delayed reset capture ends with normal APFS/display lines and no panic line; IOWatchdog disable captures watchdogd SIGTRAP crit=0x1 and a failed coredump write.
+- Historical: the delayed reset capture ended with normal APFS/display lines and no panic line; IOWatchdog disable captured watchdogd SIGTRAP crit=0x1. This was fixed by the 2026-12-29 panic filter and launchd disabled policy.
 
 ### Completion criteria {#diagnostics-completion}
 
@@ -779,15 +782,15 @@ Components: `DarwinBoot`.
 ### Current limits {#diagnostics-limits}
 
 - The panel, firmware log ring and USB CDC-ACM console are the verified transports; USB CDC-ACM is now the primary channel.
-- The delayed reset cause is not yet identified; the console shows no panic before it.
+- The delayed reset is resolved: the panic filter preserves the panic text and the launchd disabled policy removes the thermalmonitord timeout. The console now flushes panic output before halt/restart.
 
 ### Next action {#diagnostics-next_action}
 
-- Capture the watchdogd/client heartbeat state and the last userspace logs at the delayed reset; use the kebabfastboot arm/reset behavior to distinguish panic from reset.
+- Keep the panic-restart filter and the launchd disabled policy; use the flushed panic text for any future failure.
 
 ### Evidence {#diagnostics-evidence}
 
-- `device`: [Seventeen exit-boot-services notifications, a hung notification phase and a passing hand-off after skipping them; kernel entry, MMU enable and \_machine\_startup all confirmed by bars and timed resets.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `device`: [Seventeen exit-boot-services notifications, a hung notification phase and a passing hand-off after skipping them; kernel entry, MMU enable and \_machine\_startup all confirmed by bars and timed resets.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
   Command: <code>flash each bisect image and photograph the panel</code>. Revision: `97f6fea12dae49a1bbc30ccd22c098b82b97dbe4`.
 
 ## cellular {#cellular}
@@ -833,6 +836,6 @@ Components: `DarwinBoot`.
 
 ### Evidence {#cellular-evidence}
 
-- `source`: [The 2026-12-19 board.toml boot-argument change enables the normal UFS test and firmware-log scan; no modem, firmware or QMI/QRTR input changes, so cellular stays planned.](https://github.com/chizuki67889/UniXNU-kebab/blob/8a80469697f1f8ac22b9d95477fba195ecbaa4a7/docs/bring-up.md)
+- `source`: [The 2026-12-19 board.toml boot-argument change enables the normal UFS test and firmware-log scan; no modem, firmware or QMI/QRTR input changes, so cellular stays planned.](https://github.com/chizuki67889/UniXNU-kebab/blob/a521d66f3bd7d9ce161fe38189bffc1132593551/docs/bring-up.md)
 
 </div>

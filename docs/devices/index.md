@@ -128,6 +128,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Xiaomi 14](/devices/models/houji) | houji | SM8650 | 5 |
 | [OnePlus Ace 5 Pro](/devices/models/hummer) | hummer | SM8750 | 2 |
 | [OnePlus Pad 3 Pro \(OPD2513 / OP6547L1, SM8850P, 12 GB RAM, 256 GB SAMSUNG UFS, 3392x2400\) \[12GB+256GB adaptation\]](/devices/models/iceland) | iceland | SM8850P | 3 |
+| [OnePlus 15 \(Infiniti, SM8850 / Canoe\) — hardware source preview](/devices/models/infiniti) | infiniti | SM8850 | 1 |
 | [OnePlus 8 \(instantnoodle / IN2010, SM8250 kona, Adreno 650, QCA6390 Wi-Fi/BT, 1080x2400 panel, A/B slots\): UniXNU with the self-built Kebab kernel patch stack o](/devices/models/instantnoodle) | instantnoodle | SM8250 | 1 |
 | [OnePlus 8 Pro](/devices/models/instantnoodlep) | instantnoodlep | SM8250 | 3 |
 | [Xiaomi 13 Ultra](/devices/models/ishtar) | ishtar | SM8550 | 3 |
@@ -179,10 +180,11 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Redmi Turbo 4 Pro](/devices/models/onyx) | onyx | SM8735 | 2 |
 | [OnePlus Pad Pro OPD2404 / OP5D77L1, native 16 KiB macOS port](/devices/models/opd2404) | opd2404 | SM8650 | 3 |
 | [OPPO Pad 5 Pro \(OPD2511, OP6546L1, canoe\): UniXNU bring-up](/devices/models/opd2511) | opd2511 | SM8850P | 1 |
+| [OPPO Pad 5 Pro \(OPD2512, SM8850P, 16 GB RAM baseline, 3392x2400\)](/devices/models/opd2512) | opd2512 | SM8850P | 1 |
 | [OPPO Pad mini 5G \(OPD2515, SM8845P / Alor\)](/devices/models/opd2515) | opd2515 | SM8845 | 3 |
 | [Orange Pi 5 Plus \(RK3588, 8 GB, SD only, HDMI only\)](/devices/models/opi5plus) | opi5plus | RK3588 | 1 |
 | [Orange Pi 5 \(Rockchip RK3588S\)](/devices/models/orangepi5) | orangepi5 | RK3588 | 1 |
-| [Xiaomi 17 Pro](/devices/models/pandora) | pandora | SM8850 | 1 |
+| [Xiaomi 17 Pro](/devices/models/pandora) | pandora | SM8850 | 2 |
 | [Google Pixel 7 \(Tensor G2\)](/devices/models/panther) | panther | gs201 | 1 |
 | [OPPO Reno Ace \(PCLM10 / Project 19081, Snapdragon 855+ SM8150-AC\)](/devices/models/pclm10) | pclm10 | SM8150 | 1 |
 | [vivo iQOO Neo 855 \(V1936A, PD1936\), SM8150 v2, 1080x2340 AMOLED @62Hz, UFS 3.x](/devices/models/pd1936) | pd1936 | SM8150 | 1 |
@@ -259,7 +261,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Xiaomi Pad 7S Pro \(O81A, XRING O1\)](/devices/models/violin) | violin | XRING O1 | 1 |
 | [Xiaomi Mi 6X \(2018\)](/devices/models/wayne) | wayne | SDM660 | 2 |
 | [Xiaomi Redmi Note 5](/devices/models/whyred) | whyred | SDM636 | 1 |
-| [Lenovo Legion Y700 Wuji \(TB324ZC, qcom,canoe, SM8850, 12 GiB\)](/devices/models/wuji) | wuji | SM8850 | 1 |
+| [Lenovo Legion Y700 Wuji \(TB324ZC, qcom,canoe, SM8850, 12 GiB\)](/devices/models/wuji) | wuji | SM8850 | 2 |
 | [Samsung Galaxy S20 5G \(SM-G981B\): experimental iOS 27 port \(iPhone 14 Pro identity\)](/devices/models/x1s) | x1s | Exynos990 | 1 |
 | [OPPO Find X9](/devices/models/x9) | x9 | MT6993 | 1 |
 | [Xiaomi 15 Ultra native arm64e kernel bring-up](/devices/models/xuanyuan) | xuanyuan | SM8750 | 1 |
