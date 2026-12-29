@@ -824,7 +824,18 @@ def main():
             manual = work / 'desktop-share'
             manual.mkdir()
             (manual / 'manual-session').write_text('0\n' if test_scripts else '1\n')
-            directories += ['test/share', manual]
+            display_override = work / 'display-override'
+            display_override.mkdir()
+            # The built-in panel's identity (vendor 0x610, product 0x8550) selects this override. scale-resolutions
+            # are the HiDPI backing sizes (twice the logical size) for the 3048x2032 panel, largest first.
+            logical_sizes = [(1696, 1131), (1524, 1016), (1354, 903), (1184, 790), (1016, 678)]
+            (display_override / 'DisplayProductID-8550').write_bytes(plistlib.dumps({
+                'DisplayVendorID': 0x610, 'DisplayProductID': 0x8550,
+                'DisplayProductName': 'Color LCD', 'IOGFlags': 4,
+                'scale-resolutions': [struct.pack('>II', 2 * w, 2 * h) for w, h in logical_sizes],
+            }, fmt=plistlib.FMT_XML))
+            directories += ['test/share', manual,
+                            'Library/Displays/Contents/Resources/Overrides/DisplayVendorID-610', display_override]
             candidate = work / 'desktop-addon.bin'
             script('addon-add-dir.py', addon, candidate, *directories)
             addon = out / 'desktop-addon.bin'
