@@ -30,6 +30,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
+import ios_air_specializations
 from mesa_patch_identity import validate_recorded_patches
 
 def _default_source() -> Path:
@@ -616,6 +617,7 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
             return None
 
         slices_by_sha: dict[str, tuple[str, bytes]] = {}
+        digests_by_dir: dict[Path, list[str]] = {}
         for rel_fw in framework_relpaths:
             fw_dir = os_root / rel_fw
             if not fw_dir.is_dir():
@@ -627,6 +629,7 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
                 if sl is None:
                     continue
                 digest = hashlib.sha256(sl).hexdigest()
+                digests_by_dir.setdefault(ml.parent, []).append(digest)
                 if digest not in slices_by_sha:
                     slices_by_sha[digest] = (ml.relative_to(os_root).as_posix(), sl)
 
@@ -635,7 +638,14 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
                     f'No AIR MTLB desktop .metallib files found under --os-root {os_root}')
             return None
 
+        # The function constant values that the camera bundles use come from the archives they ship for the GPU of V57AP.
+        specialized = ios_air_specializations.manifest(
+            ((directory / ios_air_specializations.ARCHIVE).read_bytes(), digests)
+            for directory, digests in digests_by_dir.items()
+            if (directory / ios_air_specializations.ARCHIVE).is_file()) if require_explicit_os_root else []
+
         seed_key_hasher = compiler_hash.copy()
+        seed_key_hasher.update('\n'.join(specialized).encode())
         for digest in sorted(slices_by_sha):
             seed_key_hasher.update(digest.encode())
         seed_key = seed_key_hasher.hexdigest()
@@ -678,6 +688,9 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
                 '-o', worker,
             ])
 
+            if specialized:
+                fc_manifests.append(td_path / 'specializations.jsonl')
+                fc_manifests[-1].write_text('\n'.join(specialized) + '\n')
             slices_dir = td_path / 'slices'
             out_cache = td_path / 'air-cache'
             slices_dir.mkdir()
