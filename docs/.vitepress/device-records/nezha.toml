@@ -40,7 +40,8 @@ procedure = [
 findings = [
   "Handling AppleImage4 selector 0x8a4 in SoftwareAES and setting /chosen/boot-command = 1 permanently eliminates the 3-4 minute post-boot panic.",
   "NezhaMiniAcm resolves LocalAuthentication ACMContextCreate -5 so nehelper can save and start third-party VPN profiles.",
-  "Apple ID / App Store account-login source code is intentionally omitted from this public repository.",
+  "BootWatchdogPolicy disables idle background churn from com.apple.lskdd and com.apple.prngseedd by default (overridable via nezha-idle-job-trim=0).",
+  "Apple ID / App Store / FairPlay account-login source code is intentionally omitted from this public repository.",
 ]
 completion = [
   "Format 2 configuration resolves cleanly and passes porting-record validation.",
@@ -103,7 +104,7 @@ inputs = [
   "Qualcomm SM8850 Oryon 8-core cluster (6 performance + 2 Prime cores) with Aff2 MPIDR layout, GICv3, PSCI smc, and 19.2 MHz generic timer.",
 ]
 configuration = [
-  "cpus=8, nezha-cpufreq-frame-ms=160, native arm64e PAC enabled, fast_pri Prime-core scheduling, and full 18-level firmware frequency tables.",
+  "cpus=8, nezha-cpufreq-frame-ms=160, native arm64e PAC enabled, fast_pri Prime-core scheduling (fast_kern=0), PSCI 1.1 core (0x4) + OS-Initiated cluster retention (0x01000054), Canoe 6+2 WALT governor, and full 18-level firmware frequency tables.",
 ]
 procedure = [
   "Assemble ArmCpu and ArmDTPlatform with nezha-armcpu-asm-fix.py and qualify-armcpu-instructions.py.",
@@ -111,7 +112,8 @@ procedure = [
 ]
 findings = [
   "Native arm64e PAC executes directly in hardware (PACDA/PACIA1716/RETAB) without software instruction translation.",
-  "fast_pri scheduling raises Prime-core (cores 6-7) busy utilization 10x during UI interaction (6.5% to 65.2%, up to 3.26 GHz).",
+  "fast_pri scheduling (with fast_kern=0 so idle kernel threads stay off Prime cores) raises Prime-core busy utilization 10x during UI interaction while keeping idle power low.",
+  "PSCI 1.1 OSI cluster retention (0x01000054, rc=0) achieves 34.2% steady idle residency on Prime cluster cl1 (23,694 entries, cl_err=0) in 10-minute idle soak testing.",
 ]
 completion = [
   "All 8 cores boot, handle timers/IPIs, scale frequencies dynamically, and stay thermally stable under load.",
@@ -124,7 +126,7 @@ next_action = [
 ]
 evidence = [
   { kind = "source", reference = "package/cpu/NezhaCpu.c", result = "SM8850 CPU frequency scaling and thermal governor implementation." },
-  { kind = "device", reference = "docs/HARDWARE-VERIFICATION.md", command = "fastboot boot boot-final.img (ios27-main-widgets27-005)", revision = "f46b890c4d3e1d8d62fa38606030d900b834d6b2", result = "All 8 cores online with stable DVFS, Prime-core scheduling, and zero panics." },
+  { kind = "device", reference = "docs/HARDWARE-VERIFICATION.md", command = "fastboot boot boot-final.img (ios27-main-thermal-opt-003 / ios27-main-net-unblock-002)", revision = "fef61822eb6f192e4f0552d16d024ea9c2ed1308", result = "All 8 cores online with PSCI 1.1 OSI cluster retention (0x01000054 rc=0), Canoe 6+2 WALT DVFS, fast_kern=0, and zero panics." },
 ]
 
 [[area]]
@@ -270,7 +272,7 @@ inputs = [
   "Qualcomm Adreno 840 (Gen8, SM8850), local gen80200 SQE/GMU/ZAP firmware (proprietary-files.txt), and Pure-Native Metal V2 frontend.",
 ]
 configuration = [
-  "nezha-gpu-metal=1, sheng-gpu-addon=1; Pure-Native Metal V2 (AIR -> NIR -> IR3 -> Gen8 PM4, zero Turnip/Vulkan/MoltenVK); GPU IRQ INTID 332.",
+  "nezha-gpu-metal=1, sheng-gpu-addon=1; Pure-Native Metal V2 (AIR -> NIR -> IR3 -> Gen8 PM4, zero Turnip/Vulkan/MoltenVK); GPU IRQ INTID 332; Adreno 840 HWCG + 160 MHz idle DCVS floor.",
 ]
 procedure = [
   "Build Adreno840 KMD (scripts/build-adreno840.py) and NativeMetalA840 UMD (drivers/NativeMetalA840/).",
@@ -280,6 +282,7 @@ findings = [
   "Pure-Native Metal V2 runs natively on arm64e with true PAC, zero Turnip, zero glass flicker, and ARM64 NEON YCbCr->RGBA8 true colors.",
   "TILE6_3 depth/stencil mipmap pyramids, XR10 fallback, air.amplification_id, indirect argument buffer encoding, and PredicatedOff Cmp fixes eliminate Weather app crashes and render interactive Air Quality maps.",
   "Removing the fixed 578 MHz ceiling and balancing battery thermal hysteresis eliminates gpu_tcap95 throttle collapses.",
+  "Enabling Adreno 840 HWCG (p2s=0x3, rbbm=0x1, gbif_cx=0x20023000) and 160 MHz idle DCVS lowers idle GPU frequency to 162-167 MHz with zero GPU resets.",
 ]
 completion = [
   "Hardware-accelerated Metal desktop, Safari WebGL 2.0, Camera Metal ISP, games, and Weather run stably with zero GPU hangs.",
@@ -299,12 +302,13 @@ evidence = [
 id = "network"
 status = "device-verified"
 components = ["Ath12kWifi"]
-paths = ["package/NezhaAth12k/**", "package/NezhaWcn7860/**", "scripts/build-nezha27-wifi.py", "tests/wifi27/**"]
+paths = ["package/NezhaAth12k/**", "package/NezhaWcn7860/**", "drivers/NezhaNetHeal/**", "scripts/build-nezha27-wifi.py", "tests/wifi27/**"]
 inputs = [
   "Qualcomm WCN7860 (Peach HW2.0) Wi-Fi 7 over PCIe and local vendor firmware (tmel_peach_20.elf, amss.bin, m3.bin, board-2.bin).",
 ]
 configuration = [
-  "Linux v7.0.14 ath12k + mac80211 + cfg80211 + mhi + qrtr + qmi integrated in package/NezhaAth12k/ with wpa_supplicant 2.12.",
+  "Linux v7.0.14 ath12k + mac80211 + cfg80211 + mhi + qrtr + qmi integrated in package/NezhaAth12k/ with wpa_supplicant 2.12, adaptive idle poll (1 -> 8 ms), and 802.11 dynamic STA PS (100 ms).",
+  "Non-China SKU ADT region-info (ZP/A, green-tea=0) plus drivers/NezhaNetHeal/NezhaNetHeal.h resolve CommCenter per-app Wi-Fi/Cellular auto-deny deadlocks on newly installed apps.",
 ]
 procedure = [
   "Build nezha27-wifi via scripts/build-nezha27-wifi.py and stage WCN7860 firmware locally.",
@@ -313,6 +317,8 @@ procedure = [
 findings = [
   "Fixing 5 GHz regulatory freq_range clobber and 5785 MHz STA TWT/preamble/txpower parameters resolved first-beacon TX stalls.",
   "Achieved 2882.3 Mbps 802.11be MCS 13 PHY with 827.5 Mbps sustained upload and 439.3 Mbps download, zero FW/TQM errors, and zero stalls.",
+  "Adaptive idle polling (8 ms) and firmware 802.11 STA PS (ps=1/100ms) cut idle Wi-Fi worker CPU time in half with zero link regression.",
+  "Switching ADT region-info from CH/A to ZP/A and running NezhaNetHeal kCUPolicySet(0,0) cleared all stale CommCenter WiFiBehavior=1 denies (62/62 apps allowed) while keeping Dynamic Island CacheExtra intact.",
 ]
 completion = [
   "Dual-band 2.4/5 GHz 160 MHz Wi-Fi 7 connects reliably and sustains high throughput across long sessions.",
@@ -325,7 +331,7 @@ next_action = [
 ]
 evidence = [
   { kind = "source", reference = "package/NezhaAth12k/WifiNet.cpp", result = "WCN7860 Peach HW2.0 Wi-Fi 7 XNU network interface driver." },
-  { kind = "device", reference = "docs/HARDWARE-VERIFICATION.md", command = "fastboot boot boot-final.img (ios27-main-widgets27-005)", revision = "f46b890c4d3e1d8d62fa38606030d900b834d6b2", result = "Verified WIFI7_OK at 2882.3 Mbps PHY, 827.5 Mbps up / 439.3 Mbps down, 0 TX errors." },
+  { kind = "device", reference = "docs/HARDWARE-VERIFICATION.md", command = "fastboot boot boot-final.img (ios27-main-net-unblock-002)", revision = "fef61822eb6f192e4f0552d16d024ea9c2ed1308", result = "Verified WIFI7_OK at 2882.3 Mbps PHY (827.5 up / 439.3 down Mbps), STA PS 100 ms, and NezhaNetHeal 62/62 app network access restored." },
 ]
 
 [[area]]
@@ -375,6 +381,7 @@ procedure = [
 ]
 findings = [
   "Unified ADSP ownership cleanly arbitrates audio playback, voice calls, microphone capture, and ALS/sensor clients.",
+  "AudioEngine silent fast-path (slot_zero_clean) and 8 ms idle backoff cut nezha-audio27 idle CPU time by 31% at ~550 MHz (66% cumulative) with zero audio glitches.",
 ]
 completion = [
   "Speaker, earpiece, and microphone PCM audio paths operate reliably in media and VoLTE calls.",
@@ -406,6 +413,8 @@ procedure = [
 ]
 findings = [
   "Battery centi-degree telemetry directly drives the thermal ladder, preventing premature GPU soft-cap throttling.",
+  "NezhaBatteryPublishPolicy deduplicates unchanged IOPMPowerSource publishes on a 10 s cadence, cutting idle notification churn.",
+  "Combined thermal-opt-003 CPU/GPU/Wi-Fi/Sensor/Audio/Power idle optimizations reduced tail-minute median idle draw to -90 mA (0.36 W, min -64 mA; -82.3% vs -509 mA baseline).",
   "Private symbol prefixes isolate power helpers from other Qualcomm platform drivers.",
 ]
 completion = [
@@ -419,7 +428,7 @@ next_action = [
 ]
 evidence = [
   { kind = "source", reference = "package/power27/platform/NezhaPowerRuntime.cpp", result = "SM8850 PMIC/ADC/SPMIv8 and SC8585 fast-charge runtime." },
-  { kind = "device", reference = "docs/HARDWARE-VERIFICATION.md", command = "fastboot boot boot-final.img (ios27-main-widgets27-005)", revision = "f46b890c4d3e1d8d62fa38606030d900b834d6b2", result = "Verified battery telemetry, thermal ladder, and SC8585 fast charge." },
+  { kind = "device", reference = "docs/HARDWARE-VERIFICATION.md", command = "fastboot boot boot-final.img (ios27-main-thermal-opt-003)", revision = "fef61822eb6f192e4f0552d16d024ea9c2ed1308", result = "Verified battery telemetry, 10 s IOPMPowerSource dedup, SC8585 fast charge, and -90 mA (0.36 W) idle power." },
 ]
 
 [[area]]
@@ -533,6 +542,7 @@ procedure = [
 ]
 findings = [
   "Automatic screen rotation, CoreMotion data, and proximity sensing work without conflicting with audio or ALS ADSP clients.",
+  "Idle 5 Hz cadence scaling and 50 ms Gyro FIFO batching in QcomSscMotion/NezhaSensorHid reduce ADSP wakeups while keeping active CoreMotion responsive.",
 ]
 completion = [
   "Accel, gyro, gravity, orientation HID, and proximity work reliably on hardware.",
@@ -628,6 +638,7 @@ procedure = [
 findings = [
   "SBSystemApertureWindow expands dynamically for Music/Timer/Live Activities and hides automatically in landscape games/videos and screen captures.",
   "Normalizing bindfs union-mount volID in LaunchServices reduces broken built-in .app/ plugins from 301 to 0, restoring Home Screen widgets and achieving 0 Store Unit not found / 0 Metal icon re-renders.",
+  "NezhaNetHeal preserves Dynamic Island MobileGestalt CacheExtra keys (DeviceSupportsDynamicIsland, ArtworkDeviceSubType=2868) automatically when refreshing CH/A -> ZP/A region identity.",
 ]
 completion = [
   "Dynamic Island, Home Screen widgets, and persistent icon cache all pass live hardware verification.",

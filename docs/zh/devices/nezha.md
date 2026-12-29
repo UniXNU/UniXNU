@@ -6,7 +6,7 @@
 
 Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iOS 27.0.1 \(24A446, arm64e, 4 KiB pages\) and iPadOS 17.7.11 \(21H461\) via UniXNU Format 2 without modifying Android partitions, using pinned-file UFS storage, Pure-Native Metal V2, DPU direct scanout, Wi-Fi 7, Iris VPU 4.0, triple rear + front cameras, dual-SIM cellular baseband, audio, Bluetooth, GNSS, sensors, haptics, and SC8585 fast charge.
 
-源记录: [porting.toml](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/porting.toml), `99b1af65d6f269ae20e8391a2c4b48fc05d14345`.
+源记录: [porting.toml](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/porting.toml), `0e9446df2162b83de8ef5dbce22fcb0ab1744a27`.
 
 本页按设备记录自动生成。
 
@@ -61,7 +61,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 - Handling AppleImage4 selector 0x8a4 in SoftwareAES and setting /chosen/boot-command = 1 permanently eliminates the 3-4 minute post-boot panic.
 - NezhaMiniAcm resolves LocalAuthentication ACMContextCreate -5 so nehelper can save and start third-party VPN profiles.
-- Apple ID / App Store account-login source code is intentionally omitted from this public repository.
+- BootWatchdogPolicy disables idle background churn from com.apple.lskdd and com.apple.prngseedd by default \(overridable via nezha-idle-job-trim=0\).
+- Apple ID / App Store / FairPlay account-login source code is intentionally omitted from this public repository.
 
 ### 完成条件 {#configuration-completion}
 
@@ -79,8 +80,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Format 2 board configuration for Xiaomi 17 Ultra \(SM8850\).](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/board.toml)
-- `device`: [Verified stable boot to iOS 27 desktop with SoftwareAES 0x8a4, AppleKeyStoreState, and NezhaMiniAcm active.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Format 2 board configuration for Xiaomi 17 Ultra \(SM8850\).](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/board.toml)
+- `device`: [Verified stable boot to iOS 27 desktop with SoftwareAES 0x8a4, AppleKeyStoreState, and NezhaMiniAcm active.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## 固件与启动 {#firmware}
@@ -124,8 +125,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [Authenticated pinned-file UEFI payload loader with cold-boot USB PHY bring-up.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/uefi/nezhaPkg/Drivers/NezhaPinnedBootDxe/NezhaPinnedBootDxe.c)
-- `device`: [12.59 MiB loader022 verified 1344/1344 payload chunks from UFS and booted straight to iOS 27 desktop.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Authenticated pinned-file UEFI payload loader with cold-boot USB PHY bring-up.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/uefi/nezhaPkg/Drivers/NezhaPinnedBootDxe/NezhaPinnedBootDxe.c)
+- `device`: [12.59 MiB loader022 verified 1344/1344 payload chunks from UFS and booted straight to iOS 27 desktop.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-small-main.img (loader022)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## CPU 与中断 {#cpu}
@@ -140,7 +141,7 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 配置 {#cpu-configuration}
 
-- cpus=8, nezha-cpufreq-frame-ms=160, native arm64e PAC enabled, fast\_pri Prime-core scheduling, and full 18-level firmware frequency tables.
+- cpus=8, nezha-cpufreq-frame-ms=160, native arm64e PAC enabled, fast\_pri Prime-core scheduling \(fast\_kern=0\), PSCI 1.1 core \(0x4\) + OS-Initiated cluster retention \(0x01000054\), Canoe 6+2 WALT governor, and full 18-level firmware frequency tables.
 
 ### 操作步骤 {#cpu-procedure}
 
@@ -150,7 +151,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 ### 开发经验 {#cpu-findings}
 
 - Native arm64e PAC executes directly in hardware \(PACDA/PACIA1716/RETAB\) without software instruction translation.
-- fast\_pri scheduling raises Prime-core \(cores 6-7\) busy utilization 10x during UI interaction \(6.5% to 65.2%, up to 3.26 GHz\).
+- fast\_pri scheduling \(with fast\_kern=0 so idle kernel threads stay off Prime cores\) raises Prime-core busy utilization 10x during UI interaction while keeping idle power low.
+- PSCI 1.1 OSI cluster retention \(0x01000054, rc=0\) achieves 34.2% steady idle residency on Prime cluster cl1 \(23,694 entries, cl\_err=0\) in 10-minute idle soak testing.
 
 ### 完成条件 {#cpu-completion}
 
@@ -166,9 +168,9 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [SM8850 CPU frequency scaling and thermal governor implementation.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/package/cpu/NezhaCpu.c)
-- `device`: [All 8 cores online with stable DVFS, Prime-core scheduling, and zero panics.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
-  Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
+- `source`: [SM8850 CPU frequency scaling and thermal governor implementation.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/cpu/NezhaCpu.c)
+- `device`: [All 8 cores online with PSCI 1.1 OSI cluster retention \(0x01000054 rc=0\), Canoe 6+2 WALT DVFS, fast\_kern=0, and zero panics.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+  Command: <code>fastboot boot boot-final.img (ios27-main-thermal-opt-003 / ios27-main-net-unblock-002)</code>. Revision: `fef61822eb6f192e4f0552d16d024ea9c2ed1308`.
 
 ## 内存与 DMA {#memory}
 
@@ -209,8 +211,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#memory-evidence}
 
-- `source`: [Board memory banks and reserved-memory map for Xiaomi 17 Ultra.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/dts/nezha.dts)
-- `device`: [Verified 13 GiB RAM map with zero VMFAIL and zero SMMU faults.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Board memory banks and reserved-memory map for Xiaomi 17 Ultra.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/dts/nezha.dts)
+- `device`: [Verified 13 GiB RAM map with zero VMFAIL and zero SMMU faults.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## 存储与根卷 {#storage}
@@ -251,8 +253,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#storage-evidence}
 
-- `source`: [Extent-verified pinned-file reader/writer for non-destructive dual-boot storage.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/tools/pinfile/pinfile.c)
-- `device`: [Read-only UFS root and 128 GiB persistent APFS Data mounted and cleanly unmounted back to Android.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Extent-verified pinned-file reader/writer for non-destructive dual-boot storage.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/tools/pinfile/pinfile.c)
+- `device`: [Read-only UFS root and 128 GiB persistent APFS Data mounted and cleanly unmounted back to Android.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## 显示 {#display}
@@ -293,8 +295,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#display-evidence}
 
-- `source`: [SM8850 IOMFB and DPU direct scanout integration.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/package/LegacyDisplayProbe.cpp)
-- `device`: [Verified DPU DIRECT 120.2 Hz PLL zero-copy scanout, landscape rotation, backlight, and ALS.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [SM8850 IOMFB and DPU direct scanout integration.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/LegacyDisplayProbe.cpp)
+- `device`: [Verified DPU DIRECT 120.2 Hz PLL zero-copy scanout, landscape rotation, backlight, and ALS.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## 输入 {#input}
@@ -336,8 +338,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#input-evidence}
 
-- `source`: [Dedicated NativeNezhaButtons Consumer Control \(0x0c/0x01\) in-kernel IOHIDEventDriver + touch HID driver.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/package/nezha27-input/NativeHidInput.cpp)
-- `device`: [Verified physical volume up/down, system volume HUD, audio volume adjustment, and zero touch regression on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Dedicated NativeNezhaButtons Consumer Control \(0x0c/0x01\) in-kernel IOHIDEventDriver + touch HID driver.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/nezha27-input/NativeHidInput.cpp)
+- `device`: [Verified physical volume up/down, system volume HUD, audio volume adjustment, and zero touch regression on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-volkeys27-002 / loader023)</code>. Revision: `65eb4b415b9f6503178b63f71970783a7eb8eca9`.
 
 ## GPU {#gpu}
@@ -352,7 +354,7 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 配置 {#gpu-configuration}
 
-- nezha-gpu-metal=1, sheng-gpu-addon=1; Pure-Native Metal V2 \(AIR -&gt; NIR -&gt; IR3 -&gt; Gen8 PM4, zero Turnip/Vulkan/MoltenVK\); GPU IRQ INTID 332.
+- nezha-gpu-metal=1, sheng-gpu-addon=1; Pure-Native Metal V2 \(AIR -&gt; NIR -&gt; IR3 -&gt; Gen8 PM4, zero Turnip/Vulkan/MoltenVK\); GPU IRQ INTID 332; Adreno 840 HWCG + 160 MHz idle DCVS floor.
 
 ### 操作步骤 {#gpu-procedure}
 
@@ -364,6 +366,7 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 - Pure-Native Metal V2 runs natively on arm64e with true PAC, zero Turnip, zero glass flicker, and ARM64 NEON YCbCr-&gt;RGBA8 true colors.
 - TILE6\_3 depth/stencil mipmap pyramids, XR10 fallback, air.amplification\_id, indirect argument buffer encoding, and PredicatedOff Cmp fixes eliminate Weather app crashes and render interactive Air Quality maps.
 - Removing the fixed 578 MHz ceiling and balancing battery thermal hysteresis eliminates gpu\_tcap95 throttle collapses.
+- Enabling Adreno 840 HWCG \(p2s=0x3, rbbm=0x1, gbif\_cx=0x20023000\) and 160 MHz idle DCVS lowers idle GPU frequency to 162-167 MHz with zero GPU resets.
 
 ### 完成条件 {#gpu-completion}
 
@@ -379,8 +382,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [Pure-Native Metal V2 userspace driver for Adreno 840.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/drivers/NativeMetalA840/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm)
-- `device`: [Verified Adreno 840 Pure-Native Metal V2, zero Turnip, 2706/2706 jobs retired, Weather/AQI interactive map and 31-minute zero-panic soak.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Pure-Native Metal V2 userspace driver for Adreno 840.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/drivers/NativeMetalA840/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm)
+- `device`: [Verified Adreno 840 Pure-Native Metal V2, zero Turnip, 2706/2706 jobs retired, Weather/AQI interactive map and 31-minute zero-panic soak.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `c55e4aad2bc6574e34fd2a525b6194d90906c808`.
 
 ## 网络 {#network}
@@ -395,7 +398,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 配置 {#network-configuration}
 
-- Linux v7.0.14 ath12k + mac80211 + cfg80211 + mhi + qrtr + qmi integrated in package/NezhaAth12k/ with wpa\_supplicant 2.12.
+- Linux v7.0.14 ath12k + mac80211 + cfg80211 + mhi + qrtr + qmi integrated in package/NezhaAth12k/ with wpa\_supplicant 2.12, adaptive idle poll \(1 -&gt; 8 ms\), and 802.11 dynamic STA PS \(100 ms\).
+- Non-China SKU ADT region-info \(ZP/A, green-tea=0\) plus drivers/NezhaNetHeal/NezhaNetHeal.h resolve CommCenter per-app Wi-Fi/Cellular auto-deny deadlocks on newly installed apps.
 
 ### 操作步骤 {#network-procedure}
 
@@ -406,6 +410,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 - Fixing 5 GHz regulatory freq\_range clobber and 5785 MHz STA TWT/preamble/txpower parameters resolved first-beacon TX stalls.
 - Achieved 2882.3 Mbps 802.11be MCS 13 PHY with 827.5 Mbps sustained upload and 439.3 Mbps download, zero FW/TQM errors, and zero stalls.
+- Adaptive idle polling \(8 ms\) and firmware 802.11 STA PS \(ps=1/100ms\) cut idle Wi-Fi worker CPU time in half with zero link regression.
+- Switching ADT region-info from CH/A to ZP/A and running NezhaNetHeal kCUPolicySet\(0,0\) cleared all stale CommCenter WiFiBehavior=1 denies \(62/62 apps allowed\) while keeping Dynamic Island CacheExtra intact.
 
 ### 完成条件 {#network-completion}
 
@@ -421,9 +427,9 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#network-evidence}
 
-- `source`: [WCN7860 Peach HW2.0 Wi-Fi 7 XNU network interface driver.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/package/NezhaAth12k/WifiNet.cpp)
-- `device`: [Verified WIFI7\_OK at 2882.3 Mbps PHY, 827.5 Mbps up / 439.3 Mbps down, 0 TX errors.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
-  Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
+- `source`: [WCN7860 Peach HW2.0 Wi-Fi 7 XNU network interface driver.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/NezhaAth12k/WifiNet.cpp)
+- `device`: [Verified WIFI7\_OK at 2882.3 Mbps PHY \(827.5 up / 439.3 down Mbps\), STA PS 100 ms, and NezhaNetHeal 62/62 app network access restored.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+  Command: <code>fastboot boot boot-final.img (ios27-main-net-unblock-002)</code>. Revision: `fef61822eb6f192e4f0552d16d024ea9c2ed1308`.
 
 ## cellular {#cellular}
 
@@ -461,8 +467,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#cellular-evidence}
 
-- `source`: [SM8850 dual-SIM baseband bridge.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/package/baseband27/bridge/NbSim.h)
-- `device`: [Verified dual-SIM cellular data, SMS, and bidirectional VoLTE voice.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [SM8850 dual-SIM baseband bridge.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/baseband27/bridge/NbSim.h)
+- `device`: [Verified dual-SIM cellular data, SMS, and bidirectional VoLTE voice.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## 音频 {#audio}
@@ -486,6 +492,7 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 ### 开发经验 {#audio-findings}
 
 - Unified ADSP ownership cleanly arbitrates audio playback, voice calls, microphone capture, and ALS/sensor clients.
+- AudioEngine silent fast-path \(slot\_zero\_clean\) and 8 ms idle backoff cut nezha-audio27 idle CPU time by 31% at \~550 MHz \(66% cumulative\) with zero audio glitches.
 
 ### 完成条件 {#audio-completion}
 
@@ -501,8 +508,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#audio-evidence}
 
-- `source`: [AudioDSPGraph playback configuration for nezha.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/package/audio27/tunings/nezha_playback.dspg)
-- `device`: [Verified speaker, earpiece, microphone PCM capture, and VoLTE audio.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [AudioDSPGraph playback configuration for nezha.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/audio27/tunings/nezha_playback.dspg)
+- `device`: [Verified speaker, earpiece, microphone PCM capture, and VoLTE audio.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## 电源 {#power}
@@ -524,6 +531,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 ### 开发经验 {#power-findings}
 
 - Battery centi-degree telemetry directly drives the thermal ladder, preventing premature GPU soft-cap throttling.
+- NezhaBatteryPublishPolicy deduplicates unchanged IOPMPowerSource publishes on a 10 s cadence, cutting idle notification churn.
+- Combined thermal-opt-003 CPU/GPU/Wi-Fi/Sensor/Audio/Power idle optimizations reduced tail-minute median idle draw to -90 mA \(0.36 W, min -64 mA; -82.3% vs -509 mA baseline\).
 - Private symbol prefixes isolate power helpers from other Qualcomm platform drivers.
 
 ### 完成条件 {#power-completion}
@@ -540,9 +549,9 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#power-evidence}
 
-- `source`: [SM8850 PMIC/ADC/SPMIv8 and SC8585 fast-charge runtime.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/package/power27/platform/NezhaPowerRuntime.cpp)
-- `device`: [Verified battery telemetry, thermal ladder, and SC8585 fast charge.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
-  Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
+- `source`: [SM8850 PMIC/ADC/SPMIv8 and SC8585 fast-charge runtime.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/power27/platform/NezhaPowerRuntime.cpp)
+- `device`: [Verified battery telemetry, 10 s IOPMPowerSource dedup, SC8585 fast charge, and -90 mA \(0.36 W\) idle power.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+  Command: <code>fastboot boot boot-final.img (ios27-main-thermal-opt-003)</code>. Revision: `fef61822eb6f192e4f0552d16d024ea9c2ed1308`.
 
 ## bluetooth {#bluetooth}
 
@@ -580,8 +589,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#bluetooth-evidence}
 
-- `source`: [Qualcomm GENI UART Bluetooth core driver.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/components/QcaBluetooth/src/qbt_core.c)
-- `device`: [Verified WCN7860 Bluetooth bring-up on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Qualcomm GENI UART Bluetooth core driver.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/components/QcaBluetooth/src/qbt_core.c)
+- `device`: [Verified WCN7860 Bluetooth bring-up on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## video {#video}
@@ -620,8 +629,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#video-evidence}
 
-- `source`: [SM8850 Iris VPU 4.0 native kernel driver.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/package/iris_vpu4/NezhaIrisVpu4NativeCore.cpp)
-- `device`: [Verified Iris VPU 4.0 7/7 hardware selftest, H.264/HEVC decode, and HEVC screen recording.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [SM8850 Iris VPU 4.0 native kernel driver.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/iris_vpu4/NezhaIrisVpu4NativeCore.cpp)
+- `device`: [Verified Iris VPU 4.0 7/7 hardware selftest, H.264/HEVC decode, and HEVC screen recording.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `0e55322cb23e680690994f93fb517fd328095ca5`.
 
 ## camera {#camera}
@@ -660,8 +669,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#camera-evidence}
 
-- `source`: [Metal Compute ISP shaders for Xiaomi 17 Ultra cameras.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/drivers/NezhaCamera27/userland/NezhaIsp.metal)
-- `device`: [Verified Camera 186 rear triple lenses, front preview, autofocus, flash, 10-step torch, and zero CPU ISP fallback.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Metal Compute ISP shaders for Xiaomi 17 Ultra cameras.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/drivers/NezhaCamera27/userland/NezhaIsp.metal)
+- `device`: [Verified Camera 186 rear triple lenses, front preview, autofocus, flash, 10-step torch, and zero CPU ISP fallback.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `05f9b9caa3497c901e01982ea77b83d70d5f3e24`.
 
 ## sensors {#sensors}
@@ -683,6 +692,7 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 ### 开发经验 {#sensors-findings}
 
 - Automatic screen rotation, CoreMotion data, and proximity sensing work without conflicting with audio or ALS ADSP clients.
+- Idle 5 Hz cadence scaling and 50 ms Gyro FIFO batching in QcomSscMotion/NezhaSensorHid reduce ADSP wakeups while keeping active CoreMotion responsive.
 
 ### 完成条件 {#sensors-completion}
 
@@ -698,8 +708,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#sensors-evidence}
 
-- `source`: [SM8850 LSM6DSV and TCS3760 kernel build recipe.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/scripts/build-nezha27-sensors.py)
-- `device`: [Verified LSM6DSV CoreMotion, orientation auto-rotation, and TCS3760 proximity.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [SM8850 LSM6DSV and TCS3760 kernel build recipe.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/scripts/build-nezha27-sensors.py)
+- `device`: [Verified LSM6DSV CoreMotion, orientation auto-rotation, and TCS3760 proximity.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## haptics {#haptics}
@@ -736,8 +746,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#haptics-evidence}
 
-- `source`: [CoreHaptics test app and HAP530 integration.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/package/haptics27/userland/NezhaHapticsApp.m)
-- `device`: [Verified HAP530 system and CoreHaptics feedback on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [CoreHaptics test app and HAP530 integration.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/haptics27/userland/NezhaHapticsApp.m)
+- `device`: [Verified HAP530 system and CoreHaptics feedback on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## gnss {#gnss}
@@ -774,8 +784,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#gnss-evidence}
 
-- `source`: [GNSS / CoreLocation companion source.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/drivers/NezhaLocation/NezhaLocation.m)
-- `device`: [Verified GNSS052 QMI LOC fixes on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [GNSS / CoreLocation companion source.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/drivers/NezhaLocation/NezhaLocation.m)
+- `device`: [Verified GNSS052 QMI LOC fixes on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## dynamic-island {#dynamic-island}
@@ -799,6 +809,7 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 - SBSystemApertureWindow expands dynamically for Music/Timer/Live Activities and hides automatically in landscape games/videos and screen captures.
 - Normalizing bindfs union-mount volID in LaunchServices reduces broken built-in .app/ plugins from 301 to 0, restoring Home Screen widgets and achieving 0 Store Unit not found / 0 Metal icon re-renders.
+- NezhaNetHeal preserves Dynamic Island MobileGestalt CacheExtra keys \(DeviceSupportsDynamicIsland, ArtworkDeviceSubType=2868\) automatically when refreshing CH/A -&gt; ZP/A region identity.
 
 ### 完成条件 {#dynamic-island-completion}
 
@@ -814,8 +825,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#dynamic-island-evidence}
 
-- `source`: [Zero-UIKit-dependency Dynamic Island userspace implementation.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/drivers/NezhaIsland27/NezhaIsland27.m)
-- `device`: [Verified Dynamic Island dynamic expansion, landscape auto-hide, capture exclusion, and 0-miss LaunchServices/widgets.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Zero-UIKit-dependency Dynamic Island userspace implementation.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/drivers/NezhaIsland27/NezhaIsland27.m)
+- `device`: [Verified Dynamic Island dynamic expansion, landscape auto-hide, capture exclusion, and 0-miss LaunchServices/widgets.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `5756e80802e4ef1ab1934540150e4cbead38a102`.
 
 ## 镜像组装 {#packaging}
@@ -853,8 +864,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [Standard Format 2 board packaging script.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/scripts/package.sh)
-- `device`: [Verified unified 176 MiB payload and 12.59 MiB loader022 pair on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Standard Format 2 board packaging script.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/scripts/package.sh)
+- `device`: [Verified unified 176 MiB payload and 12.59 MiB loader022 pair on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `2534dc622bd032237c6300d10372a2f091915a8b`.
 
 ## 诊断 {#diagnostics}
@@ -891,8 +902,8 @@ Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iO
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [Session-validated normal XNU USB shutdown and control bridge.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/package/Nezha27UsbControl.c)
-- `device`: [Verified gap-free 3.58 MiB USB serial capture and 26.3 s clean normal return to Android.](https://github.com/ht94911/UniXNU-nezha/blob/99b1af65d6f269ae20e8391a2c4b48fc05d14345/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Session-validated normal XNU USB shutdown and control bridge.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/Nezha27UsbControl.c)
+- `device`: [Verified gap-free 3.58 MiB USB serial capture and 26.3 s clean normal return to Android.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 </div>

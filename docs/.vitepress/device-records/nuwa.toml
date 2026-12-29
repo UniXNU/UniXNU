@@ -335,7 +335,7 @@ procedure = ["Verify Wi-Fi association, locationd shim injection, scan cursor/ch
 findings = ["Wi-Fi stays associated; BT survives deep sleep without drops; closed #36 Wi-Fi Location via NuwaLocationdShim, kChannelsInfo (207), (pid, req_key) 16-slot LRU cursor, bounded 26-ch scan, 20s periodic WPS rescan, IE 1/50 rates[], and ioctl 470/471/473/481/483 acceptance."]
 completion = ["WIFI bss=11 air=4 r11=72 rx=13677 err=0; Maps blue dot & live weather badge converged; BT st=2 drop=0 ibs=13/13."]
 limits = ["Apple ID/iCloud login flow (#15) remains open in ISSUES.md."]
-next_action = ["Complete Apple ID nac3 diagnostic verification (#15)."]
+next_action = ["User live test for Apple ID login, iCloud, App Store, and sign-out (#15); device-side redwood_nacd and standalone APNs identity are ready."]
 
 [[area.evidence]]
 kind = "device"

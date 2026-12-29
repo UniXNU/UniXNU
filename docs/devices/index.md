@@ -58,7 +58,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Xiaomi Mi 10T / Mi 10T Pro / Redmi K30S Ultra \(apollo\), SM8250](/devices/models/apollo) | apollo | SM8250 | 2 |
 | [Lenovo Legion Y700 Gen 2 \(2023, TB320FC\)](/devices/models/asphalt) | asphalt | SM8475 | 1 |
 | [Nothing Phone \(3a\)](/devices/models/asteroids) | asteroids | SM7635 | 2 |
-| [OnePlus Ace 3 PJE110](/devices/models/aston) | aston | SM8550 | 2 |
+| [OnePlus Ace 3 PJE110](/devices/models/aston) | aston | SM8550 | 3 |
 | [XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P](/devices/models/axrpuck) | axrpuck | niobe | 1 |
 | [Xiaomi MIX Fold 3](/devices/models/babylon) | babylon | SM8550 | 2 |
 | [Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P\): iPadOS 27.0.1 bring-up merging y700g5-macos UEFI/storage with UniXNU-wuji iPadOS 27 support](/devices/models/baldur) | baldur | SM8850P | 1 |
@@ -80,6 +80,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Samsung Galaxy Note10 5G \(SM-N971N, d1x, Exynos 9825\), 12 GB / 256 GB](/devices/models/d1x) | d1x | exynos9825 | 1 |
 | [Samsung Galaxy Note10+ 5G \(SM-N9760\)](/devices/models/d2xq) | d2xq | SM8150 | 1 |
 | [Xiaomi 15](/devices/models/dada) | dada | SM8750 | 1 |
+| [Xiaomi 15 \(dada, SM8750\) iOS 27.0.1 arm64e bring-up](/devices/models/dada-ios27) | dada-ios27 | SM8750 | 1 |
 | [Redmi K80 Pro](/devices/models/dada2) | dada2 | SM8750 | 2 |
 | [Xiaomi Pad 5 Pro 12.4 \(dagu\), China-region Wi-Fi model 22081281AC, SM8250-AC, iPadOS 17.7.11 / arm64 target](/devices/models/dagu) | dagu | SM8250-AC | 3 |
 | [Redmi K80 Ultra](/devices/models/dali) | dali | MT6991 | 2 |
@@ -179,8 +180,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [OnePlus 13T](/devices/models/oneplus13t) | oneplus13t | SM8750 | 2 |
 | [Redmi Turbo 4 Pro](/devices/models/onyx) | onyx | SM8735 | 2 |
 | [OnePlus Pad Pro OPD2404 / OP5D77L1, native 16 KiB macOS port](/devices/models/opd2404) | opd2404 | SM8650 | 3 |
-| [OPPO Pad 5 Pro \(OPD2511, OP6546L1, canoe\): UniXNU bring-up](/devices/models/opd2511) | opd2511 | SM8850P | 1 |
-| [OPPO Pad 5 Pro \(OPD2512, SM8850P, 16 GB RAM baseline, 3392x2400\)](/devices/models/opd2512) | opd2512 | SM8850P | 1 |
+| [OPPO Pad 5 Pro \(OPD2511, OP6546L1, canoe\): UniXNU bring-up](/devices/models/opd2511) | opd2511 | SM8850P | 2 |
 | [OPPO Pad mini 5G \(OPD2515, SM8845P / Alor\)](/devices/models/opd2515) | opd2515 | SM8845 | 3 |
 | [Orange Pi 5 Plus \(RK3588, 8 GB, SD only, HDMI only\)](/devices/models/opi5plus) | opi5plus | RK3588 | 1 |
 | [Orange Pi 5 \(Rockchip RK3588S\)](/devices/models/orangepi5) | orangepi5 | RK3588 | 1 |

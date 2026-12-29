@@ -167,6 +167,8 @@ evidence = [
   { kind = "source", reference = "xr/AxrpuckReach.h", result = "A pinch from a distance carries as far as with Apple's own code for real hands (24N124: distance, speed, 1.25 to the side and in depth), which simulated hands go past: until now a metre was a metre. The wearer found resizing windows much better on 2026-12-28 (v608), moving them not: a moved window lies on the line from the head or shoulder through the hand and is amplified already. Since then its pinch is left alone and smoothed instead: 12 ms late at 20 cm a second, a tremble of 1.2 mm becomes 0.4 (test_reach in xr/tests, on a Mac). Not yet worn." },
   { kind = "source", reference = "xr/AxrpuckHandOver.h", result = "Drag and drop with a pinch: druid asks backboardd for the touch, and the simulated hands' source (24N124, AttentionEventProvider) may only hand one over when its byte 0x11 is set, which nothing found in visionOS does. On 2026-12-28 without it: could not detach touches; with it an icon of the Home View followed the hand and was dropped in a new place." },
   { kind = "source", reference = "xr/AxrpuckReach.h", result = "Window moves are left to visionOS's own scaling and only smoothed: seen through the two begin methods of RSPlacementServer, which are sent as messages. The method both share is called directly, so replacing it did nothing. On 2026-12-28 the made-up hand moved a window out and back, and the library said so." },
+  { kind = "source", reference = "package/AxrpuckGlassesUsb.cpp", result = "The head's newest pose is one of four, so a reader never finds it half written. Before, a read gave up after eight tries, about once a minute, and visionOS drew one picture for a head that looks straight ahead: 5 to 7 lost poses in each log up to v611, a stray Home View in 1 of 30 films of a head that looks down. On 2026-12-29 none in two boots and 44 films (v613, v615)." },
+  { kind = "source", reference = "xr/AxrpuckCursor.h", result = "The gaze's marks are always in the middle of the display. Where there is nothing to point at visionOS shows a disc: it is not drawn any more (v617, 2026-12-29: a black picture and an environment without it). The ring is a faint grey." },
 ]
 
 [[area]]
@@ -195,6 +197,7 @@ evidence = [
   { kind = "source", reference = "package/tests/wireless_host.c", result = "Not input: the host test of area wireless, kept with the other tests." },
   { kind = "source", reference = "package/AxrpuckHeadTrack.h", result = "While the camera tracker holds the upright, the accelerometer no longer tilts the head; the tracker's own lean is corrected by at most 1.5 degrees a second. Checked on the host by headtrack_host.c and headplace_host.c and by a replay of recorded turns; not yet judged by a wearer." },
   { kind = "source", reference = "package/AxrpuckTouch.cpp", result = "The keyboard for keys from the Mac is unplugged ten seconds after the last key: while it is attached visionOS shows a bar without keys. Plugged and unplugged three times in one run, and the full keyboard came up afterwards" },
+  { kind = "source", reference = "xr/AxrpuckHandMenu.h", result = "The palm menu: a second press within half a second of the first is not counted, since it closed what had just opened, and a pinch right after the menu came is an ordinary pinch. Tested on 2026-12-29 (v614) with a made-up hand whose fingers bounce: four presses, four second ones ignored." },
 ]
 
 [[area]]
@@ -338,6 +341,7 @@ evidence = [
   { kind = "source", reference = "userspace/glassesd/headsway.h", result = "Test pattern with the made-up head also 10 cm lower, higher and further back. In place and 10 cm lower, pinch and finger typed the key looked at in the lowest two rows of the keyboard" },
   { kind = "source", reference = "userspace/hands/build.sh", result = "A made-up build sets the real app aside only when it is complete, and puts it back" },
   { kind = "source", reference = "userspace/hands/pinch.h", result = "Pinches of fingers that stay far apart: how much closer they must come grows with the gap that is left. Replayed on the finger gaps of six real sessions with 753 pinches: 48 that never closed are gone, none of the 610 in which the fingers touched" },
+  { kind = "source", reference = "userspace/arkit/headspace.h", result = "ARKit's world tracking for installed apps: WorldTrackingProvider runs and queryDeviceAnchor answers from glassesd's head pose. On 2026-12-29 the probe app read the head 1.60 m above its floor with 657 of 657 questions answered, and Dusklight's portal 525 of 525. Anchors, planes and maps are still missing." },
 ]
 
 [[area]]

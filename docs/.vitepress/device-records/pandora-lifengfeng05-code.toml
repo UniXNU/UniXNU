@@ -29,6 +29,8 @@ procedure = [
 findings = [
   "unixnu resolves a device os-profiles directory after the core profiles/os directory, so the 24C69 profile needs no change in UniXNU.",
   "unixnu remembers -D only in out/state.json, so every workflow step passes it explicitly.",
+  "package/PandoraPlatformStubs.c defines the six board hooks ArmCpu links against as no-ops, and [kernel] archives builds it into libPandoraPlatform.a before the final link.",
+  "board.toml sets device_tree.include_dirs to soc:dts, so dts/pandora.dts includes the shared sm8850.dtsi instead of carrying a private copy of the GIC and PSCI nodes.",
   "A workflow step that pipes unixnu into tee reports tee's status; the job now runs under bash -o pipefail so a failed step fails the job.",
 ]
 completion = [
@@ -62,6 +64,7 @@ procedure = [
 ]
 findings = [
   "The firmware volume base and size are unknown until the pandora boot image header is read from the vendor boot image.",
+  "board.toml keeps the firmware paths as a placeholder: the DSC and FD names are pandoraPkg, which no published UEFI repository provides yet.",
 ]
 completion = [
   "The firmware build emits SILICIUM_UEFI.fd and the payload volume is readable from the boot menu.",
@@ -345,6 +348,8 @@ procedure = [
 ]
 findings = [
   "Only the kernel step is automated today.",
+  ".github/workflows/kernel.yml runs under bash -o pipefail, so a failing unixnu step fails the job instead of reporting tee's status.",
+  "The macOS job waits on a ubuntu-latest preflight, and tools/retry-kernel-run.py re-queues runs that GitHub cancelled without a runner.",
 ]
 completion = [
   "The workflow uploads a boot image that the device accepts.",

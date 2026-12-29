@@ -25,7 +25,8 @@ paths = [
 inputs = ["Redmi K60 Pro（socrates）板级配置。"]
 configuration = ["board.toml"]
 procedure = ["配置本地依赖后运行 python3 -B scripts/check-socrates-config.py。"]
-findings = ["只保留 Socrates iOS 24A446 目标。共享配置按 arm64e、SM8550、iOS 顺序加载。",
+findings = ["24A446 的 CoreMotion 配置表共 22 项，预检核对 E16KY 实机镜像中对应的 1788 字节和生成的 ADT。",
+  "只保留 Socrates iOS 24A446 目标。共享配置按 arm64e、SM8550、iOS 顺序加载。",
   "Socrates 设备配置已解析为 iOS 27.0.1（24A446）、arm64e、16 KiB。",
   "板级补丁序列包含 socrates-mach-clock.patch。E16IA 的设备树和计数器均为 19.2 MHz，Mach 使用 5/4 比例，timebase-hz=19200000 可保留原时基。",
   "E16IR 启用 als=2，在时钟补丁之后应用 socrates-brightness-ready.patch。预检核对光感启动参数与 FastRPC 保留区。Git 排除本机缓存和生成的传感器头文件。"]
@@ -117,7 +118,9 @@ paths = ["development/local-patches/ShengUfs.patch", "patches/ShengUfs/socrates.
 inputs = ["Redmi K60 Pro（socrates）板级配置。"]
 configuration = ["ShengUfs 固定于 d9cdb02ce0f9a601224612cbbc791dc71c101801。标准配置省略 ufs-rp=1。"]
 procedure = ["由正常打包入口执行 prepare-socrates-ufs.py storage，在隔离源码上应用补丁并生成 UFS 存储归档。"]
-findings = ["设备补丁同时用于存储归档和驱动编译检查，子模块保留上游内容。补丁包含 SMMU 接管修复和可选的并行读取。",
+findings = ["对比 9622694，E16KY 在 board.toml 中仅新增一项姿态融合修正，存储启动参数、UFS 补丁和分区配置均不变。",
+  "source-drivers 单独缓存运动 HID 副本，storage 仍只处理原 ShengUfs 补丁。两者的 UFS 版本与补丁相同。",
+  "设备补丁同时用于存储归档和驱动编译检查，子模块保留上游内容。补丁包含 SMMU 接管修复和可选的并行读取。",
   "亮度选择与自动模式保存在已有的 UFS 日志快照中。重启时从上次运行的有效槽位恢复，不增加分区或改变并行读取设置。"]
 completion = ["实机核对启动与 UFS 读写，再单独测试并行读取。"]
 limits = ["并行读取尚未实机测试，默认关闭。"]
@@ -140,6 +143,7 @@ paths = [
   "package/QcomQshAls.h",
   "package/ShengQrtr.c",
   "package/tests/qsh_als_host.c",
+  "package/tests/dual_als_host.cpp",
   "scripts/data/socrates-registry-files.txt",
   "scripts/data/socrates-sensors.sha256",
   "package/ShengFastRpc.cpp",
@@ -171,7 +175,10 @@ paths = [
 inputs = ["socrates M11 OLED，OS3.0.304.0.WMKCNXM 传感器配置与本机 persist 校准。"]
 configuration = ["backlight=1，als=2，log=1，vsync=120。手动调节 DBV 40 至 2047。保留灵动岛上移 8.83 pt、状态栏边距 18 pt 和键盘通知节流。"]
 procedure = ["按 BUILDING.md 采集并验证传感器缓存，构建两个界面库，接入附加包与内核。"]
-findings = ["工作区实机已验证 M11 OLED 背光、120 Hz、灵动岛位置和键盘输入。环境光可驱动调光，E16IR 切换自动亮度后可以手动调节。",
+findings = ["E16KZ 实机确认前后光感独立响应。前光 144 lux、后光 3235 lux 时，融合后的短时照度为 338 lux，背光从 629 调至 793。后光无效时仅用前光，补偿上限为前光的两倍加 50 lux。",
+  "E16KY 亮屏时磁力计按 50 Hz 请求采样，新样本到达后通知 HID。",
+  "亮屏时通过 SocMotionHIDJU 观察三路 HID 状态。加速度计和陀螺仪在新样本到达时通知 HID，原有旋转和通话距离判断仍使用 SSC 样本。",
+  "工作区实机已验证 M11 OLED 背光、120 Hz、灵动岛位置和键盘输入。环境光可驱动调光，E16IR 切换自动亮度后可以手动调节。",
   "E16IR 通过 QRTR、TFTP 和 FastRPC 加载本机光感注册表。主机测试覆盖开关切换、滑块回跳、息屏恢复、环境光防抖和传感器服务发布。",
   "E16JD 实机确认屏幕旋转，E16JF 实机确认听筒通话遮挡熄屏、移开亮屏。SpringBoard 读取 SocAccelerometer 和 SocCallProximity。免提和蓝牙仅验证主机判断逻辑。",
   "E16JO 测试镜像在 SSC 确认 pickup 订阅后停止熄屏连续加速度采样。三次拿起均在 DSP 事件后通过姿态判断，静置时采样计数保持不变。当时开关同步返回 0xe00002e2。",
@@ -187,28 +194,41 @@ result = "保存 M11 OLED 背光驱动、最低亮度下限与唤醒重同步逻
 
 [[area]]
 id = "input"
-status = "planned"
+status = "implemented"
 components = ["QcomGeniSpi", "ShengHidInput", "ShengNovatekTouch"]
 paths = [
+  "patches/ShengHidInput/socrates.patch",
+  "package/sensors/MotionHID.h",
+  "package/sensors/motion.inc",
+  "package/tests/motion_hid_host.cpp",
+  "scripts/prepare-socrates-ufs.py",
   "package/GoodixTouchProbe.cpp",
   "firmware/novatek/*",
   "development/socrates-ui/notification-edge.patch",
   "development/socrates-ui/check-edge.py",
 ]
 inputs = ["Redmi K60 Pro（socrates）板级配置。"]
-configuration = ["package/GoodixTouchProbe.cpp"]
-procedure = ["按仓库 README 整理板级输入。"]
-findings = ["Goodix 使用 sheng-touch=4。共享构建仍读取 Novatek 输入，文件移至本地固件缓存。",
+configuration = ["package/GoodixTouchProbe.cpp", "ShengHidInput 57ad33add7ec79c129c0c657307e009c2f09ff3a，D94AP 24A446。"]
+procedure = ["按 BUILDING.md 提取本机传感器注册表，运行 python3 -B scripts/check-qsh-als-host.py，再对比实机三轴数据与姿态。"]
+findings = ["E16KW 增加平放静止时的三轴陀螺仪零偏补偿。E16KY 限制九轴融合对 Z 轴零偏的更新，实机对照另一部手机确认指南针静止漂移已修复。",
+  "E16KV 实机确认冷启动系统指南针出现原生校准引导。只为系统指南针的北向会话自动打开引导，已启用引导的其他北向会话也可提前请求校准。",
+  "E16KC 使用 HID 传感器页 0x20 和 CoreMotion 配置 34，实机测到加速度、角速度、磁场与融合姿态四路回调持续更新。加速度在 HID 输出转换符号，抬起唤醒沿用 SSC 原始方向。",
+  "Goodix 使用 sheng-touch=4。共享构建仍读取 Novatek 输入，文件移至本地固件缓存。",
   "E16IA 记录单指按下和松开的时间，只在 IOA2 已有非零触感请求时区分轻触与长按。触控上报保持不变，多指操作不触发增强。",
   "Goodix 上电时对共享 TCS2 加锁，并记录供电进度供传感器启动判断。可选边缘手势补丁仅扩展竖屏左侧 60% 顶部 108 像素的起点判定，不改变触点坐标。"]
-completion = ["核对 Socrates 触控配置和默认驱动选择。"]
-limits = ["本仓库整理后尚未重新构建或实测。"]
-next_action = ["核对 Socrates 触控配置和默认驱动选择。"]
+completion = ["核对触控和按键回归，检查三路 HID 数据及 CoreMotion 姿态回调。"]
+limits = ["重启后按需重新校准。此次实测未量化航向误差或弹窗等待时间，发布配置尚未完整刷机复测。"]
+next_action = ["完整构建后复测冷启动引导、转动响应和普通姿态切换。"]
 
 [[area.evidence]]
 kind = "source"
 reference = "package/GoodixTouchProbe.cpp"
 result = "Goodix 在更新触点数前记录单指持续时间，单独触摸不启动马达。"
+
+[[area.evidence]]
+kind = "source"
+reference = "patches/ShengHidInput/socrates.patch"
+result = "原版及已应用边缘手势补丁的 HID 源码均通过 arm64e 对象编译、触摸和电源键主机测试。用 475 帧历史样本回放检查三种姿势和九轴数据转换。"
 
 [[area]]
 id = "gpu"
@@ -253,7 +273,8 @@ paths = [
 inputs = ["Redmi K60 Pro（socrates）WCN7850 Wi-Fi 7 电源轨与 PCIe0 PHY 配置（对照 live.dtb 与 WoA-socrates）。"]
 configuration = ["wifi=5 wifi-aj=0，PMIC reg 0x45=3，kRails 电压（smpg5=1000/smpg2=980/smpg4=1350/smpg6=1900 mV）及 PCIe0 PHY 电源轨（ldoe1=880/ldoe3=1200/ldof3=912 mV）。"]
 procedure = ["按仓库 README 整理板级输入，保留 WCN7850 电源轨与 PCIe0 PHY 适配。"]
-findings = ["USB 编译和源码哈希记录统一使用 package/QcomDwc3.cpp。复用 ABL 留下的 SID 0x40 映射并选择 USB 2.0 UTMI。共享子模块提供 PHY 和 UCSI 头文件，构建记录跟随实际的 iPhone USB ABI 文件。",
+findings = ["对比 9622694，E16KY 的指南针修复未改动 USB、Wi-Fi、蓝牙启动参数或驱动选择。",
+  "USB 编译和源码哈希记录统一使用 package/QcomDwc3.cpp。复用 ABL 留下的 SID 0x40 映射并选择 USB 2.0 UTMI。共享子模块提供 PHY 和 UCSI 头文件，构建记录跟随实际的 iPhone USB ABI 文件。",
   "日常开发版已确认蓝牙可用。蓝牙检查使用 Socrates 设备树和独立的旧版种子记录。Wi-Fi 事件测试使用主仓库共享补丁。",
   "工作区实机已可正常开启 Wi-Fi 并扫描到周围网络；本仓库整理后尚未重新构建验证关联与吞吐。",
   "E16OC/E16OE/E16OF 实机验证：QcomDwc3.cpp 启动时由 /chosen/chip-id 与 unique-chip-id 动态生成 24 位十六进制 UDID 写入 IOPlatformSerialNumber 与 serialNumber，修复 Mac usbmuxd 信任配对 EINVAL；QcomUcsi.h 与 qcom_dwc3_vbus()/cableChanged() 修复单次 UCSI 命令超时锁死及小米墙充 ↔ Mac 电脑热插拔重枚举恢复。",
@@ -326,7 +347,10 @@ paths = ["board.toml", "package/ShengBattery.cpp"]
 inputs = ["Redmi K60 Pro（socrates）板级配置。"]
 configuration = ["board.toml"]
 procedure = ["按仓库 README 整理板级输入。"]
-findings = ["配置启用 adsp=2、battery=1 和 backlight=1。",
+findings = ["E16KY 沿用熄屏时的 10 Hz 磁力计配置和非唤醒投递策略，尚未测量功耗变化。",
+  "E16KV 复用指南针现有会话，不增加后台传感器订阅，熄屏采样策略保持不变。",
+  "主机测试确认亮屏请求加速度 100 Hz、陀螺仪 200 Hz、磁力计 10 Hz。熄屏后停止陀螺仪和磁力计，抬起检测需要加速度时请求 10 Hz。功耗尚未量测。",
+  "配置启用 adsp=2、battery=1 和 backlight=1。",
   "保留已有板级配置，电源适配结果待重新归档。",
   "E16OD/E16OE 实机验证：ShengBattery.cpp 将默认 USB SDP 输入限流提升至 1500 mA（支持 Mac Type-C 6 W 边连边充），并在 socrates 上回退至 ADSP 真实电池温度与 JEITA 保护（解除 sheng ADC5 虚拟温度误锁 300 mA，MiPPS 墙充实测 35 W+ 正常激活）。",
   "自动亮度开启时，手动拖动后至少保持 30 秒，随后需环境光持续越过阈值。熄屏时停止面板调光，唤醒后优先恢复稳定亮度。"]

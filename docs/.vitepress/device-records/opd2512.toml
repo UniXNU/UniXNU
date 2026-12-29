@@ -1,31 +1,32 @@
 schema_version = 1
 
 [device]
-name = "opd2512"
+name = "opd2511"
 soc = "SM8850P"
 os_profile = "macos-27.3-26C5035r"
-summary = "OPPO Pad 5 Pro (OPD2512, SM8850P, 13.2\" 3392x2400 LCD, Adreno 840, UFS 4.1). Source-only UniXNU Format 2 device repository forked from sister device OnePlus Pad 3 Pro (OPD2513 / UniXNU-iceland@319bb6c) for ongoing upstream sync, targeting macOS 27.3 (26C5035r, arm64e). Pending real OPD2512 Phase 0 capture and hardware verification."
+summary = "OPPO Pad 5 Pro CN (OPD2511, SM8850P, 13.2\" 3392x2400 LCD, Adreno 840, UFS 4.1, 67W SUPERVOOC; global variant: OPD2512). Source-only UniXNU Format 2 device repository forked from sister device OnePlus Pad 3 Pro (OPD2513 / UniXNU-iceland, synced through f77b02b) for ongoing upstream sync, targeting macOS 27.3 (26C5035r, arm64e). Pending real OPD2511 Phase 0 capture and hardware verification."
 
 [[area]]
 id = "configuration"
 status = "implemented"
 components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot", "GopFramebuffer", "AppleKeyStoreState", "RamBlock", "VerifiedRoot", "ArmSmmu4K"]
-paths = ["board.toml", "feeds.toml", "local.toml.example", "LICENSE", "configs/**", ".gitignore", ".github/**"]
-inputs = ["Sister baseline OnePlus Pad 3 Pro (OPD2513 / UniXNU-iceland@319bb6c); target hardware is OPPO Pad 5 Pro (OPD2512, SM8850P, 8/12/16 GB RAM, 256/512 GB UFS 4.1)."]
-configuration = ["Format 2 board.toml (name=opd2512, kit=opd2512, os_profile=macos-27.3-26C5035r, volume=OPD2512ESP, svooc=0 safety default), configs/opd2512_macos_defconfig (placeholder data UUID), dts/opd2512.dts, feeds.toml (local sm8850), local.toml.example, and porting-record CI workflow."]
-procedure = ["./unixnu defconfig opd2512_macos_defconfig -D ../UniXNU-opd2512 && ./unixnu fetch -D ../UniXNU-opd2512 && ./unixnu status --json -D ../UniXNU-opd2512 && ./unixnu tree -D ../UniXNU-opd2512"]
+paths = ["board.toml", "feeds.toml", "local.toml.example", "LICENSE", "configs/**", "tools/**", ".gitignore", ".github/**"]
+inputs = ["Sister baseline OnePlus Pad 3 Pro (OPD2513 / UniXNU-iceland@f77b02b); target hardware is OPPO Pad 5 Pro CN (OPD2511, SM8850P, 8/12/16 GB RAM, 256/512 GB UFS 4.1; global variant: OPD2512)."]
+configuration = ["Format 2 board.toml (name=opd2511, kit=opd2511, os_profile=macos-27.3-26C5035r, volume=OPD2511ESP, svooc=0 safety default), configs/opd2511_macos_defconfig (placeholder data UUID, ICELAND_VM16K=1), dts/opd2511.dts, feeds.toml (local sm8850), local.toml.example, scripts/package.sh, and CI workflows."]
+procedure = ["./unixnu defconfig opd2511_macos_defconfig -D ../UniXNU-opd2511 && ./unixnu fetch -D ../UniXNU-opd2511 && ./unixnu status --json -D ../UniXNU-opd2511 && ./unixnu tree -D ../UniXNU-opd2511"]
 findings = [
-  "2026-12-29: Created standalone UniXNU-opd2512 repository (Option B) from UniXNU-iceland@319bb6c with upstream remote preserved for conflict-free driver sync.",
-  "2026-12-29: Left shared package/, patches/xnu-12377/, and scripts/ filenames unchanged for clean git merge upstream/main; set userdata LBAs to 0, data UUID to placeholder, and svooc=0 until real OPD2512 Phase 0 capture completes.",
+  "2026-12-29: Created standalone UniXNU-opd2511 repository (Option B, renamed from initial opd2512 to match CN OPPO Pad 5 Pro model OPD2511) with upstream remote preserved for ongoing driver sync.",
+  "2026-12-29: Left shared package/, patches/xnu-12377/, and scripts/ filenames unchanged; set userdata LBAs to 0, data UUID to placeholder, and svooc=0 until real OPD2511 Phase 0 capture completes.",
   "2026-12-29: Added BSD-2-Clause-Patent LICENSE, CHANGELOG.md, standard templates/package.sh as scripts/package.sh, .github/workflows/package.yml, and cellular not-applicable area per UniXNU community guidelines.",
+  "2026-12-29: Synced package/, patches/xnu-12377/ (including iceland-vm16k.patch, removing music-bridge and vmm-hide-appleid), tools/ (source only, skipping 3 binary .icns icons), and .github/workflows/cloud-build.yml from UniXNU/UniXNU-iceland@f77b02b; aligned board.toml (removed vmm-hide=appleid, kept svooc=0) and opd2511_macos_defconfig (ICELAND_VM16K=1).",
 ]
-completion = ["All source pins resolve; every selected component has a record; status reflects OPPO Pad 5 Pro (OPD2512); repository stays strictly source-only."]
-limits = ["SoC feed points to local ../UniXNU-sm8850-common until published; OPD2512 Phase 0 hardware dump and bootloader unlock verification are pending."]
-next_action = ["Verify OPD2512 bootloader unlock status, collect Phase 0 live.dts / iomem / GPT / EL0 PAC baseline, and pin UniXNU-sm8850-common once published."]
+completion = ["All source pins resolve; every selected component has a record; status reflects OPPO Pad 5 Pro CN (OPD2511); repository stays strictly source-only."]
+limits = ["SoC feed points to local ../UniXNU-sm8850-common until published; OPD2511 Phase 0 hardware dump and bootloader unlock verification are pending."]
+next_action = ["Verify OPD2511 bootloader unlock status, collect Phase 0 live.dts / iomem / GPT / EL0 PAC baseline, and pin UniXNU-sm8850-common once published."]
 evidence = [
-  { kind = "source", reference = "board.toml", result = "Format 2 OPPO Pad 5 Pro (OPD2512) board configuration inheriting UniXNU-iceland@319bb6c drivers with svooc=0 safety default." },
+  { kind = "source", reference = "board.toml", result = "Format 2 OPPO Pad 5 Pro CN (OPD2511) board configuration inheriting UniXNU-iceland@f77b02b drivers with svooc=0 safety default." },
   { kind = "source", reference = "LICENSE", result = "Verbatim UniXNU BSD-2-Clause-Patent license." },
-  { kind = "source", reference = "configs/opd2512_macos_defconfig", result = "macOS 27.3 arm64e defconfig with placeholder APFS Data UUID for OPD2512." },
+  { kind = "source", reference = "configs/opd2511_macos_defconfig", result = "macOS 27.3 arm64e defconfig with ICELAND_VM16K=1 and placeholder APFS Data UUID for OPD2511." },
   { kind = "source", reference = "local.toml.example", result = "Format 2 local override template pointing sm8850 to ../UniXNU-sm8850-common." },
 ]
 
@@ -34,18 +35,18 @@ id = "firmware"
 status = "implemented"
 components = ["DarwinBoot", "GopFramebuffer"]
 paths = ["proprietary-files.txt"]
-inputs = ["Companion Mu-Silicium repository uefi-opd2512 (branch opd2512, Platforms/OPPO/opd2512Pkg, Resources/Configs/opd2512.toml) forked from uefi-iceland@76af4c5."]
-configuration = ["opd2512.dsc / opd2512.fdf with OPPO Pad 5 Pro SMBIOS and PcdUniXNUDeviceModel=\"opd2512\", reusing Platforms/OnePlus/icelandPkg/Drivers/Opd2513UfsLogDxe for clean upstream sync."]
-procedure = ["./unixnu build package -D ../UniXNU-opd2512 && ./unixnu build firmware --uefi ../uefi-opd2512 -D ../UniXNU-opd2512"]
+inputs = ["Companion Mu-Silicium repository uefi-opd2511 (branch opd2511, Platforms/OPPO/opd2511Pkg, Resources/Configs/opd2511.toml) forked from uefi-iceland@76af4c5."]
+configuration = ["opd2511.dsc / opd2511.fdf with OPPO Pad 5 Pro (OPD2511) SMBIOS and PcdUniXNUDeviceModel=\"opd2511\", reusing Platforms/OnePlus/icelandPkg/Drivers/Opd2513UfsLogDxe for clean upstream sync."]
+procedure = ["./unixnu build package -D ../UniXNU-opd2511 && ./unixnu build firmware --uefi ../uefi-opd2511 -D ../UniXNU-opd2511"]
 findings = [
-  "2026-12-29: Created uefi-opd2512 package Platforms/OPPO/opd2512Pkg with OPPO Pad 5 Pro SMBIOS; MemoryMapLib.c and embedded FdtBlob temporarily inherit the sister OPD2513 16 GB baseline pending OPD2512 live FDT extraction.",
+  "2026-12-29: Renamed uefi-opd2511 package to Platforms/OPPO/opd2511Pkg with OPPO Pad 5 Pro (OPD2511) SMBIOS; MemoryMapLib.c and embedded FdtBlob temporarily inherit the sister OPD2513 16 GB baseline pending OPD2511 live FDT extraction.",
 ]
-completion = ["Firmware builds for opd2512Pkg, embeds the live OPD2512 DTB and verified RAM map, enters UniXNU, and logs DarwinBoot handoff on real OPD2512 hardware."]
-limits = ["Embedded FdtBlob and 16 GB MemoryMapLib currently come from sister OPD2513; OPD2512 hardware boot test has not yet run."]
-next_action = ["Replace FdtBlob and MemoryMapLib.c with live OPD2512 captures and verify boot on unlocked OPD2512 hardware."]
+completion = ["Firmware builds for opd2511Pkg, embeds the live OPD2511 DTB and verified RAM map, enters UniXNU, and logs DarwinBoot handoff on real OPD2511 hardware."]
+limits = ["Embedded FdtBlob and 16 GB MemoryMapLib currently come from sister OPD2513; OPD2511 hardware boot test has not yet run."]
+next_action = ["Replace FdtBlob and MemoryMapLib.c with live OPD2511 captures and verify boot on unlocked OPD2511 hardware."]
 evidence = [
-  { kind = "source", reference = "board.toml", result = "Firmware section configured for Platforms/OPPO/opd2512Pkg/opd2512.dsc and Build/opd2512Pkg/{target}_CLANGPDB/FV/SILICIUM_UEFI.fd." },
-  { kind = "source", reference = "proprietary-files.txt", result = "Local-only OPD2512 proprietary firmware checklist inherited from sister OPD2513 (zero blobs tracked)." },
+  { kind = "source", reference = "board.toml", result = "Firmware section configured for Platforms/OPPO/opd2511Pkg/opd2511.dsc and Build/opd2511Pkg/{target}_CLANGPDB/FV/SILICIUM_UEFI.fd." },
+  { kind = "source", reference = "proprietary-files.txt", result = "Local-only OPD2511 proprietary firmware checklist inherited from sister OPD2513 (zero blobs tracked)." },
 ]
 
 [[area]]
@@ -54,16 +55,16 @@ status = "implemented"
 components = ["ArmCpu", "ArmDTPlatform"]
 paths = ["dts/**"]
 inputs = ["SM8850P 8-core Oryon V3 topology (inherited from UniXNU-sm8850-common), GICv3, 19.2 MHz timer, PSCI 1.0 SMC, ARM SCMI PDP0/PDP1 cpufreq."]
-configuration = ["UniXNU-sm8850-common/dts/sm8850.dtsi + dts/opd2512.dts + ArmCpu + ArmDTPlatform + package/power/IcelandCpuFreqProbe.cpp."]
-procedure = ["Run Phase 0 EL0 PAC probe on OPD2512, then validate EL1 5-key PAC and 8-core SMP boot on hardware."]
+configuration = ["UniXNU-sm8850-common/dts/sm8850.dtsi + dts/opd2511.dts + ArmCpu + ArmDTPlatform + package/power/IcelandCpuFreqProbe.cpp."]
+procedure = ["Run Phase 0 EL0 PAC probe on OPD2511, then validate EL1 5-key PAC and 8-core SMP boot on hardware."]
 findings = [
-  "2026-12-29: Inherited SM8850P 8-core CPU/GICv3/PSCI/SCMI configuration from UniXNU-iceland@319bb6c into dts/opd2512.dts.",
+  "2026-12-29: Inherited SM8850P 8-core CPU/GICv3/PSCI/SCMI configuration from UniXNU-iceland@319bb6c into dts/opd2511.dts.",
 ]
-completion = ["All OPD2512 CPU cores pass EL0/EL1 PAC probes, SMP boot, and SCMI cpufreq verification."]
-limits = ["No real OPD2512 PAC or SMP log captured yet."]
-next_action = ["Run pac_el0_probe and Stage 3 EL1 PAC check on real OPD2512 hardware."]
+completion = ["All OPD2511 CPU cores pass EL0/EL1 PAC probes, SMP boot, and SCMI cpufreq verification."]
+limits = ["No real OPD2511 PAC or SMP log captured yet."]
+next_action = ["Run pac_el0_probe and Stage 3 EL1 PAC check on real OPD2511 hardware."]
 evidence = [
-  { kind = "source", reference = "dts/opd2512.dts", result = "OPPO Pad 5 Pro (OPD2512) device tree inheriting SM8850P CPU/GICv3/PSCI topology." },
+  { kind = "source", reference = "dts/opd2511.dts", result = "OPPO Pad 5 Pro CN (OPD2511) device tree inheriting SM8850P CPU/GICv3/PSCI topology." },
   { kind = "source", reference = "package/power/IcelandCpuFreqProbe.cpp", result = "Inherited SM8850P ARM SCMI PDP0/PDP1 cpufreq implementation." },
 ]
 
@@ -72,17 +73,17 @@ id = "memory"
 status = "implemented"
 components = ["ArmSmmu4K"]
 paths = ["dts/**", "package/common/**"]
-inputs = ["Inherited 16 GB RAM and reserved-memory map from sister OPD2513; target OPD2512 ships in 8/12/16 GB RAM tiers."]
-configuration = ["dts/opd2512.dts memory@886000000 and reserved-memory nodes; board.toml owned_memory_outside_reserved; package/common/IcelandSmmuBypass.h."]
-procedure = ["Compare OPD2512 /sys/firmware/fdt and /proc/iomem against dts/opd2512.dts and update memory@ / reserved-memory before first boot."]
+inputs = ["Inherited 16 GB RAM and reserved-memory map from sister OPD2513; target OPD2511 ships in 8/12/16 GB RAM tiers."]
+configuration = ["dts/opd2511.dts memory@886000000 and reserved-memory nodes; board.toml owned_memory_outside_reserved; package/common/IcelandSmmuBypass.h."]
+procedure = ["Compare OPD2511 /sys/firmware/fdt and /proc/iomem against dts/opd2511.dts and update memory@ / reserved-memory before first boot."]
 findings = [
   "2026-12-29: Inherited 16 GB RAM layout and Low-DDR DMA arenas (0xac000000, 0xb0000000) as temporary baseline; flagged 8/12 GB RAM incompatibility risk in README.md and AGENTS.md.",
 ]
-completion = ["OPD2512 memory map and reserved regions match live hardware with zero overlap."]
-limits = ["Not yet verified against live OPD2512 /proc/iomem or FDT; unsafe as-is for 8 GB / 12 GB units."]
-next_action = ["Update dts/opd2512.dts and uefi-opd2512 MemoryMapLib.c from real OPD2512 Phase 0 dump."]
+completion = ["OPD2511 memory map and reserved regions match live hardware with zero overlap."]
+limits = ["Not yet verified against live OPD2511 /proc/iomem or FDT; unsafe as-is for 8 GB / 12 GB units."]
+next_action = ["Update dts/opd2511.dts and uefi-opd2511 MemoryMapLib.c from real OPD2511 Phase 0 dump."]
 evidence = [
-  { kind = "source", reference = "dts/opd2512.dts", result = "Initial OPD2512 memory and reserved-memory baseline inherited from sister OPD2513 (16 GB)." },
+  { kind = "source", reference = "dts/opd2511.dts", result = "Initial OPD2511 memory and reserved-memory baseline inherited from sister OPD2513 (16 GB)." },
   { kind = "source", reference = "package/common/IcelandSmmuBypass.h", result = "Inherited SM8850P Gunyah-safe SMMU helper." },
 ]
 
@@ -91,15 +92,15 @@ id = "storage"
 status = "implemented"
 components = ["RamBlock", "VerifiedRoot"]
 paths = ["board.toml", "package/IcelandUfs.cpp", "package/IcelandUfsApi.h", "package/IcelandSourceStorage.cpp", "package/build-iceland-source-storage.py", "scripts/build-iceland-source-storage.py"]
-inputs = ["SM8850P UFS 4.1 ufshc@1d84000 / ufsphy_mem@1d80000 inherited from UniXNU-iceland@319bb6c; OPD2512 ships in 256/512 GB tiers."]
-configuration = ["IcelandUfs + IcelandSourceStorage with dynamic GPT scan for unixnu (>= 140 GiB) in iceland-dynamic-unixnu-gpt.patch; board.toml [userdata] LBAs kept at 0 pending OPD2512 partitioning."]
-procedure = ["Capture OPD2512 LUN GPT layout, verify rawdump LBA, create non-overlapping unixnu partition, then update board.toml [userdata]."]
+inputs = ["SM8850P UFS 4.1 ufshc@1d84000 / ufsphy_mem@1d80000 inherited from UniXNU-iceland@319bb6c; OPD2511 ships in 256/512 GB tiers."]
+configuration = ["IcelandUfs + IcelandSourceStorage with dynamic GPT scan for unixnu (>= 140 GiB) in iceland-dynamic-unixnu-gpt.patch; board.toml [userdata] LBAs kept at 0 pending OPD2511 partitioning."]
+procedure = ["Capture OPD2511 LUN GPT layout, verify rawdump LBA, create non-overlapping unixnu partition, then update board.toml [userdata]."]
 findings = [
-  "2026-12-29: Inherited UFS 4.1 driver from UniXNU-iceland@319bb6c; noted rawdump LBAs (49736..115271) remain hardcoded in Opd2513UfsLogDxe and kernel patch and must be verified on OPD2512.",
+  "2026-12-29: Inherited UFS 4.1 driver from UniXNU-iceland@319bb6c; noted rawdump LBAs (49736..115271) remain hardcoded in Opd2513UfsLogDxe and kernel patch and must be verified on OPD2511.",
 ]
-completion = ["OPD2512 UFS controller, rawdump log window, and unixnu root partition are verified on real hardware."]
-limits = ["board.toml [userdata] LBAs are 0; rawdump LBA check is still hardcoded to OPD2513 values; no OPD2512 device run yet."]
-next_action = ["Capture OPD2512 ufs_lun_gpt.txt and verify rawdump LBAs before running UFS write tests."]
+completion = ["OPD2511 UFS controller, rawdump log window, and unixnu root partition are verified on real hardware."]
+limits = ["board.toml [userdata] LBAs are 0; rawdump LBA check is still hardcoded to OPD2513 values; no OPD2511 device run yet."]
+next_action = ["Capture OPD2511 ufs_lun_gpt.txt and verify rawdump LBAs before running UFS write tests."]
 evidence = [
   { kind = "source", reference = "package/IcelandUfs.cpp", result = "Inherited SM8850P UFS 4.1 block driver." },
   { kind = "source", reference = "patches/xnu-12377/iceland-dynamic-unixnu-gpt.patch", result = "Dynamic GPT lookup for unixnu partition (rawdump LBA check still pending generalization)." },
@@ -109,16 +110,17 @@ evidence = [
 id = "display"
 status = "implemented"
 components = ["GopFramebuffer"]
-paths = ["dts/**", "package/IcelandLegacyDisplayProbe.cpp", "package/IcelandDpuDirect.cpp", "package/legacy-display-26C5035r.json", "package/build-iceland-legacy-display.py", "scripts/build-iceland-legacy-display.py"]
+paths = ["dts/**", "package/IcelandLegacyDisplayProbe.cpp", "package/IcelandDpuDirect.cpp", "package/legacy-display-26C5035r.json", "package/build-iceland-legacy-display.py", "scripts/build-iceland-legacy-display.py", "package/dp/**", "package/video/**"]
 inputs = ["13.2\" 3392x2400 144 Hz LCD; inherited DPU 13.0 direct scanout, cont_splash_region 0xfc800000, and dual KTZ8869 backlight driver from UniXNU-iceland@319bb6c."]
 configuration = ["NativeLegacyDisplay + IcelandLegacyDisplayProbe + IcelandDpuDirect + IcelandBacklight + dyld BGRA text_fixups."]
-procedure = ["Confirm OPD2512 panel ID, cont_splash_region, and backlight IC/I2C wiring in live.dts, then test GOP and DPU direct scanout on hardware."]
+procedure = ["Confirm OPD2511 panel ID, cont_splash_region, and backlight IC/I2C wiring in live.dts, then test GOP and DPU direct scanout on hardware."]
 findings = [
-  "2026-12-29: Resolution/size/refresh rate match OPD2513 (3392x2400, 13.2\", up to 144 Hz); panel supplier and backlight IC still require OPD2512 live.dts verification.",
+  "2026-12-29: Resolution/size/refresh rate match OPD2513 (3392x2400, 13.2\", up to 144 Hz); panel supplier and backlight IC still require OPD2511 live.dts verification.",
+  "2026-12-29: Synced DisplayPort Alt Mode (package/dp/**), Iris VPU 4.0 / VideoToolbox paravirt (package/video/**), IcelandDpuDirect.cpp, and build-iceland-legacy-display.py from UniXNU/UniXNU-iceland@f77b02b; OPD2511 hardware testing is pending.",
 ]
-completion = ["OPD2512 renders 3392x2400 GOP, WindowServer DPU direct scanout, and backlight brightness controls cleanly on hardware."]
-limits = ["Panel ID and backlight IC have not yet been verified on real OPD2512 hardware."]
-next_action = ["Verify OPD2512 panel compatible string, cont_splash_region, and backlight driver in live.dts."]
+completion = ["OPD2511 renders 3392x2400 GOP, WindowServer DPU direct scanout, and backlight brightness controls cleanly on hardware."]
+limits = ["Panel ID and backlight IC have not yet been verified on real OPD2511 hardware."]
+next_action = ["Verify OPD2511 panel compatible string, cont_splash_region, and backlight driver in live.dts."]
 evidence = [
   { kind = "source", reference = "package/IcelandDpuDirect.cpp", result = "Inherited SM8850P DPU 13.0 zero-copy direct scanout driver." },
   { kind = "source", reference = "package/IcelandLegacyDisplayProbe.cpp", result = "Inherited 3392x2400 NativeLegacyDisplay probe." },
@@ -128,16 +130,18 @@ evidence = [
 id = "input"
 status = "implemented"
 components = []
-paths = ["package/touch/**", "package/usb/**", "package/hid-device-26C5035r.json", "package/usb-xdci-26C5035r.json", "package/usb-xhci-26C5035r.json"]
+paths = ["package/touch/**", "package/pogo/**", "package/usb/**", "package/camera/**", "package/hid-device-26C5035r.json", "package/usb-xdci-26C5035r.json", "package/usb-xhci-26C5035r.json"]
 inputs = ["Inherited NT36536 SPI touch (FW_NT36536_HUAXING.img) and DWC3 USB-C controller (dwc3@a600000) from UniXNU-iceland@319bb6c."]
 configuration = ["PIO/FIFO QcomGeniSpi + IcelandNvtProtocol + NativeHidInput/NativeHidTouch + IcelandDwc3 (299 AppleUSBXDCI/XHCI PAC bindings)."]
-procedure = ["Verify OPD2512 touch IC, SPI bus/GPIOs, firmware filename, and USB-C controller in live.dts before testing on hardware."]
+procedure = ["Verify OPD2511 touch IC, SPI bus/GPIOs, firmware filename, and USB-C controller in live.dts before testing on hardware."]
 findings = [
   "2026-12-29: Inherited touch and USB-C drivers verbatim from UniXNU-iceland@319bb6c; build_touch.py still expects local FW_NT36536_HUAXING.img.",
+  "2026-12-29: Synced package/pogo/** (PR #10 pogo keyboard/trackpad and cover wake) and updated touch/USB sources from UniXNU/UniXNU-iceland@f77b02b; OPD2511 pogo protocol compatibility awaits hardware testing.",
+  "2026-12-29: Added package/camera/** ownership to input area following UniXNU-iceland@f77b02b sync (mode-only update to build_camera.py; camera bring-up is untested on OPD2511).",
 ]
-completion = ["OPD2512 touch, hardware buttons, and USB-C XDCI/XHCI work cleanly on real hardware."]
-limits = ["Touch IC, panel supplier firmware, and GPIO wiring are not yet verified on real OPD2512 hardware."]
-next_action = ["Check OPD2512 touch compatible string, SPI bus, and firmware blob from live.dts."]
+completion = ["OPD2511 touch, hardware buttons, and USB-C XDCI/XHCI work cleanly on real hardware."]
+limits = ["Touch IC, panel supplier firmware, and GPIO wiring are not yet verified on real OPD2511 hardware."]
+next_action = ["Check OPD2511 touch compatible string, SPI bus, and firmware blob from live.dts."]
 evidence = [
   { kind = "source", reference = "package/touch/IcelandTouchProbe.cpp", result = "Inherited NT36536 SPI touch + IOHIDDevice driver." },
   { kind = "source", reference = "package/usb/IcelandDwc3.cpp", result = "Inherited SM8850P DWC3 USB-C driver." },
@@ -148,15 +152,16 @@ id = "gpu"
 status = "implemented"
 components = ["AdrenoFirmware", "AdrenoPM4"]
 paths = ["proprietary-files.txt", "package/adreno840/**", "package/build-iceland-adreno840.py", "scripts/build-iceland-adreno840.py", "package/NativeSoftGpu.cpp"]
-inputs = ["Adreno 840 GPU (SM8850P); local OPD2512 gen80200_{gmu.bin,sqe.fw,aqe.fw,zap.mbn} firmware and companion NativeMetal repo."]
+inputs = ["Adreno 840 GPU (SM8850P); local OPD2511 gen80200_{gmu.bin,sqe.fw,aqe.fw,zap.mbn} firmware and companion NativeMetal repo."]
 configuration = ["Inherited Adreno 840 KMD + AGXAccelerator (MetalPluginName=NativeAdrenoMetal) build scripts from UniXNU-iceland@319bb6c."]
-procedure = ["Extract gen80200_* blobs from OPD2512 stock partitions, verify chip_id and SHA-256 against build-iceland-adreno840.py, then test Metal rendering on hardware."]
+procedure = ["Extract gen80200_* blobs from OPD2511 stock partitions, verify chip_id and SHA-256 against build-iceland-adreno840.py, then test Metal rendering on hardware."]
 findings = [
   "2026-12-29: Inherited Adreno 840 driver stack verbatim; build-iceland-adreno840.py still enforces OPD2513 firmware SHA-256 pins.",
+  "2026-12-29: Synced Adreno 840 updates from UniXNU/UniXNU-iceland@f77b02b (IcelandGpuPower.cpp and NativeAdrenoRing.cpp prologue/reset sequence: RingPrologueWords 11->9, RingResetWords 26->28, RingCacheFlush7 moved into reset path); OPD2511 GPU verification is pending.",
 ]
-completion = ["OPD2512 Adreno 840 chip_id, firmware hashes, KMD submissions, and WindowServer NativeMetal rendering are verified on hardware."]
-limits = ["OPD2512 GPU chip_id and stock gen80200_* firmware SHA-256 hashes have not yet been compared."]
-next_action = ["Dump OPD2512 GPU chip_id and gen80200_* hashes during Phase 0."]
+completion = ["OPD2511 Adreno 840 chip_id, firmware hashes, KMD submissions, and WindowServer NativeMetal rendering are verified on hardware."]
+limits = ["OPD2511 GPU chip_id and stock gen80200_* firmware SHA-256 hashes have not yet been compared."]
+next_action = ["Dump OPD2511 GPU chip_id and gen80200_* hashes during Phase 0."]
 evidence = [
   { kind = "source", reference = "package/adreno840/IcelandGpuPower.cpp", result = "Inherited Adreno 840 GMU/HFI/DCVS driver." },
   { kind = "source", reference = "package/build-iceland-adreno840.py", result = "Inherited Adreno 840 build script (SHA-256 pins currently match sister OPD2513)." },
@@ -169,13 +174,14 @@ components = []
 paths = ["package/wifi/**", "package/bluetooth/**", "package/ShengEthernet.cpp", "package/net-ether-26C5035r.json"]
 inputs = ["Inherited PCIe0 WCN7860 Wi-Fi 7 (17cb:110e) + QUP3 SE5 Bluetooth (/dev/cu.BLTH) + shared WCN RPMh VRM sequencer from UniXNU-iceland@319bb6c."]
 configuration = ["IcelandWifiRuntime.cpp + IcelandWifiNet.cpp + Ath12kWifi + ShengEthernet.cpp + IcelandBluetoothProbe.cpp."]
-procedure = ["Verify OPD2512 PCIe0/WCN chip ID, GPIOs, UART SE, and PMIC rails in live.dts, then test Wi-Fi and Bluetooth on hardware."]
+procedure = ["Verify OPD2511 PCIe0/WCN chip ID, GPIOs, UART SE, and PMIC rails in live.dts, then test Wi-Fi and Bluetooth on hardware."]
 findings = [
   "2026-12-29: Inherited Wi-Fi 7 and Bluetooth stack verbatim from UniXNU-iceland@319bb6c; OPPO Pad 5 Pro advertises Wi-Fi 7 and Bluetooth 6.0, exact IC/wiring awaits live.dts confirmation.",
+  "2026-12-29: Synced UniXNU/UniXNU-iceland@f77b02b network changes (ShengEthernet.cpp dropped /chosen/mac-address-wifi0 publication; build_wifi.py and build_bluetooth.py mode sync); OPD2511 Wi-Fi/BT verification is pending.",
 ]
-completion = ["OPD2512 Wi-Fi association/data path and Bluetooth HCI pass on real hardware."]
-limits = ["Exact Wi-Fi/BT chip revision, GPIOs, and firmware blobs not yet verified on real OPD2512 hardware."]
-next_action = ["Verify cnss/PCIe0 and QUP UART Bluetooth nodes in OPD2512 live.dts."]
+completion = ["OPD2511 Wi-Fi association/data path and Bluetooth HCI pass on real hardware."]
+limits = ["Exact Wi-Fi/BT chip revision, GPIOs, and firmware blobs not yet verified on real OPD2511 hardware."]
+next_action = ["Verify cnss/PCIe0 and QUP UART Bluetooth nodes in OPD2511 live.dts."]
 evidence = [
   { kind = "source", reference = "package/wifi/IcelandWifiRuntime.cpp", result = "Inherited SM8850P PCIe0 + WCN7860 runtime." },
   { kind = "source", reference = "package/bluetooth/IcelandBluetoothProbe.cpp", result = "Inherited QUP3 SE5 HS-UART Bluetooth driver." },
@@ -185,15 +191,15 @@ evidence = [
 id = "cellular"
 status = "not-applicable"
 components = []
-paths = ["dts/opd2512.dts"]
+paths = ["dts/opd2511.dts"]
 inputs = ["None (Wi-Fi-only tablet)."]
 configuration = ["No cellular modem configuration or driver is selected."]
-procedure = ["No modem bring-up applies to OPD2512."]
+procedure = ["No modem bring-up applies to OPD2511."]
 findings = [
-  "2026-12-29: OPPO Pad 5 Pro (OPD2512) is a Wi-Fi-only tablet without a cellular modem.",
+  "2026-12-29: OPPO Pad 5 Pro CN (OPD2511) is a Wi-Fi-only tablet without a cellular modem.",
 ]
 completion = ["Not applicable unless a cellular hardware variant is introduced."]
-limits = ["Not applicable: OPPO Pad 5 Pro (OPD2512) has no cellular modem hardware."]
+limits = ["Not applicable: OPPO Pad 5 Pro CN (OPD2511) has no cellular modem hardware."]
 next_action = ["None."]
 evidence = []
 
@@ -204,13 +210,13 @@ components = []
 paths = ["package/audio/**"]
 inputs = ["Inherited SM8850P ADSP/GLINK/AudioReach + 6x NXP TFA9866 TDM speaker driver from UniXNU-iceland@319bb6c."]
 configuration = ["IcelandAdspFirmware.c + IcelandAdspProbe.cpp + IcelandAudioProbe.cpp + IcelandTfa98xx.c + ShengAudioService.cpp."]
-procedure = ["Verify OPD2512 speaker amplifier count, I2C buses/addresses, reset GPIOs, and tfa98xx.cnt parameters from live.dts before enabling playback."]
+procedure = ["Verify OPD2511 speaker amplifier count, I2C buses/addresses, reset GPIOs, and tfa98xx.cnt parameters from live.dts before enabling playback."]
 findings = [
-  "2026-12-29: Inherited 6x TFA9866 audio driver verbatim; both tablets advertise 8-speaker systems, exact amp count and tuning on OPD2512 require live.dts verification.",
+  "2026-12-29: Inherited 6x TFA9866 audio driver verbatim; both tablets advertise 8-speaker systems, exact amp count and tuning on OPD2511 require live.dts verification.",
 ]
-completion = ["OPD2512 ADSP/GLINK and all speaker amplifiers play cleanly through CoreAudio HAL on hardware."]
-limits = ["Speaker amp IC, I2C addresses, reset GPIOs, and tfa98xx.cnt calibration are unverified on real OPD2512 hardware."]
-next_action = ["Compare OPD2512 audio I2C/TDM nodes and amplifier firmware against sister OPD2513."]
+completion = ["OPD2511 ADSP/GLINK and all speaker amplifiers play cleanly through CoreAudio HAL on hardware."]
+limits = ["Speaker amp IC, I2C addresses, reset GPIOs, and tfa98xx.cnt calibration are unverified on real OPD2511 hardware."]
+next_action = ["Compare OPD2511 audio I2C/TDM nodes and amplifier firmware against sister OPD2513."]
 evidence = [
   { kind = "source", reference = "package/audio/IcelandAudioProbe.cpp", result = "Inherited SM8850P ADSP/GLINK + PRIMARY_TDM_RX_0 audio driver." },
   { kind = "source", reference = "package/audio/IcelandTfa98xx.c", result = "Inherited 6x NXP TFA9866 initialization sequence." },
@@ -222,14 +228,14 @@ status = "implemented"
 components = []
 paths = ["package/power/**"]
 inputs = ["Inherited PSCI 1.0, SCMI PDP0/PDP1 cpufreq, SOCCP BATTMGR/UCSI, SPMI buttons, dual KTZ8869 backlight, and SC8547D SuperVOOC driver from UniXNU-iceland@319bb6c."]
-configuration = ["package/power/build_power.py; board.toml explicitly adds svooc=0 so SuperVOOC remains disabled until OPD2512 charging hardware is verified."]
-procedure = ["Verify OPD2512 battery/charger IC, OVP/OCP limits, and WCD939x switch wiring in live.dts before removing svooc=0."]
+configuration = ["package/power/build_power.py; board.toml explicitly adds svooc=0 so SuperVOOC remains disabled until OPD2511 charging hardware is verified."]
+procedure = ["Verify OPD2511 battery/charger IC, OVP/OCP limits, and WCD939x switch wiring in live.dts before removing svooc=0."]
 findings = [
-  "2026-12-29: Both OPD2513 and CN OPD2512 advertise 13380 mAh typical battery and 67W SUPERVOOC (global OPPO specs also mention 80W); svooc=0 is set by default for safety pending live.dts verification.",
+  "2026-12-29: Both OPD2513 and CN OPD2511 advertise 13380 mAh typical battery and 67W SUPERVOOC + 67W UFCS (global OPD2512 specs list up to 80W); svooc=0 is set by default for safety pending live.dts verification.",
 ]
-completion = ["PSCI reset/shutdown, battery telemetry, cpufreq, buttons, backlight, and verified charging path operate safely on real OPD2512 hardware."]
-limits = ["SuperVOOC is disabled via svooc=0 by default; power suite has not yet been tested on real OPD2512 hardware."]
-next_action = ["Verify OPD2512 charger IC, OVP/OCP thresholds, buttons, and backlight in Phase 0 live.dts."]
+completion = ["PSCI reset/shutdown, battery telemetry, cpufreq, buttons, backlight, and verified charging path operate safely on real OPD2511 hardware."]
+limits = ["SuperVOOC is disabled via svooc=0 by default; power suite has not yet been tested on real OPD2511 hardware."]
+next_action = ["Verify OPD2511 charger IC, OVP/OCP thresholds, buttons, and backlight in Phase 0 live.dts."]
 evidence = [
   { kind = "source", reference = "package/power/IcelandPlatformPower.cpp", result = "Inherited PSCI SYSTEM_OFF/SYSTEM_RESET and power coordinator." },
   { kind = "source", reference = "package/power/IcelandSuperVooc.cpp", result = "Inherited SuperVOOC driver (gated off via svooc=0 in board.toml)." },
@@ -239,22 +245,24 @@ evidence = [
 id = "packaging"
 status = "implemented"
 components = ["XnuPrelink", "SoftwareAES", "AppleKeyStoreState"]
-paths = ["patches/**", "scripts/package.sh", "package/KeyStoreProbe.cpp", "package/SoftwareAesProbe.cpp", "package/software-aes-26C5035r.json"]
-inputs = ["Upstream macos-27.3-26C5035r profile (Mac17,11 / k114cap), bootimg v4, OPD2512ESP payload volume, user-supplied OPD2512 data.dbr."]
+paths = ["patches/**", "scripts/package.sh", "package/KeyStoreProbe.cpp", "package/SoftwareAesProbe.cpp", "package/software-aes-26C5035r.json", "package/acm/**", "package/music-bridge/**"]
+inputs = ["Upstream macos-27.3-26C5035r profile (Mac17,11 / k114cap), bootimg v4, OPD2511ESP payload volume, user-supplied OPD2511 data.dbr."]
 configuration = ["board.toml [payload], [payload.adt], [payload.runtime]; inherited patches/xnu-12377/series; KeyStoreProbe and SoftwareAesProbe."]
-procedure = ["scripts/package.sh --check --os macos-27.3-26C5035r", "./unixnu build kernel -D ../UniXNU-opd2512 && ./unixnu build package -D ../UniXNU-opd2512 && ./unixnu build payload -D ../UniXNU-opd2512 && ./unixnu bootimg --uefi ../uefi-opd2512 -D ../UniXNU-opd2512"]
+procedure = ["scripts/package.sh --check --os macos-27.3-26C5035r", "./unixnu build kernel -D ../UniXNU-opd2511 && ./unixnu build package -D ../UniXNU-opd2511 && ./unixnu build payload -D ../UniXNU-opd2511 && ./unixnu bootimg --uefi ../uefi-opd2511 -D ../UniXNU-opd2511"]
 findings = [
-  "2026-12-29: Renamed payload volume to OPD2512ESP and title to UniXNU macOS (OPPO Pad 5 Pro) while keeping patches/xnu-12377/ unchanged for clean upstream sync.",
-  "2026-12-29: Added mandatory verbatim scripts/package.sh from UniXNU/templates/package.sh and .github/workflows/package.yml referencing zhangxucheng018/uefi-opd2512 (branch opd2512).",
+  "2026-12-29: Renamed payload volume to OPD2511ESP and title to UniXNU macOS (OPPO Pad 5 Pro) while keeping patches/xnu-12377/ unchanged for clean upstream sync.",
+  "2026-12-29: Added mandatory verbatim scripts/package.sh from UniXNU/templates/package.sh and .github/workflows/package.yml referencing zhangxucheng018/uefi-opd2511 (branch opd2511).",
+  "2026-12-29: Synced upstream patches/xnu-12377/ (added iceland-vm16k.patch, removed iceland-music-bridge-inject.patch and iceland-vmm-hide-appleid.patch) from UniXNU/UniXNU-iceland@f77b02b.",
+  "2026-12-29: Recorded package/acm/** (MinimalAppleACM build helper mode sync) and removal of package/music-bridge/** from UniXNU/UniXNU-iceland@f77b02b.",
 ]
-completion = ["Kernel, package, firmware, payload, and boot image build cleanly with OPD2512-specific inputs and zero committed binaries."]
-limits = ["End-to-end OPD2512 bootimg build awaits real OPD2512 DTB, data.dbr, and firmware blobs."]
-next_action = ["Supply OPD2512 Phase 0 DTB, firmware blobs, and data.dbr, then run a full package/bootimg build."]
+completion = ["Kernel, package, firmware, payload, and boot image build cleanly with OPD2511-specific inputs and zero committed binaries."]
+limits = ["End-to-end OPD2511 bootimg build awaits real OPD2511 DTB, data.dbr, and firmware blobs."]
+next_action = ["Supply OPD2511 Phase 0 DTB, firmware blobs, and data.dbr, then run a full package/bootimg build."]
 evidence = [
   { kind = "source", reference = "patches/xnu-12377/series", result = "Inherited ordered SM8850P XNU 12377 patch series." },
   { kind = "source", reference = "scripts/package.sh", result = "Verbatim copy of UniXNU/templates/package.sh." },
-  { kind = "source", reference = ".github/workflows/package.yml", result = "Standard UniXNU package workflow pointing to zhangxucheng018/uefi-opd2512." },
-  { kind = "source", reference = "board.toml", result = "OPD2512ESP payload and macOS 27.3 runtime configuration." },
+  { kind = "source", reference = ".github/workflows/package.yml", result = "Standard UniXNU package workflow pointing to zhangxucheng018/uefi-opd2511." },
+  { kind = "source", reference = "board.toml", result = "OPD2511ESP payload and macOS 27.3 runtime configuration." },
 ]
 
 [[area]]
@@ -262,16 +270,16 @@ id = "diagnostics"
 status = "implemented"
 components = []
 paths = ["unixnu.lock", "evidence/**"]
-inputs = ["Inherited OPD2513LOG01 rawdump persistent log writer and PSCI auto-reset diagnostics; evidence/README.md prepared for OPD2512 logs."]
+inputs = ["Inherited OPD2513LOG01 rawdump persistent log writer and PSCI auto-reset diagnostics; evidence/README.md prepared for OPD2511 logs."]
 configuration = ["board.toml [payload] tools = true and panic_screen = true; evidence/ cleared of OPD2513 hardware logs to avoid misattribution."]
-procedure = ["After confirming OPD2512 rawdump LBAs and BL unlock, archive plain-text OPD2512 Phase 0 and bring-up logs under evidence/."]
+procedure = ["After confirming OPD2511 rawdump LBAs and BL unlock, archive plain-text OPD2511 Phase 0 and bring-up logs under evidence/."]
 findings = [
-  "2026-12-29: Removed sister OPD2513 boot log from evidence/ so only genuine OPD2512 verification evidence is archived here.",
+  "2026-12-29: Removed sister OPD2513 boot log from evidence/ so only genuine OPD2511 verification evidence is archived here.",
 ]
-completion = ["Each claimed OPD2512 milestone has reproducible commands, revision, and plain-text OPD2512 evidence."]
-limits = ["No real OPD2512 hardware logs exist yet."]
-next_action = ["Archive OPD2512 Phase 0 baseline and first UEFI/XNU logs under evidence/."]
+completion = ["Each claimed OPD2511 milestone has reproducible commands, revision, and plain-text OPD2511 evidence."]
+limits = ["No real OPD2511 hardware logs exist yet."]
+next_action = ["Archive OPD2511 Phase 0 baseline and first UEFI/XNU logs under evidence/."]
 evidence = [
-  { kind = "source", reference = "evidence/README.md", result = "Documents OPD2512-only evidence archival policy." },
+  { kind = "source", reference = "evidence/README.md", result = "Documents OPD2511-only evidence archival policy." },
   { kind = "source", reference = "unixnu.lock", result = "Inherited pinned upstream source revisions." },
 ]
