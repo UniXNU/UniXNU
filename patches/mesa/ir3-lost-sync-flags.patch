@@ -1,0 +1,116 @@
+Backport of Mesa a4a7807c (keep (ss)/(sy) of jumps removed by opt_jump), 046f0aea,
+923686d1, 5d986098 and dad0b94d (is_ss_producer/is_sy_producer for local atomics, resinfo,
+resbase and uGPR writes). a4a7807c was reproduced on Adreno 740.
+
+diff --git a/src/freedreno/ir3/ir3.h b/src/freedreno/ir3/ir3.h
+index 30bdfff..a43bac0 100644
+--- a/src/freedreno/ir3/ir3.h
++++ b/src/freedreno/ir3/ir3.h
+@@ -2116,15 +2116,26 @@ bool is_scalar_alu(struct ir3_instruction *instr,
+ static inline bool
+ is_ss_producer(struct ir3_instruction *instr)
+ {
+-   foreach_dst (dst, instr) {
+-      if (dst->flags & (IR3_REG_SHARED | IR3_REG_UNIFORM))
+-         return true;
++   /* Non-ALU instructions (e.g., ldc.u) may write to shared registers without
++    * needing (ss).
++    */
++   if (is_alu(instr)) {
++      foreach_dst (dst, instr) {
++         if (dst->flags & (IR3_REG_SHARED | IR3_REG_UNIFORM))
++            return true;
++      }
+    }
+ 
+    if (instr->block->in_early_preamble && writes_addr1(instr))
+       return true;
+ 
+-   return is_sfu(instr) || is_local_mem_load(instr) || instr->opc == OPC_SHFL;
++   if ((instr->opc == OPC_RESINFO || instr->opc == OPC_RESBASE) &&
++       !has_dummy_dst(instr)) {
++      return true;
++   }
++
++   return is_sfu(instr) || is_local_mem_load(instr) ||
++          is_local_atomic(instr->opc) || instr->opc == OPC_SHFL;
+ }
+ 
+ static inline bool
+@@ -2174,7 +2185,7 @@ is_sy_producer(struct ir3_instruction *instr)
+ {
+    return is_tex_or_prefetch(instr) ||
+       (is_load(instr) && !is_local_mem_load(instr)) ||
+-      is_atomic(instr->opc);
++      (is_atomic(instr->opc) && !is_local_atomic(instr->opc));
+ }
+ 
+ static inline bool
+diff --git a/src/freedreno/ir3/ir3_legalize.c b/src/freedreno/ir3/ir3_legalize.c
+index 9bf1e03..3487046 100644
+--- a/src/freedreno/ir3/ir3_legalize.c
++++ b/src/freedreno/ir3/ir3_legalize.c
+@@ -232,9 +232,6 @@ sync_update(struct ir3_legalize_state *state, struct ir3_compiler *compiler,
+ 
+    bool n_is_scalar_alu = is_scalar_alu(n, compiler);
+ 
+-   if (is_sfu(n) || n->opc == OPC_SHFL)
+-      regmask_set(&state->needs_ss, n->dsts[0]);
+-
+    foreach_dst (dst, n) {
+       if (dst->flags & IR3_REG_SHARED) {
+          if (n_is_scalar_alu) {
+@@ -252,25 +249,16 @@ sync_update(struct ir3_legalize_state *state, struct ir3_compiler *compiler,
+       }
+    }
+ 
+-   if (is_tex_or_prefetch(n) && !has_dummy_dst(n)) {
+-      regmask_set(&state->needs_sy, n->dsts[0]);
+-   } else if ((n->opc == OPC_RESINFO || n->opc == OPC_RESBASE) && !has_dummy_dst(n)) {
++   /* The scalar ALU case for ss-producers is handled above. */
++   if (!n_is_scalar_alu && is_ss_producer(n)) {
+       regmask_set(&state->needs_ss, n->dsts[0]);
+-   } else if (is_load(n)) {
+-      if (is_local_mem_load(n))
+-         regmask_set(&state->needs_ss, n->dsts[0]);
+-      else
+-         regmask_set(&state->needs_sy, n->dsts[0]);
+-   } else if (is_atomic(n->opc)) {
+-      if (is_bindless_atomic(n->opc)) {
+-         regmask_set(&state->needs_sy, n->srcs[2]);
+-      } else if (is_global_a3xx_atomic(n->opc) ||
+-                 is_global_a6xx_atomic(n->opc)) {
+-         regmask_set(&state->needs_sy, n->dsts[0]);
+-      } else {
+-         regmask_set(&state->needs_ss, n->dsts[0]);
+-      }
+-   } else if (n->opc == OPC_PUSH_CONSTS_LOAD_MACRO) {
++   }
++
++   if (is_sy_producer(n)) {
++      regmask_set(&state->needs_sy, n->dsts[0]);
++   }
++
++   if (n->opc == OPC_PUSH_CONSTS_LOAD_MACRO) {
+       unsigned const_dst = n->push_consts.dst_base;
+       unsigned const_size = n->push_consts.src_size * 2;
+       BITSET_SET_COUNT(state->needs_ss_for_const, const_dst, const_size);
+@@ -1200,6 +1188,18 @@ opt_jump(struct ir3 *ir)
+             continue;
+          struct ir3_block *tblock = jumps[i]->cat0.target;
+          if (&tblock->node == block->node.next) {
++            /* Move the jump's (ss)/(sy) to the other branch, or to a nop if
++             * there is none.
++             */
++            unsigned sync = jumps[i]->flags & (IR3_INSTR_SS | IR3_INSTR_SY);
++            struct ir3_instruction *other = jumps[1 - i];
++            if (other) {
++               other->flags |= sync;
++            } else if (sync) {
++               struct ir3_builder build =
++                  ir3_builder_at(ir3_before_instr(jumps[i]));
++               ir3_NOP(&build)->flags |= sync;
++            }
+             list_delinit(&jumps[i]->node);
+             progress = true;
+             break;

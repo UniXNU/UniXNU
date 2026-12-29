@@ -83,7 +83,12 @@
     "patches/mesa/turnip-darwin-fence-watcher-qos.patch",
     "patches/mesa/ir3-fuse-subgroup-reduce-clusters.patch",
     "patches/mesa/ir3-opt-hoist-simplify-imul.patch",
-    "patches/mesa/ir3-dedup-preamble-slots.patch"
+    "patches/mesa/ir3-dedup-preamble-slots.patch",
+    "patches/mesa/ir3-a7xx-hw-errata.patch",
+    "patches/mesa/ir3-lost-sync-flags.patch",
+    "patches/mesa/ir3-wrong-code-fixes.patch",
+    "patches/mesa/ir3-ra-interference-and-copy-cycles.patch",
+    "patches/mesa/ir3-early-preamble-speculation.patch"
   ],
   "integer_fma_reference": {
     "repository": "https://github.com/ucb-bar/berkeley-softfloat-3",
