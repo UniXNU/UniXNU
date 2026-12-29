@@ -86,6 +86,27 @@ class RuntimeInputs(unittest.TestCase):
                 with self.assertRaisesRegex(Error, 'FIRST installation'):
                     runtime.prepare(ctx, kernel_build=True)
 
+    def test_addon_tools_rebuilds_explicit_inputs_without_changing_seed(self):
+        with tempfile.TemporaryDirectory() as td:
+            ctx = self.context(Path(td))
+            ctx.logs = ctx.work / 'logs'
+            ctx.logs.mkdir()
+            ctx.board['payload']['runtime']['addon_tools'] = ['scripts/build-display-override.py']
+            ctx.board['payload']['runtime']['apple_auth_compat'] = False
+            original = Path(ctx.args.data_ramdisk).read_bytes()
+            captured = {}
+            def build(command, **kwargs):
+                request = json.loads(Path(command[-1]).read_text())
+                captured.update(request)
+                result = {key: request[key] for key in ('data_ramdisk', 'gpu_addon', 'trust_cache')}
+                (Path(request['output']) / 'generated.json').write_text(json.dumps(result))
+            with patch.object(runtime, 'Ipsw') as ipsw, patch.object(runtime, 'run', side_effect=build):
+                runtime.prepare(ctx, kernel_build=True)
+            self.assertEqual(captured['addon_tools'], ['scripts/build-display-override.py'])
+            ipsw.return_value.disk_image.assert_not_called()
+            self.assertFalse(captured['init_data'])
+            self.assertEqual(Path(ctx.args.data_ramdisk).read_bytes(), original)
+
     def test_appsync_rebuilds_explicit_inputs_without_changing_seed(self):
         with tempfile.TemporaryDirectory() as td:
             ctx = self.context(Path(td))
