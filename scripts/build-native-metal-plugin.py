@@ -141,6 +141,27 @@ CORE_IOS_FRAMEWORK_RELPATHS = (
     'System/Library/PrivateFrameworks/PhotosUICore.framework',
     'System/Library/Frameworks/PhotosUI.framework',
     'System/Library/PrivateFrameworks/CameraUI.framework',
+    'System/Library/PrivateFrameworks/DesignLibrary.framework',
+    'System/Library/PrivateFrameworks/VFX.framework',
+    'System/Library/PrivateFrameworks/WeatherUI.framework',
+    'System/Library/PrivateFrameworks/VectorKit.framework',
+    'System/Library/PrivateFrameworks/SafariSharedUI.framework',
+    'System/Library/PrivateFrameworks/ChatKit.framework',
+    'System/Library/PrivateFrameworks/AppStoreKit.framework',
+    'System/Library/PrivateFrameworks/PhotosSwiftUICore.framework',
+    'System/Library/PrivateFrameworks/PhotosUIPrivate.framework',
+    'System/Library/PrivateFrameworks/SiriUICore.framework',
+    'System/Library/Frameworks/Charts.framework',
+    'System/Library/Frameworks/ImageIO.framework',
+    'System/Library/CoreImage',
+    'System/Library/ExtensionKit/Extensions/MercuryPosterExtension.appex',
+    'System/Library/ExtensionKit/Extensions/GradientBackgroundPosterExtension.appex',
+    'System/Library/ExtensionKit/Extensions/DynamicBackgroundPosterExtension.appex',
+    'Applications/Music.app',
+    'Applications/Measure.app',
+    'Applications/UnityPosterApp.app',
+    'Applications/PridePosterApp.app',
+    'Applications/KaleidoscopePosterApp.app',
     # Everything cameracaptured compiles in FigCaptureShaderPreloader before the camera can start.
     'System/Library/PrivateFrameworks/CMCapture.framework',
     'System/Library/PrivateFrameworks/CMImaging.framework',
@@ -638,11 +659,11 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
                     f'No AIR MTLB desktop .metallib files found under --os-root {os_root}')
             return None
 
-        # The function constant values that the camera bundles use come from the archives they ship for the GPU of V57AP.
+        # The function constant values that the OS uses come from the archives it ships for the GPU of V57AP.
         specialized = ios_air_specializations.manifest(
-            ((directory / ios_air_specializations.ARCHIVE).read_bytes(), digests)
+            (archive, digests)
             for directory, digests in digests_by_dir.items()
-            if (directory / ios_air_specializations.ARCHIVE).is_file()) if require_explicit_os_root else []
+            for archive in ios_air_specializations.archives(directory)) if require_explicit_os_root else []
 
         seed_key_hasher = compiler_hash.copy()
         seed_key_hasher.update('\n'.join(specialized).encode())

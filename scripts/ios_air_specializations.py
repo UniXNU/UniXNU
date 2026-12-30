@@ -2,7 +2,8 @@
 """Function constant values for which iOS ships compiled pipelines.
 
 Camera bundles carry a Metal binary archive per GPU next to default.metallib (binaryArchive.g18p for the A19 Pro of V57AP).
-For each specialized function the archive keeps a FlatBuffer with the identifier AIRC:
+QuartzCore keeps its archive as a second architecture of default.metallib, RenderBox and CoreImage in *archive*.metallib files.
+For each specialized function an archive keeps a FlatBuffer with the identifier AIRC:
 
     root          field 2: function
     function      field 0: name, field 2: vector of constants
@@ -20,6 +21,10 @@ import sys
 from pathlib import Path
 
 ARCHIVE = 'binaryArchive.g18p'
+
+# The compositor's fragment shader exists for full (cpf) and half (cph) precision colour. The archive for the A19 Pro has the former, a
+# device of the Apple 4 family runs the latter with the same constants.
+_VARIANTS = (('_cpf', '_cph'),)
 
 # First MTLDataType of each family (1 to 4 components follow): NM_AIR_FC_* base type, bytes per component.
 _TYPES = {
@@ -84,17 +89,28 @@ def specializations(archive: bytes):
         at = archive.find(b'AIRC', at + 4)
 
 
+def archives(directory: Path):
+    """The files of a framework or bundle directory that hold compiled pipelines."""
+    for path in sorted(directory.iterdir()):
+        if path.name == ARCHIVE or path.suffix == '.metallib' and path.is_file():
+            data = path.read_bytes()
+            if b'AIRC' in data:
+                yield data
+
+
 def manifest(archives_and_libraries):
     """nm_air_precompile --fc-manifest lines for pairs of (archive bytes, SHA-256 digests of the AIR libraries beside it)."""
     lines = []
     for archive, digests in archives_and_libraries:
         for name, constants in specializations(archive):
+            names = [name, *(name[:-len(a)] + b for a, b in _VARIANTS if name.endswith(a))]
             for digest in digests:
-                lines.append(json.dumps({
-                    'metallib_sha256': digest,
-                    'fn': name,
-                    'fcs': [[index, air_type, value.hex()] for index, air_type, value in constants],
-                }, separators=(',', ':')))
+                for fn in names:
+                    lines.append(json.dumps({
+                        'metallib_sha256': digest,
+                        'fn': fn,
+                        'fcs': [[index, air_type, value.hex()] for index, air_type, value in constants],
+                    }, separators=(',', ':')))
     return lines
 
 
