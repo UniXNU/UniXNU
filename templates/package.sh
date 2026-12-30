@@ -154,6 +154,11 @@ case "$OS_EFFECTIVE" in
     OS_PROFILE="macos-27.3-26C5035r"
     DEFAULT_PAGE_SIZE="16k"
     ;;
+  macos-27.3.1|macos-27.3.1-26C91)
+    OS_ARG="macos-27.3.1"
+    OS_PROFILE="macos-27.3.1-26C91"
+    DEFAULT_PAGE_SIZE="16k"
+    ;;
   27|ipados-27|ipados-27.0.1-24A446)
     OS_ARG="27"
     OS_PROFILE="ipados-27.0.1-24A446"

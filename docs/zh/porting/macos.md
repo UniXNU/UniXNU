@@ -26,6 +26,16 @@ Hardware 卷，以及应用 cryptex 挂载。
 
 签名文本修补按原始字节校验。代码签名检查使用有界快照，APFS 压缩块检查使用私有副本，已驻留的可执行页面保留配置的指令。
 
+### macOS 27.3.1 {#macos-27-3-1}
+
+`macos-27.3.1-26C91` 对应 27.3.1 正式版。它的 `profile.toml` 保存随构建变化的值：IPSW、
+kernelcache 摘要、`early_security_init` 中的地址、卷 UUID 和镜像摘要。`patches` 和
+`configs` 链接到 `macos-27.3-26C5035r` 的同名目录，因此补丁序列的修改对两个构建同时生效。
+
+设备迁移时，重命名 `[package.defconfig]` 和 `[os_overrides]` 中的键，把
+`payload.runtime.build` 设为 `26C91`，并针对新的内核集合重新生成类布局 fixture（见
+[第 6 步](#drivers)）。`text_fixups` 等 Apple 代码内的地址也不同。
+
 ## 1. 检查主机和输入 {#inputs}
 
 macOS 构建在装有 Xcode 的 Mac 上进行。除[通用前置条件](/zh/guide/requirements)外还需要：
@@ -109,8 +119,8 @@ macOS 补丁序列增加的内核参数：
 ## 3. 选择 profile {#select}
 
 `--os` 只对当前命令生效。macOS 构建的每条命令都要带上它；只构建 macOS 的板子可以设置
-`board.os_profile`。`macos-27` 解析为 `macos-27.3-26C5035r`，输出目录为
-`out/<device>/macos-27.3-26C5035r/<config>/`。
+`board.os_profile`。`macos-27` 解析为设备已配置的构建；两者都有时请写明版本
+（`macos-27.3` 或 `macos-27.3.1`）。输出目录为 `out/<device>/<profile>/<config>/`。
 
 ```sh
 ./unixnu defconfig <device>_macos_defconfig -D ../UniXNU-<device> --os macos-27
