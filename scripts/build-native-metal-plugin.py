@@ -120,61 +120,17 @@ CORE_DESKTOP_FRAMEWORK_RELPATHS = (
     'System/Library/Frameworks/CoreMedia.framework',
 )
 
-# Opt-in iOS 27 UI/compositor frameworks for --ios-air-cache (strictly opt-in; never used for macOS 27 or default ios27).
+# --ios-air-cache compiles every shader library of the system image and its applications, except the ones named here: machine learning,
+# photogrammetry and developer tools, thousands of kernels that no interface uses.
 CORE_IOS_FRAMEWORK_RELPATHS = (
-    'System/Library/Frameworks/QuartzCore.framework',
-    'System/Library/PrivateFrameworks/RenderBox.framework',
-    'System/Library/PrivateFrameworks/UIKitCore.framework',
-    'System/Library/PrivateFrameworks/SpringBoard.framework',
-    'System/Library/PrivateFrameworks/SpringBoardHome.framework',
-    'System/Library/PrivateFrameworks/SpringBoardFoundation.framework',
-    'System/Library/PrivateFrameworks/BackBoardServices.framework',
-    'System/Library/Frameworks/CoreImage.framework',
-    'System/Library/PrivateFrameworks/CoreUI.framework',
-    'System/Library/PrivateFrameworks/IconRendering.framework',
-    'System/Library/Frameworks/SwiftUI.framework',
-    'System/Library/PrivateFrameworks/SwiftUI.framework',
-    'System/Library/Frameworks/WebKit.framework',
-    'System/Library/PrivateFrameworks/WebKit.framework',
-    'System/Library/PrivateFrameworks/WebCore.framework',
-    'System/Library/PrivateFrameworks/NeutrinoCore.framework',
-    'System/Library/PrivateFrameworks/PhotoImaging.framework',
-    'System/Library/PrivateFrameworks/PhotosUICore.framework',
-    'System/Library/Frameworks/PhotosUI.framework',
-    'System/Library/PrivateFrameworks/CameraUI.framework',
-    'System/Library/PrivateFrameworks/DesignLibrary.framework',
-    'System/Library/PrivateFrameworks/VFX.framework',
-    'System/Library/PrivateFrameworks/WeatherUI.framework',
-    'System/Library/PrivateFrameworks/VectorKit.framework',
-    'System/Library/PrivateFrameworks/SafariSharedUI.framework',
-    'System/Library/PrivateFrameworks/ChatKit.framework',
-    'System/Library/PrivateFrameworks/AppStoreKit.framework',
-    'System/Library/PrivateFrameworks/PhotosSwiftUICore.framework',
-    'System/Library/PrivateFrameworks/PhotosUIPrivate.framework',
-    'System/Library/PrivateFrameworks/SiriUICore.framework',
-    'System/Library/Frameworks/Charts.framework',
-    'System/Library/Frameworks/ImageIO.framework',
-    'System/Library/CoreImage',
-    'System/Library/ExtensionKit/Extensions/MercuryPosterExtension.appex',
-    'System/Library/ExtensionKit/Extensions/GradientBackgroundPosterExtension.appex',
-    'System/Library/ExtensionKit/Extensions/DynamicBackgroundPosterExtension.appex',
-    'Applications/Music.app',
-    'Applications/Measure.app',
-    'Applications/UnityPosterApp.app',
-    'Applications/PridePosterApp.app',
-    'Applications/KaleidoscopePosterApp.app',
-    # Everything cameracaptured compiles in FigCaptureShaderPreloader before the camera can start.
-    'System/Library/PrivateFrameworks/CMCapture.framework',
-    'System/Library/PrivateFrameworks/CMImaging.framework',
-    'System/Library/PrivateFrameworks/CameraColorProcessing.framework',
-    'System/Library/PrivateFrameworks/AppleCVAPhoto.framework',
-    'System/Library/PrivateFrameworks/CinematicCommunication.framework',
-    'System/Library/PrivateFrameworks/CinematicFraming.framework',
-    'System/Library/PrivateFrameworks/CinematicUtil.framework',
-    'System/Library/PrivateFrameworks/Portrait.framework',
-    'System/Library/VideoProcessors',
-    'System/Library/Frameworks/VideoToolbox.framework',
-    'System/Library/Frameworks/CoreMedia.framework',
+    'System/Library',
+    'System/Cryptexes/OS/System/Library',
+    'Applications',
+)
+IOS_AIR_EXCLUDED = (
+    'AccelerateGPU.framework', 'CorePhotogrammetry.framework', 'CoreRE3DGSFoundation.framework', 'Espresso.framework', 'GESS.framework',
+    'GPUCompiler.framework', 'GPUToolsCapture.framework', 'GPUToolsReplay.framework', 'MLCompute.framework', 'MPSNDArray.framework',
+    'MPSNeuralNetwork.framework', 'MPSRayIntersector.framework', 'MetalTools.framework', 'Morpheus.framework',
 )
 
 # Only Mesa compiler/IR3 static archives — strictly NO src/vulkan/** or libvulkan_freedreno.dylib!
@@ -645,7 +601,7 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
             if not fw_dir.is_dir():
                 continue
             for ml in sorted(fw_dir.rglob('*.metallib')):
-                if not ml.is_file():
+                if not ml.is_file() or require_explicit_os_root and any(part in IOS_AIR_EXCLUDED for part in ml.parts):
                     continue
                 sl = extract_mtlb_slice(ml)
                 if sl is None:
