@@ -71,6 +71,9 @@ TARGET_CONFIG = {
         'deploy_ver': '27.0',
         'default_out': ROOT / 'build/native-metal-plugin-macos27/NativeAdrenoMetal.bundle',
         'default_mesa': ROOT / 'build/mesa-tu-macos27',
+        'mesa_src': DEFAULT_MESA_SRC,
+        'mesa_host': DEFAULT_MESA_HOST,
+        'mesa_inputs': ROOT / 'scripts/data/adreno-compiler-inputs.json',
         'default_work': ROOT / 'build/native-metal-v2-work',
         'macos': True,
     },
@@ -81,7 +84,11 @@ TARGET_CONFIG = {
         'deploy_env': 'IPHONEOS_DEPLOYMENT_TARGET',
         'deploy_ver': '27.0',
         'default_out': ROOT / 'build/native-metal-plugin-ios27/NativeAdrenoMetal.bundle',
-        'default_mesa': ROOT / 'build/mesa-tu-ios27',
+        # The shader compiler alone, from its own Mesa revision: no Turnip.
+        'default_mesa': ROOT / 'build/mesa-compiler-ios27',
+        'mesa_src': ROOT / '.cache/mesa-compiler-work',
+        'mesa_host': ROOT / 'build/mesa-compiler-ios27-host',
+        'mesa_inputs': ROOT / 'scripts/data/ios-shader-compiler-inputs.json',
         'default_work': ROOT / 'build/native-metal-v2-work-ios27',
         'macos': False,
     },
@@ -382,6 +389,43 @@ def extract_mtlb_slice(path: Path) -> bytes | None:
         return f.read(best_range[1])
 
 
+MESA_TARGET = DEFAULT_TARGET
+# Freedreno's Vulkan driver brings the IR3 compiler into the build; only MESA_COMPILER_ARCHIVES are made.
+COMPILER_MESA_OPTIONS = (
+    '-Dgallium-drivers=', '-Dvulkan-drivers=freedreno', '-Dfreedreno-kmds=kgsl', '-Dplatforms=macos',
+    '-Dglx=disabled', '-Degl=disabled', '-Dgbm=disabled', '-Dopengl=false', '-Dgles1=disabled', '-Dgles2=disabled',
+    '-Dllvm=disabled', '-Dxmlconfig=disabled', '-Dshader-cache=enabled', '-Dtools=', '-Dbuild-tests=false',
+    '-Dvideo-codecs=', '-Dvulkan-layers=', '-Dlibunwind=disabled', '-Dlmsensors=disabled', '-Dvalgrind=disabled',
+    '-Dexpat=disabled', '-Dzstd=disabled', '-Dbuildtype=release', '-Db_ndebug=true',
+)
+
+
+def mesa_pins() -> dict:
+    """The Mesa revision and patches of the target being built (main sets MESA_TARGET)."""
+    return json.loads(TARGET_CONFIG[MESA_TARGET]['mesa_inputs'].read_text())
+
+
+def expected_mesa_commit() -> str:
+    return EXPECTED_MESA_COMMIT if TARGET_CONFIG[MESA_TARGET]['macos'] else mesa_pins()['mesa']['commit']
+
+
+def configure_compiler_mesa(out: Path, mesa_src: Path, target: str, env: dict):
+    """Meson configuration for the compiler archives alone, cross-compiled for the target."""
+    cfg = TARGET_CONFIG[target]
+    find = lambda tool: capture(['xcrun', '--sdk', cfg['sdk'], '--find', tool])
+    flags = ['-target', cfg['triple'], '-isysroot', capture(['xcrun', '--sdk', cfg['sdk'], '--show-sdk-path']), '-fstack-protector-strong']
+    cross = out.with_suffix('.cross')
+    cross.parent.mkdir(parents=True, exist_ok=True)
+    cross.write_text(
+        ''.join(f'{k} = {find(t)!r}\n' if k else t for k, t in (('', '[binaries]\n'), ('c', 'clang'), ('cpp', 'clang++'), ('objc', 'clang'),
+                                                              ('ar', 'ar'), ('strip', 'strip'))) +
+        "pkg-config = '/usr/bin/false'\n[host_machine]\nsystem = 'darwin'\ncpu_family = 'aarch64'\ncpu = 'arm64'\nendian = 'little'\n"
+        '[properties]\nneeds_exe_wrapper = true\n[built-in options]\n' +
+        ''.join(f'{k} = {flags!r}\n' for k in ('c_args', 'cpp_args', 'objc_args', 'c_link_args', 'cpp_link_args', 'objc_link_args')))
+    env = dict(env, CC=find('clang'), CXX=find('clang++'), CFLAGS='', CXXFLAGS='', CPPFLAGS='', LDFLAGS='')
+    run([ROOT / '.cache/mesa-venv/bin/meson', 'setup', out, mesa_src, '--wrap-mode=nodownload', '--cross-file', cross, *COMPILER_MESA_OPTIONS], env=env)
+
+
 def refresh_mesa_patches(mesa_src: Path, pins: dict):
     """Bring a reused Mesa tree to the recorded patches.
 
@@ -400,9 +444,27 @@ def refresh_mesa_patches(mesa_src: Path, pins: dict):
     stamp.write_text(want + '\n')
 
 
+def link_bison():
+    """Put a Bison new enough for the IR3 parser first in the path of the Mesa builds."""
+    tools = ROOT / '.cache/mesa-tools/bin'
+    tools.mkdir(parents=True, exist_ok=True)
+    for candidate in (shutil.which('bison'), '/opt/homebrew/opt/bison/bin/bison', '/usr/local/opt/bison/bin/bison'):
+        if not candidate or not Path(candidate).is_file():
+            continue
+        version = re.search(r'\b(\d+)\.(\d+)', capture([candidate, '--version']))
+        if version and tuple(map(int, version.groups())) >= (3, 7):
+            link = tools / 'bison'
+            if link.resolve() != Path(candidate).resolve():
+                link.unlink(missing_ok=True)
+                link.symlink_to(Path(candidate).resolve())
+            return
+    raise SystemExit('Bison 3.7 or newer is required by the IR3 parser (brew install bison)')
+
+
 def ensure_mesa_compiler_archives(mesa_arm64e: Path, mesa_src: Path, target: str = DEFAULT_TARGET):
     """Ensure pinned Mesa source, Meson target configuration, and the 14 compiler archives exist."""
-    pins = json.loads((ROOT / 'scripts/data/adreno-compiler-inputs.json').read_text())
+    pins = mesa_pins()
+    managed = TARGET_CONFIG[target]['mesa_src'].resolve()
     if not (mesa_src / '.git').exists():
         mesa_src.mkdir(parents=True, exist_ok=True)
         run(['git', 'init', '-q', mesa_src])
@@ -410,11 +472,11 @@ def ensure_mesa_compiler_archives(mesa_arm64e: Path, mesa_src: Path, target: str
              pins['mesa'].get('mirror', pins['mesa']['repository']), pins['mesa']['commit']])
         run(['git', '-C', mesa_src, 'checkout', '--detach', 'FETCH_HEAD'])
         refresh_mesa_patches(mesa_src, pins)
-    elif mesa_src.resolve() == DEFAULT_MESA_SRC.resolve():
+    elif mesa_src.resolve() == managed:
         refresh_mesa_patches(mesa_src, pins)
     mesa_rev = capture(['git', '-C', mesa_src, 'rev-parse', 'HEAD'])
-    require(mesa_rev == EXPECTED_MESA_COMMIT,
-            f'{mesa_src}: Mesa HEAD {mesa_rev} != expected {EXPECTED_MESA_COMMIT}')
+    require(mesa_rev == expected_mesa_commit(),
+            f'{mesa_src}: Mesa HEAD {mesa_rev} != expected {expected_mesa_commit()}')
 
     venv = ROOT / '.cache/mesa-venv'
     venv_py = venv / 'bin/python'
@@ -427,7 +489,12 @@ def ensure_mesa_compiler_archives(mesa_arm64e: Path, mesa_src: Path, target: str
     if not deps_ok:
         run([venv_py, '-m', 'pip', 'install', '-r', ROOT / 'scripts/requirements-adreno-compiler.txt'])
 
-    if not (mesa_arm64e / 'build.ninja').is_file():
+    ninja_env = clean_compiler_env()
+    ninja_env['PATH'] = f"{ROOT / '.cache/mesa-tools/bin'}:{venv / 'bin'}:{ninja_env.get('PATH', '')}"
+    if not (mesa_arm64e / 'build.ninja').is_file() and not TARGET_CONFIG[target]['macos']:
+        link_bison()
+        configure_compiler_mesa(mesa_arm64e, mesa_src, target, ninja_env)
+    elif not (mesa_arm64e / 'build.ninja').is_file():
         # build-turnip-darwin.py validates recorded patches when configuring ROOT/.cache/mesa-work.
         if mesa_src.resolve() == DEFAULT_MESA_SRC.resolve():
             diff = subprocess.check_output(['git', '-C', str(mesa_src), 'diff', 'HEAD', '--binary'])
@@ -437,8 +504,6 @@ def ensure_mesa_compiler_archives(mesa_arm64e: Path, mesa_src: Path, target: str
             validate_recorded_patches(ROOT, mesa_src, pins)
         run([sys.executable, ROOT / 'scripts/build-turnip-darwin.py', '--target', target, '--configure-only'])
 
-    ninja_env = clean_compiler_env()
-    ninja_env['PATH'] = f"{ROOT / '.cache/mesa-tools/bin'}:{venv / 'bin'}:{ninja_env.get('PATH', '')}"
     run(['ninja', '-C', mesa_arm64e, *MESA_COMPILER_ARCHIVES], env=ninja_env)
 
 
@@ -450,7 +515,7 @@ def ensure_host_mesa_compiler_archives(mesa_host: Path, mesa_src: Path, tools: d
     ninja_env.update(CC=tools['clang'], CXX=tools['clang++'], SDKROOT=tools['sdk'])
     if not (mesa_host / 'build.ninja').is_file():
         mesa_host.mkdir(parents=True, exist_ok=True)
-        opts = [
+        opts = COMPILER_MESA_OPTIONS if not TARGET_CONFIG[MESA_TARGET]['macos'] else [
             '-Dgallium-drivers=', '-Dvulkan-drivers=freedreno', '-Dfreedreno-kmds=darwin',
             f'-Dtu-darwin-abi-dir={ROOT / "drivers/Adreno740"}', '-Dplatforms=macos',
             '-Dglx=disabled', '-Degl=disabled', '-Dgbm=disabled', '-Dopengl=false',
@@ -548,7 +613,7 @@ def resolve_macos27_os_root(explicit_os_root: Path | None):
 
 def mesa_patches_digest() -> str:
     """Digest of the recorded Mesa patches, in the order they are applied."""
-    pins = json.loads((ROOT / 'scripts/data/adreno-compiler-inputs.json').read_text())
+    pins = mesa_pins()
     digest = hashlib.sha256()
     for patch in pins['patches']:
         digest.update(hashlib.sha256((ROOT / patch).read_bytes()).digest())
@@ -558,7 +623,7 @@ def mesa_patches_digest() -> str:
 def air_compiler_build_id(source: Path) -> str:
     """NM_AIR_BUILD_ID: every input that decides the IR3 output, for the device driver and the seed worker alike."""
     air_dir = source / 'cpp/air-to-nir'
-    digest = hashlib.sha256((EXPECTED_MESA_COMMIT + mesa_patches_digest()).encode())
+    digest = hashlib.sha256((expected_mesa_commit() + mesa_patches_digest()).encode())
     for p in sorted([*(air_dir / 'src').glob('*.cpp'), *(air_dir / 'src').glob('*.h*'),
                      *(air_dir / 'include/air_to_nir').glob('*.h*')]):
         digest.update(p.relative_to(source).as_posix().encode())
@@ -641,7 +706,7 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
             run([
                 tools['clang++'], '-isysroot', tools['sdk'], '-std=c++20', '-O3', '-DNDEBUG',
                 '-Wall', '-Wextra', '-Werror',
-                '-DHAVE_FUNC_ATTRIBUTE_PACKED=1', '-DNM_AIR_HAS_MESA=1', f'-DNM_AIR_BUILD_ID="{build_id}"',
+                '-DHAVE_FUNC_ATTRIBUTE_PACKED=1', '-DHAVE___BUILTIN_FFS=1', '-DHAVE___BUILTIN_FFSLL=1', '-DNM_AIR_HAS_MESA=1', f'-DNM_AIR_BUILD_ID="{build_id}"',
                 '-DUTIL_ARCH_LITTLE_ENDIAN=1', '-DUTIL_ARCH_BIG_ENDIAN=0',
                 '-DHAVE_PTHREAD=1', '-DHAVE_TIMESPEC_GET=1', '-DHAVE_STRUCT_TIMESPEC=1',
                 '-I', source / 'schema/include',
@@ -717,7 +782,7 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
 
             summary_doc = {
                 'seed_key': seed_key,
-                'mesa_commit': EXPECTED_MESA_COMMIT,
+                'mesa_commit': expected_mesa_commit(),
                 'unique_mtlb_slices': len(slices_by_sha),
                 'nmir3_entries': len(nmir3_files),
                 'raw_nmir3_bytes': sum(f.stat().st_size for f in nmir3_files),
@@ -810,7 +875,7 @@ def check_env(mesa_arm64e: Path, mesa_src: Path, target: str = DEFAULT_TARGET):
     # 5. Mesa compiler source commit pin + prebuilt arm64e static archives
     if (mesa_src / '.git').exists():
         mesa_rev = capture(['git', '-C', mesa_src, 'rev-parse', 'HEAD'])
-        record('mesa_src_pin', mesa_rev == EXPECTED_MESA_COMMIT, f'{mesa_rev} (expected {EXPECTED_MESA_COMMIT})')
+        record('mesa_src_pin', mesa_rev == expected_mesa_commit(), f'{mesa_rev} (expected {expected_mesa_commit()})')
     else:
         record('mesa_src_pin', False, f'missing Mesa source checkout at {mesa_src}')
 
@@ -1034,7 +1099,7 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
     ]
     shim_objs = []
     mesa_abi_defs = [
-        '-DHAVE_FUNC_ATTRIBUTE_PACKED=1',
+        '-DHAVE_FUNC_ATTRIBUTE_PACKED=1', '-DHAVE___BUILTIN_FFS=1', '-DHAVE___BUILTIN_FFSLL=1',
         '-DNDEBUG',
         '-DUTIL_ARCH_LITTLE_ENDIAN=1',
         '-DUTIL_ARCH_BIG_ENDIAN=0',
@@ -1185,7 +1250,7 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
         'driver_rev': driver_rev,
         'target': target,
         'build_mode': 'debug' if debug else 'release',
-        'mesa_compiler_commit': EXPECTED_MESA_COMMIT,
+        'mesa_compiler_commit': expected_mesa_commit(),
         'm2v_runtime': False,
         'turnip_runtime': False,
         'unsigned_executable_sha256': hashlib.sha256(exe.read_bytes()).hexdigest(),
@@ -1236,9 +1301,9 @@ def main():
                         help='Build with -O2 -g debug flags instead of Switch release hardening (-O3 -fno-exceptions)')
     parser.add_argument('--mesa-arm64e', type=Path, default=None,
                         help='arm64e Mesa compiler build dir')
-    parser.add_argument('--mesa-host', type=Path, default=DEFAULT_MESA_HOST,
+    parser.add_argument('--mesa-host', type=Path, default=None,
                         help='Host Mesa compiler build dir for offline .nmir3 seed precompilation')
-    parser.add_argument('--mesa-src', type=Path, default=DEFAULT_MESA_SRC,
+    parser.add_argument('--mesa-src', type=Path, default=None,
                         help='Pinned Mesa source checkout')
     parser.add_argument('--work', type=Path, default=None,
                         help='Temporary build/link directory')
@@ -1253,11 +1318,15 @@ def main():
     args = parser.parse_args()
     tcfg = TARGET_CONFIG[args.target]
     out_path = (args.out or tcfg['default_out']).expanduser().resolve()
+    global MESA_TARGET
+    MESA_TARGET = args.target
     mesa_path = (args.mesa_arm64e or tcfg['default_mesa']).expanduser().resolve()
+    mesa_src = (args.mesa_src or tcfg['mesa_src']).expanduser().resolve()
+    mesa_host = (args.mesa_host or tcfg['mesa_host']).expanduser().resolve()
     work_path = (args.work or tcfg['default_work']).expanduser().resolve()
 
     if args.check_env:
-        report = check_env(mesa_path, args.mesa_src.expanduser().resolve(), target=args.target)
+        report = check_env(mesa_path, mesa_src, target=args.target)
         print(json.dumps(report, indent=2))
         if not report['ok']:
             raise SystemExit(1)
@@ -1268,7 +1337,7 @@ def main():
         args.source.expanduser().resolve(),
         out_path,
         mesa_path,
-        args.mesa_src.expanduser().resolve(),
+        mesa_src,
         args.rust_crate,
         work_path,
         args.dry_run,
@@ -1276,7 +1345,7 @@ def main():
         debug=args.debug,
         os_root=args.os_root.expanduser().resolve() if args.os_root else None,
         no_seed_cache=args.no_seed_cache,
-        mesa_host=args.mesa_host.expanduser().resolve(),
+        mesa_host=mesa_host,
         pagesize=args.pagesize,
         target=args.target,
         ios_air_cache=args.ios_air_cache,

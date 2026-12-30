@@ -1,0 +1,14 @@
+{
+  "mesa": {
+    "repository": "https://gitlab.freedesktop.org/mesa/mesa",
+    "mirror": "https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa",
+    "commit": "3fd4d5d5afb34225519800c228ab459b39d06d32",
+    "tree": "2fd3df500874a838ede03ecfba9c320d93d589e2"
+  },
+  "patches": [
+    "patches/mesa/ir3-fragment-consts-leave-pipeline-space.patch",
+    "patches/mesa/ir3-fuse-subgroup-reduce-clusters.patch",
+    "patches/mesa/ir3-opt-hoist-simplify-imul.patch",
+    "patches/mesa/ir3-dedup-preamble-slots-2026-12.patch"
+  ]
+}
