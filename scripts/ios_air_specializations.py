@@ -15,6 +15,7 @@ These are the pipelines the bundles create at run time, so nm_air_precompile com
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import struct
 import sys
@@ -22,9 +23,24 @@ from pathlib import Path
 
 ARCHIVE = 'binaryArchive.g18p'
 
-# The compositor's fragment shader exists for full (cpf) and half (cph) precision colour. The archive for the A19 Pro has the former, a
-# device of the Apple 4 family runs the latter with the same constants.
-_VARIANTS = (('_cpf', '_cph'),)
+# The compositor's shaders exist for full (cpf) and half (cph) precision colour. The archive for the A19 Pro has the former; this device runs
+# the latter, and its constants differ from the archive's in the ones that describe the display. Recorded on the device (24A446, 136 shaders):
+# 5 is always 1, 34 and 38 are always 0, 39 takes both values.
+_DEVICE_SHADERS = {'fixed_frag_lph_cpf': 'fixed_frag_lph_cph', 'backdrop_capture_compute_tile_lph': 'backdrop_capture_compute_tile_lph'}
+_DEVICE_CONSTANTS = {5: (1,), 34: (0,), 38: (0,), 39: (0, 1)}
+
+
+def _device_variants(name, constants):
+    """The function and constants this device uses for a pipeline of the archive."""
+    if name not in _DEVICE_SHADERS:
+        return
+    fixed = [(index, _DEVICE_CONSTANTS[index]) for index, _, _ in constants if index in _DEVICE_CONSTANTS]
+    for values in itertools.product(*(choices for _, choices in fixed)):
+        chosen = {index: value for (index, _), value in zip(fixed, values)}
+        yield _DEVICE_SHADERS[name], tuple(
+            (index, air_type, chosen[index].to_bytes(len(value), 'little') if index in chosen else value)
+            for index, air_type, value in constants)
+
 
 # First MTLDataType of each family (1 to 4 components follow): NM_AIR_FC_* base type, bytes per component.
 _TYPES = {
@@ -103,14 +119,14 @@ def manifest(archives_and_libraries):
     lines = []
     for archive, digests in archives_and_libraries:
         for name, constants in specializations(archive):
-            names = [name, *(name[:-len(a)] + b for a, b in _VARIANTS if name.endswith(a))]
-            for digest in digests:
-                for fn in names:
+            for fn, fcs in {(name, constants), *_device_variants(name, constants)}:
+                for digest in digests:
                     lines.append(json.dumps({
                         'metallib_sha256': digest,
                         'fn': fn,
-                        'fcs': [[index, air_type, value.hex()] for index, air_type, value in constants],
+                        'fcs': [[index, air_type, value.hex()] for index, air_type, value in fcs],
                     }, separators=(',', ':')))
+    lines = sorted(set(lines))
     return lines
 
 
