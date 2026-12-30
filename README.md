@@ -24,7 +24,7 @@ Run iOS and macOS on non-Apple ARM64 hardware through UEFI. UniXNU provides the 
 
 - **GPU mainline**: [`Adreno740`](https://github.com/UniXNU/Adreno740) + [`NativeMetal`](https://github.com/UniXNU/NativeMetal) (direct AIR -> NIR -> IR3 -> PM4). Legacy `AdrenoMetal` / `metal2vulkan` is deprecated (`--gpu-backend m2v`).
 - **Page tables**: Hybrid **16 KiB CPU + 4 KiB GPU** (`CONFIG_XNU_ARM64_16K_PAGES=y`, default for `sheng`), with optional **4 KiB CPU** support (`CONFIG_XNU_ARM64_16K_PAGES=n`).
-- **Documentation**: [unixnu.com](https://unixnu.com) ([Port a device](https://unixnu.com/porting/), [Build and boot](https://unixnu.com/building)).
+- **Documentation**: [unixnu.com](https://unixnu.com) ([Port a device](https://unixnu.com/porting/), [Build and boot](https://unixnu.com/building), [Test touch input](https://unixnu.com/porting/input)).
 
 ## Key Repositories
 
