@@ -6,7 +6,7 @@
 
 Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 KiB CPU / 4 KiB GPU hybrid paging, NativeMetal, locked 120 Hz DPU 9.0 UBWC 4.0 scanout, pure-kernel audio/haptics/camera/sensors/baseband, QcomIris decode+encode, and AppleAuthStore.
 
-源记录: [porting.toml](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/porting.toml), `46ca35c600e2392a7a3e7951ca114e97a0ecd23e`.
+源记录: [porting.toml](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/porting.toml), `30e9f18195f33c736bee195bcf60c2f7e9b0567e`.
 
 本页按设备记录自动生成。
 
@@ -82,7 +82,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [16K/4K hybrid, NativeMetal, locked 120 Hz, LUN 0 userdata, and zero-config HyperOS firmware extraction configured in board.toml.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/board.toml)
+- `source`: [16K/4K hybrid, NativeMetal, locked 120 Hz, LUN 0 userdata, and zero-config HyperOS firmware extraction configured in board.toml.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/board.toml)
 
 ## 固件与启动 {#firmware}
 
@@ -124,7 +124,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [Zero-config HyperOS OS3.0.310.0.WMCCNXM firmware and sensor-pack extractor implemented.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/scripts/extract-fuxi-firmware.py)
+- `source`: [Zero-config HyperOS OS3.0.310.0.WMCCNXM firmware and sensor-pack extractor implemented.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/scripts/extract-fuxi-firmware.py)
 
 ## CPU 与中断 {#cpu}
 
@@ -164,7 +164,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [SM8550 3-domain EPSS DVFS and L3/LPDDR5X BCM scaling wired with fuxi handheld thermal policy.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/package/CpuFreqProbe.cpp)
+- `source`: [SM8550 3-domain EPSS DVFS and L3/LPDDR5X BCM scaling wired with fuxi handheld thermal policy.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/package/CpuFreqProbe.cpp)
 
 ## 内存与 DMA {#memory}
 
@@ -205,7 +205,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#memory-evidence}
 
-- `source`: [Xiaomi 13 SM8550 board device tree with memory map, SMMU streams, and peripheral bindings.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/dts/fuxi.dts)
+- `source`: [Xiaomi 13 SM8550 board device tree with memory map, SMMU streams, and peripheral bindings.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/dts/fuxi.dts)
 
 ## 存储与根卷 {#storage}
 
@@ -245,7 +245,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#storage-evidence}
 
-- `source`: [LUN 0 userdata geometry \(3110976..62165000\) and upstream ShengUfs wired.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/board.toml)
+- `source`: [LUN 0 userdata geometry \(3110976..62165000\) and upstream ShengUfs wired.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/board.toml)
 
 ## 显示 {#display}
 
@@ -304,7 +304,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#display-evidence}
 
-- `source`: [16K-aligned V57AP LegacyDisplay, SoftwareAES, and AKS builder aligned with upstream GopFramebuffer.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/scripts/build-fuxi-legacy-display-27.py)
+- `source`: [16K-aligned V57AP LegacyDisplay, SoftwareAES, and AKS builder aligned with upstream GopFramebuffer.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/scripts/build-fuxi-legacy-display-27.py)
 
 ## 输入 {#input}
 
@@ -350,7 +350,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#input-evidence}
 
-- `source`: [Pure-kernel touch, HID buttons, and PM8550B LRA haptics integrated with V57AP PAC verification.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/scripts/build-fuxi-touch-hid-27.py)
+- `source`: [Pure-kernel touch, HID buttons, and PM8550B LRA haptics integrated with V57AP PAC verification.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/scripts/build-fuxi-touch-hid-27.py)
 
 ## GPU {#gpu}
 
@@ -404,7 +404,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [QcomIris compiled with -DQCOM\_IRIS\_ENABLE\_ENCODER=1 -DQCOM\_IRIS\_HEAP\_TABLES=1 and verified with host ASan+UBSan tests.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/scripts/build-qcom-iris.py)
+- `source`: [QcomIris compiled with -DQCOM\_IRIS\_ENABLE\_ENCODER=1 -DQCOM\_IRIS\_HEAP\_TABLES=1 and verified with host ASan+UBSan tests.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/scripts/build-qcom-iris.py)
 
 ## 网络 {#network}
 
@@ -446,7 +446,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#network-evidence}
 
-- `source`: [Ath12kWifi kernel compilation and Wi-Fi/AWDL host test suites pass.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/scripts/build-ath12k-wifi.py)
+- `source`: [Ath12kWifi kernel compilation and Wi-Fi/AWDL host test suites pass.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/scripts/build-ath12k-wifi.py)
 
 ## 音频 {#audio}
 
@@ -490,7 +490,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#audio-evidence}
 
-- `source`: [Pure-kernel NativeIOA2Audio + QcomCs35l41Audio + QcomPmicHaptics wiring complete.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/package/AudioProbe.cpp)
+- `source`: [Pure-kernel NativeIOA2Audio + QcomCs35l41Audio + QcomPmicHaptics wiring complete.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/package/AudioProbe.cpp)
 
 ## 电源 {#power}
 
@@ -539,7 +539,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#power-evidence}
 
-- `source`: [Xiaomi 13 10-channel ADC5 Gen3 thermistor table and MiCode thermal ceilings verified by host tests.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/package/FuxiAdc5Therm.h)
+- `source`: [Xiaomi 13 10-channel ADC5 Gen3 thermistor table and MiCode thermal ceilings verified by host tests.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/package/FuxiAdc5Therm.h)
 
 ## 镜像组装 {#packaging}
 
@@ -592,7 +592,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [Unified 16K runtime addon builder with input-fingerprint cache for NativeMetal, AppleAuthStore, QcomCellularAgent, Wi-Fi/BT, AppSync, and firmware.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/scripts/build-fuxi-runtime.py)
+- `source`: [Unified 16K runtime addon builder with input-fingerprint cache for NativeMetal, AppleAuthStore, QcomCellularAgent, Wi-Fi/BT, AppSync, and firmware.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/scripts/build-fuxi-runtime.py)
 - `host`: [Green macos-26 package CI \(b03fd85\): artifact images-ios-27.0.1-24A446-v57ap-16k-12gb \(183,328,409 B\), boot-12gb.img 54,501,376 B \(&lt;= 201,326,592 B\).](https://github.com/UniXNU/UniXNU-fuxi/actions/runs/51335587900)
   Command: <code>gh workflow run package.yml -R UniXNU/UniXNU-fuxi -f use_github_hosted=true -f ram=12gb -f init_data=true</code>. Revision: `b03fd856135d3cf05f6d5005af87ba1e35a71169`.
 
@@ -663,7 +663,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [Automated 7-stage local pre-push verification gate passing cleanly.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/scripts/pre-push-check.py)
+- `source`: [Automated 7-stage local pre-push verification gate passing cleanly.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/scripts/pre-push-check.py)
 
 ## camera {#camera}
 
@@ -739,7 +739,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#camera-evidence}
 
-- `source`: [Pure-kernel Virtual UVC 1.1 builder with PAC-verified V57AP IOUSBHostFamily bindings.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/scripts/build-fuxi-uvc.py)
+- `source`: [Pure-kernel Virtual UVC 1.1 builder with PAC-verified V57AP IOUSBHostFamily bindings.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/scripts/build-fuxi-uvc.py)
 
 ## sensors {#sensors}
 
@@ -780,7 +780,7 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#sensors-evidence}
 
-- `source`: [V57AP IOHIDEventService PAC fixture extended with verified ambientLightSensorEvent binding.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/scripts/hid-event-service-24A446-v57ap.json)
+- `source`: [V57AP IOHIDEventService PAC fixture extended with verified ambientLightSensorEvent binding.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/scripts/hid-event-service-24A446-v57ap.json)
 
 ## baseband {#baseband}
 
@@ -827,6 +827,6 @@ Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 K
 
 ### 证据 {#baseband-evidence}
 
-- `source`: [Thin fuxi board adapter wiring UniXNU/QcomSdx70Baseband to UFS GPT/FAT, AppsSmmuLock, CS35L41 voice, and GNSS.](https://github.com/Kerfand/UniXNU-fuxi/blob/46ca35c600e2392a7a3e7951ca114e97a0ecd23e/package/ModemProbe.cpp)
+- `source`: [Thin fuxi board adapter wiring UniXNU/QcomSdx70Baseband to UFS GPT/FAT, AppsSmmuLock, CS35L41 voice, and GNSS.](https://github.com/Kerfand/UniXNU-fuxi/blob/30e9f18195f33c736bee195bcf60c2f7e9b0567e/package/ModemProbe.cpp)
 
 </div>

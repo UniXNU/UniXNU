@@ -93,6 +93,7 @@ evidence = [
   { kind = "source", reference = "patches/xnu-12377/niobe-fewer-tlb-waits.patch", result = "One wait for TLB invalidations per call; booted and measured with 40 programs open on 2026-12-26." },
   { kind = "source", reference = "patches/xnu-12377/niobe-batched-cache-modes.patch", result = "Cache modes of a memory object's pages in batches; booted and used on 2026-12-26." },
   { kind = "source", reference = "patches/xnu-12377/niobe-memory-window.patch", result = "Bootstrap tables and address space for a 12 GiB window; booted and used on 2026-12-26." },
+  { kind = "source", reference = "package/AxrpuckSmmu.cpp", result = "axrpuck_smmu_fault_clear writes a private bank's own fault status back to clear it, as Linux's arm_smmu_context_fault does; nothing global. In v638." },
 ]
 
 [[area]]
@@ -125,13 +126,15 @@ evidence = [
   { kind = "source", reference = "patches/xnu-12377/niobe-apps-trust.patch", result = "Trust modules at run time with apps=1. On 2026-12-25 an ad-hoc signed app sent over the link was installed and ran, also after a restart." },
   { kind = "source", reference = "patches/xnu-12377/niobe-necp-signing-identifier.patch", result = "2026-12-25: with an outside app installed, visionOS 27 adds a network rule that has a signing identifier and no program UUID. XNU read the identifier only beside a UUID, so the rule cut every program off the local network, the glasses' USB network link too. Fixed: the app stays refused, other programs get through (seen on the device with 111 rules loaded)." },
   { kind = "source", reference = "scripts/storage/grow.py", result = "Data made larger, 16 to 64 GiB (2026-12-28): resized in a copy on a Mac by macOS itself, the 932 changed blocks written from Android with area grow and read back. v587 starts from it, 5760 MiB written and read by a program without a wrong word, where 3.2 GB were free before; the partition table and the blocks beside the area unchanged." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/kernel/QcomXnuUsbDebug.c", result = "qcom_usb_debug_lanes_back: after the DisplayPort input gave the fast lanes back, the link was reconnected once and ran at 10 Gbit/s again 8 s after the app had closed (v624). A boot that fell back to high speed by itself, about one in ten, stays there." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/tests/test_superspeed.c", result = "The controller halts only when every event is acknowledged; the register model does so now, too, and the old stop routine fails in it as on the puck: in four of the last 40 logs before v628 the first plain reconnect of a boot was followed by off -3 at every attempt, down to USB 2." },
 ]
 
 [[area]]
 id = "display"
 status = "implemented"
 components = ["GopFramebuffer"]
-paths = ["scripts/build-axrpuck-royad.py", "package/AxrpuckDp.cpp", "package/AxrpuckAdsp.h", "package/AxrpuckDpMode.h", "package/AxrpuckLegacyCopy.h", "scripts/check-dpmode-host.py", "package/AxrpuckDisplay*.cpp", "package/AxrpuckDispfw.cpp", "package/AxrpuckAltmode.c", "package/AxrpuckI2c.cpp", "package/AxrpuckDashboard.cpp", "package/AxrpuckPst.cpp", "package/AxrpuckMsg.cpp", "package/AxrpuckScodec.cpp", "package/AxrpuckCcdrm.cpp", "scripts/build-axrpuck-legacy-display.py", "scripts/legacy-display-24A446.json", "scripts/inject-dylib.py", "xr/**"]
+paths = ["scripts/build-axrpuck-royad.py", "package/AxrpuckDp.cpp", "package/AxrpuckDpIn*", "package/NiobeCamera*.h", "scripts/check-dpin-host.py", "package/AxrpuckAdsp.h", "package/AxrpuckDpMode.h", "package/AxrpuckLegacyCopy.h", "scripts/check-dpmode-host.py", "package/AxrpuckDisplay*.cpp", "package/AxrpuckDispfw.cpp", "package/AxrpuckAltmode.c", "package/AxrpuckI2c.cpp", "package/AxrpuckDashboard.cpp", "package/AxrpuckPst.cpp", "package/AxrpuckMsg.cpp", "package/AxrpuckScodec.cpp", "package/AxrpuckCcdrm.cpp", "scripts/build-axrpuck-legacy-display.py", "scripts/legacy-display-24A446.json", "scripts/inject-dylib.py", "xr/**"]
 inputs = ["No panel. DisplayPort alt mode on USB-C port 0 (MDSS0, 2 lanes), HPD and pin assignment from the ADSP."]
 configuration = ["adsp=2 ucsi=1 dp=4: the DPU scans out over DisplayPort, 1920x1080 for a monitor or 3840x1200 side by side for the glasses (chosen from the EDID at start-up).", "The glasses run at 72 Hz; dp-hz=60 or 90 changes that. 72 and 90 Hz go out as YCbCr 4:2:2.", "On the glasses the DPU reads the compositor's surfaces itself (dp-direct=0 copies); on a monitor the CPU copies them."]
 procedure = ["Boot with adsp=2 ucsi=1 dp=4 and a DisplayPort sink on port 0."]
@@ -169,6 +172,14 @@ evidence = [
   { kind = "source", reference = "xr/AxrpuckReach.h", result = "Window moves are left to visionOS's own scaling and only smoothed: seen through the two begin methods of RSPlacementServer, which are sent as messages. The method both share is called directly, so replacing it did nothing. On 2026-12-28 the made-up hand moved a window out and back, and the library said so." },
   { kind = "source", reference = "package/AxrpuckGlassesUsb.cpp", result = "The head's newest pose is one of four, so a reader never finds it half written. Before, a read gave up after eight tries, about once a minute, and visionOS drew one picture for a head that looks straight ahead: 5 to 7 lost poses in each log up to v611, a stray Home View in 1 of 30 films of a head that looks down. On 2026-12-29 none in two boots and 44 films (v613, v615)." },
   { kind = "source", reference = "xr/AxrpuckCursor.h", result = "The gaze's marks are always in the middle of the display. Where there is nothing to point at visionOS shows a disc: it is not drawn any more (v617, 2026-12-29: a black picture and an environment without it). The ring is a faint grey." },
+  { kind = "source", reference = "package/AxrpuckDpIn.cpp", result = "DisplayPort input, first half (v618 to v620, switched on by the test argument dpin-test only): a Mac on the data port trains two lanes at 5.4 Gbit/s and lists the puck as a display, twice in a row; off again, it is gone. The attention message must name port 1, not port 1 with bit 7 as the acknowledgements do. The debug link survives at USB 2." },
+  { kind = "source", reference = "package/NiobeCamera.h", result = "The camera block's domain, PLLs, clocks and CCI0 came up at the first try (v620), and the LT7911UXC reported 1920x1080 of 2200x1125 at 178200 kHz, 72.00 Hz, YCbCr 4:2:2 with 8 bits." },
+  { kind = "source", reference = "package/NiobeCameraReceiver.h", result = "v622 on 2026-12-29: the bridge's four lanes into CSIPHY0 and CSID lite 9, 1920x1080 at 72 Hz, 1607 pictures in a row into a private ring without a fault of the SMMU. The write engine takes addresses in bytes; v621 shifted them by 8 as boards with expanded memory do, and the SMMU stopped every write at 0x100000." },
+  { kind = "source", reference = "package/AxrpuckDpInView.h", result = "kern.axrpuck_dpin: an app with the entitlement com.unixnu.puck.dpin maps the ring for reading, and the input is on for as long as it asks: opening the app made the puck a display of the Mac (v621, v622)." },
+  { kind = "source", reference = "package/AxrpuckDpIn.cpp", result = "v626: six openings with 1 to 15 s between them all brought pictures. Before the enforced pause of 10 s, two openings in a row in v624 had lanes and no picture; the cause is not known. The repeat without a picture was not needed yet." },
+  { kind = "source", reference = "package/AxrpuckDpInCamera.cpp", result = "A fault in the picture ring's IOMMU bank is cleared before each start and every 100 ms: with HUPCF off the bank refuses all later writes, which left four old pictures in turn on v637 after a cable was pulled. v639: a pulled Switch 2 left the same fault, it was cleared, and the Mac's receiver started after it." },
+  { kind = "source", reference = "package/AxrpuckDpIn.cpp", result = "The DSP's choice of lanes is acknowledged at once on its own thread: with a Switch 2 9 and 13 ms gave a picture, 120 to 230 ms did not (six tries). v638 works with a Mac; not tried with the console yet." },
+  { kind = "source", reference = "package/AxrpuckDpIn.cpp", result = "No question to the bridge for 5 s after the hot plug unless its interrupt pin moves: a question holds its processor for 0.2 s while a Switch 2 trains the link, and of five tries with a finished handshake (v637, v638) the three with a question gave no picture, the two without did. The late acknowledgement named above was not the cause. A pulled cable makes the port a computer's display again. v639, 2026-12-29: a Switch 2 on the first try, and a Steam Deck at once (user)." },
 ]
 
 [[area]]
@@ -220,6 +231,7 @@ evidence = [
   { kind = "source", reference = "scripts/axrpuck_wireless.py", result = "Not GPU: called by build-axrpuck-gpu.py, which fills the kernel archive, for area wireless." },
   { kind = "source", reference = "package/AxrpuckGpuBoard.cpp", result = "The compositor has its own GPU ring and interrupts other jobs (gpu-preempt, on by default): a film in full screen with an environment draws 72 of 72 pictures a second instead of 57 (v595, 2026-12-28), and reaches the GPU after 0.2 to 0.7 ms instead of 3.5 to 4.2. Needs a NativeMetal that forbids the switch inside tiled passes; without that the GPU hung within a minute. Two new lines every 10 s: gpu switch, gpu wait." },
   { kind = "source", reference = "package/AxrpuckGpuBoard.cpp", result = "v601: the driver reads gpuss-0..7 (tsens1 sensors 5..12) and its governor runs the GPU at 576 to 753 MHz instead of a fixed 576. Film in full screen with an environment: 35 instead of 29 new window pictures a second, 17 instead of 38 ms old; six windows with an environment: 20 instead of 16. GPU at 65 C, no hang." },
+  { kind = "source", reference = "scripts/build-axrpuck-gpu.py", result = "The DisplayPort input's two files are built into the board archive with the rest of the port's drivers; warnings are errors (v618 to v623)." },
 ]
 
 [[area]]
@@ -311,13 +323,14 @@ evidence = [
   { kind = "source", reference = "package/AxrpuckThermal.cpp", result = "Temperature sensors and fan control; its 30 s line also carries the GPU's start failure." },
   { kind = "source", reference = "package/AxrpuckAdsp.cpp", result = "ADSP start and the RPMh votes for rails, bandwidth and memory speed. Also loads the video processor's firmware (PAS 9) and makes its memory votes; one SCM call at a time. In use together with the ADSP, the display and USB on 2026-12-26." },
   { kind = "source", reference = "package/AxrpuckFanCurve.h", result = "Starts at 42 C and reaches full speed at 66 C (was 48 and 78), at the user's wish: the case got very warm. Curve checked on the host by package/tests/fan_host.c; on the puck on 2026-12-28 it ran at full speed at 66 C and at 188 of 255 at 57 C." },
+  { kind = "source", reference = "package/AxrpuckAdsp.cpp", result = "The DisplayPort input starts with the audio DSP's reports (v618 to v622). Nothing is switched before a program or the test argument asks for it; then the camera block's rails, clocks and its domain go on once, with Android's values, and stay on until the reset." },
 ]
 
 [[area]]
 id = "userspace"
 status = "implemented"
 components = []
-paths = ["userspace/README.md", "userspace/glassesd/**", "userspace/slam/**", "userspace/hands/**", "userspace/arkit/**", "userspace/apps/**", "userspace/logconsole/**"]
+paths = ["userspace/README.md", "userspace/glassesd/**", "userspace/slam/**", "userspace/hands/**", "userspace/arkit/**", "userspace/dpin/**", "userspace/apps/**", "userspace/logconsole/**"]
 inputs = ["Xcode with the visionOS SDK; installd from the 24N124 system volume.", "Not here: a Basalt fork (BASALT_SRC), UmeFrame's hand tracker (HANDS_SOURCE) and the Quest 3 hand models (HANDS_MODELS), which hold Meta's weights."]
 configuration = ["The add-on image lays the programs over /usr/libexec under the names of launchd jobs that visionOS has and the puck does not need. apps=1 lets apps in, over the USB cable only; view-hands=0 leaves the hand models out."]
 procedure = ["userspace/README.md: the build.sh of each folder, which runs its tests on the Mac first."]
@@ -342,6 +355,7 @@ evidence = [
   { kind = "source", reference = "userspace/hands/build.sh", result = "A made-up build sets the real app aside only when it is complete, and puts it back" },
   { kind = "source", reference = "userspace/hands/pinch.h", result = "Pinches of fingers that stay far apart: how much closer they must come grows with the gap that is left. Replayed on the finger gaps of six real sessions with 753 pinches: 48 that never closed are gone, none of the 610 in which the fingers touched" },
   { kind = "source", reference = "userspace/arkit/headspace.h", result = "ARKit's world tracking for installed apps: WorldTrackingProvider runs and queryDeviceAnchor answers from glassesd's head pose. On 2026-12-29 the probe app read the head 1.60 m above its floor with 657 of 657 questions answered, and Dusklight's portal 525 of 525. Anchors, planes and maps are still missing." },
+  { kind = "source", reference = "userspace/dpin/app/main.swift", result = "Display Input on 2026-12-29 (v624): a Mac's desktop in a window at 71.6 of 72 pictures a second, 0.6 ms of CPU time each; flat and curved; a tap shows and hides the controls. The pointer and taps need a layer in front that is drawn, if faintly." },
 ]
 
 [[area]]
@@ -361,6 +375,7 @@ evidence = [
   { kind = "source", reference = "host/README.md", result = "The scripts on the Mac that pack, start and drive an image, copied from the private workspace in which they built tmp/v599.img. No image has been built from a fresh clone of this repository." },
   { kind = "source", reference = "host/tools/puck_dev/image.sh", result = "v601 is packed without gpu-level: the driver picks the GPU clock itself (576 to 753 MHz)." },
   { kind = "source", reference = "host/tools/puck_dev/worn.py", result = "Whether somebody wears the glasses is read from the whole log and from the tracker's line too; try.sh with FORCE=1 ignores hands but never a sensor that says worn" },
+  { kind = "source", reference = "host/puck.sh", result = "puck.sh collects the log through any number of cable reconnects, as the DisplayPort input causes them; worn.py reads all logs of a start; abscene.sh compares two images in the same scene; visionos.txt lists the Display Input app for the Metal driver. All four used on 2026-12-28 and 2026-12-29 with v617 to v637." },
 ]
 
 [[area]]
@@ -383,4 +398,12 @@ evidence = [
   { kind = "source", reference = "patches/xnu-12377/niobe-panic-psci-reset.patch", result = "Log drain and PSCI reset after a panic." },
   { kind = "source", reference = "drivers/QcomXnuUsbDebug/iokit/QcomUsbBlock.cpp", result = "The buffer for the display's pictures grows with the display: on 2026-12-26 the glasses' 3840x1200 pictures came over the cable after the firmware's smaller ones." },
   { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Dwc3.c", result = "SuperSpeed: on 2026-12-27 the puck linked at 10 Gbit/s, kept its disk over the DSP's start and a forced drop, and fell back to 480 Mbit/s when told to. The host tests cover descriptors, requests, sequence numbers and the fallback." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/include/QcomXnuUsbDebug.h", result = "qcom_usb_debug_lanes_back tells the debug link that the DisplayPort input no longer has its fast lanes." },
+  { kind = "source", reference = "package/AxrpuckDpInLink.h", result = "SET_SOURCEONLY with type 2 makes the DSP firmware introduce the data port as a Switch 2 dock; sent to a host that is fed by the puck (dpin_source). v629: a Switch 2 takes the dock and turns its screen off, but no picture came; a Mac works." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/kernel/QcomXnuUsbDebug.c", result = "Losses while the data port lent its fast lanes limited the debug link to high speed until the next boot (seen on v629); the limit now ends when the lanes are back. Model: test_superspeed.c, 42 checks. Not yet seen on the puck." },
+  { kind = "source", reference = "package/AxrpuckAltmode.c", result = "v631 reads the port manager's log over PMIC_LOGS_ADSP_APPS (request 0x18 only): 8204 bytes a reply, dock messages found. A Mac gets its picture in 2 of 2 openings. USB 3 did not come back after closing on v630 and v631: open." },
+  { kind = "source", reference = "package/AxrpuckDpInLink.h", result = "The input's reports are acknowledged with the port's number (1); port | 0x80 was refused by the DSP (number over 3), read from its firmware and seen in its log: PAN ACK, Port[1] since v632. Mac on v632: pictures after 9.7 and 9.2 s, no repeat, USB 3 back 9 s after closing, 2 of 2." },
+  { kind = "source", reference = "package/AxrpuckDpInLink.h", result = "The firmware recognises a Switch 2 by itself on the first plug (log of v632: NS auto-switch, NS2 UVDM done, lane choice 0xFF01A111); our own SET_SOURCEONLY with its reconnect interrupted that, so since v633 it is sent only after 8 s without a picture. Checked by scripts/check-dpin-host.py; the console has not been tried on v633 or later yet." },
+  { kind = "source", reference = "package/AxrpuckDpInSound.cpp", result = "Sound of the DisplayPort input (v637, 2026-12-29): the bridge drives I2S clocks and data on lpi_i2s1 (audio pins 6 to 8; clock and word select high in half of all looks, data in a quarter during a tone: 16 bits in words of 32). The DSP records it as slave from interface type 3 (VA), number 0, line SD0, with clock 0x109, 100 periods of 10 ms a second without errors. A tone of -20 dBFS from a Mac arrived with peak 3277 of 32768, and a visionOS recording of the app has 500 Hz mostly left and 1 kHz right." },
+  { kind = "source", reference = "package/AxrpuckAudioReach.h", result = "v634 to v636 recorded nothing because the driver cut the DSP's 80 byte answer to a read at 64 bytes and dropped it; package/tests/dpaudio_host.c now parses one of full length." },
 ]

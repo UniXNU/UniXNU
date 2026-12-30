@@ -40,6 +40,13 @@ next_action = ["Keep porting.toml updated on each milestone commit."]
 
 [[area.evidence]]
 kind = "device"
+reference = "docs/2026-12-30-wave1-3-observation.md"
+command = "COM5 status"
+revision = "831c4c09b11678e875c34f028dba4ef5b31a0bea"
+result = "Booted vendor_boot_ios18_wave3.img (SHA-256 0babfb770f23be4c5ce199b98862c1a3480f8d5f2a42d0e3a65ec93883eaccd9) on slot b with 32 MiB boot_b (DarwinBoot 65b337aa6) and true 32 KiB kernel stacks: ADDN files=40 same=40 fail=0 err=0, DATA st=2 er=0, UFS aq=48930/48930/11/1 poison=0/0/0, SLEEP st=1 phase=1 entries=2 pwr_wakes=2 asleep_ms=107033 spur=0 rc=0, PANEL slp=0/2/2/0, BT st=2 rc=0, AUDIO st=60 amps=3/0/0, WIFI st=17, IFPC off=990 on=3743 fail=0, Weather live UI zero reset, libNuwaAppleID CDHash=ce57848cfb6d714831fd666653ac1cb531c03076 deployed, BB rm=0/3 d=7 u=3 m=5 om=134/3, ACM pw=0, BAT 100%/4466mV/ma=+176, crashes=0, LAST_HANG none."
+
+[[area.evidence]]
+kind = "device"
 reference = "docs/verification-ios18.md"
 command = "python3 ../UniXNU-upstream/scripts/porting-record.py check --device . && COM5 status"
 revision = "fe4a08421e31a97cb37cb81749147f9e7c447561"

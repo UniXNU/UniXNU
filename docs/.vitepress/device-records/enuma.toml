@@ -32,9 +32,9 @@ status = "device-verified"
 paths = ["uefi-enuma/*", "scripts/enuma_firmware_preflight.py"]
 components = ["DarwinBoot"]
 inputs = ["wh1stl3/uefi-enuma", "proprietary-files.txt"]
-configuration = ["Platforms/Xiaomi/enumaPkg/enuma.dsc", "SILICIUM_UEFI.fd", "RamoopsLogLib 0xB03F0000 ULOG v1"]
+configuration = ["Platforms/Xiaomi/enumaPkg/enuma.dsc", "SILICIUM_UEFI.fd", "RamoopsLogLib 0xB03F0000 ULOG v2"]
 procedure = ["Build Mu-Silicium enumaPkg UEFI firmware and chainload XNU payload via DarwinBoot using fastboot boot."]
-findings = ["UEFI boots consistently into DarwinBoot, exposes GOP framebuffer, and preserves ULOG v1 crash snapshots."]
+findings = ["UEFI boots consistently into DarwinBoot, exposes GOP framebuffer, and preserves ULOG v2 crash snapshots."]
 completion = ["UEFI initializes SM8250-AC, passes device tree and memory map to XNU, and boots cleanly via fastboot boot."]
 limits = ["Formal boot_a flashing is deferred pending explicit authorization; daily testing uses fastboot boot."]
 next_action = ["Recompile SILICIUM_UEFI.fd with RamoopsLogLib ULOG snapshot support for rare early-boot fastboot fallback forensics."]
@@ -277,10 +277,10 @@ next_action = ["Collect user AnTuTu/Geekbench/3DMark baseline and wire tg-iso/sc
 
 [[area.evidence]]
 kind = "device"
-reference = "docs/goal-bili-4k-camera-20261228-observation.md"
-command = "COM4 batt"
-revision = "c65cbf475d64a500cfbbf7db89c17fe5e486da11"
-result = "BATT 100% 4463 mV with stable thermal reading and zero unexpected discharge."
+reference = "docs/4k-perf-proving-ground-wave1-20261230-observation.md"
+command = "COM4 prof && COM4 status && COM4 batt"
+revision = "7f0a14f6653d342c57292241f87533f838df07ab"
+result = "Wave 1 (174.08 MiB): 32K kernel stack, gpu-binding diag=0, stripped -v/serial=3, Venus 192B probe dc civac, DDR 960ms hold (votes=4 active=0), Wi-Fi 564+throttle=2, idle GPU lvl=1 m_ma=0."
 
 [[area.evidence]]
 kind = "device"
@@ -313,8 +313,8 @@ result = "out/current/bootimg-0.bin = 174.09 MiB (<= 176 MiB) booted cleanly to 
 kind = "host"
 reference = "scripts/run_host_c_tests.sh"
 command = "bash scripts/run_host_c_tests.sh"
-revision = "c65cbf475d64a500cfbbf7db89c17fe5e486da11"
-result = "25/25 host C11 ASan+UBSan unit tests pass with -Wall -Wextra -Werror (incl. test_ubwc_slots, test_ufs_queue, test_camera, test_boot_timing)."
+revision = "7f0a14f6653d342c57292241f87533f838df07ab"
+result = "28/28 host C11 ASan+UBSan unit tests pass with -Wall -Wextra -Werror (incl. test_cs4k_cache, test_ubwc_slots, test_ufs_queue, test_camera, test_baseband, test_gnss_loc)."
 
 [[area]]
 id = "diagnostics"
@@ -338,20 +338,20 @@ result = "All read-only diagnostic commands responsive with zero crashes."
 
 [[area]]
 id = "cellular"
-status = "host-verified"
+status = "device-verified"
 paths = ["package/baseband/*"]
 components = []
-inputs = ["SDX55M PCIe2", "Sdx55Mhi.c", "Sdx55Rmtfs.c"]
+inputs = ["SDX55M PCIe2", "Sdx55Mhi.c", "Sdx55Rmtfs.c", "Sdx55QmiLoc.c"]
 configuration = ["enuma-baseband=0 (opt-in disabled by default)"]
-procedure = ["Compile and run host C11 ASan+UBSan unit tests for PCIe2 modem, MHI, and RMTFS state machines."]
-findings = ["Core SDX55M PCIe2/MHI/RMTFS state machines pass host ASan+UBSan verification; default boot keeps modem disabled to save power."]
-completion = ["Host-verified scaffold ready for future opt-in bring-up."]
-limits = ["On-device cellular bring-up and CommCenter integration are deferred (ISSUES.md #23)."]
-next_action = ["Keep enuma-baseband=0 until Camera and keyboard waves close."]
+procedure = ["Bring up SDX55M via PMX55 HARD_RESET + Sahara/MHI/AMSS M0 + QRTR v2 and verify 9/9 QMI services + GNSS probe on device."]
+findings = ["On-device SDX55M reaches AMSS M0 with QRTR v2 (ver=3, 16B hdr, qrtr_ok=84/bad=0), 9/9 QMI services online (ch=0x1ff), sanitized QMI DMS/NAS/SIM probe, and GNSS lease=1 disp=1; default boot keeps modem disabled to save power."]
+completion = ["Opt-in SDX55M AMSS M0, QRTR v2, QMI services, and GNSS self-test verified on device with host ASan+UBSan coverage."]
+limits = ["Outdoor GNSS fix=1, live SIM registration, and early concurrent boot bring-up remain open in ISSUES.md #23."]
+next_action = ["Keep enuma-baseband=0 by default; harden Sahara retry and concurrent early bring-up next."]
 
 [[area.evidence]]
-kind = "host"
-reference = "package/baseband/test_baseband.c"
-command = "bash scripts/run_host_c_tests.sh"
-revision = "c65cbf475d64a500cfbbf7db89c17fe5e486da11"
-result = "test_baseband passes with -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined."
+kind = "device"
+reference = "docs/baseband-sdx55m-ulog-v2-20261230-observation.md"
+command = "COM4 bb && COM4 gnss"
+revision = "7f0a14f6653d342c57292241f87533f838df07ab"
+result = "BB st=8 rc=0 vid=0x030617cb ee=2 mst=2 rdy=1 simg=12 fsr=0x540000 ch=0x000001ff; GNSS st=1 lease=1 disp=1."
