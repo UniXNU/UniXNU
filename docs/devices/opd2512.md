@@ -6,7 +6,7 @@
 
 OPPO Pad 5 Pro CN \(OPD2511, SM8850P, 13.2" 3392x2400 LCD, Adreno 840, UFS 4.1, 67W SUPERVOOC; global variant: OPD2512\). Source-only UniXNU Format 2 device repository forked from sister device OnePlus Pad 3 Pro \(OPD2513 / UniXNU-iceland, synced through f77b02b\) for ongoing upstream sync, targeting macOS 27.3 \(26C5035r, arm64e\). Pending real OPD2511 Phase 0 capture and hardware verification.
 
-Source record: [porting.toml](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/porting.toml), `27c50ff633bd66dcafb9554f8eecfc444b18e580`.
+Source record: [porting.toml](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/porting.toml), `55325c87412c1cb49e8f3380875223da2cad05d2`.
 
 This page is generated from the device record.
 
@@ -66,10 +66,10 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [Format 2 OPPO Pad 5 Pro CN \(OPD2511\) board configuration inheriting UniXNU-iceland@f77b02b drivers with svooc=0 safety default.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/board.toml)
-- `source`: [Verbatim UniXNU BSD-2-Clause-Patent license.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/LICENSE)
-- `source`: [macOS 27.3 arm64e defconfig with ICELAND\_VM16K=1 and placeholder APFS Data UUID for OPD2511.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/configs/opd2511_macos_defconfig)
-- `source`: [Format 2 local override template pointing sm8850 to ../UniXNU-sm8850-common.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/local.toml.example)
+- `source`: [Format 2 OPPO Pad 5 Pro CN \(OPD2511\) board configuration inheriting UniXNU-iceland@f77b02b drivers with svooc=0 safety default.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/board.toml)
+- `source`: [Verbatim UniXNU BSD-2-Clause-Patent license.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/LICENSE)
+- `source`: [macOS 27.3 arm64e defconfig with ICELAND\_VM16K=1 and placeholder APFS Data UUID for OPD2511.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/configs/opd2511_macos_defconfig)
+- `source`: [Format 2 local override template pointing sm8850 to ../UniXNU-sm8850-common.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/local.toml.example)
 
 ## Firmware and boot {#firmware}
 
@@ -107,8 +107,8 @@ Components: `DarwinBoot`, `GopFramebuffer`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [Firmware section configured for Platforms/OPPO/opd2511Pkg/opd2511.dsc and Build/opd2511Pkg/&\#123;target&\#125;\_CLANGPDB/FV/SILICIUM\_UEFI.fd.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/board.toml)
-- `source`: [Local-only OPD2511 proprietary firmware checklist inherited from sister OPD2513 \(zero blobs tracked\).](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/proprietary-files.txt)
+- `source`: [Firmware section configured for Platforms/OPPO/opd2511Pkg/opd2511.dsc and Build/opd2511Pkg/&\#123;target&\#125;\_CLANGPDB/FV/SILICIUM\_UEFI.fd.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/board.toml)
+- `source`: [Local-only OPD2511 proprietary firmware checklist inherited from sister OPD2513 \(zero blobs tracked\).](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/proprietary-files.txt)
 
 ## CPU and interrupts {#cpu}
 
@@ -146,8 +146,8 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [OPPO Pad 5 Pro CN \(OPD2511\) device tree inheriting SM8850P CPU/GICv3/PSCI topology.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/dts/opd2511.dts)
-- `source`: [Inherited SM8850P ARM SCMI PDP0/PDP1 cpufreq implementation.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/power/IcelandCpuFreqProbe.cpp)
+- `source`: [OPPO Pad 5 Pro CN \(OPD2511\) device tree inheriting SM8850P CPU/GICv3/PSCI topology.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/dts/opd2511.dts)
+- `source`: [Inherited SM8850P ARM SCMI PDP0/PDP1 cpufreq implementation.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/power/IcelandCpuFreqProbe.cpp)
 
 ## Memory and DMA {#memory}
 
@@ -185,8 +185,8 @@ Components: `ArmSmmu4K`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [Initial OPD2511 memory and reserved-memory baseline inherited from sister OPD2513 \(16 GB\).](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/dts/opd2511.dts)
-- `source`: [Inherited SM8850P Gunyah-safe SMMU helper.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/common/IcelandSmmuBypass.h)
+- `source`: [Initial OPD2511 memory and reserved-memory baseline inherited from sister OPD2513 \(16 GB\).](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/dts/opd2511.dts)
+- `source`: [Inherited SM8850P Gunyah-safe SMMU helper.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/common/IcelandSmmuBypass.h)
 
 ## Storage and root {#storage}
 
@@ -224,8 +224,8 @@ Components: `RamBlock`, `VerifiedRoot`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [Inherited SM8850P UFS 4.1 block driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/IcelandUfs.cpp)
-- `source`: [Dynamic GPT lookup for unixnu partition \(rawdump LBA check still pending generalization\).](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/patches/xnu-12377/iceland-dynamic-unixnu-gpt.patch)
+- `source`: [Inherited SM8850P UFS 4.1 block driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/IcelandUfs.cpp)
+- `source`: [Dynamic GPT lookup for unixnu partition \(rawdump LBA check still pending generalization\).](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/patches/xnu-12377/iceland-dynamic-unixnu-gpt.patch)
 
 ## Display {#display}
 
@@ -264,8 +264,8 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [Inherited SM8850P DPU 13.0 zero-copy direct scanout driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/IcelandDpuDirect.cpp)
-- `source`: [Inherited 3392x2400 NativeLegacyDisplay probe.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/IcelandLegacyDisplayProbe.cpp)
+- `source`: [Inherited SM8850P DPU 13.0 zero-copy direct scanout driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/IcelandDpuDirect.cpp)
+- `source`: [Inherited 3392x2400 NativeLegacyDisplay probe.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/IcelandLegacyDisplayProbe.cpp)
 
 ## Input {#input}
 
@@ -303,8 +303,8 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [Inherited NT36536 SPI touch + IOHIDDevice driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/touch/IcelandTouchProbe.cpp)
-- `source`: [Inherited SM8850P DWC3 USB-C driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/usb/IcelandDwc3.cpp)
+- `source`: [Inherited NT36536 SPI touch + IOHIDDevice driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/touch/IcelandTouchProbe.cpp)
+- `source`: [Inherited SM8850P DWC3 USB-C driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/usb/IcelandDwc3.cpp)
 
 ## GPU {#gpu}
 
@@ -343,8 +343,8 @@ Components: `AdrenoFirmware`, `AdrenoPM4`.
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [Inherited Adreno 840 GMU/HFI/DCVS driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/adreno840/IcelandGpuPower.cpp)
-- `source`: [Inherited Adreno 840 build script \(SHA-256 pins currently match sister OPD2513\).](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/build-iceland-adreno840.py)
+- `source`: [Inherited Adreno 840 GMU/HFI/DCVS driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/adreno840/IcelandGpuPower.cpp)
+- `source`: [Inherited Adreno 840 build script \(SHA-256 pins currently match sister OPD2513\).](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/build-iceland-adreno840.py)
 
 ## Network {#network}
 
@@ -381,8 +381,8 @@ Components: `AdrenoFirmware`, `AdrenoPM4`.
 
 ### Evidence {#network-evidence}
 
-- `source`: [Inherited SM8850P PCIe0 + WCN7860 runtime.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/wifi/IcelandWifiRuntime.cpp)
-- `source`: [Inherited QUP3 SE5 HS-UART Bluetooth driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/bluetooth/IcelandBluetoothProbe.cpp)
+- `source`: [Inherited SM8850P PCIe0 + WCN7860 runtime.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/wifi/IcelandWifiRuntime.cpp)
+- `source`: [Inherited QUP3 SE5 HS-UART Bluetooth driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/bluetooth/IcelandBluetoothProbe.cpp)
 
 ## cellular {#cellular}
 
@@ -454,8 +454,8 @@ Collect evidence using the next action.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [Inherited SM8850P ADSP/GLINK + PRIMARY\_TDM\_RX\_0 audio driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/audio/IcelandAudioProbe.cpp)
-- `source`: [Inherited 6x NXP TFA9866 initialization sequence.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/audio/IcelandTfa98xx.c)
+- `source`: [Inherited SM8850P ADSP/GLINK + PRIMARY\_TDM\_RX\_0 audio driver.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/audio/IcelandAudioProbe.cpp)
+- `source`: [Inherited 6x NXP TFA9866 initialization sequence.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/audio/IcelandTfa98xx.c)
 
 ## Power {#power}
 
@@ -491,8 +491,8 @@ Collect evidence using the next action.
 
 ### Evidence {#power-evidence}
 
-- `source`: [Inherited PSCI SYSTEM\_OFF/SYSTEM\_RESET and power coordinator.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/power/IcelandPlatformPower.cpp)
-- `source`: [Inherited SuperVOOC driver \(gated off via svooc=0 in board.toml\).](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/package/power/IcelandSuperVooc.cpp)
+- `source`: [Inherited PSCI SYSTEM\_OFF/SYSTEM\_RESET and power coordinator.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/power/IcelandPlatformPower.cpp)
+- `source`: [Inherited SuperVOOC driver \(gated off via svooc=0 in board.toml\).](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/package/power/IcelandSuperVooc.cpp)
 
 ## Image assembly {#packaging}
 
@@ -534,10 +534,10 @@ Components: `XnuPrelink`, `SoftwareAES`, `AppleKeyStoreState`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [Inherited ordered SM8850P XNU 12377 patch series.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/patches/xnu-12377/series)
-- `source`: [Verbatim copy of UniXNU/templates/package.sh.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/scripts/package.sh)
-- `source`: [Standard UniXNU package workflow pointing to zhangxucheng018/uefi-opd2511.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/.github/workflows/package.yml)
-- `source`: [OPD2511ESP payload and macOS 27.3 runtime configuration.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/board.toml)
+- `source`: [Inherited ordered SM8850P XNU 12377 patch series.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/patches/xnu-12377/series)
+- `source`: [Verbatim copy of UniXNU/templates/package.sh.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/scripts/package.sh)
+- `source`: [Standard UniXNU package workflow pointing to zhangxucheng018/uefi-opd2511.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/.github/workflows/package.yml)
+- `source`: [OPD2511ESP payload and macOS 27.3 runtime configuration.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/board.toml)
 
 ## Diagnostics {#diagnostics}
 
@@ -573,7 +573,7 @@ Components: `XnuPrelink`, `SoftwareAES`, `AppleKeyStoreState`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [Documents OPD2511-only evidence archival policy.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/evidence/README.md)
-- `source`: [Inherited pinned upstream source revisions.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/27c50ff633bd66dcafb9554f8eecfc444b18e580/unixnu.lock)
+- `source`: [Documents OPD2511-only evidence archival policy.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/evidence/README.md)
+- `source`: [Inherited pinned upstream source revisions.](https://github.com/zhangxucheng018/UniXNU-opd2511/blob/55325c87412c1cb49e8f3380875223da2cad05d2/unixnu.lock)
 
 </div>

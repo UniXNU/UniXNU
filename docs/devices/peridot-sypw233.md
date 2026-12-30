@@ -4,4 +4,4 @@
 
 Complete and validate [porting.toml](/porting/records) in the device repository to publish its subsystem record.
 
-sypw233/UniXNU-peridot: components without an area: \['Sm8550Platform'\]
+sypw233/UniXNU-peridot: components without an area: \['Adreno740', 'Sm8550Platform'\]

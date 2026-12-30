@@ -167,6 +167,7 @@ paths = [
   "patches/xnu-12377/socrates-brightness-ready.patch",
   "package/AppleARMBacklight.cpp",
   "package/DisplayGate.h",
+  "package/LegacyDisplayProbe.cpp",
   "patches/xnu-12377/socrates-backlight-overlay-mount.patch",
   "development/local-patches/unixnu-backlight-mode.patch",
   "development/socrates-ui/SocratesUI.m",
@@ -175,7 +176,9 @@ paths = [
 inputs = ["socrates M11 OLED，OS3.0.304.0.WMKCNXM 传感器配置与本机 persist 校准。"]
 configuration = ["backlight=1，als=2，log=1，vsync=120。手动调节 DBV 40 至 2047。保留灵动岛上移 8.83 pt、状态栏边距 18 pt 和键盘通知节流。"]
 procedure = ["按 BUILDING.md 采集并验证传感器缓存，构建两个界面库，接入附加包与内核。"]
-findings = ["E16KZ 实机确认前后光感独立响应。前光 144 lux、后光 3235 lux 时，融合后的短时照度为 338 lux，背光从 629 调至 793。后光无效时仅用前光，补偿上限为前光的两倍加 50 lux。",
+findings = ["E16M6 实机确认键盘地球键位置恢复正常。1440×3200 内屏在显示服务启动前发布 526 ppi 的 dot-pitch，Spotlight 读到 6.90 pt/mm，地球键中心距左边缘约 48.6 pt。",
+  "E16LT 实机确认 SocratesUI.m 关闭 SpringBoard Classic Mode 消除第三方应用上下 36 px 黑边，仅对 SBFluidSwitcherViewController 与 SBSwitcherModifier 钳制 24 pt 过渡圆角以消除动画结束跳变并保持灵动岛胶囊形状，并覆盖状态栏全部非展开区域与即时更新回调。",
+  "E16KZ 实机确认前后光感独立响应。前光 144 lux、后光 3235 lux 时，融合后的短时照度为 338 lux，背光从 629 调至 793。后光无效时仅用前光，补偿上限为前光的两倍加 50 lux。",
   "E16KY 亮屏时磁力计按 50 Hz 请求采样，新样本到达后通知 HID。",
   "亮屏时通过 SocMotionHIDJU 观察三路 HID 状态。加速度计和陀螺仪在新样本到达时通知 HID，原有旋转和通话距离判断仍使用 SSC 样本。",
   "工作区实机已验证 M11 OLED 背光、120 Hz、灵动岛位置和键盘输入。环境光可驱动调光，E16IR 切换自动亮度后可以手动调节。",

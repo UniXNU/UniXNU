@@ -4,4 +4,4 @@
 
 在设备仓库补齐并校验 [porting.toml](/zh/porting/records)，随后生成各部分的适配记录。
 
-sypw233/UniXNU-peridot: components without an area: \['Sm8550Platform'\]
+sypw233/UniXNU-peridot: components without an area: \['Adreno740', 'Sm8550Platform'\]

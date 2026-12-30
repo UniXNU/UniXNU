@@ -164,13 +164,14 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Redmi K80 Pro](/devices/models/miro) | miro | SM8750 | 2 |
 | [Redmi K60 \(mondrian/SM8475\): UniXNU UEFI bring-up](/devices/models/mondrian) | mondrian | SM8475 | 7 |
 | [Xiaomi Redmi K40S \(munch, 22021211RC\)](/devices/models/munch) | munch | SM8250 | 4 |
-| [Xiaomi Pad 7 Pro](/devices/models/muyu) | muyu | SM8635 | 5 |
+| [Xiaomi Pad 7 Pro](/devices/models/muyu) | muyu | SM8635 | 6 |
 | [Redmi K90 Pro Max / Poco F8 Ultra](/devices/models/myron) | myron | SM8850 | 2 |
 | [Xiaomi Pad 5](/devices/models/nabu) | nabu | SM8150 | 9 |
 | [Motorola Moto Z2 Force](/devices/models/nash) | nash | MSM8998 | 1 |
 | [OnePlus 10 Pro 5G](/devices/models/negroni) | negroni | SM8450 | 1 |
 | [Xiaomi 17 Ultra](/devices/models/nezha) | nezha | SM8850 | 1 |
 | [MOTO Edge S \(XT2125-4\) / SM8250-AC UniXNU bring-up](/devices/models/nio) | nio | SM8250 | 1 |
+| [nubia Pad Pro \(NT01 / PQ83P02 / qvanise, SM8650\)](/devices/models/nt01) | nt01 | SM8650 | 1 |
 | [Xiaomi 13 Pro](/devices/models/nuwa) | nuwa | SM8550 | 6 |
 | [ZTE Nubia Z60 Ultra](/devices/models/nx721j) | nx721j | Pineapple | 1 |
 | [Nubia RedMagic 8 Pro / 8 Pro+](/devices/models/nx729j) | nx729j | SM8550 | 2 |
@@ -187,6 +188,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Orange Pi 5 \(Rockchip RK3588S\)](/devices/models/orangepi5) | orangepi5 | RK3588 | 1 |
 | [Xiaomi 17 Pro](/devices/models/pandora) | pandora | SM8850 | 2 |
 | [Google Pixel 7 \(Tensor G2\)](/devices/models/panther) | panther | gs201 | 1 |
+| [OPPO A5 \(PBAM00 / Qualcomm SDM450, 8x Cortex-A53, 4 GiB RAM\)](/devices/models/pbam00) | pbam00 | SDM450 | 1 |
 | [OPPO Reno Ace \(PCLM10 / Project 19081, Snapdragon 855+ SM8150-AC\)](/devices/models/pclm10) | pclm10 | SM8150 | 1 |
 | [vivo iQOO Neo 855 \(V1936A, PD1936\), SM8150 v2, 1080x2340 AMOLED @62Hz, UFS 3.x](/devices/models/pd1936) | pd1936 | SM8150 | 1 |
 | [vivo iQOO 7 V2049A early XNU bring-up](/devices/models/pd2049) | pd2049 | SM8350 | 1 |
@@ -243,6 +245,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Lenovo Xiaoxin Pad Pro 12.7 \(2023\) / TB371FC](/devices/models/tb371fc) | tb371fc | SM8250 | 1 |
 | [Lenovo TB375FC \(MT6897 / MT8792\)](/devices/models/tb375fc) | tb375fc | MT6897, mt6897 | 3 |
 | [Lenovo Xiaoxin Pad Pro 13 \(TB376FC\)](/devices/models/tb376fc) | tb376fc | SM8735P | 1 |
+| [Lenovo TB520FU \(lapis, SM8650\): clean Format 2 macOS 27.3 bring-up](/devices/models/tb520fu) | tb520fu | SM8650 | 1 |
 | [Lenovo Xiaoxin Pad Pro GT \(TB710FU\)](/devices/models/tb710fu) | tb710fu | SM8650, SM8650Q-AB | 3 |
 | [Lenovo Legion Y700 \(TB-9707F\), SM8250-AB, 8.8in 2560x1600 LCD](/devices/models/tb9707f) | tb9707f | SM8250 | 1 |
 | [Xiaomi 12S Ultra \(thor\): UniXNU UEFI bring-up](/devices/models/thor) | thor | SM8475 | 1 |

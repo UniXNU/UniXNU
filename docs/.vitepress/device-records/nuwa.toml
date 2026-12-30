@@ -33,10 +33,31 @@ paths = [
 inputs = ["board.toml", "configs/**", "dts/nuwa.dts", "profiles/nuwa-ios18/**"]
 configuration = ["os_profile = ios-18.6.2-22G100", "defconfig = nuwa_ios18_defconfig", "boot_partition_bytes = 100663296"]
 procedure = ["Validate porting.toml with porting-record.py check", "Build and pack via scripts/package.sh or buildkit"]
-findings = ["Aligned device.os_profile and [package.defconfig] to ios-18.6.2-22G100; added D14 llms.txt, build/flash guide, and Layer 1/2 GitHub Actions workflows."]
+findings = ["Aligned device.os_profile and [package.defconfig] to ios-18.6.2-22G100; added D14 llms.txt, build/flash guide (including 6 bk build preflight/proxy/patch rules), and Layer 1/2 GitHub Actions workflows. 2026-12-30: fixed #58 (16K defaults memory-outside=0 with 2x consecutive clean boots), completed shared Metal cache suffixes (.idx.lock/.mtlb), verified cool 4-track NUWABIN1 REPEAT (APP_LIBRARY 72.09 -> 92.60 fps, ca_cpu_late=0; TODAY_VIEW 95.54 fps), and documented #44 Neon High root-cause audit."]
 completion = ["iOS 18.6.2 22G100 boots cleanly on slot b with zero panics and crashes=0."]
 limits = ["Proprietary IPSW and vendor firmware remain out of tree per proprietary-files.txt."]
 next_action = ["Keep porting.toml updated on each milestone commit."]
+
+[[area.evidence]]
+kind = "device"
+reference = "docs/2026-12-30-16k-ubwc-wifi-offload-opt-observation.md"
+command = "COM5 status && COM5 prof"
+revision = "74a45f22ff31d6e54d04dc378716e6dd83094f32"
+result = "Native 16 KiB CPU + 4 KiB SMMU ubwc5 on slot b (vendor_boot_ios18_16k_ubwc5.img, SHA-256 ac5adbe32fb696e4db707ca60d8d4b93881ce419dfaf60cf73847fccadbbb760): 2x consecutive clean cold boots (SIGP assert fix), crisp webcam-verified iOS 18.6.2 home screen, SPACEATTRIBUTION_KLOG_HITS=0, WifiNet HW checksum offload WIFI st=17 err=0, DPU9 reg=1 hbb=16 uerr=0 mix=0x102 (mapLayersToPanel fix, safe default dpu-ubwc=1), PROF_UBWC mode=1 ready=1 flips=0 err=0 reg=0 hbb=16, ADDN files=40 same=40 fail=0, DATA st=2 er=0, BT st=2, AUDIO st=60, ACM st=1 kb=1/2 pw=0, IOKIT busy=0, BAT 100%/4480mV/ma=646, THERM 48.3/46.7/47.7C, LAST_HANG none, crashes=0. Cool 4-track NUWABIN1 REPEAT: HOME_SWIPE10X 114.25 fps (1x=95.3%, slow=37), CC_SWIPE 114.46 fps (1x=96.2%, p99=16.56ms), TODAY_VIEW 95.54 fps (1x=81.7%), APP_LIBRARY 92.60 fps (1x=71.3%, ca_cpu_late=0)."
+
+[[area.evidence]]
+kind = "device"
+reference = "docs/2026-12-30-16k-dpu-ubwc-gpu-opt-observation.md"
+command = "COM5 status && COM5 prof"
+revision = "9213b11588a2a685963a17d0e56a89d154e4b6be"
+result = "Native 16 KiB CPU + 4 KiB SMMU ubwc1 on slot b (vendor_boot_ios18_16k_ubwc1.img, SHA-256 0cf3fa0934be4c6006873739d57b85362e86b0b7c9dd7d3aa6d073fb0a09e6d3): DPU9 reg=1 hbb=16 uerr=0 mix=0x102, PROF_UBWC mode=1 ready=1 flips=0 err=0 reg=0 hbb=16, PROF_RECLAIM calls=0 trig=0 throt=0 last=0, GPUL=1315/0/0/0, ADDN files=40 same=40 fail=0, DATA st=2 er=0, WIFI st=17, BT st=2, AUDIO st=60, ACM st=1 kb=1/2 pw=0, IOKIT busy=0, IFPC fail=0, BAT 100%/4483mV/ma=550, THERM 47.9/47.5/47.7C, LAST_HANG none, crashes=0. Cool 4-track NUWABIN1 REPEAT: HOME_SWIPE10X 115.33 fps (1x=95.5%), CC_SWIPE 104.85 fps (1x=96.8%), TODAY_VIEW 94.82 fps (1x=80.7%), APP_LIBRARY 92.88 fps (1x=71.7%, max=24.83ms, ca_cpu_late=0)."
+
+[[area.evidence]]
+kind = "device"
+reference = "docs/2026-12-30-native-16k-observation.md"
+command = "COM5 status"
+revision = "d067efe6289784377e19361c78b32dde6d6040dc"
+result = "Native 16 KiB CPU + 4 KiB SMMU rc6 with gpu-owned-coherent=1 on slot b (vendor_boot_ios18_16k_rc6.img, SHA-256 a5300a877b5447b06418946f9b8a63d1c9ad9191079683d7db65ea448eaccdaa, assym.s KERNEL_STACK_SIZE=32768): COH H d64/64 a1 r1024/0 w1024/1024 s0 k6 -> on, MEM max=10154MB pg=16384/16384/16384 comp=2 kf=0x11060, ADDN files=40 same=40 fail=0, DATA st=2 er=0, WIFI st=17, BT st=2, AUDIO st=60, IFPC req=1 st=2, BB st=4 step=8 err=0 smp=6 glk=1 seen=7 m=5 om=134/3 tr=13/6/3 rw=6/0 rm=0/3 d=7 u=3, ACM pw=0, IOKIT busy=0, BAT 100%/4465mV/ma=0, THERM 46.3/46.3/46.5C, LAST_HANG none, crashes=0. HOME_SWIPE10X 116.22 fps (1x=96.2%), CC_SWIPE 118.44 fps (1x=98.1%), TODAY_VIEW 93.48 fps (+5.50% vs coh=0, 1x=80.6% matching 4K 80.7%), APP_LIBRARY 72.09 fps."
 
 [[area.evidence]]
 kind = "device"

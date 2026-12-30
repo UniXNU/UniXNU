@@ -6,7 +6,7 @@
 
 Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU tooling in this repository. Configuration exists; firmware, storage, display, input, GPU and network work is still planned, and each area records what it needs next.
 
-源记录: [porting.toml](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/porting.toml), `11743ab7bcd249aa6018e7c7619d2401f9c38e9a`.
+源记录: [porting.toml](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/porting.toml), `7cd170350ad5c8ca5fdab3ad3273549edec0259b`.
 
 本页按设备记录自动生成。
 
@@ -75,10 +75,10 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Board identity, components, archives and payload inputs for pandora.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/board.toml)
-- `source`: [SM8850 SoC manifest with the reviewed source revision.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/soc/soc.toml)
-- `source`: [OS profile for Apple build 24C69 on arm64e.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/os-profiles/ios-27.3-24C69/profile.toml)
-- `source`: [Kernel workflow that runs the documented unixnu sequence on macos-26.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/.github/workflows/kernel.yml)
+- `source`: [Board identity, components, archives and payload inputs for pandora.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/board.toml)
+- `source`: [SM8850 SoC manifest with the reviewed source revision.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/soc/soc.toml)
+- `source`: [OS profile for Apple build 24C69 on arm64e.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/os-profiles/ios-27.3-24C69/profile.toml)
+- `source`: [Kernel workflow that runs the documented unixnu sequence on macos-26.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/.github/workflows/kernel.yml)
 
 ## 固件与启动 {#firmware}
 
@@ -118,7 +118,7 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [Firmware section with the pandora DSC and FD paths plus the placeholder preflight.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/board.toml)
+- `source`: [Firmware section with the pandora DSC and FD paths plus the placeholder preflight.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/board.toml)
 
 ## CPU 与中断 {#cpu}
 
@@ -157,7 +157,7 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [CPU nodes, affinity values and cluster types.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/dts/pandora.dts)
+- `source`: [CPU nodes, affinity values and cluster types.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/dts/pandora.dts)
 
 ## 内存与 DMA {#memory}
 
@@ -195,7 +195,7 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 
 ### 证据 {#memory-evidence}
 
-- `source`: [Placeholder ADT memory window for the boot bring-up.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/board.toml)
+- `source`: [Placeholder ADT memory window for the boot bring-up.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/board.toml)
 
 ## 存储与根卷 {#storage}
 
@@ -234,7 +234,7 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 
 ### 证据 {#storage-evidence}
 
-- `source`: [Disabled UFS controller and PHY nodes with placeholder addresses.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/dts/pandora.dts)
+- `source`: [Disabled UFS controller and PHY nodes with placeholder addresses.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/dts/pandora.dts)
 
 ## 显示 {#display}
 
@@ -273,7 +273,7 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 
 ### 证据 {#display-evidence}
 
-- `source`: [Splash region node applied to the boot image device tree.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/board.toml)
+- `source`: [Splash region node applied to the boot image device tree.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/board.toml)
 
 ## 输入 {#input}
 
@@ -309,7 +309,7 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 
 ### 证据 {#input-evidence}
 
-- `source`: [Button declaration with the three pandora keys.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/dts/pandora.dts)
+- `source`: [Button declaration with the three pandora keys.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/dts/pandora.dts)
 
 ## GPU {#gpu}
 
@@ -345,7 +345,7 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [GPU switch disabled for the SM8850 board.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/configs/pandora_ipados27_defconfig)
+- `source`: [GPU switch disabled for the SM8850 board.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/configs/pandora_ipados27_defconfig)
 
 ## 网络 {#network}
 
@@ -381,7 +381,7 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 
 ### 证据 {#network-evidence}
 
-- `source`: [Component list without network drivers.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/board.toml)
+- `source`: [Component list without network drivers.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/board.toml)
 
 ## 音频 {#audio}
 
@@ -417,7 +417,7 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 
 ### 证据 {#audio-evidence}
 
-- `source`: [Component list without audio drivers.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/board.toml)
+- `source`: [Component list without audio drivers.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/board.toml)
 
 ## 电源 {#power}
 
@@ -453,7 +453,7 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 
 ### 证据 {#power-evidence}
 
-- `source`: [Payload arguments used for the first test session.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/board.toml)
+- `source`: [Payload arguments used for the first test session.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/board.toml)
 
 ## 镜像组装 {#packaging}
 
@@ -500,7 +500,14 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 - The whole chain builds: run 52682737986 passed firmware, kernel and payload, and pack the boot image, producing boot/boot.img of 29687808 bytes, sha256 45d78cf9a7bc13f7f53a2c26a6b7116c682d813e2db4d667ddf08a2515512862, with the ANDROID\! magic and header version 4 \(kernel 29677215 bytes, empty ramdisk\). The firmware volume of that run is SILICIUM\_UEFI.fd, 3145728 bytes, sha256 19a097999860304334c48844c9ddc012011bf6b6d2da48b3d83ce752f3419008.
 - The image boots on hardware. fastboot boot accepted it \(28992 KB sent, Booting OKAY\) and the phone showed the UEFI console: BootShim and the volume started, SEC ran its constructors, the HOB list carried the FW handoff, DxeCore loaded at 0x000C202000 and drivers came up through DtPlatformDxe, GraphicsConsoleDxe and DiskIoDxe. The frame buffer, PcdCPUCoresStackBase and the DRAM window therefore work well enough to reach BDS.
 - The first hardware stop is an ASSERT, not a crash: SaveRamManagerDxe reported Failed to Locate RAM Partition Protocol and RamManagerDxe asserted in AutoGen.c\(359\), which halts a DEBUG build. The protocol came from the signed Qualcomm binaries this package does not ship, so RamManagerDxe is out of the firmware volume for now.
-- No kernel log yet: the run stopped before BDS handed off to DarwinBoot. The area stays planned until a boot reaches XNU.
+- With RamManagerDxe out, the second hardware boot reached BDS: the phone drew the Project Silicium splash and logged the boot attempt. BDS then stopped with Unable to locate any 964E5B22-6459-11D2-8E39-00A0C969723B handles \(the Simple File System protocol\) and USB boot desired, but no USB devices found: the volume carried no boot option because the UniXNU application, UniXNUDxe, UniXNURamDiskDxe and DarwinBoot were never placed in it.
+- The reference board splits those four: the application and UniXNUDxe in its FDF, RamDiskDxe and DarwinBoot in its DXE include, and all four in its DSC components. pandoraPkg now does the same, and the build log of run 52697282172 shows all four compiling, together with the UniXNULib and FdtLib library instances the DSC had to declare.
+- FVMAIN is at 99% of its container after the boot chain went in \(5444192 of 5447680 bytes used, 3488 free\), so the next module needs a bigger volume rather than another INF line.
+- The third hardware boot showed the UniXNU menu itself: logo, the four actions, and drivers 0 loaded / 0 failed, kits 0, acpi 0, with no entry found in red. The application runs, so BDS and the boot chain work, but the payload volume was never mounted and the built-in configuration has no boot entries.
+- The payload handoff is a fixed-address mailbox: BootShim.S stores magic UNXNRDK1, the payload pointer and its length into 0xA70FF000, described there as inside FD Reserved, and UniXNURamDiskDxe reads the same address. That only holds when the volume sits at 0xA7100000, which the reference port uses; pandora inherited 0xC6900000 from the SM8850 package, so the mailbox landed in unrelated memory. \[uefi\_fd\] base is 0xA7100000 now and the UEFI stack follows at 0xA760D000.
+- The payload does carry its own configuration: payload.py writes EFI/UniXNU/unixnu.toml with an xnu entry pointing at Payloads/kernel.macho, so a mounted volume gives the menu its entries without further files.
+- The ADT the launcher boots carries everything the kernel reads before it has a console: chosen with dram-base, dram-size and random-seed, cpus with timebase-frequency and clock-frequency, arm-io and interrupt-controller, chip-id, unique-chip-id, and sweet-fbcon with reg, width, height and stride. tools/loader/check-adt.py checks those properties and workflows/loader.yml runs it, because a missing property stops the kernel before serial\_init, where nothing can report it.
+- No kernel log yet: the run stopped at the menu before DarwinBoot handed off to XNU. The area stays planned until a boot reaches XNU.
 - GitHub disabled Actions for the repository, so no workflow can be dispatched until it is re-enabled in the repository settings.
 
 ### 下一步 {#packaging-next_action}
@@ -509,7 +516,7 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [Kernel workflow with artifact upload of the kernel and every step log.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/.github/workflows/kernel.yml)
+- `source`: [Kernel workflow with artifact upload of the kernel and every step log.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/.github/workflows/kernel.yml)
 
 ## 诊断 {#diagnostics}
 
@@ -545,6 +552,6 @@ Xiaomi 17 Pro \(pandora, SM8850\) runs iOS 27.3 build 24C69 through the UniXNU t
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [Job summary and log artifact for each run.](https://github.com/lifengfeng05-code/UniXNU/blob/11743ab7bcd249aa6018e7c7619d2401f9c38e9a/.github/workflows/kernel.yml)
+- `source`: [Job summary and log artifact for each run.](https://github.com/lifengfeng05-code/UniXNU/blob/7cd170350ad5c8ca5fdab3ad3273549edec0259b/.github/workflows/kernel.yml)
 
 </div>

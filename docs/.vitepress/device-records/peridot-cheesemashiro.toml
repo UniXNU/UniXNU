@@ -4,7 +4,7 @@ schema_version = 1
 name = "peridot"
 soc = "SM8635"
 os_profile = "ios-27.0.1-24A446-v57ap"
-summary = "Unified Xiaomi Poco F6 / Redmi Turbo 3 (peridot, SM8635) UniXNU repository supporting iOS 27.0.1 (24A446) V57AP native 16 KiB mainline plus D17AP 16 KiB and 4 KiB legacy targets."
+summary = "Unified Xiaomi Poco F6 / Redmi Turbo 3 (peridot, SM8635) UniXNU repository supporting iOS 27.0.1 (24A446) V57AP native 16 KiB mainline (Phase 1-3C-15 verified: BT/spatial audio, full 10 GiB RAM, 4K60 HEVC/VP9 HW decode, 512-frame speaker) plus D17AP 16 KiB and 4 KiB legacy targets."
 
 [[area]]
 id = "configuration"
@@ -30,8 +30,8 @@ inputs = [
   "Three target defconfigs on a single main branch: V57AP 16 KiB, D17AP 16 KiB, and D17AP 4 KiB.",
 ]
 configuration = [
-  "board.toml sets [package].unixnu = '.' and [package].boot_partition_bytes = 100663296 (96 MiB), with [payload].size_mib = 124 and initrd 0xA8000000-0xAFC00000 for temporary fastboot boot bring-up.",
-  "board.toml [payload].kernel_args stays within 918/1000 bytes including peridot-island-top=0, peridot-corner-r=0, sheng-vsync=120, peridot-panel-hz=120, peridot-audio=1, peridot-bt-hal=0, and armcpu-edge=1.",
+  "board.toml sets [package].unixnu = '.' and [package].boot_partition_bytes = 100663296 (96 MiB), with [payload].size_mib = 136 and initrd 0xA8000000-0xB0800000 for temporary fastboot boot bring-up (addon-free boot_a image uses size_mib = 90 / 0xADA00000).",
+  "board.toml [payload].kernel_args stays at 980/1000 bytes including peridot-island-top=0, peridot-corner-r=0, sheng-vsync=120, peridot-panel-hz=120, bt-transport-override=7 before 6, vm_compression_limit=163840, peridot-audio=1, and peridot-bt-hal=1 (armcpu-edge=1 lives in BootWatchdogPolicy.c PE_builtin_boot_args).",
   "profiles/os/ios-27.0.1-24A446-v57ap/profile.toml and proprietary-files.txt pin Cryptex1,AppOS (043-69297-793.dmg) and Cryptex1,AppTrustCache SHA-256 digests without storing proprietary blobs in Git.",
 ]
 procedure = [
@@ -51,9 +51,9 @@ limits = [
   "External Apple IPSW and Qualcomm firmware inputs remain out-of-tree and are listed declaratively in proprietary-files.txt.",
   "Full end-to-end release image generation requires a local Mu-Silicium checkout and decrypted IPSW images.",
 ]
-next_action = ["Keep board.toml, configs/*, and profiles/os/* synchronized as remaining Phase 3D items land."]
+next_action = ["Keep board.toml, configs/*, and profiles/os/* synchronized as Phase 3C-16 AV1 work begins."]
 evidence = [
-  { kind = "host", reference = "evidence/host-verification.json", command = "python3 -B scripts/pre-push-check.py", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "board.toml (918/1000 B, 14 text_fixups), 2 OS profiles, 3 defconfigs, and zero-binary hygiene passed." },
+  { kind = "host", reference = "evidence/host-verification.json", command = "python3 -B scripts/pre-push-check.py", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "board.toml (980/1000 B, 14 text_fixups), 2 OS profiles, 3 defconfigs, and zero-binary hygiene passed." },
 ]
 
 [[area]]
@@ -73,7 +73,7 @@ inputs = [
 ]
 configuration = [
   "boot_a/boot_b hardware partition limit is 96.00 MiB (100663296 bytes); >96 MiB bring-up images are restricted strictly to fastboot boot.",
-  "package/BootWatchdogPolicy.c enables com.apple.dasd, appends armcpu-edge=1 to PE_builtin_boot_args, and suppresses nearbyd/lskdd/centaurid/bluetoothd crash storms in lite_jobs without suppressing aonsensed.",
+  "package/BootWatchdogPolicy.c enables com.apple.dasd, appends armcpu-edge=1 to PE_builtin_boot_args, removes siriactionsd/bluetoothd from lite_jobs (widgets & Type-0 BT enabled), and suppresses nearbyd/lskdd/centaurid/nfcd/gamed without suppressing aonsensed.",
 ]
 procedure = [
   "Build or supply Mu-Silicium UEFI FD and pack FAT payload image containing kernel.macho, ADT, trustcache, VROOT, and NGPU addon.",
@@ -87,11 +87,11 @@ completion = [
   "DarwinBoot loads and hands off the V57AP 16 KiB kernel, ADT, 170-entry mod[1] trustcache, VROOT, and 1,206-entry NGPU addon cleanly on real hardware.",
 ]
 limits = [
-  "Current V57AP bring-up image (126.25 MiB) exceeds the 96 MiB boot_a hardware partition limit and is temporary fastboot boot only.",
+  "The 138.26 MiB bring-up image (with gpuaddon) is temporary fastboot boot only; the addon-free 92.26 MiB boot_a image passed pre-flash fastboot boot (20261230-233158-498 / 20261230-233606-349) and is flashed to boot_a awaiting post-flash cold-boot confirmation.",
 ]
-next_action = ["Relocate Cryptex1,AppOS out of boot initrd or compress payload assets to produce a <=96.00 MiB flashable boot_a image."]
+next_action = ["Confirm post-flash first boot, slide-to-power-off, and power-button cold boot on the flashed Phase 3C-15 92.26 MiB boot_a image."]
 evidence = [
-  { kind = "device", reference = "evidence/peridot-milestones.json", command = "fastboot boot f531-16k-v57ap-bringup.img (capture 20261229-075838-065)", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "ADDON(stg=3 st=2 f=1206 wr=1155 sm=202 fl=0) and 170-entry mod[1] trustcache handed off cleanly on peridot hardware." },
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "fastboot boot f531-16k-v57ap-bringup.img (capture 20261229-075838-065)", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "ADDON(stg=3 st=2 f=1206 wr=1155 sm=202 fl=0) and 170-entry mod[1] trustcache handed off cleanly on peridot hardware." },
 ]
 
 [[area]]
@@ -130,8 +130,8 @@ limits = [
 ]
 next_action = ["Evaluate UniXNU-fuxi fuxi-psci-idle.patch for deep idle CPU power states once userspace Bluetooth and widget fixes land."]
 evidence = [
-  { kind = "device", reference = "evidence/peridot-milestones.json", command = "PROBE16K-f528 AMP Edge verification (capture 20261229-075838-065)", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "PROBE16K-f528: cores=8/8 curTG0=16K curTG1=16K PASS with __ARM_AMP__=1 and armcpu-edge=1." },
-  { kind = "host", reference = "evidence/host-verification.json", command = "git apply <86 V57AP / 84 D17AP patches> && dtc dts/peridot.dts", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "86/86 V57AP and 84/84 D17AP patches apply cleanly; dts/peridot.dts compiles cleanly." },
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "PROBE16K-f528 AMP Edge verification (capture 20261229-075838-065)", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "PROBE16K-f528: cores=8/8 curTG0=16K curTG1=16K PASS with __ARM_AMP__=1 and armcpu-edge=1." },
+  { kind = "host", reference = "evidence/host-verification.json", command = "git apply <86 V57AP / 84 D17AP patches> && dtc dts/peridot.dts", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "86/86 V57AP and 84/84 D17AP patches apply cleanly; dts/peridot.dts compiles cleanly." },
 ]
 
 [[area]]
@@ -151,7 +151,7 @@ inputs = [
 ]
 configuration = [
   "patches/xnu/peridot-v57ap-shared-region-8g.patch sets SHARED_REGION_SIZE_ARM64 = 0x200000000ULL inside ios-27.0.1-24A446-v57ap only (D17AP stays 6 GiB).",
-  "patches/xnu/peridot-phase3c-vfs-vmm-amp-edge.patch adds Preferences to native_vmm_hide_default in bsd/kern/hvg_sysctl.c alongside dasd text_fixup in board.toml.",
+  "patches/xnu/peridot-phase3c-vfs-vmm-amp-edge.patch adds Preferences to native_vmm_hide_default; patches/xnu/fuxi-window-memory-excluded-ranges.patch plus vm_compression_limit=163840 expose full 10 GiB physical RAM (sane=9994..10030 MiB).",
 ]
 procedure = [
   "Apply peridot-v57ap-shared-region-8g.patch from the V57AP OS profile series.",
@@ -165,12 +165,12 @@ completion = [
   "V57AP dyld shared cache maps cleanly, SpringBoard and Settings run with 0 CS_KILLED crashes, and 0 panics occur.",
 ]
 limits = [
-  "Home screen widgets (Chronod / WidgetRenderer) still hit a sig=5 trap on V57AP.",
+  "Home screen widgets were resolved by removing com.apple.siriactionsd from lite_jobs in Phase 3C-7; full 10 GiB physical RAM is active with vm_compression_limit=163840.",
 ]
-next_action = ["Investigate Chronod / WidgetRenderer sig=5 trap in Phase 3D without weakening AMFI or Sandbox policies."]
+next_action = ["Monitor memory pressure and compressor headroom under sustained 4K60 video and multitasking workloads."]
 evidence = [
-  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3C-6 runtime verification (capture 20261229-075838-065)", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "SpringBoard and Settings run cleanly with 0 CS_KILLED and 0 panics." },
-  { kind = "host", reference = "evidence/host-verification.json", command = "git apply <86 V57AP patches> on xnu-12377.121.6", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "86/86 V57AP patches applied cleanly with byte-for-byte match on Phase 3C XNU files." },
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3C-6 runtime verification (capture 20261229-075838-065)", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "SpringBoard and Settings run cleanly with 0 CS_KILLED and 0 panics." },
+  { kind = "host", reference = "evidence/host-verification.json", command = "git apply <86 V57AP patches> on xnu-12377.121.6", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "88/88 V57AP and 86/86 D17AP patches applied cleanly with 0 B diff on all 6 modified V57AP XNU files." },
 ]
 
 [[area]]
@@ -208,7 +208,7 @@ limits = [
 ]
 next_action = ["Evaluate mounting Cryptex1,AppOS directly as a read-only UFS/APFS window so boot initrd shrinks below 96 MiB."]
 evidence = [
-  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3C-6 Cryptex1,App & APFS dataprotect verification (capture 20261229-075838-065)", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "ADDON wr=1155 fl=0; Settings -> Apps -> Safari loads and saves 120 Hz preference cleanly." },
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3C-6 Cryptex1,App & APFS dataprotect verification (capture 20261229-075838-065)", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "ADDON wr=1155 fl=0; Settings -> Apps -> Safari loads and saves 120 Hz preference cleanly." },
 ]
 
 [[area]]
@@ -245,7 +245,7 @@ limits = [
 ]
 next_action = ["Diagnose orientation-change half-frame swap timing in Phase 3D without changing class NativeLegacyDisplay ABI layout."]
 evidence = [
-  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3C-6 display & Safari 120 Hz test (capture 20261229-075838-065)", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "DISP_DFPS hz=59.9->117.5 err=0x0, DISP_ASYNC early=1147/1147, and Safari 120 Hz enabled." },
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3C-6 display & Safari 120 Hz test (capture 20261229-075838-065)", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "DISP_DFPS hz=59.9->117.5 err=0x0, DISP_ASYNC early=1147/1147, and Safari 120 Hz enabled." },
 ]
 
 [[area]]
@@ -283,7 +283,7 @@ limits = [
 ]
 next_action = ["Keep touch input regression-checked across Phase 3D updates."]
 evidence = [
-  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3A-3C-6 interactive touch test (captures 181037-812, 20261229-075838-065)", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "Touch navigation, Settings -> Apps -> Safari toggles, and keyboard clicks verified on device." },
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3A-3C-6 interactive touch test (captures 181037-812, 20261229-075838-065)", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "Touch navigation, Settings -> Apps -> Safari toggles, and keyboard clicks verified on device." },
 ]
 
 [[area]]
@@ -311,7 +311,7 @@ inputs = [
 ]
 configuration = [
   "NativeAdrenoPublish.cpp and PeridotGpuProbe.cpp close the IRQ sleep lost-wakeup race via peridot_gpu_irq_seq_snap() + peridot_gpu_idle_wait().",
-  "PeridotIris.cpp defers flushSfrAndDebug out of interrupt context, caches the latest Annex-B IDR NALU to reseed across HFI_CMD_DRAIN (kIrisReseedTs), and sets quiet HFI debug level 0x18.",
+  "PeridotIris.cpp and PeridotIrisAbi.h support H.264/HEVC/VP9 8/10-bit 4K decode (3 GiB SMMU, pageable DMA, pixel-stride P010, DECODE_ORDER_OUTPUT, NO_OUTPUT, DROP_RESEED fix, 3-tier PLL0 1656 MHz / MVS0 552 MHz clock ladder, no per-frame dc civac). External NativeMetal (commit 1ec6dda on 2ff51c4) provides K_IORETURN_BUSY retry, GPU XR10 554/555 fast path, raw YCbCr 540..548 passthrough, VP9 dummy-AVC shell, and IOSurfaceIsInUse + cooldown slot guard.",
 ]
 procedure = [
   "Verify GPU_IRQ sleep/timeout counters, AIR_CACHE persistent pipeline hits, and Safari H.264 web video startup on device.",
@@ -325,12 +325,12 @@ completion = [
   "Metal 36/36 suite, persistent shader cache, zero-timeout GPU IRQ wakeup, and clean Safari H.264 hardware video startup verified on hardware.",
 ]
 limits = [
-  "HEVC (H.265) hardware decode in PeridotIris and Adreno 735 GMEM tile-rendering A/B optimization remain open for Phase 3D.",
+  "AV1 (av01) 8/10-bit hardware decode (Phase 3C-16) and long-running LIVE GPU_IRQ tmo observations remain open; av01 stays honestly reported as unsupported until implemented.",
 ]
-next_action = ["Implement and validate HEVC (H.265) parameter-set/RAP handling in PeridotIris during Phase 3D."]
+next_action = ["Implement and validate AV1 (av01) 8/10-bit VPU30 hardware decode in Phase 3C-16 using stock SM8635 cliffs_vdec_*_av1 tables."]
 evidence = [
-  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3C-6 GPU/AIR_CACHE/Iris Safari video test (capture 20261229-075838-065)", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "GPU_IRQ sleep=1879 tmo=0, AIR_CACHE ng=235/420, and Safari H.264 video starts cleanly with zero grey flash." },
-  { kind = "host", reference = "evidence/host-verification.json", command = "cross-clang PeridotIris.cpp PeridotGpuProbe.cpp NativeAdrenoPublish.cpp", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "PeridotIris (__DATA,__data)==0 B, PeridotGpuProbe<=48 B, NativeAdrenoPublish<=16 B." },
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3C-6 GPU/AIR_CACHE/Iris Safari video test (capture 20261229-075838-065)", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "Metal 36/36, VP9 HW, AV1 -, 4K60 VP9 smooth with zero green lines, locked A/V sync (piqca +60.0/+37.0/+129.0 ms), IRIS-f393 stg=10 err=0 fsr=0/0 hw=2774." },
+  { kind = "host", reference = "evidence/host-verification.json", command = "cross-clang PeridotIris.cpp PeridotGpuProbe.cpp NativeAdrenoPublish.cpp", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "PeridotIris (__DATA,__data)==0 B, PeridotGpuProbe<=48 B, NativeAdrenoPublish<=16 B." },
 ]
 
 [[area]]
@@ -347,7 +347,7 @@ inputs = [
   "SM8635 WPSS Wi-Fi and Bluetooth subsystem.",
 ]
 configuration = [
-  "kernel_args sets peridot-wpss=3 and peridot-bt-hal=0; BootWatchdogPolicy.c suppresses bluetoothd/nearbyd crash loops until V57AP userspace Bluetooth adaptation lands.",
+  "kernel_args sets peridot-wpss=3, bt-transport-override=7 before 6, and peridot-bt-hal=1 (bt_pcie_srs=1 removed); kern_exec.c mounts external QcaBTType0.dylib and patched V57AP Type-0 bluetoothd (supportsFeature(1) 4-byte nop for spatial audio) via MNT_UNION overlays.",
 ]
 procedure = [
   "Boot V57AP 16 KiB and verify Wi-Fi browsing, Safari video streaming, and wifid log stability.",
@@ -359,11 +359,11 @@ completion = [
   "Stable Wi-Fi connectivity and low background daemon overhead verified on V57AP 16 KiB.",
 ]
 limits = [
-  "Userspace Bluetooth (bluetoothd) is currently suppressed in lite_jobs pending QcaBluetooth runtime adaptation for V57AP.",
+  "AirPods Pro 3 pairing, ACL, A2DP audio, ANC/Transparency, spatial audio, and head tracking are device-verified; HFP stereo/spatial features (8/11) remain intentionally disabled.",
 ]
-next_action = ["Adapt UniXNU-fuxi QcaBluetooth runtime contract so bluetoothd can be re-enabled without sig=11 crashes in Phase 3D."]
+next_action = ["Keep Wi-Fi scan cancellation and Type-0 Bluetooth/spatial audio regression-tested across Phase 3C-16 changes."]
 evidence = [
-  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3C-6 Wi-Fi & daemon stability capture (20261229-075838-065)", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "Wi-Fi streaming active; wifid log storm reduced from 115,076 to 782 lines." },
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3C-6 Wi-Fi & daemon stability capture (20261229-075838-065)", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "Wi-Fi scan-cancel speedup active; BT-f334 stg=6 err=0, AirPods Pro 3 spatial audio & head tracking verified (captures 20261229-200456-447, 20261230-233606-349)." },
 ]
 
 [[area]]
@@ -403,8 +403,8 @@ limits = [
 ]
 next_action = ["Keep dual-SIM data stable and evaluate VoNR/IMS audio path once Phase 3D UI items complete."]
 evidence = [
-  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3B-3C-6 China Telecom cellular capture (20261229-075838-065)", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "MPSS-f459: stg=14 plmn=460-11 ip=10.22.32.45 dds=1; cellular browsing verified and boot alert gone." },
-  { kind = "host", reference = "evidence/host-verification.json", command = "cross-clang PeridotBaseband.cpp PeridotMpss.cpp (-D__ARM_AMP__=1 & -U__ARM_AMP__)", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "PASS: (__DATA, __data) == 0 B and AMP/non-AMP thread offsets verified in disassembly." },
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3B-3C-6 China Telecom cellular capture (20261229-075838-065)", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "MPSS-f459: stg=14 plmn=460-11 ip=10.22.32.45 dds=1; cellular browsing verified and boot alert gone." },
+  { kind = "host", reference = "evidence/host-verification.json", command = "cross-clang PeridotBaseband.cpp PeridotMpss.cpp (-D__ARM_AMP__=1 & -U__ARM_AMP__)", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "PASS: (__DATA, __data) == 0 B and AMP/non-AMP thread offsets verified in disassembly." },
 ]
 
 [[area]]
@@ -425,24 +425,25 @@ inputs = [
 configuration = [
   "kernel_args sets peridot-adsp=2 and peridot-audio=1.",
   "PeridotAudio.cpp computes sharedPageBytes / vm_map_page_size dynamically to support both 4 KiB and 16 KiB page sizes.",
+  "PeridotAudioPlugIn.c raises BuiltIn Speaker (kObjDevice) minimum BufferFrameSize from 256 to 512 frames (10.67 ms), leaving Receiver and Mic at 256 frames to eliminate HALS_OverloadMessage pops during 4K60 VP9 playback.",
 ]
 procedure = [
   "Bundle freshly compiled native 16 KiB PeridotAudio.driver into the clean V57AP NGPU addon.",
   "Verify speaker playback, web video audio, and keyboard click audio on hardware.",
 ]
 findings = [
-  "Phase 3A-3C-6 captures confirmed working speaker audio, web video playback audio, and keyboard clicks (PeridotAudio:HAL-f282).",
+  "Phase 3C-12/3C-13 verified AirPods Pro 3 A2DP, ANC/Transparency, spatial audio, and head tracking via out-of-tree BTAudioHALPlugin.driver; Phase 3C-15 Build #13 raised BuiltIn Speaker buffer to 512 frames (DO_IO#0..4 frames=512, HALS_Overload=0 at TSENS soc=69.6C, AUDDSP er=0).",
   "All historical Mach-O binaries and extracted BTAudioHALPlugin.driver remain excluded from kits/peridot/hal/, retaining only pure C/plist source files.",
 ]
 completion = [
   "Speaker output and keyboard click sounds operate cleanly on V57AP native 16 KiB.",
 ]
 limits = [
-  "Microphone capture and Bluetooth audio routing depend on Phase 3D userspace Bluetooth bring-up.",
+  "AirPods Pro 3 Bluetooth audio and spatial audio work; HFP stereo/spatial features (8/11) remain intentionally disabled and Receiver/Mic stay at 256 frames.",
 ]
-next_action = ["Keep speaker audio regression-tested alongside Phase 3D Bluetooth work."]
+next_action = ["Keep 512-frame BuiltIn Speaker buffer and AirPods Pro 3 BTAudioHALPlugin regression-tested during Phase 3C-16."]
 evidence = [
-  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3A-3C-6 audio verification (captures 181037-812, 20261229-075838-065)", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "Speaker, web video audio, and keyboard click audio PASS (PeridotAudio:HAL-f282)." },
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3C-15 Build #13 & 92.26 MiB pre-flash audio verification (20261230-231803-318, 20261230-233606-349)", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "DO_IO frames=512, HALS_Overload=0 (TSENS soc=69.6C), AUDDSP er=0, clean 4K60 VP9 speaker audio." },
 ]
 
 [[area]]
@@ -481,7 +482,7 @@ limits = [
 ]
 next_action = ["Evaluate deep idle PSCI CPU-off once Phase 3D userspace items settle."]
 evidence = [
-  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3C-6 thermal & power telemetry (capture 20261229-075838-065)", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "TSENS soc=39.8C and BATT_PWR=-794mW steady state verified on device." },
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "V57AP Phase 3C-6 thermal & power telemetry (capture 20261229-075838-065)", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "TSENS soc=39.8C and BATT_PWR=-794mW steady state verified on device." },
 ]
 
 [[area]]
@@ -531,7 +532,7 @@ limits = [
 ]
 next_action = ["Keep pre-push-check.py and double zero-binary audits mandatory before every GitHub push."]
 evidence = [
-  { kind = "host", reference = "evidence/host-verification.json", command = "python3 -B scripts/pre-push-check.py", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "ALL PRE-PUSH CHECKS PASSED including 3-target package.sh dry-run and magic-byte zero-binary scan." },
+  { kind = "host", reference = "evidence/host-verification.json", command = "python3 -B scripts/pre-push-check.py", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "ALL PRE-PUSH CHECKS PASSED (980/1000 B args, 26 patch entries, 3-target package.sh dry-run, DTC, and magic-byte zero-binary scan)." },
 ]
 
 [[area]]
@@ -566,7 +567,7 @@ completion = [
 limits = [
   "Raw os_log dumps remain local and are decoded out-of-tree against the decrypted V57AP SystemOS DMG.",
 ]
-next_action = ["Continue capturing structured USB CDC evidence for remaining Phase 3D items (widgets, Bluetooth, rotation, HEVC, <=96 MiB boot_a)."]
+next_action = ["Capture USB CDC evidence for Phase 3C-15 post-flash cold boot and Phase 3C-16 AV1 decode."]
 evidence = [
-  { kind = "device", reference = "evidence/peridot-milestones.json", command = "USB CDC serial capture (20261229-075838-065)", revision = "6ccd3082e56de4fec9a3b3b3a8d36eb6888b9f93", result = "ADDON f=1206, PROBE16K 8/8, GPU_IRQ tmo=0, AIR_CACHE ng=235/420, DISP_DFPS 117.5 Hz, MPSS 460-11 verified." },
+  { kind = "device", reference = "evidence/peridot-milestones.json", command = "USB CDC serial capture (20261229-075838-065)", revision = "26d9f0093bad0cdbeb2189decf2df43cc0b8bf12", result = "ADDON f=-1 wr=0 (92m) / f=1217 (138m), PROBE16K 8/8, MEM sane=10030MiB, DO_IO frames=512, HALS_Overload=0, IRIS-f393 hw=2774 fsr=0/0, DISP_DFPS 118.9 Hz, MPSS 460-11 verified." },
 ]

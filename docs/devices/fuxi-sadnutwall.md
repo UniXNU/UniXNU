@@ -6,7 +6,7 @@
 
 Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 KiB CPU / 4 KiB GPU hybrid paging, NativeMetal, locked 120 Hz DPU 9.0 UBWC 4.0 scanout, pure-kernel audio/haptics/camera/sensors/baseband, QcomIris decode+encode, and AppleAuthStore.
 
-Source record: [porting.toml](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/porting.toml), `6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3`.
+Source record: [porting.toml](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/porting.toml), `b829e4611f431234f549d4842f41e7b2c2e3e2c7`.
 
 This page is generated from the device record.
 
@@ -67,6 +67,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - Updated pinned UniXNU/NativeMetal SHA in .github/workflows/package.yml and .gitmodules to b41ac015eab73e55add97c8e700c7af4b1508d2f.
 - Restored pinned UniXNU/NativeMetal SHA in .github/workflows/package.yml and drivers/NativeMetal to 13fdbead63070f54d7f0a95dfbbac80874fc1c81 \(NativeMetal\#131 revert restoring main byte-for-byte to 349bfcf to isolate fuxi changes from UniXNU-sheng; fuxi pure-GPU YCbCr CSC + fmad fix tested via nativemetal\_ref=fuxi/ycbcr-csc-turnip\).
 - Added 3 live-verified V57AP \(24A446\) text\_fixups in board.toml \(14/32\): dasd+0xb7748 nil-model clean epilogue branch \(restoring functional dasd under lite=0 and eliminating Preferences 5 s sync-XPC hangs\) and dyld\_shared\_cache\_arm64e.28+0x39663e8/0x39663f0 WeatherUI MetalDeviceInfo supportXR10/supportXR10ForDevice: returning NO so WeatherUI selects native BGRA8Unorm\_sRGB on Adreno 740.
+- Added eight V57AP \(24A446\) CMCapture text\_fixups in board.toml \(22/32, dyld\_shared\_cache\_arm64e.13\) that make BWPreviewStitcherNode and BWPreviewStitcherRenderer run with \_multiCameraStitchingEnabled = 0. On hardware, clearing the same two fields at run time replaced the green viewfinder \(VideoToolbox rotation -12914 on a zero-height rectangle\) with a normal picture; the fixup form is not yet verified on hardware and the cause of the zero height is unknown.
 
 ### Completion criteria {#configuration-completion}
 
@@ -82,7 +83,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [16K/4K hybrid, NativeMetal, locked 120 Hz, LUN 0 userdata, and zero-config HyperOS firmware extraction configured in board.toml.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/board.toml)
+- `source`: [16K/4K hybrid, NativeMetal, locked 120 Hz, LUN 0 userdata, and zero-config HyperOS firmware extraction configured in board.toml.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/board.toml)
 
 ## Firmware and boot {#firmware}
 
@@ -124,7 +125,7 @@ Components: `Sm8550Platform`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [Zero-config HyperOS OS3.0.310.0.WMCCNXM firmware and sensor-pack extractor implemented.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/scripts/extract-fuxi-firmware.py)
+- `source`: [Zero-config HyperOS OS3.0.310.0.WMCCNXM firmware and sensor-pack extractor implemented.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/extract-fuxi-firmware.py)
 
 ## CPU and interrupts {#cpu}
 
@@ -164,7 +165,7 @@ Components: `Sm8550Platform`.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [SM8550 3-domain EPSS DVFS and L3/LPDDR5X BCM scaling wired with fuxi handheld thermal policy.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/package/CpuFreqProbe.cpp)
+- `source`: [SM8550 3-domain EPSS DVFS and L3/LPDDR5X BCM scaling wired with fuxi handheld thermal policy.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/package/CpuFreqProbe.cpp)
 
 ## Memory and DMA {#memory}
 
@@ -205,7 +206,7 @@ Components: `ArmSmmu4K`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [Xiaomi 13 SM8550 board device tree with memory map, SMMU streams, and peripheral bindings.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/dts/fuxi.dts)
+- `source`: [Xiaomi 13 SM8550 board device tree with memory map, SMMU streams, and peripheral bindings.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/dts/fuxi.dts)
 
 ## Storage and root {#storage}
 
@@ -245,7 +246,7 @@ Components: `ShengUfs`, `RamBlock`, `VerifiedRoot`, `VirtioMmioBlock`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [LUN 0 userdata geometry \(3110976..62165000\) and upstream ShengUfs wired.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/board.toml)
+- `source`: [LUN 0 userdata geometry \(3110976..62165000\) and upstream ShengUfs wired.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/board.toml)
 
 ## Display {#display}
 
@@ -304,7 +305,7 @@ Components: `GopFramebuffer`, `AppleKeyStoreState`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [16K-aligned V57AP LegacyDisplay, SoftwareAES, and AKS builder aligned with upstream GopFramebuffer.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/scripts/build-fuxi-legacy-display-27.py)
+- `source`: [16K-aligned V57AP LegacyDisplay, SoftwareAES, and AKS builder aligned with upstream GopFramebuffer.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/build-fuxi-legacy-display-27.py)
 
 ## Input {#input}
 
@@ -350,7 +351,7 @@ Components: `QcomGeniSpi`, `ShengHidInput`, `ShengNovatekTouch`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [Pure-kernel touch, HID buttons, and PM8550B LRA haptics integrated with V57AP PAC verification.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/scripts/build-fuxi-touch-hid-27.py)
+- `source`: [Pure-kernel touch, HID buttons, and PM8550B LRA haptics integrated with V57AP PAC verification.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/build-fuxi-touch-hid-27.py)
 
 ## GPU {#gpu}
 
@@ -404,7 +405,7 @@ Components: `Adreno740`, `AdrenoFirmware`, `AdrenoPM4`, `NativeMetal`, `QcomIris
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [QcomIris compiled with -DQCOM\_IRIS\_ENABLE\_ENCODER=1 -DQCOM\_IRIS\_HEAP\_TABLES=1 and verified with host ASan+UBSan tests.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/scripts/build-qcom-iris.py)
+- `source`: [QcomIris compiled with -DQCOM\_IRIS\_ENABLE\_ENCODER=1 -DQCOM\_IRIS\_HEAP\_TABLES=1 and verified with host ASan+UBSan tests.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/build-qcom-iris.py)
 
 ## Network {#network}
 
@@ -446,7 +447,7 @@ Components: `Ath12kWifi`, `QcaBluetooth`.
 
 ### Evidence {#network-evidence}
 
-- `source`: [Ath12kWifi kernel compilation and Wi-Fi/AWDL host test suites pass.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/scripts/build-ath12k-wifi.py)
+- `source`: [Ath12kWifi kernel compilation and Wi-Fi/AWDL host test suites pass.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/build-ath12k-wifi.py)
 
 ## Audio {#audio}
 
@@ -490,7 +491,7 @@ Components: `Ath12kWifi`, `QcaBluetooth`.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [Pure-kernel NativeIOA2Audio + QcomCs35l41Audio + QcomPmicHaptics wiring complete.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/package/AudioProbe.cpp)
+- `source`: [Pure-kernel NativeIOA2Audio + QcomCs35l41Audio + QcomPmicHaptics wiring complete.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/package/AudioProbe.cpp)
 
 ## Power {#power}
 
@@ -539,7 +540,7 @@ Components: `Ath12kWifi`, `QcaBluetooth`.
 
 ### Evidence {#power-evidence}
 
-- `source`: [Xiaomi 13 10-channel ADC5 Gen3 thermistor table and MiCode thermal ceilings verified by host tests.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/package/FuxiAdc5Therm.h)
+- `source`: [Xiaomi 13 10-channel ADC5 Gen3 thermistor table and MiCode thermal ceilings verified by host tests.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/package/FuxiAdc5Therm.h)
 
 ## Image assembly {#packaging}
 
@@ -592,7 +593,7 @@ Components: `Ath12kWifi`, `QcaBluetooth`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [Unified 16K runtime addon builder with input-fingerprint cache for NativeMetal, AppleAuthStore, QcomCellularAgent, Wi-Fi/BT, AppSync, and firmware.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/scripts/build-fuxi-runtime.py)
+- `source`: [Unified 16K runtime addon builder with input-fingerprint cache for NativeMetal, AppleAuthStore, QcomCellularAgent, Wi-Fi/BT, AppSync, and firmware.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/build-fuxi-runtime.py)
 - `host`: [Green macos-26 package CI \(b03fd85\): artifact images-ios-27.0.1-24A446-v57ap-16k-12gb \(183,328,409 B\), boot-12gb.img 54,501,376 B \(&lt;= 201,326,592 B\).](https://github.com/UniXNU/UniXNU-fuxi/actions/runs/51335587900)
   Command: <code>gh workflow run package.yml -R UniXNU/UniXNU-fuxi -f use_github_hosted=true -f ram=12gb -f init_data=true</code>. Revision: `b03fd856135d3cf05f6d5005af87ba1e35a71169`.
 
@@ -663,7 +664,7 @@ Components: `QcomDwc3`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [Automated 7-stage local pre-push verification gate passing cleanly.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/scripts/pre-push-check.py)
+- `source`: [Automated 7-stage local pre-push verification gate passing cleanly.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/pre-push-check.py)
 
 ## camera {#camera}
 
@@ -724,6 +725,9 @@ Components: `QcomDwc3`.
 - Bumped drivers/FuxiCamera to afb6c532f236969a2696e81e9d5a0bb70e184efa \(FuxiCamera\#54: align 1D stats WMs WM11/14/16/18/BHIST/IHIST to PACKER\_FMT\_VER3\_PLAIN\_8 0x01 verbatim to Xiaomi 13 camera.qcom.so TranslateToCSLFormat 0x795548 ChiFormatBlob-&gt;CAM\_FORMAT\_PLAIN8=0x14 eliminating WM11/14/18 DEBUG\_STATUS\_1=0x1000 and BUS\_IRQ0=0x10000000, add 0x7660 GTM\_FD\_OUT safe bypass, and snapshot TOP\_DEBUG\[7,9,10\] + WM0 DEBUG\_STATUS\_0\).
 - Bumped drivers/FuxiCamera to afb6c532f236969a2696e81e9d5a0bb70e184efa \(FuxiCamera\#55: fix swapped IFECrop12Titan680 first/last bitfields in ife780\_emit\_output\_path verbatim to Xiaomi 13 camera.qcom.so 0xef0070/0x9c4964 unblocking 100% of VIDEO\_FULL WM0/1, DISPLAY\_FULL WM4/5, and FD\_Y WM8 pixels, and align 1D stats packer WM11/14=PLAIN\_64 0x0A and WM18/CAF/Hist=PLAIN\_32 0x09\).
 - Bumped drivers/FuxiCamera to afb6c532f236969a2696e81e9d5a0bb70e184efa \(FuxiCamera\#56: align IFEMNDS23 +0x08 to IN\_SIZE \(\(in\_w-1\)&lt;&lt;16\|\(in\_h-1\)\), fix IFECrop12 +0x08=CROP\_V/+0x0C=CROP\_H order, enable IFERoundClamp12 CROP\_EN bit 9 \(0xE01/0x3E01\) verbatim to Xiaomi 13 camera.qcom.so, keep Path-A CSID\_IPP RUP alive on SOF, and expose WM0\_IMAGE\_ADDR + WM0\_ADDR\_STATUS\_3 in H16CamHw15\).
+- Bumped drivers/FuxiCamera to 165dc3eada970b8483154f5abe01447c68f4c370: META Slot 0 +0x1BC/+0x1BE zoom factors are UQ6.10 \(H16ISP.mediacapture ucvtf \#0xa\), verified on hardware by live poke; IMX800 exposure lines, analog gain, group hold \(0x0104\) and temperature \(0x013A\) follow the Sony IMX800 Software Reference Manual v1.0.1 and com.qti.sensor.fuxi\_semco\_imx800\_wide.so, checked against the official gain formula for all 14 modes on the host, not yet on hardware.
+- Bumped drivers/FuxiCamera to a2e15ef833997f4daba5b2f094ea4269193ec2dd: group hold bytes for all four sensors and analog gain limits from com.qti.sensormodule.fuxi\_\*.bin, lens rest position at the EEPROM infinity point \(module hyperfocal distance 10 m\), actuator range 0..1023 without EEPROM AF data, META sensorTemperature 0xFFFF when unread \(H16ISP.mediacapture 0x24ebd9684\), and return to rest when a contrast sweep has no signal. Host tests only, not yet on hardware.
+- Bumped drivers/FuxiCamera to 10219caa6c2d1bec06a52a5189052b13ed7ac4de: every in-flight IPE frame owns a 0x80000 firmware command buffer, as in the Xiaomi 13 captures \(golden\_icp\_dump R31: frame descriptor 7 uses buffer 7\). With one shared buffer the preview hung about 10 frames in, when the second camera started. Not yet verified on hardware.
 
 ### Completion criteria {#camera-completion}
 
@@ -739,7 +743,7 @@ Components: `QcomDwc3`.
 
 ### Evidence {#camera-evidence}
 
-- `source`: [Pure-kernel Virtual UVC 1.1 builder with PAC-verified V57AP IOUSBHostFamily bindings.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/scripts/build-fuxi-uvc.py)
+- `source`: [Pure-kernel Virtual UVC 1.1 builder with PAC-verified V57AP IOUSBHostFamily bindings.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/build-fuxi-uvc.py)
 
 ## sensors {#sensors}
 
@@ -780,7 +784,7 @@ Components: `QcomDwc3`.
 
 ### Evidence {#sensors-evidence}
 
-- `source`: [V57AP IOHIDEventService PAC fixture extended with verified ambientLightSensorEvent binding.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/scripts/hid-event-service-24A446-v57ap.json)
+- `source`: [V57AP IOHIDEventService PAC fixture extended with verified ambientLightSensorEvent binding.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/hid-event-service-24A446-v57ap.json)
 
 ## baseband {#baseband}
 
@@ -827,6 +831,6 @@ Components: `QcomDwc3`.
 
 ### Evidence {#baseband-evidence}
 
-- `source`: [Thin fuxi board adapter wiring UniXNU/QcomSdx70Baseband to UFS GPT/FAT, AppsSmmuLock, CS35L41 voice, and GNSS.](https://github.com/SadNutWall/UniXNU-fuxi/blob/6c979c62cd3664c3ebf7d6b7140012dc9c93d6f3/package/ModemProbe.cpp)
+- `source`: [Thin fuxi board adapter wiring UniXNU/QcomSdx70Baseband to UFS GPT/FAT, AppsSmmuLock, CS35L41 voice, and GNSS.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/package/ModemProbe.cpp)
 
 </div>

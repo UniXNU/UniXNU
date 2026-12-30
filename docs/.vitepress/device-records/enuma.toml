@@ -344,14 +344,14 @@ components = []
 inputs = ["SDX55M PCIe2", "Sdx55Mhi.c", "Sdx55Rmtfs.c", "Sdx55QmiLoc.c"]
 configuration = ["enuma-baseband=0 (opt-in disabled by default)"]
 procedure = ["Bring up SDX55M via PMX55 HARD_RESET + Sahara/MHI/AMSS M0 + QRTR v2 and verify 9/9 QMI services + GNSS probe on device."]
-findings = ["On-device SDX55M reaches AMSS M0 with QRTR v2 (ver=3, 16B hdr, qrtr_ok=84/bad=0), 9/9 QMI services online (ch=0x1ff), sanitized QMI DMS/NAS/SIM probe, and GNSS lease=1 disp=1; default boot keeps modem disabled to save power."]
-completion = ["Opt-in SDX55M AMSS M0, QRTR v2, QMI services, and GNSS self-test verified on device with host ASan+UBSan coverage."]
-limits = ["Outdoor GNSS fix=1, live SIM registration, and early concurrent boot bring-up remain open in ISSUES.md #23."]
-next_action = ["Keep enuma-baseband=0 by default; harden Sahara retry and concurrent early bring-up next."]
+findings = ["On-device SDX55M reaches AMSS M0 on attempt 0 (retry=0) after CB7 coherent DMA fix (kIOMapDefaultCache + MAIR0=0x000044FF + dsb sy), with IPCR split ERs (OUT=ER4, IN=ER2), 9/9 QMI services online (ch=0x1ff, qrtr_ok=67..68/bad=0), MHI IP_HW0 chan 100/101 ready (ip_hw0=1/0), and sanitized QMI DMS/NAS/SIM probes; default boot keeps enuma-baseband=0 to save power."]
+completion = ["Opt-in SDX55M AMSS M0, Sahara retry FSM, coherent CB7 DMA, split IPCR ERs, IP_HW0 QMAP data plane, 9/9 QMI services, and host ASan+UBSan suites verified."]
+limits = ["SDX55M AMSS reports valid DMS_OP_MODE=5 (SHUTTING_DOWN) within 115-117 ms of entering M0 (m1=0 m2=0, ap2m=0x3c0/3, ER4 TX_COMP active) and cleanly drops MDM2AP_STATUS + PCIe2 link 14-16 s later; outdoor GNSS fix=1 and live SIM registration remain open in ISSUES.md #23."]
+next_action = ["Investigate why SDX55M boots into DMS_OP_MODE=5 (RMTFS/EFS/handshake) and capture raw 44B ch_c[20] context for rp=0x400000001."]
 
 [[area.evidence]]
 kind = "device"
-reference = "docs/baseband-sdx55m-ulog-v2-20261230-observation.md"
-command = "COM4 bb && COM4 gnss"
-revision = "7f0a14f6653d342c57292241f87533f838df07ab"
-result = "BB st=8 rc=0 vid=0x030617cb ee=2 mst=2 rdy=1 simg=12 fsr=0x540000 ch=0x000001ff; GNSS st=1 lease=1 disp=1."
+reference = "docs/baseband-sdx55m-phase3-20261230-observation.md"
+command = "COM4 bb && COM4 gnss && COM4 bb online"
+revision = "005d58a0d82ad8b286d66c327d93c2243d923a89"
+result = "v5-v9 opt-in enuma-bb=1: BB st=8 rc=0 ee=2 mst=2 rdy=1 simg=12 retry=0 ch=0x1ff ip_hw0=1/0; v9 timeline proves m1=0 m2=0 ap2m=0x3c0/3 dmst=41616..41669 op=5 (SHUTTING_DOWN) -> t=55.8..57.8s g_st=0 elbi=0x5101 ltssm=0x905."

@@ -6,7 +6,7 @@
 
 小米 Pad 7 Ultra 12GB 机型的原生 macOS 离线适配。仅验证主机代码与原厂资料，未启动平板。
 
-Source record: [porting.toml](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/porting.toml), `9ad85e91d70cf313d1ff80b072868c838b166bec`.
+Source record: [porting.toml](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/porting.toml), `c8b9149e943392788a3bb418d1e5fc2ff77d2756`.
 
 This page is generated from the device record.
 
@@ -46,7 +46,7 @@ Components: `XnuPrelink`.
 
 ### Development findings {#configuration-findings}
 
-- 原生工作流新增两个独立 IOKit 对象的编译步骤。逐一比对同次构建的处理器架构与部署版本，内核、驱动分别报告。
+- Windows 与 Linux 主机流程覆盖固定版块存储请求函数，不依赖设备。
 
 ### Completion criteria {#configuration-completion}
 
@@ -62,7 +62,7 @@ Components: `XnuPrelink`.
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [确认 5 个组件取自预期源码。处理器使用玄戒实现，子模块提交与组件目录默认值有差异。](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/tools/integration.py)
+- `source`: [确认 5 个组件取自预期源码。处理器使用玄戒实现，子模块提交与组件目录默认值有差异。](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/tools/integration.py)
 
 ## Firmware and boot {#firmware}
 
@@ -100,7 +100,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [Ultra 固件提供设备树表。仍需对接启动载荷的交接方式。](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/firmware/probe.c)
+- `source`: [Ultra 固件提供设备树表。仍需对接启动载荷的交接方式。](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/firmware/probe.c)
 
 ## CPU and interrupts {#cpu}
 
@@ -138,7 +138,7 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [16 个处理器槽位足够。38.4 MHz 到 24 MHz 的换算比为 5/8。](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/tools/kernel_logic.py)
+- `source`: [16 个处理器槽位足够。38.4 MHz 到 24 MHz 的换算比为 5/8。](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/tools/kernel_logic.py)
 
 ## Memory and DMA {#memory}
 
@@ -158,7 +158,7 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Development findings {#memory-findings}
 
-- 10 次合成交接确认缓存优先、解析拒绝仍会发布 12 GiB 默认值。另有 10 组布局在使用已链接内核的偏移后失去 3 GiB 空间。
+- 另提供原厂树的本地区间报告，区分保留表、有效区间、未放置动态池。12 GB 机型原厂文件中 Mu 仍读到 8 GiB。
 
 ### Completion criteria {#memory-completion}
 
@@ -174,7 +174,7 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [Mu 原版解析器回放静态 O80 得到 8 GiB。12 GiB 为目标规格，运行时保留区仍未知。](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/tools/ram.py)
+- `source`: [Mu 原版解析器回放静态 O80 得到 8 GiB。12 GiB 为目标规格，运行时保留区仍未知。](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/tools/ram.py)
 
 ## Storage and root {#storage}
 
@@ -190,11 +190,11 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Procedure {#storage-procedure}
 
-- 只对比寄存器范围与公共层模拟块设备测试。
+- 核对公共层版本后用 python -m tools.storage 在合成后端重放上游块请求函数。
 
 ### Development findings {#storage-findings}
 
-- XringUfs.cpp 的 22 个必需外部名称与本次内核全部匹配。未把对象链接进内核或运行存储读写。固件另行验证了 UFS、磁盘、分区及 FAT 模块。
+- 块设备所需的 347 个名称中，内核提供 309 个，独立编译的存储父类补齐 38 个。尚未联合链接两类。
 
 ### Completion criteria {#storage-completion}
 
@@ -210,7 +210,7 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [记录时 B 槽正在使用。分区别名不能给出扇区范围。](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/dts/jinghu.dts)
+- `source`: [记录时 B 槽正在使用。分区别名不能给出扇区范围。](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/dts/jinghu.dts)
 
 ## Display {#display}
 
@@ -228,11 +228,11 @@ Components: `GopFramebuffer`.
 
 ### Procedure {#display-procedure}
 
-- 把固件的定时刷新回调和退出回调接到模拟寄存器上，检查提交次数。
+- 模拟固件刷新和退出回调，用 python -m tools.frame\_stage 对照两种方向的整帧结果。
 
 ### Development findings {#display-findings}
 
-- NativeGOPPresenter 独立目标文件的 352 个外部必需名称中，351 个在当前内核找到。缺少 native\_legacy\_gpu\_complete，来自依赖生成接口头文件的 NativeLegacyDisplay。
+- 三个普通内存暂存函数已链接，显示提交仍缺 \_native\_legacy\_gpu\_complete。
 
 ### Completion criteria {#display-completion}
 
@@ -248,7 +248,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [固件退出时取消约 30 Hz 的刷新定时器。正确取得帧缓冲地址也可能只显示静态画面。](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/tests/gop_test.c)
+- `source`: [固件退出时取消约 30 Hz 的刷新定时器。正确取得帧缓冲地址也可能只显示静态画面。](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/tests/gop_test.c)
 
 ## Input {#input}
 
@@ -268,7 +268,7 @@ Components: `GopFramebuffer`.
 
 ### Development findings {#input-findings}
 
-- 三个汇顶目标文件改用系统配置指定的 arm64e-apple-ios27.0 底层部署标记，分别通过 UniXNU 的对象检查。未注册输入服务。
+- 汇顶三个源文件使用本次内核 C 语言编译记录构建。没有引入触控服务或硬件交互。
 
 ### Completion criteria {#input-completion}
 
@@ -284,7 +284,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [两个配置编号均不同于旧驱动常量。旧驱动对固件总线字段的解释也与设备树冲突。](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/drivers/Goodix/jh_info.c)
+- `source`: [两个配置编号均不同于旧驱动常量。旧驱动对固件总线字段的解释也与设备树冲突。](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/drivers/Goodix/jh_info.c)
 
 ## GPU {#gpu}
 
@@ -320,7 +320,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [解析到 9 段，模拟映射 240 页，使用 10 张页表。](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/fixtures/firmware.json)
+- `source`: [解析到 9 段，模拟映射 240 页，使用 10 张页表。](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/fixtures/firmware.json)
 
 ## Network {#network}
 
@@ -356,7 +356,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#network-evidence}
 
-- `source`: [三份固件文件都与 7S Pro 清单一致。校准与供电仍属板级工作。](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/tools/native.py)
+- `source`: [三份固件文件都与 7S Pro 清单一致。校准与供电仍属板级工作。](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/tools/native.py)
 
 ## Audio {#audio}
 
@@ -392,7 +392,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [两者的功放描述存在差异，兼容标识不足以推断焊接型号。](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/target.toml)
+- `source`: [两者的功放描述存在差异，兼容标识不足以推断焊接型号。](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/target.toml)
 
 ## Power {#power}
 
@@ -428,7 +428,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#power-evidence}
 
-- `source`: [公共层可以测试边界条件，板级热保护缺少实测。](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/tools/native.py)
+- `source`: [公共层可以测试边界条件，板级热保护缺少实测。](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/tools/native.py)
 
 ## Image assembly {#packaging}
 
@@ -448,7 +448,7 @@ Components: `GopFramebuffer`.
 
 ### Development findings {#packaging-findings}
 
-- 可重复生成离线硬件描述与局部目标文件。
+- 完整主机检查新增块设备请求回放，不生成启动镜像或分区数据。
 
 ### Completion criteria {#packaging-completion}
 
@@ -464,7 +464,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [可重复生成离线硬件描述与局部目标文件。](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/board.toml)
+- `source`: [可重复生成离线硬件描述与局部目标文件。](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/board.toml)
 
 ## Diagnostics {#diagnostics}
 
@@ -484,7 +484,7 @@ Components: `GopFramebuffer`.
 
 ### Development findings {#diagnostics-findings}
 
-- 第三和第四次构建均通过真实内核离线复制。十段布局相同，九段摘要一致，仅 \_\_TEXT 摘要不同。未确定段内具体差异。
+- a6b24c3 的 ARM64e 内核包含 13 个板级函数，DarwinBoot 离线核对十个段，未执行内核。
 
 ### Completion criteria {#diagnostics-completion}
 
@@ -500,6 +500,6 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [验证报告明确区分主机测试和实机结果。](https://github.com/yanghoalin/UniXNU-jinghu/blob/9ad85e91d70cf313d1ff80b072868c838b166bec/check.py)
+- `source`: [验证报告明确区分主机测试和实机结果。](https://github.com/yanghoalin/UniXNU-jinghu/blob/c8b9149e943392788a3bb418d1e5fc2ff77d2756/check.py)
 
 </div>
