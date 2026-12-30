@@ -11,6 +11,7 @@ Modes:
                            and run strict post-link Mach-O hygiene audit.
 """
 import argparse
+import collections
 import concurrent.futures
 import contextlib
 import hashlib
@@ -717,18 +718,20 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
             slices_dir.mkdir()
             out_cache.mkdir()
             work_items = []
+            specialized_counts = collections.Counter(json.loads(line)['metallib_sha256'] for line in specialized)
             for digest in sorted(slices_by_sha):
                 rel_path, sl_bytes = slices_by_sha[digest]
                 sp = slices_dir / f'{digest}.metallib'
                 sp.write_bytes(sl_bytes)
-                work_items.append((rel_path, sp))
+                shards = 8 if len(sl_bytes) >= 1 << 19 or specialized_counts.get(digest, 0) >= 32 else 1
+                work_items += [(rel_path, sp, f'{k}/{shards}') for k in range(shards)]
 
             clean_env = clean_compiler_env()
 
             def _compile_slice(item):
-                rel_path, sp = item
+                rel_path, sp, shard = item
                 out = subprocess.check_output(
-                    [str(worker), str(sp), '--cache-dir', str(out_cache), '--fs-desc-set-1',
+                    [str(worker), str(sp), '--cache-dir', str(out_cache), '--fs-desc-set-1', '--shard', shard,
                      *[a for m in fc_manifests for a in ('--fc-manifest', str(m))]],
                     text=True, env=clean_env,
                 )
@@ -759,7 +762,7 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
             summary_doc = {
                 'seed_key': seed_key,
                 'mesa_commit': EXPECTED_MESA_COMMIT,
-                'unique_mtlb_slices': len(work_items),
+                'unique_mtlb_slices': len(slices_by_sha),
                 'nmir3_entries': len(nmir3_files),
                 'raw_nmir3_bytes': sum(f.stat().st_size for f in nmir3_files),
                 'tar_gz_bytes': tmp_tar.stat().st_size,
