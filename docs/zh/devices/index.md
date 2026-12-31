@@ -227,7 +227,7 @@ fastboot flash boot_a boot-8gb.img
 | [小米 MIX Flip](/zh/devices/models/ruyi) | ruyi | SM8650 | 4 |
 | [小米 6](/zh/devices/models/sagit) | sagit | MSM8998 | 3 |
 | [OnePlus 11 5G CPH2451](/zh/devices/models/salami) | salami | SM8550 | 1 |
-| [小米平板 6S Pro](/zh/devices/models/sheng) | sheng（社区） | SM8550 | 62 |
+| [小米平板 6S Pro](/zh/devices/models/sheng) | sheng（社区） | SM8550 | 63 |
 | [小米平板 6S Pro（macOS）](/zh/devices/models/sheng-macos) | sheng-macos | SM8550 | 1 |
 | [Xiaomi 14 Pro 23116PN5BC](/zh/devices/models/shennong) | shennong | SM8650 | 4 |
 | [小米 8 SE](/zh/devices/models/sirius) | sirius | SDM710 | 4 |

@@ -4,9 +4,9 @@
 
 <div v-pre>
 
-Unified Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) UniXNU repository supporting iOS 27.0.1 \(24A446\) V57AP native 16 KiB mainline \(Phase 1-3C-15 verified: BT/spatial audio, full 10 GiB RAM, 4K60 HEVC/VP9 HW decode, 512-frame speaker\) plus D17AP 16 KiB and 4 KiB legacy targets.
+Unified Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) UniXNU repository supporting iOS 27.0.1 \(24A446\) V57AP native 16 KiB mainline \(Phase 1-3C-16 verified: BT/spatial audio, full 10 GiB RAM, 4K60 H.264/HEVC/VP9 &amp; AV1 8/10-bit HW decode, 512-frame speaker, 92.26 MiB boot\_a verified\) plus D17AP 16 KiB and 4 KiB legacy targets.
 
-Source record: [porting.toml](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/porting.toml), `edec466af41e915a100d6736a958f06e080ca173`.
+Source record: [porting.toml](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/porting.toml), `64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9`.
 
 This page is generated from the device record.
 
@@ -66,12 +66,12 @@ This page is generated from the device record.
 
 ### Next action {#configuration-next_action}
 
-- Keep board.toml, configs/\*, and profiles/os/\* synchronized as Phase 3C-16 AV1 work begins.
+- Keep board.toml, configs/\*, and profiles/os/\* synchronized across future Phase 3D changes.
 
 ### Evidence {#configuration-evidence}
 
-- `host`: [board.toml \(980/1000 B, 14 text\_fixups\), 2 OS profiles, 3 defconfigs, and zero-binary hygiene passed.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/host-verification.json)
-  Command: <code>python3 -B scripts/pre-push-check.py</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
+- `host`: [board.toml \(980/1000 B, 14 text\_fixups\), 2 OS profiles, 3 defconfigs, and zero-binary hygiene passed.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/host-verification.json)
+  Command: <code>python3 -B scripts/pre-push-check.py</code>. Revision: `d940b536aeb6ecb3d437fa292c1ff2e6996d0346`.
 
 ## Firmware and boot {#firmware}
 
@@ -105,16 +105,16 @@ Components: `DarwinBoot`.
 
 ### Current limits {#firmware-limits}
 
-- The 138.26 MiB bring-up image \(with gpuaddon\) is temporary fastboot boot only; the addon-free 92.26 MiB boot\_a image passed pre-flash fastboot boot \(20261230-233158-498 / 20261230-233606-349\) and is flashed to boot\_a awaiting post-flash cold-boot confirmation.
+- The 138.26 MiB bring-up image \(with gpuaddon\) is temporary fastboot boot only; the addon-free 92.26 MiB p3c16 boot\_a image passed pre-flash FULL \(20261231-112600-583\), first boot, AV1 playback, slide-to-power-off, and unplugged cold boot \(with 2 pre-UEFI-menu boot-log resets before the 3rd boot succeeded; Image.gz-dtb byte-identical to Phase 3C-15\).
 
 ### Next action {#firmware-next_action}
 
-- Confirm post-flash first boot, slide-to-power-off, and power-button cold boot on the flashed Phase 3C-15 92.26 MiB boot\_a image.
+- Observe intermittent pre-UEFI-menu boot-log reset frequency across additional unplugged cold-boot cycles.
 
 ### Evidence {#firmware-evidence}
 
-- `device`: [ADDON\(stg=3 st=2 f=1206 wr=1155 sm=202 fl=0\) and 170-entry mod\[1\] trustcache handed off cleanly on peridot hardware.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/peridot-milestones.json)
-  Command: <code>fastboot boot f531-16k-v57ap-bringup.img (capture 20261229-075838-065)</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
+- `device`: [ADDON\(stg=3 st=2 f=-1 wr=0 sm=202 fl=0 er=442\), PERIDOT\_F339\_SLOT\_OK: boot\_a rc=2, peridot-wk-gpu all 0, and 175-entry mod\[1\] trustcache verified on hardware.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/peridot-milestones.json)
+  Command: <code>fastboot boot f531-16k-v57ap-p3c16-flashable-boot-92m.img (capture 20261231-112600-583)</code>. Revision: `d940b536aeb6ecb3d437fa292c1ff2e6996d0346`.
 
 ## CPU and interrupts {#cpu}
 
@@ -157,9 +157,9 @@ Components: `ArmDTPlatform`, `ArmCpu`.
 
 ### Evidence {#cpu-evidence}
 
-- `device`: [PROBE16K-f528: cores=8/8 curTG0=16K curTG1=16K PASS with \_\_ARM\_AMP\_\_=1 and armcpu-edge=1.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/peridot-milestones.json)
+- `device`: [PROBE16K-f528: cores=8/8 curTG0=16K curTG1=16K PASS with \_\_ARM\_AMP\_\_=1 and armcpu-edge=1.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/peridot-milestones.json)
   Command: <code>PROBE16K-f528 AMP Edge verification (capture 20261229-075838-065)</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
-- `host`: [86/86 V57AP and 84/84 D17AP patches apply cleanly; dts/peridot.dts compiles cleanly.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/host-verification.json)
+- `host`: [86/86 V57AP and 84/84 D17AP patches apply cleanly; dts/peridot.dts compiles cleanly.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/host-verification.json)
   Command: <code>git apply &lt;86 V57AP / 84 D17AP patches&gt; &amp;&amp; dtc dts/peridot.dts</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
 
 ## Memory and DMA {#memory}
@@ -202,9 +202,9 @@ Components: `SoftwareAES`.
 
 ### Evidence {#memory-evidence}
 
-- `device`: [SpringBoard and Settings run cleanly with 0 CS\_KILLED and 0 panics.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/peridot-milestones.json)
+- `device`: [SpringBoard and Settings run cleanly with 0 CS\_KILLED and 0 panics.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/peridot-milestones.json)
   Command: <code>V57AP Phase 3C-6 runtime verification (capture 20261229-075838-065)</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
-- `host`: [88/88 V57AP and 86/86 D17AP patches applied cleanly with 0 B diff on all 6 modified V57AP XNU files.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/host-verification.json)
+- `host`: [88/88 V57AP and 86/86 D17AP patches applied cleanly with 0 B diff on all 6 modified V57AP XNU files.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/host-verification.json)
   Command: <code>git apply &lt;86 V57AP patches&gt; on xnu-12377.121.6</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
 
 ## Storage and root {#storage}
@@ -247,7 +247,7 @@ Components: `ShengUfs`, `VirtioMmioBlock`, `RamBlock`, `VerifiedRoot`.
 
 ### Evidence {#storage-evidence}
 
-- `device`: [ADDON wr=1155 fl=0; Settings -&gt; Apps -&gt; Safari loads and saves 120 Hz preference cleanly.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/peridot-milestones.json)
+- `device`: [ADDON wr=1155 fl=0; Settings -&gt; Apps -&gt; Safari loads and saves 120 Hz preference cleanly.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/peridot-milestones.json)
   Command: <code>V57AP Phase 3C-6 Cryptex1,App &amp; APFS dataprotect verification (capture 20261229-075838-065)</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
 
 ## Display {#display}
@@ -290,7 +290,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `device`: [DISP\_DFPS hz=59.9-&gt;117.5 err=0x0, DISP\_ASYNC early=1147/1147, and Safari 120 Hz enabled.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/peridot-milestones.json)
+- `device`: [DISP\_DFPS hz=59.9-&gt;117.5 err=0x0, DISP\_ASYNC early=1147/1147, and Safari 120 Hz enabled.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/peridot-milestones.json)
   Command: <code>V57AP Phase 3C-6 display &amp; Safari 120 Hz test (capture 20261229-075838-065)</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
 
 ## Input {#input}
@@ -330,7 +330,7 @@ Components: `QcomGeniSpi`.
 
 ### Evidence {#input-evidence}
 
-- `device`: [Touch navigation, Settings -&gt; Apps -&gt; Safari toggles, and keyboard clicks verified on device.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/peridot-milestones.json)
+- `device`: [Touch navigation, Settings -&gt; Apps -&gt; Safari toggles, and keyboard clicks verified on device.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/peridot-milestones.json)
   Command: <code>V57AP Phase 3A-3C-6 interactive touch test (captures 181037-812, 20261229-075838-065)</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
 
 ## GPU {#gpu}
@@ -347,36 +347,37 @@ Components: `AirNir`.
 ### Configuration {#gpu-configuration}
 
 - NativeAdrenoPublish.cpp and PeridotGpuProbe.cpp close the IRQ sleep lost-wakeup race via peridot\_gpu\_irq\_seq\_snap\(\) + peridot\_gpu\_idle\_wait\(\).
-- PeridotIris.cpp and PeridotIrisAbi.h support H.264/HEVC/VP9 8/10-bit 4K decode \(3 GiB SMMU, pageable DMA, pixel-stride P010, DECODE\_ORDER\_OUTPUT, NO\_OUTPUT, DROP\_RESEED fix, 3-tier PLL0 1656 MHz / MVS0 552 MHz clock ladder, no per-frame dc civac\). External NativeMetal \(commit 1ec6dda on 2ff51c4\) provides K\_IORETURN\_BUSY retry, GPU XR10 554/555 fast path, raw YCbCr 540..548 passthrough, VP9 dummy-AVC shell, and IOSurfaceIsInUse + cooldown slot guard.
+- PeridotIris.cpp and PeridotIrisAbi.h support H.264/HEVC/VP9/AV1 8/10-bit 4K decode \(3 GiB SMMU, pageable DMA, pixel-stride P010, DECODE\_ORDER\_OUTPUT, NO\_OUTPUT, DROP\_RESEED fix, 3-tier PLL0 1656 MHz / MVS0 552 MHz clock ladder, no per-frame dc civac; AV1 kHfiBufHostCbNonSecurePixel=0x2000, OP\_POINT=0, DRAP\_CONFIG=0, persist=0x1c7800, initComvCap 15/16 -&gt; reusedInt=1\). kits/peridot/tools/PeridotVideoFixEarly.c provides a libSystem-only tail-branch VTCopyAV1DecoderCapabilitiesDictionary &amp; VTIsHardwareDecodeSupported early hook; external NativeMetal \(peridot-a735\) carries the PeridotVideoFix.mm AV1/VP9 shells and GPU XR10 fast path.
 
 ### Procedure {#gpu-procedure}
 
-- Verify GPU\_IRQ sleep/timeout counters, AIR\_CACHE persistent pipeline hits, and Safari H.264 web video startup on device.
+- Verify GPU\_IRQ sleep/timeout counters, AIR\_CACHE persistent pipeline hits, and YouTube VP9/AV1 hardware video playback on device.
 - Cross-compile PeridotIris.cpp, PeridotGpuProbe.cpp, and NativeAdrenoPublish.cpp and verify \(\_\_DATA, \_\_data\) ABI gates.
 
 ### Development findings {#gpu-findings}
 
 - Snapshotting GPU IRQ sequence before releasing the ring lock eliminated 2-10 ms polling timeouts \(GPU\_IRQ: sleep=1879 tmo=0\), and enabling /private/var/ngpu/air-cache on iOS persisted 235/420 compiled pipelines across reboots \(AIR\_CACHE: stage=4 st=0 pin=1 ng=235/420\).
 - Calling flushSfrAndDebug inside Iris ISR triggered a serial\_console.c:175 interrupt-disabled panic; deferring SFR logging to thread context and reseeding the cached IDR NALU after HFI\_CMD\_DRAIN eliminated both the panic and the multi-second grey startup flash in Safari H.264 video.
+- Phase 3C-16 Build \#6 verified YouTube 1080p/1440p/4K AV1 &amp; VP9 smooth \(VP9 1440p sub=1055/1055 reusedInt=1, AV1 1080p sub=339/339 reusedInt=1, AV1 720p reusedInt=1, IRIS-f393 stg=10 err=0 fsr=0/0 hw=1878, HALS\_Overload=0, AMFI\_reject=0\). UniXNU Bench AV1 SW was traced to upstream PiPiGaui/UniXNU-Bench frontend/js/detector.js requesting av01.0.08M.08 \(Level 4.0, maxFramerate=30.0\) at 60 fps and falling back to hardcoded 'sw'.
 
 ### Completion criteria {#gpu-completion}
 
-- Metal 36/36 suite, persistent shader cache, zero-timeout GPU IRQ wakeup, and clean Safari H.264 hardware video startup verified on hardware.
+- Metal 36/36 suite, persistent shader cache, zero-timeout GPU IRQ wakeup \(FULL\), and H.264/HEVC/VP9/AV1 hardware video decode verified on hardware.
 
 ### Current limits {#gpu-limits}
 
-- AV1 \(av01\) 8/10-bit hardware decode \(Phase 3C-16\) and long-running LIVE GPU\_IRQ tmo observations remain open; av01 stays honestly reported as unsupported until implemented.
+- Long-running LIVE GPU\_IRQ tmo observations, optional dedicated 10-bit AV1 and 3840x2160 AV1 UC open OK captures, and committing PeridotVideoFix.mm locally in external NativeMetal remain open.
 
 ### Next action {#gpu-next_action}
 
-- Implement and validate AV1 \(av01\) 8/10-bit VPU30 hardware decode in Phase 3C-16 using stock SM8635 cliffs\_vdec\_\*\_av1 tables.
+- Capture optional 10-bit AV1 / 3840x2160 AV1 UC open OK logs and investigate long-running LIVE GPU\_IRQ tmo.
 
 ### Evidence {#gpu-evidence}
 
-- `device`: [Metal 36/36, VP9 HW, AV1 -, 4K60 VP9 smooth with zero green lines, locked A/V sync \(piqca +60.0/+37.0/+129.0 ms\), IRIS-f393 stg=10 err=0 fsr=0/0 hw=2774.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/peridot-milestones.json)
-  Command: <code>V57AP Phase 3C-6 GPU/AIR_CACHE/Iris Safari video test (capture 20261229-075838-065)</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
-- `host`: [PeridotIris \(\_\_DATA,\_\_data\)==0 B, PeridotGpuProbe&lt;=48 B, NativeAdrenoPublish&lt;=16 B.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/host-verification.json)
-  Command: <code>cross-clang PeridotIris.cpp PeridotGpuProbe.cpp NativeAdrenoPublish.cpp</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
+- `device`: [Metal 36/36, H.264/HEVC/VP9 HW, AV1 HW verified on YouTube \(reusedInt=1, VP9 1440p 1055/1055, AV1 1080p 339/339, IRIS-f393 stg=10 err=0 fsr=0/0 hw=1878\).](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/peridot-milestones.json)
+  Command: <code>V57AP Phase 3C-16 Build #6 YouTube AV1/VP9 &amp; Bench test (captures 20261231-090226-211, 090557-227, 090727-187)</code>. Revision: `d940b536aeb6ecb3d437fa292c1ff2e6996d0346`.
+- `host`: [PeridotIris.o \(\_\_DATA,\_\_data\)==0 B; source parity 0 B diff across PeridotIris.cpp, PeridotIrisAbi.h, PeridotVideoFixEarly.c.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/host-verification.json)
+  Command: <code>otool -l __DATA,__data audit on PeridotIris.o</code>. Revision: `d940b536aeb6ecb3d437fa292c1ff2e6996d0346`.
 
 ## Network {#network}
 
@@ -412,7 +413,7 @@ Components: `AirNir`.
 
 ### Evidence {#network-evidence}
 
-- `device`: [Wi-Fi scan-cancel speedup active; BT-f334 stg=6 err=0, AirPods Pro 3 spatial audio &amp; head tracking verified \(captures 20261229-200456-447, 20261230-233606-349\).](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/peridot-milestones.json)
+- `device`: [Wi-Fi scan-cancel speedup active; BT-f334 stg=6 err=0, AirPods Pro 3 spatial audio &amp; head tracking verified \(captures 20261229-200456-447, 20261230-233606-349\).](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/peridot-milestones.json)
   Command: <code>V57AP Phase 3C-6 Wi-Fi &amp; daemon stability capture (20261229-075838-065)</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
 
 ## cellular {#cellular}
@@ -453,9 +454,9 @@ Components: `AirNir`.
 
 ### Evidence {#cellular-evidence}
 
-- `device`: [MPSS-f459: stg=14 plmn=460-11 ip=10.22.32.45 dds=1; cellular browsing verified and boot alert gone.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/peridot-milestones.json)
+- `device`: [MPSS-f459: stg=14 plmn=460-11 ip=10.22.32.45 dds=1; cellular browsing verified and boot alert gone.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/peridot-milestones.json)
   Command: <code>V57AP Phase 3B-3C-6 China Telecom cellular capture (20261229-075838-065)</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
-- `host`: [PASS: \(\_\_DATA, \_\_data\) == 0 B and AMP/non-AMP thread offsets verified in disassembly.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/host-verification.json)
+- `host`: [PASS: \(\_\_DATA, \_\_data\) == 0 B and AMP/non-AMP thread offsets verified in disassembly.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/host-verification.json)
   Command: <code>cross-clang PeridotBaseband.cpp PeridotMpss.cpp (-D__ARM_AMP__=1 &amp; -U__ARM_AMP__)</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
 
 ## Audio {#audio}
@@ -493,12 +494,12 @@ Components: `AirNir`.
 
 ### Next action {#audio-next_action}
 
-- Keep 512-frame BuiltIn Speaker buffer and AirPods Pro 3 BTAudioHALPlugin regression-tested during Phase 3C-16.
+- Keep 512-frame BuiltIn Speaker buffer and AirPods Pro 3 BTAudioHALPlugin regression-tested across Phase 3D changes.
 
 ### Evidence {#audio-evidence}
 
-- `device`: [DO\_IO frames=512, HALS\_Overload=0 \(TSENS soc=69.6C\), AUDDSP er=0, clean 4K60 VP9 speaker audio.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/peridot-milestones.json)
-  Command: <code>V57AP Phase 3C-15 Build #13 &amp; 92.26 MiB pre-flash audio verification (20261230-231803-318, 20261230-233606-349)</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
+- `device`: [DO\_IO\#0..4 frames=512, HALS\_Overload=0, AUDDSP er=0, clean AV1/VP9 speaker audio.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/peridot-milestones.json)
+  Command: <code>V57AP Phase 3C-16 92.26 MiB pre-flash audio verification (20261231-112600-583)</code>. Revision: `d940b536aeb6ecb3d437fa292c1ff2e6996d0346`.
 
 ## Power {#power}
 
@@ -538,7 +539,7 @@ Components: `AppleKeyStoreState`.
 
 ### Evidence {#power-evidence}
 
-- `device`: [TSENS soc=39.8C and BATT\_PWR=-794mW steady state verified on device.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/peridot-milestones.json)
+- `device`: [TSENS soc=39.8C and BATT\_PWR=-794mW steady state verified on device.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/peridot-milestones.json)
   Command: <code>V57AP Phase 3C-6 thermal &amp; power telemetry (capture 20261229-075838-065)</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
 
 ## Image assembly {#packaging}
@@ -580,8 +581,8 @@ Components: `XnuPrelink`.
 
 ### Evidence {#packaging-evidence}
 
-- `host`: [ALL PRE-PUSH CHECKS PASSED \(980/1000 B args, 26 patch entries, 3-target package.sh dry-run, DTC, and magic-byte zero-binary scan\).](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/host-verification.json)
-  Command: <code>python3 -B scripts/pre-push-check.py</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
+- `host`: [ALL PRE-PUSH CHECKS PASSED \(980/1000 B args, 26 patch entries, 3-target package.sh dry-run, DTC, and magic-byte zero-binary scan\).](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/host-verification.json)
+  Command: <code>python3 -B scripts/pre-push-check.py</code>. Revision: `d940b536aeb6ecb3d437fa292c1ff2e6996d0346`.
 
 ## Diagnostics {#diagnostics}
 
@@ -615,11 +616,11 @@ Components: `XnuPrelink`.
 
 ### Next action {#diagnostics-next_action}
 
-- Capture USB CDC evidence for Phase 3C-15 post-flash cold boot and Phase 3C-16 AV1 decode.
+- Capture optional 10-bit AV1 / 3840x2160 AV1 UC open OK logs and monitor cold-boot UEFI stability.
 
 ### Evidence {#diagnostics-evidence}
 
-- `device`: [ADDON f=-1 wr=0 \(92m\) / f=1217 \(138m\), PROBE16K 8/8, MEM sane=10030MiB, DO\_IO frames=512, HALS\_Overload=0, IRIS-f393 hw=2774 fsr=0/0, DISP\_DFPS 118.9 Hz, MPSS 460-11 verified.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/edec466af41e915a100d6736a958f06e080ca173/evidence/peridot-milestones.json)
-  Command: <code>USB CDC serial capture (20261229-075838-065)</code>. Revision: `26d9f0093bad0cdbeb2189decf2df43cc0b8bf12`.
+- `device`: [ADDON f=-1 wr=0 \(92m\) / f=1217 \(138m\), PROBE16K 8/8, MEM sane=10030MiB, DO\_IO frames=512, HALS\_Overload=0, IRIS-f393 AV1/VP9 hw=1878 fsr=0/0 reusedInt=1, DISP\_DFPS 117.5 Hz, MPSS 460-11 verified.](https://github.com/CheeseMashiro/UniXNU-peridot/blob/64a7c25b0e10c1e2ebfc40cf98a714e42b40dba9/evidence/peridot-milestones.json)
+  Command: <code>USB CDC serial capture (20261231-090727-187, 20261231-112600-583)</code>. Revision: `d940b536aeb6ecb3d437fa292c1ff2e6996d0346`.
 
 </div>

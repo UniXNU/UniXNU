@@ -227,7 +227,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Xiaomi MIX Flip](/devices/models/ruyi) | ruyi | SM8650 | 4 |
 | [Xiaomi Mi 6](/devices/models/sagit) | sagit | MSM8998 | 3 |
 | [OnePlus 11 5G CPH2451](/devices/models/salami) | salami | SM8550 | 1 |
-| [Xiaomi Pad 6S Pro](/devices/models/sheng) | sheng (community) | SM8550 | 62 |
+| [Xiaomi Pad 6S Pro](/devices/models/sheng) | sheng (community) | SM8550 | 63 |
 | [Xiaomi Pad 6S Pro \(macOS\)](/devices/models/sheng-macos) | sheng-macos | SM8550 | 1 |
 | [Xiaomi 14 Pro 23116PN5BC](/devices/models/shennong) | shennong | SM8650 | 4 |
 | [Xiaomi Mi 8 SE](/devices/models/sirius) | sirius | SDM710 | 4 |

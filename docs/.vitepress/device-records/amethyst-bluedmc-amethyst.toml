@@ -538,7 +538,7 @@ inputs = [
 ]
 configuration = [
   "No cellular component is selected.",
-  "Only the shared rail owner is built (ModemShared.h, ModemCore.c); ModemOff.c stands in for the modem driver, which is not in this tree.",
+  "The modem driver (package/modem) is built but does nothing without /chosen amethyst-modem=N; the firmware is read from the phone's own modem partition, read-only. Not started on the phone yet.",
 ]
 procedure = [
   "Inventory the modem firmware and the remoteproc/QRTR path on Android.",
@@ -746,6 +746,7 @@ findings = [
   "pack-log.py --aks adds sheng-aks=1; --fb-gpu adds sheng-fb-gpu=1 sheng-vsync=120 and requires --gpu-addon.",
   "The GPU archive pinned in scripts/prepare-d94-gpu-link.py is older than patches/native-adreno: a810-map-here and a810-accelerator-class-family need it built and qualified again.",
   "patches/gpu-board/a810-real-clock.patch applies after the thermal and rest-level patches; it is a diagnostic and not in scripts/d94-gpu-compile.py.",
+  "patches/gpu-board/a810-bank-bit-lpddr4.patch and a810-packed-scanout.patch are in the tested local GPU archive but not in scripts/d94-gpu-compile.py; a810-submit-retry.patch is in both.",
 ]
 completion = [
   "Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit.",

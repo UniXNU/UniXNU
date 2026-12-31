@@ -51,6 +51,7 @@ evidence = [
   { kind = "source", reference = "sources/README.md", result = "The firmware packages, the GPU driver, the older Metal driver, hardware video and the visionOS bluetoothd tools as patches on public revisions; fetch.py rebuilt the four that are commits from GitHub with the same trees as ours; the firmware packages came out the same files, its build from there has not been tried." },
   { kind = "source", reference = "sources/Adreno830.patch", result = "Now with 64 GiB of GPU addresses: windows of 1 GiB for 55 apps. Dusklight, which stopped at its first buffers with 384 MiB, draws its title scene in tmp/v598-sway.img (2026-12-28). fetch.py makes the same tree." },
   { kind = "source", reference = "sources/Adreno830.patch", result = "v601's driver patch: the GPU's temperature sensors on niobe and the governor's window. fetch.py builds the same tree from the public base." },
+  { kind = "source", reference = "sources/sources.toml", result = "Adreno830.patch and QcomIris.patch renewed on 2026-12-30; fetch.py rebuilds both from their public bases to the same trees." },
 ]
 
 [[area]]
@@ -72,6 +73,7 @@ evidence = [
   { kind = "source", reference = "CLOCK.md", result = "The libraries with a 24 MHz clock, the table of changed words and the kernel patch that applies it." },
   { kind = "source", reference = "scripts/add-clock-fixups.py", result = "The table also takes single words that are not about the clock. The first lets a recentre go on without ARKit's tracking service: on 2026-12-28 holding the Crown left an empty picture on v577 and brought the windows back on v578." },
   { kind = "source", reference = "package/AxrpuckCpuFreq.cpp", result = "While the display is black for want of use, the cores stay at 1.1 GHz and the memory votes are given back; on 2026-12-28 they went from 2707 to 1094 MHz and came back at the first movement." },
+  { kind = "source", reference = "scripts/add-clock-fixups.py", result = "--earlier takes the clock table of an earlier add-on for a Mac without the volume of visionOS at hand; the table is byte for byte the one it had, and the Clock app shows a second as a second on images built so (v645 to v655)." },
 ]
 
 [[area]]
@@ -128,6 +130,8 @@ evidence = [
   { kind = "source", reference = "scripts/storage/grow.py", result = "Data made larger, 16 to 64 GiB (2026-12-28): resized in a copy on a Mac by macOS itself, the 932 changed blocks written from Android with area grow and read back. v587 starts from it, 5760 MiB written and read by a program without a wrong word, where 3.2 GB were free before; the partition table and the blocks beside the area unchanged." },
   { kind = "source", reference = "drivers/QcomXnuUsbDebug/kernel/QcomXnuUsbDebug.c", result = "qcom_usb_debug_lanes_back: after the DisplayPort input gave the fast lanes back, the link was reconnected once and ran at 10 Gbit/s again 8 s after the app had closed (v624). A boot that fell back to high speed by itself, about one in ten, stays there." },
   { kind = "source", reference = "drivers/QcomXnuUsbDebug/tests/test_superspeed.c", result = "The controller halts only when every event is acknowledged; the register model does so now, too, and the old stop routine fails in it as on the puck: in four of the last 40 logs before v628 the first plain reconnect of a boot was followed by off -3 at every attempt, down to USB 2." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Dwc3.c", result = "The block bridge's descriptors and transfers are unchanged by the optional mouse and keyboard: tests/test_block.c passes as before." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Dwc3.c", result = "v643: the block bridge installs apps before and after connections with the mouse and keyboard." },
 ]
 
 [[area]]
@@ -180,6 +184,13 @@ evidence = [
   { kind = "source", reference = "package/AxrpuckDpInCamera.cpp", result = "A fault in the picture ring's IOMMU bank is cleared before each start and every 100 ms: with HUPCF off the bank refuses all later writes, which left four old pictures in turn on v637 after a cable was pulled. v639: a pulled Switch 2 left the same fault, it was cleared, and the Mac's receiver started after it." },
   { kind = "source", reference = "package/AxrpuckDpIn.cpp", result = "The DSP's choice of lanes is acknowledged at once on its own thread: with a Switch 2 9 and 13 ms gave a picture, 120 to 230 ms did not (six tries). v638 works with a Mac; not tried with the console yet." },
   { kind = "source", reference = "package/AxrpuckDpIn.cpp", result = "No question to the bridge for 5 s after the hot plug unless its interrupt pin moves: a question holds its processor for 0.2 s while a Switch 2 trains the link, and of five tries with a finished handshake (v637, v638) the three with a question gave no picture, the two without did. The late acknowledgement named above was not the cause. A pulled cable makes the port a computer's display again. v639, 2026-12-29: a Switch 2 on the first try, and a Steam Deck at once (user)." },
+  { kind = "source", reference = "package/AxrpuckDpIn.cpp", result = "Writing kern.axrpuck_dpin sends a report of a mouse or keyboard to the machine whose screen is shown, over the same port's USB 2 lines; offered with the reconnect that switches the input on. Host checks pass; built for v640, not run yet." },
+  { kind = "source", reference = "package/AxrpuckDpIn.cpp", result = "v643: pointer, both buttons, dragging, wheel and keys from Display Input arrive in a window on the Mac. A receiver that runs without a picture (seen once on v642; asking the bridge again 12 times did not help) is now started again as well; that restart has not been needed since." },
+  { kind = "source", reference = "package/AxrpuckDpInCamera.cpp", result = "v643: the receiver started without a picture, asking the bridge again did not help, and starting the receiver again brought 72 pictures a second." },
+  { kind = "source", reference = "xr/AxrpuckPace.h", result = "visionOS's recorder is told of a picture only while it owes at most one, by the kernel's count of its GPU jobs. Before, films under load ran ahead of their sound by up to 1.5 s in 26 s (20 s in 103 on v643); on v655 five films in a row are within 0.06 s, with 36 pictures a second in a plain scene and 33 beside a video page. The simulation in VisionOSXRTests has the same behaviour." },
+  { kind = "source", reference = "xr/AxrpuckMove.metal", result = "depth_tiles reads the small depth picture instead of 1156 places of the large one: 0.03 instead of 2.7 ms per picture while recording, and the picture of the seat test is the same to the pixel." },
+  { kind = "source", reference = "xr/AxrpuckCapture.h", result = "The recorder's view is drawn for every second of the display's pictures only. With an environment and one window, while recording: GPU 77 instead of 96 percent busy, windows 36 instead of 25 times a second new, films with 36 pictures a second (v655 against v643)." },
+  { kind = "source", reference = "userspace/dpin/app/main.swift", result = "Display Input asks from a clock of its own, not only from the display's ticks: at three drops of 2026-12-30 the interface had stood still for 3.4 to 7.9 s, longer than the 3 s after which the driver switches off. On v655 with a Mac: a made-up standstill of 6 s keeps the picture; closing with the X switches off after 25 s, opening again before that keeps it; ending the app switches off." },
 ]
 
 [[area]]
@@ -209,6 +220,8 @@ evidence = [
   { kind = "source", reference = "package/AxrpuckHeadTrack.h", result = "While the camera tracker holds the upright, the accelerometer no longer tilts the head; the tracker's own lean is corrected by at most 1.5 degrees a second. Checked on the host by headtrack_host.c and headplace_host.c and by a replay of recorded turns; not yet judged by a wearer." },
   { kind = "source", reference = "package/AxrpuckTouch.cpp", result = "The keyboard for keys from the Mac is unplugged ten seconds after the last key: while it is attached visionOS shows a bar without keys. Plugged and unplugged three times in one run, and the full keyboard came up afterwards" },
   { kind = "source", reference = "xr/AxrpuckHandMenu.h", result = "The palm menu: a second press within half a second of the first is not counted, since it closed what had just opened, and a pinch right after the menu came is an ordinary pinch. Tested on 2026-12-29 (v614) with a made-up hand whose fingers bounce: four presses, four second ones ignored." },
+  { kind = "source", reference = "package/AxrpuckButtons.cpp", result = "The date comes from the power chip's running counter (pmk8550 rtc, read only: four bytes with one command, twice, and only when both agree) and an offset kept on the Data volume. Without a network the puck was days behind, and new pictures sorted under old dates; on v651 without a network a film got the real time." },
+  { kind = "source", reference = "package/AxrpuckGlassesUsb.cpp", result = "kern.axrpuck_recorder: how many GPU jobs visionOS's recorder has handed in, for the compositor's pacing (xr/AxrpuckPace.h); read 72 times a second on v655." },
 ]
 
 [[area]]
@@ -232,6 +245,7 @@ evidence = [
   { kind = "source", reference = "package/AxrpuckGpuBoard.cpp", result = "The compositor has its own GPU ring and interrupts other jobs (gpu-preempt, on by default): a film in full screen with an environment draws 72 of 72 pictures a second instead of 57 (v595, 2026-12-28), and reaches the GPU after 0.2 to 0.7 ms instead of 3.5 to 4.2. Needs a NativeMetal that forbids the switch inside tiled passes; without that the GPU hung within a minute. Two new lines every 10 s: gpu switch, gpu wait." },
   { kind = "source", reference = "package/AxrpuckGpuBoard.cpp", result = "v601: the driver reads gpuss-0..7 (tsens1 sensors 5..12) and its governor runs the GPU at 576 to 753 MHz instead of a fixed 576. Film in full screen with an environment: 35 instead of 29 new window pictures a second, 17 instead of 38 ms old; six windows with an environment: 20 instead of 16. GPU at 65 C, no hang." },
   { kind = "source", reference = "scripts/build-axrpuck-gpu.py", result = "The DisplayPort input's two files are built into the board archive with the rest of the port's drivers; warnings are errors (v618 to v623)." },
+  { kind = "source", reference = "sources/Adreno830.patch", result = "native_adreno_recorder_jobs counts the recorder's submissions (test_userclient). Its jobs on the interrupting ring were tried on v653: right times as well, but 2740 instead of 2080 switches in 10 s and the GPU 90 instead of 77 percent busy." },
 ]
 
 [[area]]
@@ -286,6 +300,7 @@ evidence = [
   { kind = "source", reference = "package/AxrpuckVideo.cpp", result = "Votes for both rails are never below nominal (256). All seven steps of VIDEO_CODEC.md passed on 2026-12-26." },
   { kind = "source", reference = "package/AxrpuckVideoIris.cpp", result = "On 2026-12-26 five test films (H.264, HEVC, HEVC with 10 bits, VP9, AV1) decoded to the same bytes as in software, and H.264 and HEVC encoded 90 of 90 pictures (47.7 and 51.5 dB at least). The fault register's table format bits are no fault." },
   { kind = "source", reference = "scripts/axrpuck_video.py", result = "Takes a QcomIris checkout with changes on top of the pinned revision, and says how many." },
+  { kind = "source", reference = "sources/QcomIris.patch", result = "An encoder's refusal of a picture (-12902) made visionOS's recorder delete its film and begin anew. Two programs sending at once shared a record of vt_paravirt_log and read each other's surfaces; they come from the call now. About every second recording was short before; none of 39 has been refused since." },
 ]
 
 [[area]]
@@ -356,6 +371,11 @@ evidence = [
   { kind = "source", reference = "userspace/hands/pinch.h", result = "Pinches of fingers that stay far apart: how much closer they must come grows with the gap that is left. Replayed on the finger gaps of six real sessions with 753 pinches: 48 that never closed are gone, none of the 610 in which the fingers touched" },
   { kind = "source", reference = "userspace/arkit/headspace.h", result = "ARKit's world tracking for installed apps: WorldTrackingProvider runs and queryDeviceAnchor answers from glassesd's head pose. On 2026-12-29 the probe app read the head 1.60 m above its floor with 657 of 657 questions answered, and Dusklight's portal 525 of 525. Anchors, planes and maps are still missing." },
   { kind = "source", reference = "userspace/dpin/app/main.swift", result = "Display Input on 2026-12-29 (v624): a Mac's desktop in a window at 71.6 of 72 pictures a second, 0.6 ms of CPU time each; flat and curved; a tap shows and hides the controls. The pointer and taps need a layer in front that is drawn, if faintly." },
+  { kind = "source", reference = "userspace/dpin/app/remote.swift", result = "Display Input turns pinches, the pointer, the wheel and keyboards into HID reports. Builds; not tried yet." },
+  { kind = "source", reference = "userspace/dpin/app/remote.swift", result = "v643 with a Mac: places correct to a few pixels on the curved screen, with the side bars of a mirrored 1512x982 screen taken out. Pinches and the visionOS keyboard not tried." },
+  { kind = "source", reference = "userspace/dpin/README.md", result = "v643 with a Mac, by hand (2026-12-30): clicks land where one looks, scrolling, right click and visionOS's keyboard work. The signal dropped once during that session; not explained yet." },
+  { kind = "source", reference = "userspace/apps/installer.m", result = "keepClock sets the date forward at most once per boot from the counter and the kept offset; afterwards whoever sets it, usually the network, wins and the offset is kept anew." },
+  { kind = "source", reference = "userspace/dpin/app/main.swift", result = "Display Input asks the driver every half second from a timer, besides its display link, and keeps the input for 25 s in the background. Tried on v655 with a Mac: a standstill of 6 s made on purpose, closing with the X, opening again, ending the app." },
 ]
 
 [[area]]
@@ -376,6 +396,8 @@ evidence = [
   { kind = "source", reference = "host/tools/puck_dev/image.sh", result = "v601 is packed without gpu-level: the driver picks the GPU clock itself (576 to 753 MHz)." },
   { kind = "source", reference = "host/tools/puck_dev/worn.py", result = "Whether somebody wears the glasses is read from the whole log and from the tracker's line too; try.sh with FORCE=1 ignores hands but never a sensor that says worn" },
   { kind = "source", reference = "host/puck.sh", result = "puck.sh collects the log through any number of cable reconnects, as the DisplayPort input causes them; worn.py reads all logs of a start; abscene.sh compares two images in the same scene; visionos.txt lists the Display Input app for the Metal driver. All four used on 2026-12-28 and 2026-12-29 with v617 to v637." },
+  { kind = "source", reference = "scripts/add-clock-fixups.py", result = "--earlier takes the table of an earlier add-on, and the build scripts of xr and userspace/apps keep the programs they patched before, so an image can be built without the volume of visionOS at hand; the table is byte for byte the one it had." },
+  { kind = "source", reference = "host/tools/puck_dev/image.sh", result = "The Mac tools as of v655: image.sh without the volume of visionOS and with variables for single programs, recscene.sh for the cost of a recording, a2s.py for names from the index alone." },
 ]
 
 [[area]]
@@ -406,4 +428,6 @@ evidence = [
   { kind = "source", reference = "package/AxrpuckDpInLink.h", result = "The firmware recognises a Switch 2 by itself on the first plug (log of v632: NS auto-switch, NS2 UVDM done, lane choice 0xFF01A111); our own SET_SOURCEONLY with its reconnect interrupted that, so since v633 it is sent only after 8 s without a picture. Checked by scripts/check-dpin-host.py; the console has not been tried on v633 or later yet." },
   { kind = "source", reference = "package/AxrpuckDpInSound.cpp", result = "Sound of the DisplayPort input (v637, 2026-12-29): the bridge drives I2S clocks and data on lpi_i2s1 (audio pins 6 to 8; clock and word select high in half of all looks, data in a quarter during a tone: 16 bits in words of 32). The DSP records it as slave from interface type 3 (VA), number 0, line SD0, with clock 0x109, 100 periods of 10 ms a second without errors. A tone of -20 dBFS from a Mac arrived with peak 3277 of 32768, and a visionOS recording of the app has 500 Hz mostly left and 1 kHz right." },
   { kind = "source", reference = "package/AxrpuckAudioReach.h", result = "v634 to v636 recorded nothing because the driver cut the DSP's 80 byte answer to a read at 64 bytes and dropped it; package/tests/dpaudio_host.c now parses one of full length." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/kernel/QcomXnuUsbDebug.c", result = "A fourth interface, mouse and keyboard, is part of the gadget while the DisplayPort input is on (tests/test_hid.c). The adapter is built for size on this board (QUD_SMALL_CODE): room for kernel code went from 1148 to 30008 bytes with it." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/kernel/QcomXnuUsbDebug.c", result = "At high speed already, lending the lanes makes no new connection, so the adapter reconnects once for the mouse and keyboard (v642). A plain reconnect enumerated but moved no bulk data and needed a hard reset (v641); with the core programmed again it held each time the app was opened again on v642." },
 ]

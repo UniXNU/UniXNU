@@ -283,6 +283,7 @@ findings = [
   "TILE6_3 depth/stencil mipmap pyramids, XR10 fallback, air.amplification_id, indirect argument buffer encoding, and PredicatedOff Cmp fixes eliminate Weather app crashes and render interactive Air Quality maps.",
   "Removing the fixed 578 MHz ceiling and balancing battery thermal hysteresis eliminates gpu_tcap95 throttle collapses.",
   "Enabling Adreno 840 HWCG (p2s=0x3, rbbm=0x1, gbif_cx=0x20023000) and 160 MHz idle DCVS lowers idle GPU frequency to 162-167 MHz with zero GPU resets.",
+  "Adding unlimited NmAirFunctionDesc.full_name string pool + iOS super-XPC DAG fallback fixes CoreImage 469-913 char AutoLoop stitched kernel truncation and eliminates Photos Live Photo Loop green screen.",
 ]
 completion = [
   "Hardware-accelerated Metal desktop, Safari WebGL 2.0, Camera Metal ISP, games, and Weather run stably with zero GPU hangs.",
@@ -295,7 +296,7 @@ next_action = [
 ]
 evidence = [
   { kind = "source", reference = "drivers/NativeMetalA840/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm", result = "Pure-Native Metal V2 userspace driver for Adreno 840." },
-  { kind = "device", reference = "docs/HARDWARE-VERIFICATION.md", command = "fastboot boot boot-final.img (ios27-main-widgets27-005)", revision = "c55e4aad2bc6574e34fd2a525b6194d90906c808", result = "Verified Adreno 840 Pure-Native Metal V2, zero Turnip, 2706/2706 jobs retired, Weather/AQI interactive map and 31-minute zero-panic soak." },
+  { kind = "device", reference = "docs/HARDWARE-VERIFICATION.md", command = "fastboot boot boot-final.img (ios27-main-heic-enc-005)", revision = "0f6a0400b76c518aece3ad88c1800bc97ca36feb", result = "Verified Adreno 840 Pure-Native Metal V2, zero Turnip, 2706/2706 jobs retired, Weather/AQI map, normal true-color Photos, and Photos Live Photo AutoLoop with zero green screen." },
 ]
 
 [[area]]
@@ -471,13 +472,14 @@ inputs = [
   "Qualcomm SM8850 Iris VPU 4.0 hardware video codec and local vpu40_p4.mbn firmware.",
 ]
 configuration = [
-  "nv=1; kernel driver in package/iris_vpu4/ and VideoToolbox userspace decoders in drivers/IrisVideoDecoders/ (AVD/HEVCH8).",
+  "nv=1; kernel driver in package/iris_vpu4/ (mounting /System/Library/VideoDecoders and /System/Library/VideoEncoders) and VideoToolbox userspace plugins in drivers/IrisVideoDecoders/ (AVD/HEVCH8 + H264H7.videoencoder).",
 ]
 procedure = [
   "Build nezha27-iris-vpu and IrisVideoDecoders; run 7/7 boot silicon selftest, hardware video playback, and HEVC screen recording.",
 ]
 findings = [
   "Iris VPU 4.0 passes 7/7 hardware decode/encode selftests on boot with VTPV GPU->VPU fence synchronization and true-color NEON NV12->BGRA output.",
+  "Keeping PORT_RAW outSlots replenished during HFI drain until FW_LAST fixes Live Photo Loop #2 decode stalls (verified 435/435 and 1320+ continuous frames); unconditional enc_in dcache flush + H264H7.videoencoder fixes WeChat HEIC saving and real-pixel AutoLoop HEVC encoding (44-116 KB IDR frames).",
 ]
 completion = [
   "Hardware H.264/HEVC decoding and hardware HEVC screen-recording encoding work on hardware.",
@@ -490,7 +492,7 @@ next_action = [
 ]
 evidence = [
   { kind = "source", reference = "package/iris_vpu4/NezhaIrisVpu4NativeCore.cpp", result = "SM8850 Iris VPU 4.0 native kernel driver." },
-  { kind = "device", reference = "docs/HARDWARE-VERIFICATION.md", command = "fastboot boot boot-final.img (ios27-main-widgets27-005)", revision = "0e55322cb23e680690994f93fb517fd328095ca5", result = "Verified Iris VPU 4.0 7/7 hardware selftest, H.264/HEVC decode, and HEVC screen recording." },
+  { kind = "device", reference = "docs/HARDWARE-VERIFICATION.md", command = "fastboot boot boot-final.img (ios27-main-heic-enc-005)", revision = "2fdf11c388ea89277cb8199115b3f518ce663d81", result = "Verified Iris VPU 4.0 7/7 selftest, multi-round Live Photo Loop decode (435/435, zero stall), real-pixel HEVC encode (nzY=256/nzUV=128, 44-116 KB), and WeChat HEIC image saving via H264H7.videoencoder." },
 ]
 
 [[area]]

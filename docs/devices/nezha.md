@@ -6,7 +6,7 @@
 
 Xiaomi 17 Ultra \(nezha, Snapdragon 8 Elite Gen 5 / SM8850, Adreno 840\) runs iOS 27.0.1 \(24A446, arm64e, 4 KiB pages\) and iPadOS 17.7.11 \(21H461\) via UniXNU Format 2 without modifying Android partitions, using pinned-file UFS storage, Pure-Native Metal V2, DPU direct scanout, Wi-Fi 7, Iris VPU 4.0, triple rear + front cameras, dual-SIM cellular baseband, audio, Bluetooth, GNSS, sensors, haptics, and SC8585 fast charge.
 
-Source record: [porting.toml](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/porting.toml), `0e9446df2162b83de8ef5dbce22fcb0ab1744a27`.
+Source record: [porting.toml](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/porting.toml), `680574867719cb14d8566f0db32bfee0ce01dbbb`.
 
 This page is generated from the device record.
 
@@ -80,8 +80,8 @@ Components: `XnuPrelink`, `SoftwareAES`, `AppleKeyStoreState`.
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [Format 2 board configuration for Xiaomi 17 Ultra \(SM8850\).](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/board.toml)
-- `device`: [Verified stable boot to iOS 27 desktop with SoftwareAES 0x8a4, AppleKeyStoreState, and NezhaMiniAcm active.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Format 2 board configuration for Xiaomi 17 Ultra \(SM8850\).](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/board.toml)
+- `device`: [Verified stable boot to iOS 27 desktop with SoftwareAES 0x8a4, AppleKeyStoreState, and NezhaMiniAcm active.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## Firmware and boot {#firmware}
@@ -125,8 +125,8 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [Authenticated pinned-file UEFI payload loader with cold-boot USB PHY bring-up.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/uefi/nezhaPkg/Drivers/NezhaPinnedBootDxe/NezhaPinnedBootDxe.c)
-- `device`: [12.59 MiB loader022 verified 1344/1344 payload chunks from UFS and booted straight to iOS 27 desktop.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Authenticated pinned-file UEFI payload loader with cold-boot USB PHY bring-up.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/uefi/nezhaPkg/Drivers/NezhaPinnedBootDxe/NezhaPinnedBootDxe.c)
+- `device`: [12.59 MiB loader022 verified 1344/1344 payload chunks from UFS and booted straight to iOS 27 desktop.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-small-main.img (loader022)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## CPU and interrupts {#cpu}
@@ -168,8 +168,8 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [SM8850 CPU frequency scaling and thermal governor implementation.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/cpu/NezhaCpu.c)
-- `device`: [All 8 cores online with PSCI 1.1 OSI cluster retention \(0x01000054 rc=0\), Canoe 6+2 WALT DVFS, fast\_kern=0, and zero panics.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [SM8850 CPU frequency scaling and thermal governor implementation.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/package/cpu/NezhaCpu.c)
+- `device`: [All 8 cores online with PSCI 1.1 OSI cluster retention \(0x01000054 rc=0\), Canoe 6+2 WALT DVFS, fast\_kern=0, and zero panics.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-thermal-opt-003 / ios27-main-net-unblock-002)</code>. Revision: `fef61822eb6f192e4f0552d16d024ea9c2ed1308`.
 
 ## Memory and DMA {#memory}
@@ -211,8 +211,8 @@ Components: `ArmSmmu4K`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [Board memory banks and reserved-memory map for Xiaomi 17 Ultra.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/dts/nezha.dts)
-- `device`: [Verified 13 GiB RAM map with zero VMFAIL and zero SMMU faults.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Board memory banks and reserved-memory map for Xiaomi 17 Ultra.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/dts/nezha.dts)
+- `device`: [Verified 13 GiB RAM map with zero VMFAIL and zero SMMU faults.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## Storage and root {#storage}
@@ -253,8 +253,8 @@ Components: `ShengUfs`, `VirtioMmioBlock`, `VerifiedRoot`, `RamBlock`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [Extent-verified pinned-file reader/writer for non-destructive dual-boot storage.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/tools/pinfile/pinfile.c)
-- `device`: [Read-only UFS root and 128 GiB persistent APFS Data mounted and cleanly unmounted back to Android.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Extent-verified pinned-file reader/writer for non-destructive dual-boot storage.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/tools/pinfile/pinfile.c)
+- `device`: [Read-only UFS root and 128 GiB persistent APFS Data mounted and cleanly unmounted back to Android.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## Display {#display}
@@ -295,8 +295,8 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [SM8850 IOMFB and DPU direct scanout integration.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/LegacyDisplayProbe.cpp)
-- `device`: [Verified DPU DIRECT 120.2 Hz PLL zero-copy scanout, landscape rotation, backlight, and ALS.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [SM8850 IOMFB and DPU direct scanout integration.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/package/LegacyDisplayProbe.cpp)
+- `device`: [Verified DPU DIRECT 120.2 Hz PLL zero-copy scanout, landscape rotation, backlight, and ALS.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## Input {#input}
@@ -338,8 +338,8 @@ Components: `QcomGeniSpi`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [Dedicated NativeNezhaButtons Consumer Control \(0x0c/0x01\) in-kernel IOHIDEventDriver + touch HID driver.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/nezha27-input/NativeHidInput.cpp)
-- `device`: [Verified physical volume up/down, system volume HUD, audio volume adjustment, and zero touch regression on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Dedicated NativeNezhaButtons Consumer Control \(0x0c/0x01\) in-kernel IOHIDEventDriver + touch HID driver.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/package/nezha27-input/NativeHidInput.cpp)
+- `device`: [Verified physical volume up/down, system volume HUD, audio volume adjustment, and zero touch regression on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-volkeys27-002 / loader023)</code>. Revision: `65eb4b415b9f6503178b63f71970783a7eb8eca9`.
 
 ## GPU {#gpu}
@@ -367,6 +367,7 @@ Components: `AdrenoFirmware`, `AdrenoPM4`.
 - TILE6\_3 depth/stencil mipmap pyramids, XR10 fallback, air.amplification\_id, indirect argument buffer encoding, and PredicatedOff Cmp fixes eliminate Weather app crashes and render interactive Air Quality maps.
 - Removing the fixed 578 MHz ceiling and balancing battery thermal hysteresis eliminates gpu\_tcap95 throttle collapses.
 - Enabling Adreno 840 HWCG \(p2s=0x3, rbbm=0x1, gbif\_cx=0x20023000\) and 160 MHz idle DCVS lowers idle GPU frequency to 162-167 MHz with zero GPU resets.
+- Adding unlimited NmAirFunctionDesc.full\_name string pool + iOS super-XPC DAG fallback fixes CoreImage 469-913 char AutoLoop stitched kernel truncation and eliminates Photos Live Photo Loop green screen.
 
 ### Completion criteria {#gpu-completion}
 
@@ -382,9 +383,9 @@ Components: `AdrenoFirmware`, `AdrenoPM4`.
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [Pure-Native Metal V2 userspace driver for Adreno 840.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/drivers/NativeMetalA840/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm)
-- `device`: [Verified Adreno 840 Pure-Native Metal V2, zero Turnip, 2706/2706 jobs retired, Weather/AQI interactive map and 31-minute zero-panic soak.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
-  Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `c55e4aad2bc6574e34fd2a525b6194d90906c808`.
+- `source`: [Pure-Native Metal V2 userspace driver for Adreno 840.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/drivers/NativeMetalA840/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm)
+- `device`: [Verified Adreno 840 Pure-Native Metal V2, zero Turnip, 2706/2706 jobs retired, Weather/AQI map, normal true-color Photos, and Photos Live Photo AutoLoop with zero green screen.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
+  Command: <code>fastboot boot boot-final.img (ios27-main-heic-enc-005)</code>. Revision: `0f6a0400b76c518aece3ad88c1800bc97ca36feb`.
 
 ## Network {#network}
 
@@ -427,8 +428,8 @@ Components: `Ath12kWifi`.
 
 ### Evidence {#network-evidence}
 
-- `source`: [WCN7860 Peach HW2.0 Wi-Fi 7 XNU network interface driver.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/NezhaAth12k/WifiNet.cpp)
-- `device`: [Verified WIFI7\_OK at 2882.3 Mbps PHY \(827.5 up / 439.3 down Mbps\), STA PS 100 ms, and NezhaNetHeal 62/62 app network access restored.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [WCN7860 Peach HW2.0 Wi-Fi 7 XNU network interface driver.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/package/NezhaAth12k/WifiNet.cpp)
+- `device`: [Verified WIFI7\_OK at 2882.3 Mbps PHY \(827.5 up / 439.3 down Mbps\), STA PS 100 ms, and NezhaNetHeal 62/62 app network access restored.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-net-unblock-002)</code>. Revision: `fef61822eb6f192e4f0552d16d024ea9c2ed1308`.
 
 ## cellular {#cellular}
@@ -467,8 +468,8 @@ Components: `QcomBaseband`.
 
 ### Evidence {#cellular-evidence}
 
-- `source`: [SM8850 dual-SIM baseband bridge.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/baseband27/bridge/NbSim.h)
-- `device`: [Verified dual-SIM cellular data, SMS, and bidirectional VoLTE voice.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [SM8850 dual-SIM baseband bridge.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/package/baseband27/bridge/NbSim.h)
+- `device`: [Verified dual-SIM cellular data, SMS, and bidirectional VoLTE voice.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## Audio {#audio}
@@ -508,8 +509,8 @@ Components: `NativeIOA2Audio`.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [AudioDSPGraph playback configuration for nezha.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/audio27/tunings/nezha_playback.dspg)
-- `device`: [Verified speaker, earpiece, microphone PCM capture, and VoLTE audio.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [AudioDSPGraph playback configuration for nezha.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/package/audio27/tunings/nezha_playback.dspg)
+- `device`: [Verified speaker, earpiece, microphone PCM capture, and VoLTE audio.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## Power {#power}
@@ -549,8 +550,8 @@ Components: `NativeIOA2Audio`.
 
 ### Evidence {#power-evidence}
 
-- `source`: [SM8850 PMIC/ADC/SPMIv8 and SC8585 fast-charge runtime.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/power27/platform/NezhaPowerRuntime.cpp)
-- `device`: [Verified battery telemetry, 10 s IOPMPowerSource dedup, SC8585 fast charge, and -90 mA \(0.36 W\) idle power.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [SM8850 PMIC/ADC/SPMIv8 and SC8585 fast-charge runtime.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/package/power27/platform/NezhaPowerRuntime.cpp)
+- `device`: [Verified battery telemetry, 10 s IOPMPowerSource dedup, SC8585 fast charge, and -90 mA \(0.36 W\) idle power.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-thermal-opt-003)</code>. Revision: `fef61822eb6f192e4f0552d16d024ea9c2ed1308`.
 
 ## bluetooth {#bluetooth}
@@ -589,8 +590,8 @@ Components: `QcaBluetooth`.
 
 ### Evidence {#bluetooth-evidence}
 
-- `source`: [Qualcomm GENI UART Bluetooth core driver.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/components/QcaBluetooth/src/qbt_core.c)
-- `device`: [Verified WCN7860 Bluetooth bring-up on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Qualcomm GENI UART Bluetooth core driver.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/components/QcaBluetooth/src/qbt_core.c)
+- `device`: [Verified WCN7860 Bluetooth bring-up on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## video {#video}
@@ -605,7 +606,7 @@ Components: `QcomIris`.
 
 ### Configuration {#video-configuration}
 
-- nv=1; kernel driver in package/iris\_vpu4/ and VideoToolbox userspace decoders in drivers/IrisVideoDecoders/ \(AVD/HEVCH8\).
+- nv=1; kernel driver in package/iris\_vpu4/ \(mounting /System/Library/VideoDecoders and /System/Library/VideoEncoders\) and VideoToolbox userspace plugins in drivers/IrisVideoDecoders/ \(AVD/HEVCH8 + H264H7.videoencoder\).
 
 ### Procedure {#video-procedure}
 
@@ -614,6 +615,7 @@ Components: `QcomIris`.
 ### Development findings {#video-findings}
 
 - Iris VPU 4.0 passes 7/7 hardware decode/encode selftests on boot with VTPV GPU-&gt;VPU fence synchronization and true-color NEON NV12-&gt;BGRA output.
+- Keeping PORT\_RAW outSlots replenished during HFI drain until FW\_LAST fixes Live Photo Loop \#2 decode stalls \(verified 435/435 and 1320+ continuous frames\); unconditional enc\_in dcache flush + H264H7.videoencoder fixes WeChat HEIC saving and real-pixel AutoLoop HEVC encoding \(44-116 KB IDR frames\).
 
 ### Completion criteria {#video-completion}
 
@@ -629,9 +631,9 @@ Components: `QcomIris`.
 
 ### Evidence {#video-evidence}
 
-- `source`: [SM8850 Iris VPU 4.0 native kernel driver.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/iris_vpu4/NezhaIrisVpu4NativeCore.cpp)
-- `device`: [Verified Iris VPU 4.0 7/7 hardware selftest, H.264/HEVC decode, and HEVC screen recording.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
-  Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `0e55322cb23e680690994f93fb517fd328095ca5`.
+- `source`: [SM8850 Iris VPU 4.0 native kernel driver.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/package/iris_vpu4/NezhaIrisVpu4NativeCore.cpp)
+- `device`: [Verified Iris VPU 4.0 7/7 selftest, multi-round Live Photo Loop decode \(435/435, zero stall\), real-pixel HEVC encode \(nzY=256/nzUV=128, 44-116 KB\), and WeChat HEIC image saving via H264H7.videoencoder.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
+  Command: <code>fastboot boot boot-final.img (ios27-main-heic-enc-005)</code>. Revision: `2fdf11c388ea89277cb8199115b3f518ce663d81`.
 
 ## camera {#camera}
 
@@ -669,8 +671,8 @@ Components: `QcomIris`.
 
 ### Evidence {#camera-evidence}
 
-- `source`: [Metal Compute ISP shaders for Xiaomi 17 Ultra cameras.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/drivers/NezhaCamera27/userland/NezhaIsp.metal)
-- `device`: [Verified Camera 186 rear triple lenses, front preview, autofocus, flash, 10-step torch, and zero CPU ISP fallback.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Metal Compute ISP shaders for Xiaomi 17 Ultra cameras.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/drivers/NezhaCamera27/userland/NezhaIsp.metal)
+- `device`: [Verified Camera 186 rear triple lenses, front preview, autofocus, flash, 10-step torch, and zero CPU ISP fallback.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `05f9b9caa3497c901e01982ea77b83d70d5f3e24`.
 
 ## sensors {#sensors}
@@ -708,8 +710,8 @@ Components: `QcomIris`.
 
 ### Evidence {#sensors-evidence}
 
-- `source`: [SM8850 LSM6DSV and TCS3760 kernel build recipe.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/scripts/build-nezha27-sensors.py)
-- `device`: [Verified LSM6DSV CoreMotion, orientation auto-rotation, and TCS3760 proximity.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [SM8850 LSM6DSV and TCS3760 kernel build recipe.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/scripts/build-nezha27-sensors.py)
+- `device`: [Verified LSM6DSV CoreMotion, orientation auto-rotation, and TCS3760 proximity.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## haptics {#haptics}
@@ -746,8 +748,8 @@ Components: `QcomIris`.
 
 ### Evidence {#haptics-evidence}
 
-- `source`: [CoreHaptics test app and HAP530 integration.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/haptics27/userland/NezhaHapticsApp.m)
-- `device`: [Verified HAP530 system and CoreHaptics feedback on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [CoreHaptics test app and HAP530 integration.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/package/haptics27/userland/NezhaHapticsApp.m)
+- `device`: [Verified HAP530 system and CoreHaptics feedback on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## gnss {#gnss}
@@ -784,8 +786,8 @@ Components: `QcomIris`.
 
 ### Evidence {#gnss-evidence}
 
-- `source`: [GNSS / CoreLocation companion source.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/drivers/NezhaLocation/NezhaLocation.m)
-- `device`: [Verified GNSS052 QMI LOC fixes on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [GNSS / CoreLocation companion source.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/drivers/NezhaLocation/NezhaLocation.m)
+- `device`: [Verified GNSS052 QMI LOC fixes on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 ## dynamic-island {#dynamic-island}
@@ -825,8 +827,8 @@ Components: `QcomIris`.
 
 ### Evidence {#dynamic-island-evidence}
 
-- `source`: [Zero-UIKit-dependency Dynamic Island userspace implementation.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/drivers/NezhaIsland27/NezhaIsland27.m)
-- `device`: [Verified Dynamic Island dynamic expansion, landscape auto-hide, capture exclusion, and 0-miss LaunchServices/widgets.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Zero-UIKit-dependency Dynamic Island userspace implementation.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/drivers/NezhaIsland27/NezhaIsland27.m)
+- `device`: [Verified Dynamic Island dynamic expansion, landscape auto-hide, capture exclusion, and 0-miss LaunchServices/widgets.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `5756e80802e4ef1ab1934540150e4cbead38a102`.
 
 ## Image assembly {#packaging}
@@ -864,8 +866,8 @@ Components: `QcomIris`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [Standard Format 2 board packaging script.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/scripts/package.sh)
-- `device`: [Verified unified 176 MiB payload and 12.59 MiB loader022 pair on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Standard Format 2 board packaging script.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/scripts/package.sh)
+- `device`: [Verified unified 176 MiB payload and 12.59 MiB loader022 pair on hardware.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `2534dc622bd032237c6300d10372a2f091915a8b`.
 
 ## Diagnostics {#diagnostics}
@@ -902,8 +904,8 @@ Components: `QcomIris`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [Session-validated normal XNU USB shutdown and control bridge.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/package/Nezha27UsbControl.c)
-- `device`: [Verified gap-free 3.58 MiB USB serial capture and 26.3 s clean normal return to Android.](https://github.com/ht94911/UniXNU-nezha/blob/0e9446df2162b83de8ef5dbce22fcb0ab1744a27/docs/HARDWARE-VERIFICATION.md)
+- `source`: [Session-validated normal XNU USB shutdown and control bridge.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/package/Nezha27UsbControl.c)
+- `device`: [Verified gap-free 3.58 MiB USB serial capture and 26.3 s clean normal return to Android.](https://github.com/ht94911/UniXNU-nezha/blob/680574867719cb14d8566f0db32bfee0ce01dbbb/docs/HARDWARE-VERIFICATION.md)
   Command: <code>fastboot boot boot-final.img (ios27-main-widgets27-005)</code>. Revision: `f46b890c4d3e1d8d62fa38606030d900b834d6b2`.
 
 </div>
