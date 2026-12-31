@@ -334,9 +334,11 @@ def generate(dtb, config, *, unique_chip_id=None, data=False, trust=False, addon
     payload, platform = config.get('payload', {}), config.get('adt', {})
     options = payload.get('adt', {})
     memory = [entry for entry in root.children if entry.strings('device_type') == ['memory'] and entry.enabled()]
-    if len(memory) != 1 or len(registers(memory[0])) != 1:
-        raise Error('ADT handoff requires one contiguous DRAM range')
-    dram_base, dram_size = registers(memory[0])[0]
+    banks = [bank for entry in memory for bank in registers(entry)]
+    if not banks:
+        raise Error('ADT handoff requires physical DDR banks')
+    dram_base = min(base for base, size in banks)
+    dram_size = sum(size for base, size in banks)
     if payload.get('dram_size') is not None and int(str(payload['dram_size']), 0) != dram_size:
         raise Error('payload.dram_size differs from the hardware DTS')
     # xnu-12377 takes 4 x 64 seed bytes on ARM and panics with fewer; older kernels read the first 64.
