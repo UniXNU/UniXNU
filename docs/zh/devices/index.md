@@ -207,6 +207,7 @@ fastboot flash boot_a boot-8gb.img
 | [OPPO Reno11 5G \(PJH110, MediaTek MT6896 / Dimensity 8200\) UniXNU bring-up](/zh/devices/models/pjh110) | pjh110 | MT6896 | 1 |
 | [HUAWEI MateBook E 2019 \(SDM850\)](/zh/devices/models/planck) | planck | SDM845 | 1 |
 | [OPPO Find X9 Ultra](/zh/devices/models/pma120) | pma120 | SM8850 | 1 |
+| [Microsoft Surface Pro X（poipu，SC8180X）](/zh/devices/models/poipu) | poipu | SC8180X | 1 |
 | [小米 MIX 2S](/zh/devices/models/polaris) | polaris | SDM845 | 4 |
 | [Nothing Phone \(2\)](/zh/devices/models/pong) | pong | SM8250, SM8475 | 6 |
 | [Xiaomi 12X \(psyche, 2112123AC / 2112123AG\)](/zh/devices/models/psyche) | psyche | SM8250 | 1 |

@@ -207,6 +207,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [OPPO Reno11 5G \(PJH110, MediaTek MT6896 / Dimensity 8200\) UniXNU bring-up](/devices/models/pjh110) | pjh110 | MT6896 | 1 |
 | [HUAWEI MateBook E 2019 \(SDM850\)](/devices/models/planck) | planck | SDM845 | 1 |
 | [OPPO Find X9 Ultra](/devices/models/pma120) | pma120 | SM8850 | 1 |
+| [Microsoft Surface Pro X \(poipu, SC8180X\)](/devices/models/poipu) | poipu | SC8180X | 1 |
 | [Xiaomi Mi MIX 2S](/devices/models/polaris) | polaris | SDM845 | 4 |
 | [Nothing Phone \(2\)](/devices/models/pong) | pong | SM8250, SM8475 | 6 |
 | [Xiaomi 12X \(psyche, 2112123AC / 2112123AG\)](/devices/models/psyche) | psyche | SM8250 | 1 |

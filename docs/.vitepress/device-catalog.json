@@ -815,6 +815,11 @@
     "title_zh": "pma120"
   },
   {
+    "name": "models/poipu",
+    "title": "poipu",
+    "title_zh": "poipu"
+  },
+  {
     "name": "models/polaris",
     "title": "polaris",
     "title_zh": "polaris"
