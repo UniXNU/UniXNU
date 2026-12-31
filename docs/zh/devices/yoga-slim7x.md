@@ -6,7 +6,7 @@
 
 Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 bring-up repository via native ARM64 UEFI.
 
-源记录: [porting.toml](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/porting.toml), `2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5`.
+源记录: [porting.toml](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/e510f2ec92c971fc2e2c824d76036c1109da2594/porting.toml), `e510f2ec92c971fc2e2c824d76036c1109da2594`.
 
 本页按设备记录自动生成。
 
@@ -47,6 +47,7 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
 
 ### 开发经验 {#configuration-findings}
 
+- LICENSE and NOTICE define the default BSD-2-Clause-Patent grant and its exceptions. The stage 1 stub builder carries the corresponding SPDX header.
 - Local firmware staged under the root .cache/firmware directory is ignored by Git; keep proprietary inputs out of the repository.
 - Added XNU object/fakeroot/xnu-work caching and switched the macOS 27.3 GPU addon build in .github/workflows/stage1-kernel.yml to standalone UniXNU/NativeMetal \(NativeAdrenoMetalV2: AIR-&gt;NIR-&gt;IR3 + PM4, zero metal2vulkan/Vulkan/Turnip\).
 - Snapshot 1102 \(\#76, 53b80f1\) hit wrong externalMethod for IOUserClient2022 @IOUserClient.cpp:6721 at 5.345 s from the legacy offline-mobile-graphics-client=1 probe on macOS 27.3 IOMobileFramebufferUserClient. Removed offline-mobile-graphics-client=1 from board.toml and added gpu-owned-coherent=1 explicitly.
@@ -116,6 +117,7 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
 
 ### 开发经验 {#firmware-findings}
 
+- The ESP packer and DarwinBoot patch script carry BSD-2-Clause-Patent headers. Firmware inputs retain their own terms.
 - Expanded memory@80000000 in dts/yoga\_slim7x.dts from 16 GiB \(0x4\_0000\_0000\) to 64 GiB span \(0x10\_0000\_0000\) covering Yoga's high DRAM window \(0x8\_8000\_4000..0xa\_0000\_4000\) so XNU \_wimg\_to\_pte\(VM\_WIMG\_WCOMB\) maps DRAM BOs as Normal NC \(0x44\) instead of Device-GRE \(0x0c\), and extended pack-stage1-esp.py to validate optional GpuAddon ADT slots and 4-module extended TrustCaches.
 - Require the X1E GPUCC base and size as well as chip ID in the packed ADT. No new firmware.
 - Use the pinned matching framebuffer bindings without altering firmware or the original collection.
@@ -234,6 +236,7 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
 
 ### 开发经验 {#display-findings}
 
+- The ESP packer has a separate license from the Android font. Font.h retains its original notice.
 - Fixed build-yoga-display.py patch targets to match the exact pinned GopFramebuffer 2bb3503f0d6206a14011abe5104448e82700f19d NativeLegacyDisplay.cpp \(which uses native\_legacy\_surface\_bounds in validateSwap and transfer\).
 - Snapshot 2208 \(\#85, 9a5a6e7, 125.9 s, panic=0\) cleared the WindowServer SIGABRT loop completely \(zero NMV2ERR errors; only 1 diagnostic iosurface\_xr10\_compat hit: mtlFmt=550 fourcc=0x62336138 plane=0/2 bpr=11776 alloc=27086848 2944x1840\) and WindowServer rendered and submitted 1039 live swaps to NativeLegacyDisplay starting at 99.38 s, all rejected at validateSwap reason=4 because NativeLegacyDisplay only accepted BGRA/'&amp;BGA'/'RGhA' \(fmt=62336138 planes=2 stride=2944 allocation=27086848\). Round \#86 patches NativeLegacyDisplay.cpp in scripts/build-yoga-display.py to accept 2-plane 'b3a8' \(0x62336138\), derive plane-0 stride \(\(surfW\*4+63\)&amp;\~63 = 11776\) when IOSurface::getBytesPerRow\(\) reports plane-1 stride \(2944\), and convert plane-0 32-bit BGR10A2 pixels to BGRA8888 on the 2944x1840 GOP scanout.
 - Snapshot 1214 \(\#76, 53b80f1 without offline-mobile-graphics-client=1, 230.8 s, panic=0\) confirmed SoftwareAES \(IOAES=1\) and YogaEthernet \(IOEth=1\) unblocked WindowServer: WindowServer opened NativeLegacyDisplay \(clients=22, hz=60\), discovered AGXAccelerator, and loaded NativeAdrenoMetal.bundle + Turnip.
@@ -314,6 +317,7 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
 
 ### 开发经验 {#storage-findings}
 
+- The Yoga storage build and USB deployment scripts carry BSD-2-Clause-Patent headers. Generated storage sources retain applicable upstream terms.
 - Snapshot 1855 \(\#81, 7ede8b4, 324.0 s, panic=0\) ran 55625+ root reads \(errors=0\) and 7281+ Data writes \(failures=0\) on 4 GiB contiguous data-journal-7ede8b4.bin while staging the 5-file NativeAdrenoMetalV2 addon \(GPUBundles stage 5, status 0\); \#82 updates only YogaAdrenoRuntime.cpp GPU IRQ/method telemetry leaving USB storage/journal unchanged.
 - Snapshot 1732 \(\#79, db4ad32, 495.0 s, panic=0\) ran 61292 root reads \(1031.1 MB, errors=0\), 2927 Data reads, and 12372 Data writes with failures=0 while delivering the 12088-byte ZAP shader; the \#80 coherence-probe update in YogaAdrenoRuntime.cpp leaves USB storage/journal unchanged.
 - Snapshot 1591 \(\#78, 60e7598, 895.85 s, panic=0\) confirmed yoga\_usb\_read\_zap\(\) delivered the 12088-byte Lenovo 83ED ZAP shader cleanly from external USB while running 55398 root reads \(965.9 MB, errors=0\), 2379 Data reads, and 12217 Data writes with failures=0 across 15 minutes; the \#79 coherence-probe fix in YogaAdrenoRuntime.cpp leaves USB storage/journal unchanged.
@@ -392,15 +396,15 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
   Command: <code>python3 tools/read-yoga-boot-log.py kernel-boot-log.bin</code>. Revision: `aed92f2f6a611d0bc3955121a52a7660930da4da`.
 - `device`: [CRC-valid sequence 14 recorded root disk7s1, SystemOS disk3s1, Data disk2s1 and App disk5s1 mount completion. PID 1 mapped the dyld cache before the VA panic. No launchd child was recorded.](https://github.com/ccmd16/UniXNU-yoga-slim7x/actions/runs/48928727156)
   Command: <code>python3 tools/read-yoga-boot-log.py kernel-boot-log.bin</code>. Revision: `8e34b7d9c248a7c539f42bf8a0333333c0d8f462`.
-- `source`: [Right-port enumeration keeps an enabled SuperSpeed link and has the Snapintosh warm reset fallback. ARM64 syntax checking succeeded.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/package/yoga-usb/xhci.c)
-- `source`: [The host harness produced boot and panic snapshots with the same writer. The decoder verified the snapshot CRC and selected the panic record.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/package/yoga-usb/YogaBootLog.cpp)
-- `source`: [A panic snapshot reports success after the data and commit header are synchronized. The left CDC drain reports success after the connected host completes the queued transfers. The console uses these results to decide when to hold the panic on screen.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/package/yoga-usb/YogaBootLog.cpp)
-- `source`: [Yoga 1fb9bdf stopped at IOService.cpp:5399 while the IOMedia metaclass was absent. The verified kernel contains IOStorageFamily and APFS. A publication request with no parent now waits for a later registry quiet transition if the metaclass is absent.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/patches/xnu/defer-early-media-publication.patch)
-- `source`: [Yoga be61b52 reached BSD root storage setup and APFS module start. The first panic maps to memcpy from the BOT command builder with an unaligned destination at offset 15. The SCSI descriptor now uses byte stores for that DMA mapping.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/package/yoga-usb/usb_msc.c)
-- `source`: [Yoga 0ed4a2c read the right USB disk capacity and started the SourceStorage and Data block devices. NativeUfs timed out waiting for signed SystemOS volume discovery. The transport now validates the dedicated external log region before handing off to media publication.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/package/yoga-usb/YogaUsbTransport.cpp)
+- `source`: [Right-port enumeration keeps an enabled SuperSpeed link and has the Snapintosh warm reset fallback. ARM64 syntax checking succeeded.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/e510f2ec92c971fc2e2c824d76036c1109da2594/package/yoga-usb/xhci.c)
+- `source`: [The host harness produced boot and panic snapshots with the same writer. The decoder verified the snapshot CRC and selected the panic record.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/e510f2ec92c971fc2e2c824d76036c1109da2594/package/yoga-usb/YogaBootLog.cpp)
+- `source`: [A panic snapshot reports success after the data and commit header are synchronized. The left CDC drain reports success after the connected host completes the queued transfers. The console uses these results to decide when to hold the panic on screen.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/e510f2ec92c971fc2e2c824d76036c1109da2594/package/yoga-usb/YogaBootLog.cpp)
+- `source`: [Yoga 1fb9bdf stopped at IOService.cpp:5399 while the IOMedia metaclass was absent. The verified kernel contains IOStorageFamily and APFS. A publication request with no parent now waits for a later registry quiet transition if the metaclass is absent.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/e510f2ec92c971fc2e2c824d76036c1109da2594/patches/xnu/defer-early-media-publication.patch)
+- `source`: [Yoga be61b52 reached BSD root storage setup and APFS module start. The first panic maps to memcpy from the BOT command builder with an unaligned destination at offset 15. The SCSI descriptor now uses byte stores for that DMA mapping.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/e510f2ec92c971fc2e2c824d76036c1109da2594/package/yoga-usb/usb_msc.c)
+- `source`: [Yoga 0ed4a2c read the right USB disk capacity and started the SourceStorage and Data block devices. NativeUfs timed out waiting for signed SystemOS volume discovery. The transport now validates the dedicated external log region before handing off to media publication.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/e510f2ec92c971fc2e2c824d76036c1109da2594/package/yoga-usb/YogaUsbTransport.cpp)
 - `device`: [Both snapshots passed CRC. Sequence 2 recorded SystemOS publication, Data device startup and stage 11 followed by the \_unsafe\_kernel\_text\_initialized assertion. No signed media match or mount was established.](https://github.com/ccmd16/UniXNU-yoga-slim7x/actions/runs/48722065271)
   Command: <code>python3 tools/read-yoga-boot-log.py kernel-boot-log.bin</code>. Revision: `4ded231bec36f94cf84aaa1f95eeaf047a9baa9a`.
-- `source`: [startRoot owns the single IOService start. Observe first completions, verified reads, matching UUID candidates and their ancestry without changing the signed publication gate or triggering a diagnostic panic. Periodic snapshots skip a busy USB lock.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/2ad5ffd9a88fc9cc5e6eb3a124ef29a65edeb5f5/scripts/build-yoga-usb-storage.py)
+- `source`: [startRoot owns the single IOService start. Observe first completions, verified reads, matching UUID candidates and their ancestry without changing the signed publication gate or triggering a diagnostic panic. Periodic snapshots skip a busy USB lock.](https://github.com/ccmd16/UniXNU-yoga-slim7x/blob/e510f2ec92c971fc2e2c824d76036c1109da2594/scripts/build-yoga-usb-storage.py)
 - `device`: [Snapshot 8 passed CRC. All three signed windows matched their providers with 210 verified blocks and no read or integrity errors. APFS completed mounts for Macintosh HD, SystemOS, Data and App. AMFI rejected launchd and dyld with no external caches and the kernel reported PID 1 SIGKILL.](https://github.com/ccmd16/UniXNU-yoga-slim7x/actions/runs/48924135342)
   Command: <code>python3 tools/read-yoga-boot-log.py kernel-boot-log.bin</code>. Revision: `8134a67b17ebff833c783b8eed00aa1111e818fe`.
 
@@ -424,6 +428,7 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
 
 ### 开发经验 {#gpu-findings}
 
+- The GPU add-on build script carries a BSD-2-Clause-Patent header. The MIT headers on the Adreno tools remain in place.
 - Snapshot 2147 \(\#84, 9a9a007, 526.9 s, panic=0\) showed that withholding supportsExtendedXR10Formats alone did not stop macOS 27.3 WindowServer from requesting mtlFmt=550 \(MTLPixelFormatRGB10A8\_2P\_XR10, 2944x1840 usage=0x5, 111 NMV2ERR hits in data-journal-9a9a007.bin\) even with QuartzCore BGRA text-fixup applied \(59.89 s\) and 8-bit SDR NativeLegacyDisplay; GPU/IRQ stayed completely healthy \(fences=1:23/23, cnt=21, rbbm=1 fsr=400 rst=0\). Round \#85 withholds supportsBGR10A2 and isRGB10A2GammaSupported in NativeAdrenoMetalV2.mm, logs exact XR10 IOSurface fourcc/plane/bpr/alloc, and maps XR10 formats \(550/551/554/555 -&gt; Bgr10A2Unorm, plane-1 -&gt; R8Unorm; 552/553 -&gt; Rgba16Float\) in nm\_v2\_map\_mtl\_pixel\_format\(\) so WSCompositeDestinationCreateWithMetalTexture never returns nil / SIGABRT.
 - Snapshot 1998 \(\#83, 1d21b6e, 478.9 s, panic=0\) proved X1E GPU SPI 300 \(INTID 332, level-high\) hardware interrupts live on first try \(Yoga GPU irq init: st=0 rb=a003 rtr=0 cnt=0-&gt;2 nop=1 seen=100000; cnt reached 18 with fences=1:20/20, rbbm=1 fsr=400 rst=0\) and surfaced the exact WindowServer SIGABRT root cause via our nmv2-err.log mirror: every WindowServer instance logged a single error before aborting: 'newTextureWithDescriptor:iosurface:plane: -&gt; nil \(iosurface\_unsupported\_fmt\_or\_dims rc=-1 mtlFmt=550 nmFmt=0 type=2 2944x1840 ...\)'. NativeAdrenoMetalV2.mm:31127 returned supportsExtendedXR10Formats=YES even though nm\_v2\_map\_mtl\_pixel\_format\(\) returns NM\_FMT\_NONE for all XR10 formats \(550..555, including MTLPixelFormatRGB10A8\_2P\_XR10=550\), causing SkyLight WSCompositeDestinationCreateWithMetalTexture to pick mtlFmt=550 and assert on nil. Patched supportsExtendedXR10Formats to NO in tools/build-yoga-gpu-addon-ci.py \(matching UniXNU/AdrenoMetal NativeMetalCapabilities.rs\).
 - Fixed CI \#82 \(c09c433\) kernel freestanding compile in package/yoga-usb/YogaAdrenoRuntime.cpp: removed non-kernel &lt;stdio.h&gt; \(snprintf comes from IOKit/IOLib.h -&gt; libkern/libkern.h\), split the errs ternary snprintf to satisfy -Werror=format-extra-args, and clamped mpos against buffer bounds.
@@ -528,6 +533,7 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
 
 ### 开发经验 {#memory-findings}
 
+- Both QEMU address translation test scripts carry BSD-2-Clause-Patent headers. Test instructions are unchanged.
 - Snapshot 1214 \(\#76, 53b80f1\) confirmed 64 GiB DTS memory span fixed VM\_WIMG\_WCOMB on high DRAM \(pwrup\_pa=8bd28e000 PAR\_EL1=0x44 Normal NC\); board.toml adds gpu-owned-coherent=1 so GPU BOs use hardware IO-coherent WB-IS mappings once proved.
 - Snapshot 1100 \(\#73, e56337e\) exposed that dts/yoga\_slim7x.dts dram-size=0x4\_0000\_0000 \(ending at 0x4\_8000\_0000\) excluded Yoga's 6 GiB owned DRAM window at 0x8\_8000\_4000..0xa\_0000\_4000 from gDramBase/gDramSize, causing \_wimg\_to\_pte\(VM\_WIMG\_WCOMB\) to emit Device-GRE \(0x0c\) instead of Normal NC \(0x44\); verified \_arm\_vm\_init disassembly only uses gDramSize for bounds checks and expanded memory@80000000 reg to 0x10\_0000\_0000.
 - Preserve the existing RAM window. Restrict the optional CX vote mapping to one verified 4 KiB device page and release after readback.
@@ -793,6 +799,7 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
 
 ### 开发经验 {#diagnostics-findings}
 
+- The Yoga boot log reader and ESP tooling carry BSD-2-Clause-Patent headers. Log formats are unchanged.
 - Extended pack-stage1-esp.py to validate optional /chosen/memory-map/GpuAddon slots and 4-module TrustCaches \(3 unchanged 26C5035r Apple modules plus 1 sorted owner module\) while keeping existing console/panic logging intact.
 - Snapshot 605 confirmed watchdogd \(pid 58\) opened IOWatchdog with type=1 rc=0, queried selector=0 rc=0, and exited cleanly with status 0; zero critical exits across 1264 s \(tick=628, report=98\). Extend yoga-gui-progress.patch to log IONameMatch arrays, IOMatchCategory, IOPropertyMatch first key, and fallback dict matches for WindowServer/loginwindow.
 - Snapshot 389 proved all three watchdogd launches failed IOServiceOpen on IOWatchdog with 0xe00002c7 because YogaWatchdog rejected client type \!= 0, then entered critical\_stage=2 \(sync\) at 151.02 s and hit 1024-vnode table exhaustion at 172.81 s. Allow client types 0 and 1 in YogaWatchdog while keeping read-only disabled status and logging opens.
@@ -893,6 +900,7 @@ Lenovo Yoga Slim 7x \(X1E-78-100, Adreno X1-85\): Stage 1 Format 2 macOS 27.3 br
 
 ### 开发经验 {#packaging-findings}
 
+- NOTICE records the source of the UniXNU packaging template and the licenses for Yoga build tools. The package layout is unchanged.
 - The stock ARM64 UEFI external USB ESP is built by .github/workflows/stage1-kernel.yml. The generic scripts/package.sh route calls unixnu release to produce an Android boot image, not the Yoga USB ESP. The device workflow resolves its configured inputs during fetch; there is no checked-in unixnu.lock.
 - Extended tools/build-yoga-gpu-addon-ci.py to withhold supportsBGR10A2 and isRGB10A2GammaSupported alongside supportsExtendedXR10Formats=NO in NativeAdrenoMetalV2.mm, log exact XR10 IOSurface fourcc/plane/bpr/alloc, and map XR10 pixel formats \(550/551/554/555 -&gt; Bgr10A2Unorm + plane-1 R8Unorm, 552/553 -&gt; Rgba16Float\) in rust/native-metal-v2-ffi/src/lib.rs.
 - Patched NativeAdrenoMetalV2.mm supportsExtendedXR10Formats to NO in tools/build-yoga-gpu-addon-ci.py so macOS 27.3 WindowServer does not select unmapped MTLPixelFormatRGB10A8\_2P\_XR10 \(550\) for its 2944x1840 composite destination IOSurface.

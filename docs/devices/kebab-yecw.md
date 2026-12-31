@@ -6,7 +6,7 @@
 
 OnePlus 8T KB2000，XNU 8796.141.3，16 KiB，20H392。已合并原版 IOSurface 和设备仓布局计划，完成主机回放与离线内核构建，尚未做本轮实机验证。
 
-Source record: [porting.toml](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/porting.toml), `8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead`.
+Source record: [porting.toml](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/porting.toml), `3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2`.
 
 This page is generated from the device record.
 
@@ -48,12 +48,12 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Development findings {#configuration-findings}
 
-- 8796 的 481 个板级补丁和 5 个 Xcode 补丁使用一个有序清单。主线 10063 的补丁不参与。0625 至 0627 接在临时 0699 之后，只收口原版 IOSurface 源码路径，不是实机资格。
+- 8796 清单采用 495 个板级补丁和 5 个兼容补丁。0641、0642 来自同板 8d89f94，保留原版 IOKit Sandbox 检查，不含 0643。
 - 官方布局迁移进行中。dts/kebab.dts 与 local.toml.example 已加入仓库，生产 ADT 仍是 scripts/make-kebab-adt.py。布局文件补齐不是资格化里程碑。
 
 ### Completion criteria {#configuration-completion}
 
-- 核对 486 项顺序、内容摘要、版本、构建树和组件依赖。
+- 核对 500 项顺序、内容摘要、版本、构建树和组件依赖。
 
 ### Current limits {#configuration-limits}
 
@@ -65,9 +65,9 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [选用 SM8250、20H392 和独立的 8796 补丁系列。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/board.toml)
-- `source`: [有序清单现为 486 项，含 0625 至 0627 的原版 IOSurface 源码收口补丁。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/patches/xnu/series)
-- `source`: [记录官方布局差距。生产 ADT 仍由 scripts/make-kebab-adt.py 生成。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/docs/OFFICIAL-LAYOUT-MIGRATION.md)
+- `source`: [选用 SM8250、20H392 和独立的 8796 补丁系列。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/board.toml)
+- `source`: [500 项顺序和内容逐一匹配同板 8d89f94 的前 500 项和本轮 16 KiB 构建输入。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/patches/xnu/series)
+- `source`: [记录官方布局差距。生产 ADT 仍由 scripts/make-kebab-adt.py 生成。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/docs/OFFICIAL-LAYOUT-MIGRATION.md)
 
 ## Firmware and boot {#firmware}
 
@@ -90,7 +90,7 @@ Components: `DarwinBoot`.
 ### Development findings {#firmware-findings}
 
 - FD 仅含一个 DarwinBoot，匹配整机编译的 PE。按 nuwa 使用 608 字节命令行，结构大小 0x2e0，使用官方 32 MiB L2 对齐。
-- P33 的 0236、0610 已随 486 项清单回放。DarwinBoot 主机解析通过，未写入 Preboot 或刷写固件。
+- P33 的 0236、0610 已随 498 项清单回放。同步 P33 的 GOP 和背光服务，DarwinBoot 主机解析通过，未写入 Preboot 或刷写固件。
 
 ### Completion criteria {#firmware-completion}
 
@@ -106,8 +106,8 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [编译时断言 BootFlags 位于 0x2d0，MemorySizeActual 位于 0x2d8。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/drivers/DarwinBoot/DarwinBootPkg/Driver/BootArgs.h)
-- `source`: [保留历史启动镜像和预链接摘要，用于核对来源。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/docs/CHECKPOINT-16K-t12keys0615-20261205.md)
+- `source`: [编译时断言 BootFlags 位于 0x2d0，MemorySizeActual 位于 0x2d8。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/drivers/DarwinBoot/DarwinBootPkg/Driver/BootArgs.h)
+- `source`: [保留历史启动镜像和预链接摘要，用于核对来源。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/docs/CHECKPOINT-16K-t12keys0615-20261205.md)
 
 ## CPU and interrupts {#cpu}
 
@@ -143,7 +143,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [包含 KEBAB 的 GIC 和虚拟定时器接入。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/patches/xnu-8796-kebab/0031-gic-vtimer-kebab.patch)
+- `source`: [包含 KEBAB 的 GIC 和虚拟定时器接入。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/patches/xnu-8796-kebab/0031-gic-vtimer-kebab.patch)
 
 ## Memory and DMA {#memory}
 
@@ -179,7 +179,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [KEBAB 设置 \_\_ARM\_16K\_PG\_\_。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/patches/xnu-8796-kebab/0000-kebab-machine-config.patch)
+- `source`: [KEBAB 设置 \_\_ARM\_16K\_PG\_\_。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/patches/xnu-8796-kebab/0000-kebab-machine-config.patch)
 
 ## Storage and root {#storage}
 
@@ -201,6 +201,8 @@ Components: `DarwinBoot`.
 
 - 移除 0490 的首块诊断读取。按同板 1335cfd 同步新 Preboot UUID，重编后通过供体 ABI 检查。
 - 三卷补丁 0615 与 0255、0256 配套回放。P3.1 离线副本的存储 ABI 核对通过 10 个绑定和 22 个桥接槽位，设备卷标识尚未核实。
+- 0640 的独立映射副本再次通过 10 个绑定和 22 个槽位检查。GOP 主机测试使用同目录 ADT 编解码器，未读写设备卷。
+- 0641 包含 Preboot GPU overlay，缺少 staging 属性时不执行该写入。本轮仅主机模拟，默认内核和编译对照均通过存储绑定检查。
 
 ### Completion criteria {#storage-completion}
 
@@ -216,8 +218,8 @@ Components: `DarwinBoot`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [重放三个版本的卷查找实现，正式 Data 查询一致。30 份同板日志均在 disk1s2 匹配 Data，本机工具 3 在该位置匹配 Preboot。0459 补充主机测试通过两组基线并拒绝 18 个错误变体，严格编译仍失败。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/docs/16K-P32-20261227.md)
-- `source`: [提供供体存储类与编译头文件的 ABI 审计。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/scripts/driver-standardization/audit-storage-abi.py)
+- `source`: [重放三个版本的卷查找实现，正式 Data 查询一致。30 份同板日志均在 disk1s2 匹配 Data，本机工具 3 在该位置匹配 Preboot。0459 补充主机测试通过两组基线并拒绝 18 个错误变体，严格编译仍失败。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/docs/16K-P32-20261227.md)
+- `source`: [提供供体存储类与编译头文件的 ABI 审计。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/scripts/driver-standardization/audit-storage-abi.py)
 
 ## Display {#display}
 
@@ -238,8 +240,9 @@ Components: `DarwinBoot`.
 ### Development findings {#display-findings}
 
 - GOP 与缩放脚本使用同一个 ADT 编解码器。主机测试拒绝 6 个非法显示描述和 9 个非法缩放或树结构。启动显示 5 组、CPU 缩放核心 31 例、客户端 15 例和面板呈现 21 例通过。CPU 合成与 GPU 加速的验收独立。
-- 0625 停止发布内置 KebabSurfaceRoot，0626 拒绝把内置 surface ID 当作 compositor 抓帧，0627 把自测改到原版 IOCoreSurfaceRoot 与 IOMobileFramebuffer。主机回放 486 项通过，尚未做实机 ioreg。
+- 0629 和 0631 移除内置 scaler 和 KebabSurface 编译项。0632 只开关原版客户端，0633 从 GOP 读取来源 2 并拒绝来源 3，0634 使用 NLD 垂直同步快照。
 - 16 KiB 内核已链接 GOP 显示库。预链接清单含 IOSurface、IOGPUFamily 和 IOMobileGraphicsFamily，未验收原版表面寿命与后段帧。
+- 回放助手加入 0641 和 0642。kebab GOP 显示入口仍使用原版表面与未发布 AGX 探测路径。
 
 ### Completion criteria {#display-completion}
 
@@ -255,9 +258,9 @@ Components: `DarwinBoot`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [保留线性 CPU framebuffer 路线。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/patches/xnu-8796-kebab/0377-kebab-configure-original-CA-linear-CPU-framebuffer-policy.patch)
-- `source`: [记录原版 IOSurface 双栈残留、0625 至 0627 源码补丁和未完成的实机核对。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/docs/IOSURFACE-MIGRATION.md)
-- `source`: [停止匹配并注册内置 KebabSurfaceRoot，让原版 IOSurface 继续提供 IOCoreSurfaceRoot。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/patches/xnu-8796-kebab/0625-kebab-orig-iosurface-unpublish-builtin-surface-root.patch)
+- `source`: [保留线性 CPU framebuffer 路线。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/patches/xnu-8796-kebab/0377-kebab-configure-original-CA-linear-CPU-framebuffer-policy.patch)
+- `source`: [记录原版 IOSurface 双栈残留、0625 至 0627 源码补丁和未完成的实机核对。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/docs/IOSURFACE-MIGRATION.md)
+- `source`: [停止匹配并注册内置 KebabSurfaceRoot，让原版 IOSurface 继续提供 IOCoreSurfaceRoot。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/patches/xnu-8796-kebab/0625-kebab-orig-iosurface-unpublish-builtin-surface-root.patch)
 
 ## Input {#input}
 
@@ -293,7 +296,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [保留 S3908 触摸驱动。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/patches/xnu-8796-kebab/0119-kebab-touch-s3908.patch)
+- `source`: [保留 S3908 触摸驱动。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/patches/xnu-8796-kebab/0119-kebab-touch-s3908.patch)
 
 ## GPU {#gpu}
 
@@ -315,7 +318,9 @@ Components: `DarwinBoot`.
 
 - 同板 0609 客户端契约和 A6xx 中断解码主机测试通过。Adreno650 089f006 的 11 项测试中 10 项通过，队列控制字检查失败。该版本和 d9113c6 仍要求 4 KiB CPU 页。官方 8518725 有混合页测试，未验证 A650 硬件支持。
 - pipa a45eb59 的 9 组 C++ 主机测试和 0609 基础契约通过。其内核仍要求 4 KiB CPU 页，方法 19 和 21 返回不支持。NativeMetal 9a01f21 的补丁可应用，A740 PM4 主机回归通过。
-- P33 离线构建编译并链接了 33 个 A650 对象，固件输入仅在本机使用。未进行设备绘制或桌面合成测试。
+- P33 0640 构建归档了 35 个 A650 对象。已核对 20H392 两张虚表的布局、5 个入口摘要与 3 个绑定。AGXAccelerator 延迟初始化，未启用发布。插件 a62c1f8 的 iOS 构建通过，610 个导入匹配 20H392，尚未在设备上加载。
+- 0642 主线与 alioth 编译对照均完成预链接。r514 插件 613 个导入匹配，126 项 Rust 测试和 589 项挂载模拟通过。旧 owner 记录拒绝新包。
+- 20H392 QuartzCore 四组参考样本的 7 个独立阶段输入均生成 A650 IR3。隐式 imageblock 有 4 个拒绝，实际桌面着色器参数与像素结果待验。
 
 ### Completion criteria {#gpu-completion}
 
@@ -328,14 +333,17 @@ Components: `DarwinBoot`.
 
 ### Next action {#gpu-next_action}
 
+- 查找保留原版安全检查且适配 kebab GOP 实际启动路径的同板注册实现。现有 16K 内核没有读取 hios-gpu-metal 的入口。
 - 查找同时满足内核参数间隔检查、32 MiB 物理基址对齐、版本 2 内存表和独立低地址 DMA 保留记录的同板 EFI 与测量流程。保留 CPU 显示路径，不回退 EFI。
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [主机调用同板编码器所得 72 字节策略匹配 0592、0593 和 0606 记录。当前加载器没有在参数页偏移 0x300 和 0x380 写入两项必需记录。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/docs/16K-P32-20261227.md)
-- `source`: [GMU 解析和四项固件的 ADT 内存往返通过。当前 DarwinBoot 的 16 KiB 间隔在原版 KldcCapture 主机复现中返回 4，旧版 4 KiB 间隔和空保留记录返回 1。本地独立 EFI 及 87 份同布局启动镜像中的两种加载器均未匹配 0592。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/docs/16K-P32-20261227.md)
-- `source`: [列出客户端版本、混合页测试、pipa 提交能力及失败项。公开来源的 GMU、SQE 和两份 ZAP 原件均符合编译树的长度与完整摘要。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/docs/16K-P32-20261227.md)
-- `source`: [历史 Soft GPU 记录只覆盖部分初始化步骤。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/docs/16K-BRING-UP-20261203.md)
+- `source`: [主机调用同板编码器所得 72 字节策略匹配 0592、0593 和 0606 记录。当前加载器没有在参数页偏移 0x300 和 0x380 写入两项必需记录。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/docs/16K-P32-20261227.md)
+- `source`: [GMU 解析和四项固件的 ADT 内存往返通过。当前 DarwinBoot 的 16 KiB 间隔在原版 KldcCapture 主机复现中返回 4，旧版 4 KiB 间隔和空保留记录返回 1。本地独立 EFI 及 87 份同布局启动镜像中的两种加载器均未匹配 0592。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/docs/16K-P32-20261227.md)
+- `source`: [列出客户端版本、混合页测试、pipa 提交能力及失败项。公开来源的 GMU、SQE 和两份 ZAP 原件均符合编译树的长度与完整摘要。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/docs/16K-P32-20261227.md)
+- `source`: [历史 Soft GPU 记录只覆盖部分初始化步骤。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/docs/16K-BRING-UP-20261203.md)
+- `source`: [记录 0640 的预链接摘要、主机测试与 M4 冲突。未验证真实应用。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/docs/GPU-16K-20261231.md)
+- `source`: [两种预链接内核、r514 导入核对、权限回归与尚未实测的 M4 入口。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/docs/GPU-M4-20H392.md)
 
 ## Network {#network}
 
@@ -371,7 +379,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#network-evidence}
 
-- `source`: [网络功能仍缺完整实机验收。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/README.md)
+- `source`: [网络功能仍缺完整实机验收。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/README.md)
 
 ## Audio {#audio}
 
@@ -407,7 +415,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [历史记录区分音量键 HID 和音频用户态。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/docs/16K-BRING-UP-20261203.md)
+- `source`: [历史记录区分音量键 HID 和音频用户态。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/docs/16K-BRING-UP-20261203.md)
 
 ## Power {#power}
 
@@ -443,7 +451,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#power-evidence}
 
-- `source`: [保留现有 RTC 处理。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/patches/xnu-8796-kebab/0611-kebab-rtc-sheng-counter-regress.patch)
+- `source`: [保留现有 RTC 处理。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/patches/xnu-8796-kebab/0611-kebab-rtc-sheng-counter-regress.patch)
 
 ## Image assembly {#packaging}
 
@@ -467,6 +475,7 @@ Components: `XnuPrelink`.
 
 - 主线 0ac4483 缺少 --relocation-profile。使用设备提供的组件对同一 P3 原生内核回放，两阶段均逐字节一致。
 - scripts/package.sh 与 package.yml 已加入官方布局位置。干净公开检出仍不能复现可刷镜像，打包脚本失败关闭。
+- ioaccelerator-base-abi-20H392.json 对应本轮预链接的 IOGPUFamily 代码摘要。未封装启动镜像。
 
 ### Completion criteria {#packaging-completion}
 
@@ -482,8 +491,8 @@ Components: `XnuPrelink`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [提供 20H392 的重定位参数接口。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/scripts/p1-run/prelink-fix/emit_prelink.py)
-- `source`: [官方打包入口失败关闭，公开检出不能产出可刷镜像。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/scripts/package.sh)
+- `source`: [提供 20H392 的重定位参数接口。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/scripts/p1-run/prelink-fix/emit_prelink.py)
+- `source`: [官方打包入口失败关闭，公开检出不能产出可刷镜像。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/scripts/package.sh)
 
 ## Diagnostics {#diagnostics}
 
@@ -503,7 +512,8 @@ Components: `XnuPrelink`.
 
 ### Development findings {#diagnostics-findings}
 
-- 移除 0485、0487、0488 与 0490 定位补丁，不新增探针。
+- 移除 0485、0487、0488、0490 和 0699。保留同板 0637 至 0640 的零亮度保护和显示属性诊断。
+- 保留同板 0641、0642 的 overlay 和外部模块只读报告入口，未向手机发送命令。
 
 ### Completion criteria {#diagnostics-completion}
 
@@ -519,6 +529,6 @@ Components: `XnuPrelink`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [保留 USB 控制台。](https://github.com/yecw/UniXNU-kebab/blob/8b47bc9d9d3c8eb3aa841aebbdf8dc583f4aaead/patches/xnu-8796-kebab/0092-kebab-usb-console.patch)
+- `source`: [保留 USB 控制台。](https://github.com/yecw/UniXNU-kebab/blob/3aa4401ce7a5c48d317adf5975ec95b2ba1e19a2/patches/xnu-8796-kebab/0092-kebab-usb-console.patch)
 
 </div>

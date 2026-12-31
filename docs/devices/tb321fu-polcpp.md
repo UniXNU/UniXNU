@@ -6,7 +6,7 @@
 
 Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload build here. Every image boots from RAM with fastboot boot, and every watchdog bite lands in fastboot. Stages 1 to 4b \(2026-12-07 and 2026-12-08\): the a97c57c UEFI draws the UniXNU menu, the stage 2 image \(boot image sha256 a5b03f08\) boots the payload to DarwinBoot's hand-off, and the stage 3 images \(d22b338c and 0a8ff0a6\) run the kernel to its wait for the root device, the deadline bite and the hang bite each landing in fastboot. The stage 4 image \(038d5e92\) puts the kernel console on the USB cable, the stage 4-smp image \(1bb845b6\) runs all eight cores to the deadline, and the stage 4b image \(f6d9e8e7\) reaches the same deadline with slot a active. Stage 5 \(2026-12-09, port 1aa572f\): the kernel reads the bounds of userdata \(stage 5a image 3bc6f1df\), MicroOS writes the root image to userdata and reads it back byte equal, and the kernel reads all three of its windows as built \(stage 5c image 9abe38ba\). Stage 6 \(2026-12-09, port 24ec971\): the kernel mounts the root from the OS window, a bare APFS container with no partition map, mounts Data and starts launchd \(stage 6a image c4e8f711\). The boot log lands in its window at the end of userdata, and MicroOS reads it back \(stage 6b image 2f8df811\). Data persists across boots in the store: the second boot mounts the checkpoint the first one wrote \(stage 6c-first image 24557af2, then stage 6c image ffe0fad9\). Without the owner tool each stage 6 boot ends about 122 s in, at launchd's mount-phase-1: Apple's apfs\_boot\_util cannot make a VM volume on the read only root, and launchd panics. With UniXNU's owner apfs\_boot\_util in its place, mount-phase-1 and mount-phase-2 run it, the boot tasks go on to init\_exclavekit, and about 1 s later launchd exits with SIGABRT, which ends the boot \(2026-12-09, port 32aafd1, stage 6c-first image c8834377\). Before its first boot task launchd prints failed to find AppleKeyStore service. Stages 7c-first and 7c add the key store service \(2026-12-10, port 95139c1\); the first boot of 7c-first with it still ended in launchd's SIGABRT, and the initproc trace placed the abort in libsystem\_darwin's os\_lockdown\_mode\_enabled. tb321fu-lockdown-mode-state-public.patch adds security.mac.lockdown\_mode\_state\_public, after which launchd passes Early boot complete and starts WindowServer \(stage 7c-first image cc9d977d\). Stages 7f-first and 7f add the display; WindowServer runs to the 480 s deadline without opening it \(stage 7f-first image 81277da5\). The next port starts the software AES provider and the Ethernet controller WindowServer waits on, and WindowServer opens the display and aborts on SkyLight's No suitable Metal devices present after 30 seconds \(stage 7g-first image 46730694; the crash trace at 28d702f6 names it\). Stages 7i-first to 7p carry the GPU ladder from the GMU through the command processor, zap shader and Metal device, the half float copy controls, all eight cores with ArmCpu's SPI IPIs, and 7p's performance level 8, fb-half-rate 20 and awake job. Stages 7l-first to 7n-first booted the level 10 device; 7o-first and 7p have not booted.
 
-Source record: [porting.toml](https://github.com/PolCPP/unixnu-y700-gen3/blob/f44a7e0836b2fdad2727b9c5b1f32adb891a871e/porting.toml), `f44a7e0836b2fdad2727b9c5b1f32adb891a871e`.
+Source record: [porting.toml](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/porting.toml), `5c80aecf38f17a2f0069f59ee85dff83b4ae21d8`.
 
 This page is generated from the device record.
 
@@ -92,6 +92,9 @@ This page is generated from the device record.
 - PR \#3 \(ainexur68\): temporary client XR10 compatibility patch, now 0018-xr10-client-fallback.patch and changed in two places by us, applies after 0001 to 0016 on the current locked NativeMetal pin; exact PR144/145 integration is separate.
 - 2026-12-30: patches/nativemetal 0017 \(curves\), 0019 \(experiment with the ray instruction, with parts of Mesa, MIT\) and 0020 apply in order with all others on the pinned commit; ray\_walk.inc and ray\_build.inc came out byte for byte the same when made again. patches/xnu-12377/tb321fu-exec-stand-in-launch-type.patch lets the kernel start unixnu-absentd in place of the two daemons that deny-exec refuses.
 - 2026-12-31: patches/nativemetal 0021 to 0024 \(MIT; 0021 with parts of Mesa, MIT\) apply in order with all others on the pinned commit; ray\_walk.inc and ray\_build.inc came out byte for byte the same when made again. patches/xnu-12377/tb321fu-game-mode.patch counts the tasks in Game Mode for package/power/Tb321fuClocks.cpp.
+- 2026-12-31: patches/xnu-12377 has tb321fu-timebase-lasting and tb321fu-timebase-switch \(changes to XNU, APSL-2.0\) at the end of its series: the start argument tb-clock=1 shows programs a clock of 24 MHz, off without it. patches/nativemetal/0025 \(MIT\) reports ray tracing to the apps on the user's list; all 25 apply in order on the pinned commit.
+- 2026-12-31: patches/nativemetal 0026 to 0033 \(MIT\): bfloat, barycentric coordinates and places in a pixel; no false errors of finished jobs; jump tables of the Rust code; indirect command buffers, off; ranges of many commands; ray tracing structures chosen in the shader. All 33 apply in order on the pinned commit. patches/unixnu/rust-pac-rewrite-jump-tables.patch belongs to 0028 and applies on the pinned UniXNU.
+- 2026-12-31: all pins of upstream.toml, feeds.toml and unixnu.lock were read without an account except one: loolooc/UniXNU-sm8650-common, the first sm8650 address in feeds.toml, answers 404. Asultop/UniXNU-sm8650-common holds the same commit 0ecf7ae0 with the same tree. feeds.toml names it now. uefi-sheng 66421cb7 is public, but no branch or tag ends there. docs/llm/from-zero.md has the commands.
 
 ### Completion criteria {#configuration-completion}
 
@@ -107,7 +110,7 @@ This page is generated from the device record.
 
 ### Evidence {#configuration-evidence}
 
-Collect evidence using the next action.
+- `source`: [porting\_record\_commit is the UniXNU revision of the porting-record workflow. It differs from commit because GitHub calls workflows only at a commit on a branch or tag; the workflow file is the same in both.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/upstream.toml)
 
 ## Firmware and boot {#firmware}
 
@@ -154,7 +157,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-Collect evidence using the next action.
+- `source`: [The firmware check compares the revision of the porting-record workflow with porting\_record\_commit in upstream.toml. GitHub refuses the build's UniXNU commit there, which is on no branch any more.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/scripts/check-tb321fu-firmware.py)
 
 ## CPU and interrupts {#cpu}
 
@@ -191,6 +194,7 @@ Components: `ArmDTPlatform`, `ArmCpu`.
 - The live FDT read under stock Android on 2026-12-07 lists the arm,armv8-timer clock-frequency after interrupts, and the 2026-11-09 one right after compatible. check-tb321fu-adt.py reads it from the timer node's own properties wherever it sits: 0x124f800, 19.2 MHz, in both.
 - UniXNU's devicetree.py at 0c1bac3d skips a cpu node whose status is not okay and adds /psci only for more than one core \(scripts/unixnu/devicetree.py:383-384, :402-406\), so the one core device tree gives the kernel cpu0, MPIDR 0x000, running, and no PSCI node. ArmCpu reads /psci only to start another core \(drivers/ArmCpu/ArmCpu.cpp:1006-1008\). check-tb321fu-adt.py takes the boot core alone or all eight live cores, and checks the PSCI method only with more than one. Its core rules are cpu\_check, which the package workflow's trust cache step runs on built device trees against a built live tree: it stops unless they take the boot core alone and all eight cores and refuse cpu 0x100 alone, cpus 0x0 and 0x100, eight cores with PSCI over HVC where the live tree has SMC, and a boot core that waits.
 - State of 2026-12-28: all eight cores run in the desktop. docs/WHAT-WORKS.md has the details.
+- 2026-12-31: tb321fu-fast-cores=1 against 0, in the order 1 0 0 1: eight equal parts, wait for all, 254 against 137 rounds a second with short parts, 33 against 23 with long ones; 64 small parts 89 against 91; plain sum of eight threads 5,970 against 6,520. The small cores add up to 9 % to the sum and slow down work that waits for its slowest part.
 
 ### Completion criteria {#cpu-completion}
 
@@ -325,6 +329,8 @@ Components: `AppleKeyStoreState`.
 - 2026-12-29: patches/ufs/0009-tb321fu-internal-disks.patch labels the read-only system disks Internal. diskarbitrationd then leaves the hidden App cryptex mounted, and the Finder shows neither system disk; Safari opens. Installed and started from the storage.
 - 2026-12-29: patches/ufs/0009-tb321fu-internal-disks.patch had a side effect. It keeps the App cryptex \(Safari\) at its hidden mount point, where launchd takes no program for a system service, so launch constraints refused SafariBookmarksSyncAgent, PasswordBreachAgent and guidedbrowsingd every 10 s. It therefore needs patches/xnu-12377/tb321fu-app-cryptex-services.patch, which cures it: all three ran without a refusal, started from memory.
 - 2026-12-29: in patches/ufs/0008-tb321fu-slots.patch only the test's model changed \(tests/UfsSlotsModel.h\): it ends its threads before the slots they call are gone. The driver's code is the same.
+- 2026-12-31: patches/ufs/0008-tb321fu-slots.patch wakes waiting threads only when there are some, based on pull request 4 by ainexur68. Random 4 KB reads with 16 threads 82.7, 82.7 and 83.8 thousand a second before, 87.1, 87.4 and 86.3 after, 86.9, 86.8 and 87.2 after another start; the old driver was measured after one start only, so not proven to be the cause. tests/crowd.c with 32 threads: 0 wrong, 0 failed, also after a deep sleep.
+- 2026-12-31: some 35 console logs of 2026-12-30 and 31 compared: after fastboot boot the display holds group 3 and bank 3, our USB console takes group 106 and bank 70, Wi-Fi group 0 and bank 68, so stream group 0 was free and stream 0x60 not mapped there at the handoff. The group and bank of the UFS stream are not printed by the everyday build; 105 and 69 are inferred.
 
 ### Completion criteria {#storage-completion}
 
@@ -340,7 +346,7 @@ Components: `AppleKeyStoreState`.
 
 ### Evidence {#storage-evidence}
 
-Collect evidence using the next action.
+- `source`: [The offline check compares both GPT copies, the upper RAM runs and the stock DTB. It never authorizes a write.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/docs/VARIANT.md)
 
 ## Display {#display}
 
@@ -385,6 +391,9 @@ Components: `GopFramebuffer`, `SoftwareAES`.
 - 2026-12-30: apps/login-turn turns the login screen with the tablet, from kern.tb321fu\_motion, as a LaunchAgent of the login window's session. Lying flat it came up in the position of the last session \(image ac4107d6, once\). Turning by hand before a login was not tried. test.c checks it with a made-up sensor and display. apps/turn-screen/charge.swift adds a plug icon for the charge limit and passthrough.
 - 2026-12-30: package/Display.cpp fills the start screen's bar from low panel lines to high ones, because the logo is now drawn for a tablet held with the panel's top to the left. Kernel and start menu must be of the same version, or the kernel fills its bar in another place than the menu drew it.
 - 2026-12-31: debug.tb321fu\_trace notes the moments between the pictures, tests/display/late.c and late.py name who was late, series.py compares two settings in short rounds in random order. A scripted swipe with 60 places a second makes late pictures of its own on a 120 Hz panel; glide moves the finger in the kernel. The display driver's own tick never comes, because macOS registers nobody for it; package/power/PanelBeat.h finds the panel's clock from the pictures seen, on a computer 0 to 0.46 ms after the edge. On the tablet \(image 4ac3b291\) every missed refresh gets a cause: in the two longest series 3 to 6 % missed, 0.7 to 1 % through the system; the same setting against itself gave 2.8 and 8.4 % over 8 pairs.
+- 2026-12-31: package/Display.cpp gives the copy times of its log in real milliseconds also with tb-clock=1. apps/turn-screen/controls.swift waits with a dispatch timer instead of Task.sleep, which came late by a quarter of the uptime. apps/tablet-controls takes over turning and charging; Turn Screen stays here.
+- 2026-12-31: apps/tablet-controls has a page for plugins and, held upright, a button at the right edge, because macOS hides the menu bar icon there. Installed 13:38, button and panel seen working upright. It contains no plugin; the touchpad helper is one, installed by itself.
+- 2026-12-31: package/Display.cpp sets the recommended cores again after each deep sleep, five times. Core 0 is the last one running on the way down, becomes the scheduler's last resort and stayed usable afterwards; eight threads then gave about 6,280 in place of about 6,000. With the change, after 45 s of deep sleep: kern.sched\_recommended\_cores 252, core 0 at 0 % of the work \(81 % before\), one core 1,014, eight threads 5,956 to 6,010 against 5,963 to 6,018 before the sleep.
 
 ### Completion criteria {#display-completion}
 
@@ -393,7 +402,7 @@ Components: `GopFramebuffer`, `SoftwareAES`.
 ### Current limits {#display-limits}
 
 - The speed at sizes other than 1280x800 was not measured. 180 degrees was not tried.
-- Turn Screen and the login screen's part each bring a notice "App Background Activity" at every start; only cosmetic.
+- Notices "App Background Activity" come after some starts, it seems after a new installation; only cosmetic.
 
 ### Next action {#display-next_action}
 
@@ -401,7 +410,7 @@ Components: `GopFramebuffer`, `SoftwareAES`.
 
 ### Evidence {#display-evidence}
 
-- `device`: [On 2026-12-15 the TB321FU panel visibly displayed the macOS 27.3 first-boot Language Chooser; the 7p-grant console log shows level 9 and 10 ok, WindowServer PID 109 and Language Chooser PID 242 with sustained Metal submits, and 1240 half-float swaps/copies in the first 183 s.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f44a7e0836b2fdad2727b9c5b1f32adb891a871e/docs/PORT-REFERENCE.md)
+- `device`: [On 2026-12-15 the TB321FU panel visibly displayed the macOS 27.3 first-boot Language Chooser; the 7p-grant console log shows level 9 and 10 ok, WindowServer PID 109 and Language Chooser PID 242 with sustained Metal submits, and 1240 half-float swaps/copies in the first 183 s.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/docs/PORT-REFERENCE.md)
   Command: <code>fastboot boot out/7p-grant/boot-7p-grant.img</code>. Revision: `0527653936d218e3ab0f4c6d1b7f860064e5cdaa`.
 
 ## Input {#input}
@@ -428,6 +437,8 @@ Components: `GopFramebuffer`, `SoftwareAES`.
 - 2026-12-30, rear camera: pictures were handed out two too old, because the writer queues the addresses it is given; apps/webcam now takes the place whose last line changed. The focus motor \(GT9772B\) is driven when the settings have a \[rear lens\] part, with an automatic focus by contrast \(focus.c\). The lens moves; whether near things are sharp was not judged. test/lens.c, motor.c and state.c check it on a computer.
 - 2026-12-30, camera and deep sleep: stopping the camera left its power switch, memory network and requests on and lowered MM0, on which the display lives. The next deep sleep never came back, twice; without camera use it did. The program now switches everything off 4 s after the last picture and keeps MM0. package/camera/Tb321fuCameraOff.h does the same on the way into a sleep if the program was killed: network at rest in 261 us, power switch off in 615 us, sleep good \(image 0771f520\). With Photo Booth open the memory rested 34.8 s of 45 and the picture was back 283 ms after the wake \(image ac4107d6\); good again with image 0b3a3662. test/off.c checks it against a made-up chip. Image 9ecf03b7 and earlier have the fault.
 - 2026-12-31: package/input/FingerBeat.h hands a moving finger's places on once per picture, for one moment before it \(switch beat, off\). On a computer the steps then differ by at most 14 % of a picture's way, before by up to 100 %. It is driven by PanelBeat.h; Pointer.cpp also writes the fingers into the recording. On the tablet, one series of 12 pairs: 8.0 points more missed refreshes \(p 0.021\), the first picture 3.7 ms later. It stays off.
+- 2026-12-31: package/input/Touch.cpp drops fingers while the cover is closed \(tb321fu\_cover\_shut\), because a magnet on the glass counts as a finger and kept the system awake. Until the cover opens, or the screen has been on for 15 s with it closed.
+- 2026-12-31: apps/touch-keyboard: split, everything stays inside its half and touches between the halves go to what is behind; update.sh changes builds and goes back; the keyboard answers dump. 1,081,004 comparisons off the screen, 4,107 faults before, 0 after with the usual settings. Installed on the tablet, not checked there yet: its permission has to be given again by hand.
 
 ### Completion criteria {#input-completion}
 
@@ -505,6 +516,9 @@ Components: `ArmSmmu4K`, `AdrenoPM4`.
 - 2026-12-30: curves \(0017\) had 71 checks right on the tablet with image cc5cec3e and 76 on an M3. 0020 gives shaders that cannot ask for curves the code they had before 0017; on the tablet: image 31ccadb7, 2026-12-31: curves 82 of 82 checks right, short and full \(41 and 74 s\); sem 271,295 rays, 0 wrong \(51 s\), and as many again with the geometry types known only at run time, 0 wrong \(58 s\). The ray\_intersection instruction of the Adreno 750 \(0019, off, for tests/gpu/ray/hw.mm only\) was right on every stage with image cc5cec3e; 65,536 random rays in one job, million rays a second, software and chip: 513 triangles 5.5 and 54, 1,000 6.7 and 68, 65,536 1.5 and 20, a million 0.54 and 7.9. docs/llm/ray-hardware.md has what it needs.
 - 2026-12-31: compute functions trace rays with the chip's ray\_intersection \(0021 to 0024\) once NATIVE\_METAL\_RAY\_TRACING=1 is set. Image cf60bb6a, patches up to 0023: 271,295 rays of sem 0 wrong, 1,126,400 rays both ways none different, one job of 103.6 ms in the software half, 41.5 ms by the instruction; GPU time of sem 5.5 s in software, 2.6 s with the instruction for boxes. 0024 on the tablet \(image 26e049b6\), without a second variable: sem 271,295 rays, 0 wrong, all 860 jobs by the chip; both, first 18 scenes, 90 checks, 0 wrong; obj 74 checks, 0 wrong.
 - 2026-12-31: package/gpu/GpuCurve.h lowers the graphics from 903 to 500 MHz at rest. Idle desktop, battery at rest: 4.87 to 4.65 W, pairs 0.19 and 0.25 W. 24 speed figures within 1.4 %; 2,277 random changes in 45 s under load without a freeze; an answer takes 0.1 ms, 0.16 ms at most. On by the start argument tb-curve=2, the driver's own default is 0. Scrolling after 4 s of rest, 20 pairs: 3.68 % missed at full speed, 4.65 % with the curve, p 0.81, through the system 30 of 4,540 against 32 of 4,419 pictures; first picture after 60.6 against 60.0 ms. With mem 2, rest 3, l3 1, cpu 2 as well, 19 pairs: 6.36 against 2.94 %, p 0.16. No difference seen; about 5 points could hide.
+- 2026-12-31: tests/gpu/ray has apps \(who gets ray tracing, 54 questions, 0 wrong on a Mac\) and lost \(jobs that do not come back\); switch now has 17 values, 0 wrong. obj 67, draw 24, levels 49 and curves 76 checks, 0 wrong, on an M3. The test app apps/raytracing/test on the tablet: 19 checks, 0 wrong.
+- 2026-12-31: tests/gpu/small.mm on the tablet: bary 36 and places 18 checks right, bfloat 55 of 55 after its division was corrected. waits.mm: many false errors in 180 jobs before 0027, 0 after. icb.mm: 25 checks right for commands encoded by the processor; encoded by a shader words 2, cpucall 1, apart 2, first 1, shader 14, many 1 and gpurange 6, all right. as.mm: plain 36, chosen 20, kept 18, tables 8, all right. With 0032 and 0033 also nested 10, sets 8, range50k 14 and range200k 14, all right; a range from a buffer works in up to 33,554,432 commands, tried up to 200,000. GravityMark 1.89 \(50,000 asteroids, 1200x700\) runs in normal mode, looks right, about 5 pictures a second. Its ray tracing mode is wrong: too bright, letters missing, below 1 picture a second; one job touched an invalid address and the recovery had the graphics running after 6 ms.
+- 2026-12-31, PR \#4 \(ainexur68\): the graphics curve's thread gets one wake for several kicks; the kick that turns the flag from 0 to 1 wakes it, with preemption off in between \(added here\). Compiled with the kernel's settings and tested on the host only; no tablet run, no gain measured.
 
 ### Completion criteria {#gpu-completion}
 
@@ -512,7 +526,7 @@ Components: `ArmSmmu4K`, `AdrenoPM4`.
 
 ### Current limits {#gpu-limits}
 
-- Ray tracing is off for apps and in software for motion, curves, vertex and fragment functions; intersection function buffers, direct access to intersection results, rays from indirect command buffers and Metal 4 are missing, an error can land on a neighbouring command buffer, no real app was tried. The Metal translator has no mesh functions or tessellation. Full speed in Game Mode was never tried with a real game. A job cannot be interrupted: the picture stands still until a long one ends or is thrown away after 1 to 1.5 s, and its program is not told. docs/WHAT-WORKS.md lists what is not translated.
+- Ray tracing is off except in apps the user chooses, and in software for motion, curves, vertex and fragment functions; intersection function buffers, direct access to intersection results, rays from indirect command buffers and Metal 4 are missing, an error can land on a neighbouring command buffer, no real app was tried. The Metal translator has no mesh functions or tessellation. Full speed in Game Mode was never tried with a real game. A job cannot be interrupted: the picture stands still until a long one ends or is thrown away after 1 to 1.5 s, and its program is not told. docs/WHAT-WORKS.md lists what is not translated.
 
 ### Next action {#gpu-next_action}
 
@@ -521,8 +535,8 @@ Components: `ArmSmmu4K`, `AdrenoPM4`.
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [smcCall waits up to 30 s for TrustZone's kScmInterrupted resumes, yielding every 64 resumes, so PAS\_INIT\_IMAGE can finish its zap load instead of failing after 21 resumes.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f44a7e0836b2fdad2727b9c5b1f32adb891a871e/package/gpu/Gpu.cpp)
-- `device`: [On 2026-12-15 level 10 published AGXAccelerator; WindowServer and Language Chooser opened it, issued Metal submits, and rendered the first-boot UI visibly on the TB321FU panel with zero hangs or faults.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f44a7e0836b2fdad2727b9c5b1f32adb891a871e/docs/PORT-REFERENCE.md)
+- `source`: [smcCall waits up to 30 s for TrustZone's kScmInterrupted resumes, yielding every 64 resumes, so PAS\_INIT\_IMAGE can finish its zap load instead of failing after 21 resumes.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/package/gpu/Gpu.cpp)
+- `device`: [On 2026-12-15 level 10 published AGXAccelerator; WindowServer and Language Chooser opened it, issued Metal submits, and rendered the first-boot UI visibly on the TB321FU panel with zero hangs or faults.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/docs/PORT-REFERENCE.md)
   Command: <code>fastboot boot out/7p-grant/boot-7p-grant.img</code>. Revision: `0527653936d218e3ab0f4c6d1b7f860064e5cdaa`.
 
 ## Network {#network}
@@ -561,6 +575,7 @@ Components: `ArmSmmu4K`, `AdrenoPM4`.
 - AirDrop, 2026-12-30, later images: tablet to Mac 5 of 5, question after 0.4 to 0.6 s, 10 MB in 0.9 to 1.8 s, since a waiting frame of ours opens the fast link while a send window is open \(6bdd7953\). Mac to tablet 10 of 10 \(93fe496f\) and 9 of 9 sends in 0.5 to 11.7 s, no ping lost on the home Wi-Fi \(2bdd77e3\). One of six earlier sends failed because the Mac heard no answer for our address; code that repeats macOS's answer is in the driver but off \(switch 78\), because it never began on the tablet, reason not known. Image 11ea9ef5: Mac to tablet 2 of 2 in 1.2 and 1.7 s; tablet to Mac the question after 0.7 and 0.8 s, one file taken there in 1.1 s with the right checksum, the other not accepted because the test script missed the button.
 - Wi-Fi chip crash, 2026-12-30: the firmware crashed once by itself during a transfer, and every join failed until a restart, because the interface had been closed during the chip's restart and the send queues stayed stopped. ath12k-awdl-chip-restart.patch, ath12k-flush-dead-chip.patch and nw\_mainline.c bring it back: 6 of 6 crashes made with switch 99 and Wi-Fi off 0, 0.3, 1, 3, 8 and 20 s later, within 40 s, the time switched off included \(2bdd77e3\).
 - 2026-12-30: a block ack frame that came while AirDrop's fast path was down stayed queued and counted as work, so the Wi-Fi thread kept a core busy until the path came up, up to an hour. In the public code from 2026-12-28 \(8784367\) up to dd0951f. nw\_awdl\_bridge.c now drops such a frame after 400 ms and counts it only while the path is up. tests/wifi-rest on a computer: before 4 of 12 right with 3000000 rounds a minute, now 12 of 12 with 58824. On the tablet \(ee9c4e47\) at most 27127 rounds in 30 s over 21 minutes; the heartbeat line prints them as passes= and those without a wait as restless=.
+- 2026-12-31: the MHI event context has 64-bit fields at offsets divisible by four only, and the compiled driver uses plain 8-byte accesses there. They are allowed because SCTLR\_EL1.A is clear and the driver's 64 MiB block is mapped with kIOMapWriteCombineCache, normal memory for RAM that is\_dram\_addr accepts. No build option concerns alignment.
 
 ### Completion criteria {#network-completion}
 
@@ -600,6 +615,7 @@ Collect evidence using the next action.
 
 - State of 2026-12-28: the speakers work, held 18 dB below full. Both microphones work, 48 kHz stereo. The sound processor sleeps in a deep sleep. docs/WHAT-WORKS.md has the details.
 - 2026-12-30: scripts/build-tb321fu-audio.py also compiles package/power/Tb321fuSmc.cpp, the stand-in for the one SMC key of the charge limit. Nothing about sound changed.
+- 2026-12-31: package/audio/Tb321fuSensors.cpp asks the sensor hub for the Hall sensor only with kern.tb321fu\_cover=1. With the interrupt on, the hub changed the settings of its pin.
 
 ### Completion criteria {#audio-completion}
 
@@ -615,7 +631,7 @@ Collect evidence using the next action.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [Speakers and microphones work.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f44a7e0836b2fdad2727b9c5b1f32adb891a871e/docs/WHAT-WORKS.md)
+- `source`: [Speakers and microphones work.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/docs/WHAT-WORKS.md)
 
 ## Power {#power}
 
@@ -659,6 +675,9 @@ Collect evidence using the next action.
 - 2026-12-30: tests/sleep/gpurest.cpp now also cuts the graphics off after a hang \(gpu\_rest::cut\) against the pretended chip, in 256 mixes of faults: nothing is reset while requests are under way, and the reset of the core is used only when the controller leaves it on. It passes on a Mac. On the tablet a deep sleep of 45 s after camera use and after six restarts of the graphics was good.
 - 2026-12-30: a press of the power button is a wish for the screen, asked for every 1.5 s until it is on and given up after 20 s \(Tb321fuPowerKey.h\), so it counts on the way into sleep, in a dark wake and after a wake of unknown cause. tests/wakepress runs Tb321fuButtons.cpp and Tb321fuSleep.cpp on a pretended tablet: 33 of 33 scenes right, the code before 18. On the tablet one real press after 1837 s of deep sleep was right \(68bf4c5a\). kern.tb321fu\_wakes lists the last eight wakes. Not tried by hand: a press together with Volume Down, very short taps.
 - 2026-12-31: package/power/Tb321fuClocks.cpp has the switches of the graphics' curve, kern.tb321fu\_full \(full speed for up to 120 s\) and Game Mode's count; Tb321fuTraceRing.h can wake the compositor's core before each picture \(warm, off\), timed by PanelBeat.h: no difference seen in 12 pairs. kern.tb321fu\_full was tried: 500 MHz at rest, 903 at once for the time asked, then back. tests/power/consumers.py: idle desktop, screen at 59 %, 4.8 to 4.9 W from the port: graphics 0.49 W \(the curve saves 0.22\), backlight full against half 1.59 W; not sure: clocks following the work 0.13 W, backlight half against lowest 0.1 W; AirDrop's way of sending and the two small cores too small to measure; Wi-Fi not measured.
+- 2026-12-31: the cover's magnet puts the tablet to sleep and wakes it \(kern.tb321fu\_cover=3, off after a start\), tried by hand several times with a magnet, also with a deep sleep of 98 s; a real cover was not tried. The interrupt's settings are looked at and put back, and after 10 sleeps in a minute it pauses for 20 s. A speed curve for the processor was measured and not built: about 0.16 W on average, no single test sure, work 21 to 55 % longer.
+- 2026-12-31: kernel ac6d8c562dbcb623, 45 s of deep sleep: awake after 45,138 ms, memory at rest for 34.7 s, the Wi-Fi link back after 182 ms, nothing missing.
+- 2026-12-31, PR \#4 \(ainexur68\): the clocks' thread gets one wake for several kicks, with preemption off between the flag and the wake \(added here\). Frequencies and limits are unchanged. With the everyday settings the thread is parked. Host tests only; power and wake times on the tablet are not measured.
 
 ### Completion criteria {#power-completion}
 
@@ -740,6 +759,8 @@ Components: `XnuPrelink`.
 - scripts/check-tb321fu-link-objects.py \(pull request 2\) reads every object of the kernel's link.filelist before the link and refuses one that is not arm64e, was built for another platform or version, or lies outside the build tree. On a Mac, with the kernel build of 2026-12-30: 1093 of 1093 objects right, 1089 of the list and four extras.
 - 2026-12-30: the add-on now carries UniXNU's unixnu-absentd as bin/unixnu-absentd, from lab/pack-metal.sh and from the package workflow, with its hash in the trust cache; check-tb321fu-payload.py knows it. Without it launchd keeps the requests to mobileactivationd and cryptexd for ever, and powerd hangs some time after each start: in all versions up to ee9c4e47. With image 9f34a365 both answer after 0.6 ms; powerd after 95 minutes: yes, for 99 minutes. At 00:30:33 its hourly job asked the refused service, had the error after 1 ms \(Failed to get activation state\) and went on. The workflow's trust cache step was run on a Mac only and stops there, with this change and without it, because the check expects each job of package/LaunchDaemons with its program and the workflow packs the jobs alone.
 - 2026-12-31: scripts/check-tb321fu-payload.py accepts tb-curve=0 to 3. With tb-curve=2 the everyday argument line of lab/args.sh and board.toml has 1,000 characters; the kernel's BOOT\_LINE\_LENGTH is 1,024.
+- 2026-12-31: scripts/check-tb321fu-payload.py accepts tb-clock and checks bin/raytracing when the package holds it.
+- 2026-12-31: .github/workflows/package.yml also applies patches/unixnu/rust-pac-rewrite-jump-tables.patch, which nativemetal 0028 needs. The workflow has not run with it.
 
 ### Completion criteria {#packaging-completion}
 
@@ -814,6 +835,11 @@ Collect evidence using the next action.
 - PR \#3: tests/gpu/xr10-fallback-test.py checks 1025 formats and true source paths; xr10-client-probe.m draws a triangle and reads the expected BGRA8 bytes. Both pass, the probe on the tablet on 2026-12-30.
 - 2026-12-30: tests/ask.c asks the two refused services with a time limit of 3 s. tests/gpu/ray has curves and hw as well, and sem tests both walks, with and without curves \(-types\). lab/pack-metal.sh builds the stand-in for the refused services.
 - 2026-12-31: lab/remote.py and scripts/tb321fu-remote.py have glide and the switches curve, curvelow, full, beat, warm and mark. lab/args.sh has tb-curve=2 in the everyday set, and scripts/check-tb321fu-payload.py knows it. tests/extras/gpucurve-test.cpp, fingerbeat-test.cpp and panelbeat-test.cpp check the rules on a computer; tests/latetrace.py runs the recording, beat and warm from the real sources with threads in place of the kernel's, all right.
+- 2026-12-31: tests/clock tests the 24 MHz clock: clocktest 9 checks without a file and 27 with this Mac's dyld, 0 failed; clockcheck on the tablet 24.0 MHz, 0 of 200,000 readings outside, 300 programs start. The same after 5 GB were swapped out and after 45 s of deep sleep; video in all formats equals a software decoder's; 50 s of sound played, not listened to. A call, a long film and a night asleep not tried. lab/args.sh takes CLOCK=1. tests/extras/cover-test.cpp expects 10 sleeps and 2 pauses.
+- 2026-12-31: tests/crowd.c: more threads than the storage has places write and read back their own blocks. A lost wake would show as a longest time near the whole run.
+- 2026-12-31: tests/speed.c with eight threads gives more after a deep sleep than after a start, as long as core 0 takes part. Two versions must be compared both before a sleep or both after one.
+- 2026-12-31: tests/join.c measures rounds of equal parts that wait for the slowest. tests/gpu/steps.sh runs the steps for nativemetal 0030 to 0033.
+- 2026-12-31, PR \#4 \(ainexur68\): tests/extras/wake-coalescing-test.py cuts the kick functions and the UFS slot pool out of the sources and runs them on the host: one wake for each round of kicks, made with preemption off; no wake without a waiter; a lost controller still wakes the waiters. It fails on the code before the pull request.
 
 ### Completion criteria {#diagnostics-completion}
 

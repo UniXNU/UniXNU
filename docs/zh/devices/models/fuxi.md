@@ -7,6 +7,7 @@
 | [0721GPT/UniXNU-fuxi](https://github.com/0721GPT/UniXNU-fuxi) | [Xiaomi 13 \(0721GPT\)](/zh/devices/fuxi-0721gpt) | 仓库链接 | SM8550 |
 | [chipppppppps/unixnu-fuxi](https://github.com/chipppppppps/unixnu-fuxi) | [Xiaomi 13 \(chipppppppps\)](/zh/devices/fuxi-chipppppppps) | 适配记录 | SM8550 |
 | [Dogharness/UniXNU-fuxi](https://github.com/Dogharness/UniXNU-fuxi) | [Xiaomi 13 \(fuxi, SM8550\) - personal dual-boot port \(Dogharness\)](/zh/devices/fuxi-dogharness) | 适配记录 | SM8550 |
+| [excuted-ex/xiaomi-13-fuxi-sm8550-ios-27](https://github.com/excuted-ex/xiaomi-13-fuxi-sm8550-ios-27) | [Xiaomi 13 \(fuxi\) SM8550 \(excuted-ex\)](/zh/devices/fuxi-excuted-ex) | 适配记录 | SM8550 |
 | [hannana-26/unixnu-fuxi](https://github.com/hannana-26/unixnu-fuxi) | [Xiaomi 13 \(hannana-26\)](/zh/devices/fuxi-hannana-26) | 记录待补齐 | SM8550 |
 | [hanzi123-bilp/unixnu-fuxi](https://github.com/hanzi123-bilp/unixnu-fuxi) | [Xiaomi 13 \(hanzi123-bilp\)](/zh/devices/fuxi-hanzi123-bilp) | 适配记录 | SM8550 |
 | [kashewaro/UniXNU-fuxi](https://github.com/kashewaro/UniXNU-fuxi) | [Xiaomi 13 \(kashewaro\)](/zh/devices/fuxi-kashewaro) | 适配记录 | SM8550 |

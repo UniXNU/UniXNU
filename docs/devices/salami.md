@@ -4,26 +4,26 @@
 
 <div v-pre>
 
-OnePlus 11 5G CPH2451 \(salami\), SM8550-AB, 16 GiB / 256 GiB, iOS 27.0.1 \(24A446\). Scaffold derived from UniXNU-aston b8832d7; nothing booted on salami yet. Every area below is inherited aston/sheng evidence and does not qualify salami hardware.
+OnePlus 11 5G CPH2451 \(salami\), SM8550-AB, 16 GiB / 256 GiB, iOS 27.0.1 \(24A446\) with the iPhone17,2 identity. Boots to the Home Screen from the unixnu partition with touch, GPU, Wi-Fi, Bluetooth audio, speakers, microphone, vibration and USB working on one phone \(docs/known-issues.md\). Motion and light sensors, cellular and cameras do not work. Findings that start with Salami are this phone's; the other text and evidence is inherited from aston and sheng.
 
-Source record: [porting.toml](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/porting.toml), `27457c5e56785e0d68a6696026cc7615f6155ca1`.
+Source record: [porting.toml](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/porting.toml), `a524edc77e6ec044dc9c99c2df86da143a4e6039`.
 
 This page is generated from the device record.
 
 | Area | Status |
 | --- | --- |
 | [Configuration](#configuration) | `implemented` |
-| [Firmware and boot](#firmware) | `planned` |
+| [Firmware and boot](#firmware) | `implemented` |
 | [CPU and interrupts](#cpu) | `implemented` |
-| [Memory and DMA](#memory) | `planned` |
+| [Memory and DMA](#memory) | `implemented` |
 | [Storage and root](#storage) | `implemented` |
-| [Display](#display) | `planned` |
-| [Input](#input) | `planned` |
+| [Display](#display) | `implemented` |
+| [Input](#input) | `implemented` |
 | [GPU](#gpu) | `implemented` |
-| [bluetooth](#bluetooth) | `planned` |
-| [usb](#usb) | `planned` |
-| [Network](#network) | `planned` |
-| [Audio](#audio) | `planned` |
+| [bluetooth](#bluetooth) | `implemented` |
+| [usb](#usb) | `implemented` |
+| [Network](#network) | `implemented` |
+| [Audio](#audio) | `implemented` |
 | [Power](#power) | `implemented` |
 | [Image assembly](#packaging) | `implemented` |
 | [Diagnostics](#diagnostics) | `implemented` |
@@ -39,7 +39,7 @@ This page is generated from the device record.
 
 ### Configuration {#configuration-configuration}
 
-- board.name=aston, kit=sheng, os\_profile=ios-27.0.1-24A446, kernel.defconfig=aston\_ios27\_defconfig \(branch ios27\).
+- board.name=salami, os\_profile=ios-27.0.1-24A446, kernel.defconfig=salami\_ios27\_defconfig.
 - The first archive stages the pinned RamBlock publication patch before either source-storage or RamBlock compilation.
 
 ### Procedure {#configuration-procedure}
@@ -48,6 +48,7 @@ This page is generated from the device record.
 
 ### Development findings {#configuration-findings}
 
+- Salami \(2026-12-30\): board.name=salami, os\_profile=ios-27.0.1-24A446, salami\_ios27\_defconfig, UniXNU pin 00f47f6 with the patches in unixnu-patches/. tools/build-local.sh builds it on a Mac. New features sit behind built-in boot arguments \(package/BootWatchdogPolicy.c\) and boot menu entries \(tools/deploy.sh\).
 - ArmCpu 93a5030 defaults armcpu-edge to zero, skipping ml\_cpu\_init\_completed. Aston now selects armcpu-edge=1 after fixing the board Edge matrix.
 - The RamBlock fix is applied to an isolated build-tree copy; revision and normalized source SHA-256 are checked and source.json records the patched input. Shared checkouts and source pins are unchanged.
 
@@ -61,24 +62,25 @@ This page is generated from the device record.
 
 ### Next action {#configuration-next_action}
 
-- Build the branch on the pinned macOS runner using the existing Data seed.
+- Keep the pin; take single upstream changes as patches after checking them on the phone.
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/board.toml)
-- `source`: [The sheng-lite=2 profile disables com.apple.iconservices.iconservicesagent in addition to the sheng-lite=1 jobs. Salami sheng-store=1 starts the stock fairplayd.H2 and adid jobs under either light mode. Explicit disabled-job labels still take precedence. The production policy host fixture covers the default and test entries.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/scripts/check-boot-watchdog-policy.py)
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
+- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/board.toml)
+- `source`: [The sheng-lite=2 profile disables com.apple.iconservices.iconservicesagent in addition to the sheng-lite=1 jobs. Salami sheng-store=1 starts the stock fairplayd.H2 and adid jobs under either light mode. Explicit disabled-job labels still take precedence. The production policy host fixture covers the default and test entries.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/scripts/check-boot-watchdog-policy.py)
 - `device`: [Reference sheng observation, not aston verification: Boot 50d4021e7 with sheng-lite=2 recorded no iconservicesagent PID or associated main-thread wait. Settings opened. All app icon artwork was missing from the photographed Home Screen and Dock. The continuous-HID flip median changed from 15.358 to 9.631 ms and P99 from 43.232 to 46.384 ms.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot sch4.img</code>. Revision: `fe636ce2c24b5f5ef406e2dc70504d2573f00092`.
-- `source`: [On 24A446, iconservicesagent runs on demand with FORCE\_SOFTWARE\_RENDERER=0 and CI\_ENABLE\_METAL\_GPU=0. The stock J820 Jetsam profile sets a 15 MiB inactive hard limit and a 1,224 MiB active soft limit.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/board.toml)
+- `source`: [On 24A446, iconservicesagent runs on demand with FORCE\_SOFTWARE\_RENDERER=0 and CI\_ENABLE\_METAL\_GPU=0. The stock J820 Jetsam profile sets a 15 MiB inactive hard limit and a 1,224 MiB active soft limit.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/board.toml)
 - `device`: [Reference sheng observation, not aston verification: On 24A446 boot 41dcdcce, iconservicesagent PID 168 obtained the Adreno 740 Metal device and created a command queue. Eight completed command buffers contained 149 draws. The kernel recorded 495 paired submissions and retirements with zero replays. No fault or exit of that agent was recorded through the 240-second export.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot ico4.img</code>. Revision: `1c0d9770f6b3cf8de565ba793146c8d5427b979f`.
 - `device`: [Reference sheng observation, not aston verification: On cold-cache boot 41ee75ce, the Home Screen displayed complete Settings and App Store icons. The 56 px Wi-Fi, Battery and About cache variants were transparent. All 488 GPU submissions from iconservicesagent PID 139 retired. Launchd recorded a per-process Jetsam termination after 173.752 s.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot ico4-lock-fix.img</code>. Revision: `571fcc972a4ea3e8c402183ba98a0a8f67a4750a`.
-- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/board.toml)
+- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/board.toml)
 
 ## Firmware and boot {#firmware}
 
-`planned`
+`implemented`
 
 Components: `ShengPreflight`.
 
@@ -100,6 +102,7 @@ Components: `ShengPreflight`.
 
 ### Development findings {#firmware-findings}
 
+- Salami \(2026-12-30\): Mu-Silicium salamiPkg with salamiPkg patch boots the payload through fastboot boot; framebuffer 1080x2412. 8, 12 and 14 GiB payload settings have started on the phone.
 - The firmware DTB is an input to boot-image assembly. XNU consumes the separately generated ADT.
 - The sheng preflight component belongs with board integration and its firmware requirements.
 - The shared UniXNURamDiskDxe reads the Mu-Silicium entry-argument HOB and FDT initrd range to publish the payload block device. ShengBootMemoryDxe owns memory expansion.
@@ -124,11 +127,12 @@ Components: `ShengPreflight`.
 
 ### Next action {#firmware-next_action}
 
-- Capture firmware revision and memory reservations with the next image verification.
+- Start without a computer \(docs/known-issues.md \#12\).
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/proprietary-files.txt)
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
+- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/proprietary-files.txt)
 - `source`: [Shared FDT initrd block-device publication; board memory policy remains in uefi-sheng.](https://github.com/UniXNU/UniXNU/blob/8d157ee18ae9c4d518aba28cb3040a84e860dcd1/package/UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.c)
 - `host`: [Reference sheng observation, not aston verification: 2026-10-26: DEBUG firmware and a 219283456-byte boot image built for the minimal arm64e kernel. DarwinBoot accepts arm64e capability bits. The kernel was relinked with legacy threaded starts, all 103192 fixups were walked, and the source corecrypto HMAC was regenerated after the entry and panic probes. Prior notes report fastboot download and boot returned OKAY; kernel and userspace execution remain unobserved. This handoff only rechecked the existing image SHA-256 against the archived manifest; it did not boot this image. The recorded base revision has uncommitted build changes.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados26-boot-build.json)
   Command: <code>shasum -a 256 ../UniXNU/out/sheng/ipados-26.5.2-23F84/sheng_ipados26/boot/boot.img</code>. Revision: `2ab05c11ae80e8b59dac2d312f627e78cacc0fca`.
@@ -145,7 +149,7 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Configuration {#cpu-configuration}
 
-- dts/aston.dts exports E/P cluster types. armcpu-edge=1 enables cross-cluster scheduler initialization. sheng-cpufreq=4 uses the governor.
+- dts/salami.dts exports E/P cluster types. armcpu-edge=1 enables cross-cluster scheduler initialization. sheng-cpufreq=4 uses the governor.
 
 ### Procedure {#cpu-procedure}
 
@@ -154,6 +158,7 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Development findings {#cpu-findings}
 
+- Salami \(2026-12-30\): all eight CPUs run; E/P cluster types come from dts/salami.dts and sheng-cpufreq=4 governs. A recording showed the render server's encoding thread on CPUs 3 to 6 while CPU 7 \(X3\) was mostly idle. sheng-prime-core=1 makes the scheduler prefer CPU 7; built, not measured on the phone.
 - The former policy forbids P-to-E migration for high QoS but allows it for lower QoS, violating the XNU non-decreasing-strictness invariant used by early-exit searches.
 - The replacement preserves P preference for foreground work, permits weighted P-to-E spill at all QoS levels, and since iOS boot 7 the mirrored weighted E-to-P spill. The XNU matrix assertion is restored.
 - Missing or offline processors return UINT64\_MAX. The governor rebases those samples and regressing counters instead of treating a parked CPU as 100 percent busy.
@@ -173,20 +178,21 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Next action {#cpu-next_action}
 
-- Compare the same workload on this branch and the previous image; retain the CPU and battery logs.
+- Compare Run all in Salami Test with sheng-prime-core on and off.
 
 ### Evidence {#cpu-evidence}
 
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
 - `source`: [Implementation and configuration described in this section](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/dts/sheng.dts)
 - `device`: [Reference sheng observation, not aston verification: Boot da1dbd496 recorded 6,680 exact SpringBoard samples with CPU IDs, 6,679 ready Arm PMU readings, 8,485 DVFS windows and main-thread Mach wait durations. The five busy long flips had maximum votes in all 82 governor windows. A synchronous XPC wait involving iconservicesagent overlapped 4.444 seconds of a flip gap.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-touch-frame-gaps.md)
   Command: <code>fastboot boot sch3.img</code>. Revision: `948a8b8696e56c0ab74a4a1ee22753744ea462e3`.
-- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/patches/xnu-12377/aston-edge-policy.patch)
-- `host`: [Windows native policy, publication and capacity fixtures passed. API stand-ins do not qualify XNU, APFS or phone hardware; area remains implemented.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/reports/cpu-storage-fix.md)
+- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/patches/xnu-12377/aston-edge-policy.patch)
+- `host`: [Windows native policy, publication and capacity fixtures passed. API stand-ins do not qualify XNU, APFS or phone hardware; area remains implemented.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/reports/cpu-storage-fix.md)
   Command: <code>python scripts/check-aston-cpu-storage.py --xnu .cache/xnu-verify --ramblock .cache/RamBlock --cc .cache/toolchain/ziglang/zig.exe cc</code>. Revision: `c72ab4e2aa75727569162823cac20100b4c36703`.
 
 ## Memory and DMA {#memory}
 
-`planned`
+`implemented`
 
 ### Hardware and dependencies {#memory-inputs}
 
@@ -205,6 +211,7 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Development findings {#memory-findings}
 
+- Salami \(2026-12-30\): owned memory is set in the payload by tools/salami-mem.py \(14 GiB by default\). The port asked for no DRAM bandwidth; sheng-membw=1 now votes the MC0 and SH0 bus clock managers from the CPU load, never below 17.2 GB/s. Host tested \(scripts/check-memory-vote-host.py\), not measured on the phone.
 - The sheng WLAN node exports the wlan ADT name used by wifid matching. It adds service-discovery metadata to the shared DTS; DRAM reservations and DMA resource ownership continue to use the existing board and controller descriptions.
 - Physical register translation and CPU virtual mappings have different purposes. Preserve physical resource ranges in hardware descriptions.
 - GPU and UFS use different SMMU instances and stream assignments.
@@ -223,10 +230,11 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Next action {#memory-next_action}
 
-- Record the firmware memory map and each DMA consumer when changing reserved memory.
+- Read the \[memory vote\] row and compare Run all with sheng-membw on and off.
 
 ### Evidence {#memory-evidence}
 
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
 - `source`: [Implementation and configuration described in this section](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/dts/sheng.dts)
 
 ## Storage and root {#storage}
@@ -251,6 +259,7 @@ Components: `ShengUfs`, `VirtioMmioBlock`, `RamBlock`, `VerifiedRoot`.
 
 ### Development findings {#storage-findings}
 
+- Salami \(2026-12-29\): the root image and Data live in the unixnu partition \(sda15\) and persist over restarts. Android userdata \(sda14\) is never written.
 - The pinned RamBlock publishes its seed before selectVolumeSeed attaches persistent pages. APFS can cache seed checkpoint metadata before the block backend changes.
 - Aston starts UFS before RamBlock, so the persistent window is available before RamBlock registerService. The patch attaches it before publication and removes late attachment from volume lookup.
 - A refused, mismatched or unavailable writable store is not published as an apparently writable seed-only disk. Reset remains explicit; no automatic reformat, seed replacement or GPT change is added.
@@ -275,20 +284,21 @@ Components: `ShengUfs`, `VirtioMmioBlock`, `RamBlock`, `VerifiedRoot`.
 
 ### Next action {#storage-next_action}
 
-- Find how the APFS kext turns clone mapping on for a volume \(feature bit, role, Enhanced APFS at mount or format\) before choosing between a new Data seed with that feature and role Data, and e-apfs with its mount-time fixups.
+- Try sheng-keep-os at power off \(docs/known-issues.md \#9\).
 
 ### Evidence {#storage-evidence}
 
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
 - `source`: [Implementation and configuration described in this section](https://github.com/UniXNU/ShengUfs/blob/e2b32cc429e8cf1501161c1d8c517f8994ceb9b2/NativeUfs.cpp)
 - `host`: [Reference sheng observation, not aston verification: Source-interface compile audit with uncommitted workspace changes; source and object hashes are recorded. Link/runtime/edge qualification remain false. Historical device results in this area apply to iOS 17.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados26-source-drivers.json)
   Command: <code>cd ../UniXNU &amp;&amp; python3 scripts/build-sheng-source-drivers.py --tree out/sheng/ipados-26.5.2-23F84/sheng_ipados26/tree --device ../UniXNU-sheng --storage-source out/driver-sources/IOStorageFamily --hid-source out/driver-sources/IOHIDFamily --with-storage-family</code>. Revision: `2ab05c11ae80e8b59dac2d312f627e78cacc0fca`.
-- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/scripts/patches/ramblock-publish-after-store.patch)
-- `host`: [Windows native policy, publication and capacity fixtures passed. API stand-ins do not qualify XNU, APFS or phone hardware; area remains implemented.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/reports/cpu-storage-fix.md)
+- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/scripts/patches/ramblock-publish-after-store.patch)
+- `host`: [Windows native policy, publication and capacity fixtures passed. API stand-ins do not qualify XNU, APFS or phone hardware; area remains implemented.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/reports/cpu-storage-fix.md)
   Command: <code>python scripts/check-aston-cpu-storage.py --xnu .cache/xnu-verify --ramblock .cache/RamBlock --cc .cache/toolchain/ziglang/zig.exe cc</code>. Revision: `c72ab4e2aa75727569162823cac20100b4c36703`.
 
 ## Display {#display}
 
-`planned`
+`implemented`
 
 Components: `GopFramebuffer`.
 
@@ -310,6 +320,7 @@ Components: `GopFramebuffer`.
 
 ### Development findings {#display-findings}
 
+- Salami \(2026-12-30\): iOS draws 1320x2868 \(440x956 points\); the GPU resamples each frame to the 1080x2412 firmware framebuffer. The panel is a Samsung AMB670YF07, 1440x3216, which also has 1080x2412 modes at 60, 90 and 120 Hz in the live device tree; which one the firmware leaves running is not read yet. Refresh timing is a 60 Hz timer, not the panel's signal.
 - iPadOS 27 reads the nits range from IODisplayParameters.BrightnessMilliNits and sets brightness-nits as signed 16.16. CoreBrightness needs backlight-marketing-table and backlight-calibration-parameters to create the display. BrightnessControl reads LmaxProduct as 4 bytes of 16.16 and LmidProduct and LminProduct as numbers; a zero LmaxProduct makes every slider position the maximum. iPadOS 17 uses brightness and FadePeriod; the service accepts both.
 - ADT vmm-present makes MobileGestalt answer IsVirtualDevice, and iPadOS 27 CoreBrightness then selects VMBLControl, which drops every brightness request. AMFI and many frameworks need the answer, so UniXNU scripts/appsync/BacklightMode.m changes only backboardd: initBLControl: gets mode 1 instead of 3.
 - The board archive records SmmuBypass.h and AppsSmmuLock.h from the resolved board package directory as Bluetooth build dependencies.
@@ -346,18 +357,18 @@ Components: `GopFramebuffer`.
 
 ### Next action {#display-next_action}
 
-- Record frame timing, pixel format and presentation evidence for each image used to qualify display.
-- On iPadOS 27, verify that sleep turns the backlight off.
+- Read the display pipes with sheng-dpu=2, then plan scaling and refresh timing from this phone's own registers.
 
 ### Evidence {#display-evidence}
 
-- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/LegacyDisplayProbe.cpp)
-- `source`: [The diagnostic ring timestamps VSync timer arms, sends, idle stops, late ticks, starts and refresh-rate reports.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/LegacyDisplayProbe.cpp)
-- `source`: [Salami device collection checks the running Android command line and the live device tree chosen boot arguments for the selected panel. OnePlus publishes AMB670YF07 and AMB670YF08 variants. Confirm the installed panel before using its Iris timing tables.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/tools/salami-collect.sh)
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
+- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/LegacyDisplayProbe.cpp)
+- `source`: [The diagnostic ring timestamps VSync timer arms, sends, idle stops, late ticks, starts and refresh-rate reports.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/LegacyDisplayProbe.cpp)
+- `source`: [Salami device collection checks the running Android command line and the live device tree chosen boot arguments for the selected panel. OnePlus publishes AMB670YF07 and AMB670YF08 variants. Confirm the installed panel before using its Iris timing tables.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/tools/salami-collect.sh)
 
 ## Input {#input}
 
-`planned`
+`implemented`
 
 Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
@@ -376,6 +387,7 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Development findings {#input-findings}
 
+- Salami \(2026-12-30\): the S3908 touch controller works over a GPIO I2C bus, read on its interrupt: 6889 reports, 1.8 ms each, none dropped, no bus errors. The alert slider works. The GENI bus \(sheng-touch-geni=1\) has not been compared.
 - backboardd caches the event service's usage pair when it first sees the service, and drops every touch if that pair is not 0x0d/4. The DriverKit driver writes 1/6 and registers the service, so HidInputProbe checks every 2 ms until the service has been registered for 10 s.
 - The shared SMMU fixture adds UART14 stream 0x423 beside touch without modifying its route and accepts a 64-bit DMA buffer address.
 - The arm64e HID adapter uses the same fixed-target stub contract as the display adapter. Host verification checks all 51 IOHIDFamily stub destinations after fileset placement.
@@ -398,17 +410,17 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Next action {#input-next_action}
 
-- Boot the GENI touch test on salami and compare report failures, touch-thread CPU time, frame timing, multi-touch and release behavior with the GPIO path.
-- Attach contact and orientation observations when firmware or geometry changes.
+- Compare the old and new touch, then the GENI bus.
 
 ### Evidence {#input-evidence}
 
-- `source`: [Salami's opt-in S3908 transport uses the stock QUP1 SE4 I2C engine on GPIO 44 and 45. FIFO reads and writes carry complete TouchComm messages. Missing engine configuration or a transfer failure selects GPIO and records the result in the input log. The default transport is GPIO.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/TouchProbe.cpp)
-- `source`: [The GENI I2C fixture covers a 131-byte write, a 63-byte read across watermark and completion events, a short completion, and timeout cancellation. Device CPU cost and report timing await qualification.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/tests/geni_i2c_host.c)
-- `source`: [The joint latency capture exports vsync tick events and CPU frequency windows alongside HID report times. Exact user-stack samples are marked with peer -2.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/BootDiagExport.c)
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
+- `source`: [Salami's opt-in S3908 transport uses the stock QUP1 SE4 I2C engine on GPIO 44 and 45. FIFO reads and writes carry complete TouchComm messages. Missing engine configuration or a transfer failure selects GPIO and records the result in the input log. The default transport is GPIO.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/TouchProbe.cpp)
+- `source`: [The GENI I2C fixture covers a 131-byte write, a 63-byte read across watermark and completion events, a short completion, and timeout cancellation. Device CPU cost and report timing await qualification.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/tests/geni_i2c_host.c)
+- `source`: [The joint latency capture exports vsync tick events and CPU frequency windows alongside HID report times. Exact user-stack samples are marked with peer -2.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/BootDiagExport.c)
 - `host`: [Reference sheng observation, not aston verification: Host replays cover adjacent-key taps, bottom-edge tip-down coordinates and four- and five-finger pinches with stable IDs.](https://github.com/UniXNU/ShengNovatekTouch/blob/3b44b1b7603eaadae942ea44ddc51bdcc48ad060/Test/touch-core.c)
   Command: <code>python3 scripts/check-touch-host.py</code>. Revision: `3b44b1b7603eaadae942ea44ddc51bdcc48ad060`.
-- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/TouchBoard.h)
+- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/TouchBoard.h)
 - `host`: [Reference sheng observation, not aston verification: Source-interface compile audit with uncommitted workspace changes; source and object hashes are recorded. Link/runtime/edge qualification remain false. Historical device results in this area apply to iOS 17.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados26-source-drivers.json)
   Command: <code>cd ../UniXNU &amp;&amp; python3 scripts/build-sheng-source-drivers.py --tree out/sheng/ipados-26.5.2-23F84/sheng_ipados26/tree --device ../UniXNU-sheng --storage-source out/driver-sources/IOStorageFamily --hid-source out/driver-sources/IOHIDFamily --with-storage-family</code>. Revision: `2ab05c11ae80e8b59dac2d312f627e78cacc0fca`.
 - `device`: [Reference sheng observation, not aston verification: Boot 532856a9 retained 6,195 HID report timestamps. The median interval between reports was 8.334 ms.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/package/TouchProbe.cpp)
@@ -440,6 +452,7 @@ Components: `Adreno740`, `AdrenoMetal`, `AirNir`, `Sm8550Platform`, `AdrenoPM4`,
 
 ### Development findings {#gpu-findings}
 
+- Salami \(2026-12-30\): AdrenoMetal \(metal2vulkan and Turnip\) with nine patches runs iOS and third-party apps. Run all: 45 to 60 frames per second on eight pages, 18 on Everything before the freed block cache \(block-pool=1\), 20.0 after it. NativeMetal 2ff51c4 builds for iOS and speaks the same driver ABI, but has no scaled presentation; it has not run on this phone.
 - Each ring restores its executed page-table snapshot, saves GMEM and runs the SRAM postamble. GMU keepalive covers restore-register writes through the incoming WPTR update; board writes retry AHB-fence drops.
 - The shared process queue keeps FIFO across priority changes. Current live Metal requests determine priority, with task GPU role selecting foreground or background.
 - All AdrenoMetal clients use one sample by default; NATIVE\_METAL\_SINGLE\_SAMPLE=0 preserves a process's requested sample counts. The frontend implements heap aliasing, swizzles, mip/slice copies, function constants and callbacks, specialized link names, backing-allocation statistics, queue capacity and full viewport/scissor arrays.
@@ -464,11 +477,11 @@ Components: `Adreno740`, `AdrenoMetal`, `AirNir`, `Sm8550Platform`, `AdrenoPM4`,
 
 ### Next action {#gpu-next_action}
 
-- Qualify concurrent Metal clients, repeated preemption, rendered pixels and frame pacing on sheng with iPadOS 27.
-- Run third-party Metal applications with cryptid 0 on the metal2vulkan 963f0e64 build. Find why backboardd stopped presenting with sheng-metal-flow=1 before enabling any of its three paths.
+- NativeMetal draws the lock screen \(2026-12-30\): its GPU scaling ran 5,400 frames without a failure. Check apps, icons and video with it, then let the display hardware read its frames directly. AdrenoMetal stays the default.
 
 ### Evidence {#gpu-evidence}
 
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
 - `host`: [Reference sheng observation, not aston verification: Address/undefined-behavior checks pass for ring packets, preemption power sequencing, per-ring tables, queue FIFO, fence-history rollover and CPU-table fallback. Kernel, board, Turnip and Metal bridge builds target arm64e iPadOS 27. Hardware qualification of these changes is pending.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-gpu.md)
   Command: <code>python3 scripts/check-native-adreno-scheduling.py</code>. Revision: `509bd695c4f58dab8d2d005d1b92f5ba85312595`.
 - `device`: [Reference sheng observation, not aston verification: iPadOS 27 build 24A446, capture 532856a9, panicked while idle on the home screen. The interrupted stack reached lck\_mtx\_unlock\_contended from native\_adreno\_preempt\_irq via gpuIrq. The board now queues preemption completion on a serialized thread call.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/package/GpuPowerProbe.cpp)
@@ -482,7 +495,7 @@ Components: `Adreno740`, `AdrenoMetal`, `AirNir`, `Sm8550Platform`, `AdrenoPM4`,
 
 ## bluetooth {#bluetooth}
 
-`planned`
+`implemented`
 
 Components: `QcaBluetooth`.
 
@@ -508,6 +521,7 @@ Components: `QcaBluetooth`.
 
 ### Development findings {#bluetooth-findings}
 
+- Salami \(2026-12-29\): AirPods play, take volume and switch noise control modes. The pairing card does not appear \(docs/known-issues.md \#26\); calls and AirDrop are not tested.
 - On iPadOS 27.0.1 \(24A446\) the device pairs AirPods Pro, reconnects after reboot without pairing again, toggles power, plays A2DP at normal volume and quality, and shows noise control and battery. Music over Bluetooth during 2.4 and 5 GHz speed tests stays normal.
 - WcnPower records independent WLAN and Bluetooth ownership of the six shared supplies; the last owner releases them. Bluetooth-only startup omits the PCIe NoC vote. Wi-Fi startup uses this ownership interface.
 - The firmware VFS reader waits for Data addon installation, accepts controller firmware names, bounds file size and rejects short reads.
@@ -538,15 +552,16 @@ Components: `QcaBluetooth`.
 
 ### Next action {#bluetooth-next_action}
 
-- Boot an image built from the submodule to confirm the kern.qbt\_\* sysctls, then test calls and microphone, sleep and wake, idle power and recovery.
+- Read the distance limit sharingd sets for the pairing card.
 
 ### Evidence {#bluetooth-evidence}
 
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
 - `host`: [Reference sheng observation, not aston verification: Production ownership code passes ASan/UBSan for both startup orders, idempotent votes, independent release, Bluetooth-only PCIe exclusion and failed transitions. The power operations are simulated.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/scripts/check-wcn-power.py)
   Command: <code>python3 scripts/check-wcn-power.py</code>. Revision: `bea420e4520654670b95549fb4d3ecb6511ae8e1`.
 - `host`: [Reference sheng observation, not aston verification: WifiProbe, BluetoothProbe, ArmCpu, touch, audio and boot-log sources compile using the selected iPadOS 27 arm64e kernel commands. The Bluetooth builder compiles eight protocol and SM8550 objects.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/scripts/check-bluetooth-board.py)
   Command: <code>python3 scripts/check-bluetooth-board.py ASSEMBLED_TREE --extra-source ../UniXNU/drivers/ArmCpu/ArmCpu.cpp --extra-source package/TouchProbe.cpp --extra-source package/AudioProbe.cpp --extra-source package/BootLog.c</code>. Revision: `d846103b491c082ebf3f7928e5d8de12f7f1c343`.
-- `source`: [Data firmware prefix shared by the VFS reader and staging tool; firmware/bluetooth/manifest.json pins both WCN7850 firmware inputs.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/BluetoothFirmware.h)
+- `source`: [Data firmware prefix shared by the VFS reader and staging tool; firmware/bluetooth/manifest.json pins both WCN7850 firmware inputs.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/BluetoothFirmware.h)
 - `host`: [Reference sheng observation, not aston verification: ASan/UBSan register models pass exact rate ratios, DFS handoff, native DMA page translation, ASID conflicts, bounded timeouts and preserved storage/touch routes.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/scripts/check-bluetooth-platform.py)
   Command: <code>python3 scripts/check-bluetooth-platform.py</code>. Revision: `d846103b491c082ebf3f7928e5d8de12f7f1c343`.
 - `host`: [Reference sheng observation, not aston verification: Production GIC/GCC code passes ASan/UBSan for shared level IRQs, edge/exclusive checks, direct dispatch, masking, concurrent registration and shared clock lifetime.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/scripts/check-bluetooth-shared.py)
@@ -564,7 +579,7 @@ Components: `QcaBluetooth`.
 
 ## usb {#usb}
 
-`planned`
+`implemented`
 
 Components: `QcomDwc3`.
 
@@ -591,6 +606,7 @@ Components: `QcomDwc3`.
 
 ### Development findings {#usb-findings}
 
+- Salami \(2026-12-30\): the USB device role works: syslog, file transfer, app installation and log archives went over the cable. Host mode is not tested.
 - This CPU/storage change does not enable USB on aston. Existing sheng USB observations below are retained only as reference.
 - payload.runtime.appsync and appsync=1 in board.toml do not change the USB stacks.
 - AppleUSBXDCI programs the DWC3 itself; a subclass supplies the register window at base + 0xc000, one interrupter, power and PHYs. AppleUSBXDCI has no personality, so it needs an explicit kext load before the subclass registers.
@@ -621,19 +637,18 @@ Components: `QcomDwc3`.
 
 ### Next action {#usb-next_action}
 
-- Run a sustained transfer and an app installation.
-- Test the reverse cable orientation on USB 3.
-- Verify peripheral enumeration in host mode.
+- Test host mode and faster charger detection.
 
 ### Evidence {#usb-evidence}
 
-- `source`: [The salami GENI touch and PMIC test boots retain log-sys for USB enumeration and pairing evidence alongside the hardware test rows.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/tools/deploy.sh)
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
+- `source`: [The salami GENI touch and PMIC test boots retain log-sys for USB enumeration and pairing evidence alongside the hardware test rows.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/tools/deploy.sh)
 - `device`: [Reference sheng observation, not aston verification: 05ac:12ab at Device Speed 4 with a USB 3 cable; Trust accepted on the panel; a Mac reported Device Paired, then AMDeviceValidatePairing and AMDeviceStartSession succeeded.](https://github.com/UniXNU/QcomDwc3/blob/e4efe95c903a737e0f5955e5b50a8fb4d2a7d718/README.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `1edc1ca7fc87defa8b2231254667ad4085320706`.
 
 ## Network {#network}
 
-`planned`
+`implemented`
 
 Components: `Ath12kWifi`.
 
@@ -654,6 +669,7 @@ Components: `Ath12kWifi`.
 
 ### Development findings {#network-findings}
 
+- Salami \(2026-12-28\): Wi-Fi scans, joins WPA2 networks, carries traffic and joins again after a restart. Enterprise networks \(docs/known-issues.md \#13\) do not work.
 - Device verification covers Wi-Fi toggling, SSID scanning, WPA2 association, DHCP, traffic and join-result delivery.
 - Accepted joins complete after port authorization, cancel once and time out after 30 seconds. Association and cached peer RSSI supply signal updates.
 - TX/RX use direct copies, shared DMA storage, bounded reuse and batching; mac80211 supplies aggregation, reordering, FQ and AQL.
@@ -680,19 +696,20 @@ Components: `Ath12kWifi`.
 
 ### Next action {#network-next_action}
 
-- Boot the image with the 64 MiB window and check the wifi-log rows past core start: WMI ready, mac80211 registration, scanning, association, DHCP and traffic.
+- Measure throughput and power.
 
 ### Evidence {#network-evidence}
 
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
 - `host`: [Reference sheng observation, not aston verification: ASan/UBSan fixtures pass with simulated radio operations; the lifecycle releases 287 tracked allocations. Production audit: 125 objects, 13 XNU imports, zero missing imports and zero duplicate definitions. Kernel, payload and packed-image checks pass.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-wifi-mainline-migration.md)
   Command: <code>python3 scripts/check-wifi-association.py</code>. Revision: `fa9af675a5c56e27e1aaf0693c77939a4641a3ef`.
 - `device`: [Reference sheng observation, not aston verification: Wi-Fi toggling, SSID scanning, WPA2 association, DHCP, traffic and join-result delivery are verified. The current image has been accepted for temporary boot.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-wifi-association.md)
   Command: <code>fastboot boot build/wifi-mainline/fix9/boot.img</code>. Revision: `fa9af675a5c56e27e1aaf0693c77939a4641a3ef`.
-- `source`: [The launchd cache fixture checks that the Wi-Fi job and other stock jobs retain their settings when the icon service environment is applied.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/scripts/check-wifi-launchd.py)
+- `source`: [The launchd cache fixture checks that the Wi-Fi job and other stock jobs retain their settings when the icon service environment is applied.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/scripts/check-wifi-launchd.py)
 
 ## Audio {#audio}
 
-`planned`
+`implemented`
 
 ### Hardware and dependencies {#audio-inputs}
 
@@ -714,6 +731,7 @@ Components: `Ath12kWifi`.
 
 ### Development findings {#audio-findings}
 
+- Salami \(2026-12-29\): speakers through the TFA98xx amplifiers, video sound and a microphone recording \(AMIC1\) are confirmed by ear. VirtualAudio needs acoustic-id 8017. The second microphone and calls are missing.
 - The ADSP image loads in place from the split adsp and adsp\_dtb files in /image of the modem\_a FAT volume.
 - The DSP offers 24 intents of 128 bytes on adsp\_apps and grants a 4 KiB one on request; the GLINK remote intent table keeps it.
 - The amplifiers play ASP RX1 directly \(DSP bypassed, no amplifier firmware\): top three slot 0, bottom three slot 1, gain 18 dB, 16-bit I2S at 48 kHz from the SoC as clock master.
@@ -745,12 +763,13 @@ Components: `Ath12kWifi`.
 
 ### Next action {#audio-next_action}
 
-- Qualify iOS playback and capture across apps and routes, then add speaker equalization and protection.
+- Add the second microphone \(AMIC4\).
 
 ### Evidence {#audio-evidence}
 
-- `source`: [The shared FIFO fixture exercises the existing addressed 8-byte write and 4-byte read used by audio alongside the new standalone touch transactions.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/tests/geni_i2c_host.c)
-- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/AudioProbe.cpp)
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
+- `source`: [The shared FIFO fixture exercises the existing addressed 8-byte write and 4-byte read used by audio alongside the new standalone touch transactions.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/tests/geni_i2c_host.c)
+- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/AudioProbe.cpp)
 - `host`: [Reference sheng observation, not aston verification: PASS audioreach: 182 checks; PASS cs35l43: 225 checks; PASS GENI I2C: 2169 checks](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/scripts/check-audioreach-host.py)
   Command: <code>python3 scripts/check-audioreach-host.py; python3 scripts/check-cs35l43-host.py; python3 scripts/check-geni-i2c-host.py</code>. Revision: `9e9971883be72b2fd76b8fb552367a9e4940aa63`.
 - `device`: [Reference sheng observation, not aston verification: Speaker test tone: DSP mapped the buffer, 155 periods sent and 151 returned, all six amplifiers PLL-locked with no error interrupts. WCD938x enumerated \(manufacturer 0x0217, part 0x010d\). Capture: 200 of 200 periods returned, 191328 bytes, 97 percent non-zero samples, peak 128 in a quiet room.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/scripts/read-sheng-log.py)
@@ -778,6 +797,7 @@ Components: `AppleKeyStoreState`.
 
 ### Development findings {#power-findings}
 
+- Salami \(2026-12-29\): battery level, the flashlight, long vibrations and screen off and on with the power button work. iOS shows plugging in and unplugging more slowly than Android; deep idle is not measured.
 - Aston previously inherited a 1000 ms maximum-frequency touch hold and a 300 ms GPU frame floor. The phone now requests an 80 ms hold and disables the frame floor.
 - These are board policy choices, not measured energy savings. The load governor and its existing downscale hysteresis remain active.
 - Device 2026-11-09 \(boot 5, diag\): the pack current stayed negative for the whole run and every \[charger\] and \[usb\] row was zero. Charging on this SoC is the battery manager in the audio DSP, which was never started.
@@ -795,21 +815,21 @@ Components: `AppleKeyStoreState`.
 
 ### Next action {#power-next_action}
 
-- Collect temperature, current and frequency measurements before further tuning.
-- Compare salami's RTC counter with stock Android after a cold boot and confirm the PM8550B peripheral IDs and actuator calibration on the target unit.
+- Measure temperature and current during Run all.
 
 ### Evidence {#power-evidence}
 
-- `source`: [The salami PMIC boot probe reads the PMK8550 counter on SID 0 peripheral 0x61 with rollover handling. It reads the type and subtype of the PM8550B haptics peripherals on SID 7 at 0xf0, 0xf1 and 0xf2. Results appear in the power log. Wall time and haptic playback await device evidence.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/BootReset.c)
-- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/ShengBattery.cpp)
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
+- `source`: [The salami PMIC boot probe reads the PMK8550 counter on SID 0 peripheral 0x61 with rollover handling. It reads the type and subtype of the PM8550B haptics peripherals on SID 7 at 0xf0, 0xf1 and 0xf2. Results appear in the power log. Wall time and haptic playback await device evidence.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/BootReset.c)
+- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/ShengBattery.cpp)
 - `host`: [Reference sheng observation, not aston verification: PASS battery manager: 4074 checks](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/scripts/check-battery-host.py)
   Command: <code>python3 scripts/check-battery-host.py</code>. Revision: `8719a19294bc79eed72366a19070acfd8e131737`.
 - `device`: [Reference sheng observation, not aston verification: PPS adapter: 8.72 V at 1.3 A in, battery +1.99 A, 1 to 3 percent in 3 minutes. Mac: PD 5 V at 1.1 A in \(1.2 A limit\), battery +0.25 to +0.4 A on the desktop, 20 to 21 percent. Temperature 31.4 to 32.9 C; full 9353 mAh, design 9800 mAh, 172 cycles.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/scripts/read-sheng-log.py)
   Command: <code>fastboot boot boot.img; python3 scripts/read-sheng-log.py --wait 240</code>. Revision: `8f5d921d7a3b71a20a97f551cad546dc8e2f3700`.
 - `device`: [Reference sheng observation, not aston verification: CPU: domain 1 between 499 and 2803 MHz, domain 2 between 595 and 2956 MHz, about 1.2 GHz and 620 MHz mean when idle. GPU: every vote accepted, 61 percent of the time at 680 MHz at 7 percent mean busy.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/scripts/read-sheng-log.py)
   Command: <code>fastboot boot boot.img (sheng-cpufreq=4 sheng-gpu-dcvs=1); python3 scripts/read-sheng-log.py --wait 240</code>. Revision: `a338c71a6f83809c84686b4996478f1c4cd3f3ab`.
-- `source`: [The GPU hard interrupt schedules CP preemption completion on a high-priority thread call that can take the submission mutex.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/GpuPowerProbe.cpp)
-- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/board.toml)
+- `source`: [The GPU hard interrupt schedules CP preemption completion on a high-priority thread call that can take the submission mutex.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/GpuPowerProbe.cpp)
+- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/board.toml)
 
 ## Image assembly {#packaging}
 
@@ -823,7 +843,7 @@ Components: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 
 ### Configuration {#packaging-configuration}
 
-- Use aston\_ipados27\_defconfig and the package workflow; Ace3-UniXNU owns firmware and boot-image assembly.
+- Use salami\_ios27\_defconfig and tools/build-local.sh; Mu-Silicium salamiPkg makes the boot image.
 
 ### Procedure {#packaging-procedure}
 
@@ -832,6 +852,7 @@ Components: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 
 ### Development findings {#packaging-findings}
 
+- Salami \(2026-12-30\): tools/deploy.sh adds the boot menu, packs the root image, writes sda15 from recovery and compares it afterwards. The kernel and payload build on a Mac with Xcode 27.
 - The build stages a hash-checked RamBlock copy before all consumers. source.json records its source revision and patch digest.
 - Existing Data seed identity is preserved; a normal rebuild must not request init\_data or choose an erase action.
 - XnuPrelink keeps retained kexts at their collection addresses, so each native segment must fit before the first retained kext segment of its root. The iPhone17,2 24A446 collection, with this board's roots, leaves 11872 KiB for \_\_TEXT\_EXEC and \_\_KLD, 1165 KiB for \_\_DATA\_CONST and \_\_LASTDATA\_CONST \(to AppleARMPlatform\), and 1872 KiB for \_\_DATA \(to Libm, which IOAVFamily needs\). The iPad17,3 collection leaves 11968, 1571 and 1952 KiB.
@@ -851,23 +872,24 @@ Components: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 
 ### Next action {#packaging-next_action}
 
-- Build the kernel and payload on macOS, then pack with the matching aston firmware.
+- Keep the last working payload before each installation.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [Salami's payload menu offers separate GENI touch, read-only PMIC and stock App Store service test entries. Their options fit within the boot argument limit.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/tools/deploy.sh)
-- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/patches/xnu/series)
-- `source`: [The 27 archive recipe explicitly selects --lto for the fileset reference. The common builder invalidates stale references and handles LTO link objects; XnuPrelink records the recovered 24A446 ABI identities.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/board.toml)
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
+- `source`: [Salami's payload menu offers separate GENI touch, read-only PMIC and stock App Store service test entries. Their options fit within the boot argument limit.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/tools/deploy.sh)
+- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/patches/xnu/series)
+- `source`: [The 27 archive recipe explicitly selects --lto for the fileset reference. The common builder invalidates stale references and handles LTO link objects; XnuPrelink records the recovered 24A446 ABI identities.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/board.toml)
 - `source`: [Historical working-tree observation: sheng b714917c, iPadOS 27.0.1 24A446, boot-prelink-fixed.img: instruction fetch abort at 0xfffffff00dbb4c74 with LR 0xfffffff00b5a3340 in native\_legacy\_display\_allocate. Corecrypto and SourceStorage initialization had completed.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-startup-repair-2026-11-02.md)
 - `source`: [Historical working-tree observation: 62 prelink regressions pass. The packed kernel has 266 fixed original-function branches \(205 mobile graphics, 51 HID, eight IOSurface, two GPU\), preserved absolute GOT values and no additional native external branch instructions. This is host evidence, not a desktop boot result.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-startup-repair-2026-11-02.md)
 - `source`: [Historical working-tree observation: sheng b714917c, 24A446: NativeLegacyDisplay and NativeHidInput initialized, APFS mounted the root OS and SystemCryptex, then load\_init\_program stopped with offline scratch Data mount failed: 2. The payload lacked initrd and PackedRAMDisk.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-startup-repair-2026-11-02.md)
 - `source`: [Historical working-tree observation: Recovered runtime inputs match boot-framepath.img: seed 1bde7901df3acd0e8a14cd89928bedc12c07ef2128c6bce18ffccf3611a666a3 equals the existing data-seed-215g-skipca/data.dbr. The payload includes the original owner trust cache and GPU addon, required ADT placeholders and 870-byte normal arguments without autoreset or data-reset. Checks cover 266 branches, five absolute data symbols and 189 vnode descriptor pointer sites. Local inputs are stored in the ignored UniXNU unixnu.local.toml.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-startup-repair-2026-11-02.md)
 - `source`: [Historical working-tree observation: The repaired v4 kernel and restored runtime inputs ran to the 120-second auto-reset deadline: log state 2, 61 rounds, zero write errors and no panic. SpringBoard PID 30, backboardd PID 61 and wifid PID 49 are present. The diagnostic image differs from the normal payload only by sheng-autoreset=120. Visual presentation was not verified. Two unresolved data imports and 24 trap references remain outside this boot qualification.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-startup-repair-2026-11-02.md)
-- `source`: [The iPadOS 27 payload runtime prepares IPSW trust modules, source-built GPU/audio addons and explicit first-install Data before kernel compilation. Existing installations reuse the original seed; its content hash and UUID are recorded. The normal board arguments now include the validated persistence, GPU, display and log switches without relying on unixnu.local.toml.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/board.toml)
-- `source`: [The package workflow selects the repair UniXNU revision, restores or imports the original Data seed, and preserves a seed backup. Cache loss fails unless first-install generation is explicitly selected. Rebuilding the full reference exposed lost order matches for IOCircularDataQueueCopyLatest and get\_aiotask; the fixture now fixes both identities and the profile rejects new unresolved references.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/.github/workflows/package.yml)
-- `source`: [The iPadOS 27 payload sets two environment variables for iconservicesagent in the launchd service cache.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/board.toml)
+- `source`: [The iPadOS 27 payload runtime prepares IPSW trust modules, source-built GPU/audio addons and explicit first-install Data before kernel compilation. Existing installations reuse the original seed; its content hash and UUID are recorded. The normal board arguments now include the validated persistence, GPU, display and log switches without relying on unixnu.local.toml.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/board.toml)
+- `source`: [The package workflow selects the repair UniXNU revision, restores or imports the original Data seed, and preserves a seed backup. Cache loss fails unless first-install generation is explicitly selected. Rebuilding the full reference exposed lost order matches for IOCircularDataQueueCopyLatest and get\_aiotask; the fixture now fixes both identities and the profile rejects new unresolved references.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/.github/workflows/package.yml)
+- `source`: [The iPadOS 27 payload sets two environment variables for iconservicesagent in the launchd service cache.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/board.toml)
 - `source`: [Global AppSync scope, on-device signature repair, dynamic kernel trust, native ABI observations and successful host/kernel/payload/boot-image builds with the concurrent backlight sources. Original Data is preserved. The combined image was accepted by fastboot boot on b714917c; desktop and application behavior remain to be observed.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/reports/ipados27-appsync.md)
-- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/board.toml)
+- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/board.toml)
 
 ## Diagnostics {#diagnostics}
 
@@ -889,6 +911,7 @@ Components: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 
 ### Development findings {#diagnostics-findings}
 
+- Salami \(2026-12-30\): the last 8192 blocks of sda15 hold the kernel log and skip=8314880 the diagnostic export. The record performance entry stores frame and touch traces; scripts/sheng-latency-report.py reads both presentation paths. Salami Test \(testapp/\) checks features and smoothness on the phone.
 - The boot log records APFS Data capacity at mount separately from persistence state, with a status code for missing attributes or invalid geometry. It never substitutes invented capacity.
 - Files, fileproviderd and diskspaced exit reasons join the existing exit diagnostics. A successful block read does not prove that the storage UI or application containers work.
 - Windows native fixtures cover publication order, failure gates, CPU samples and XNU QoS rules; no WSL or QEMU is used.
@@ -905,20 +928,21 @@ Components: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 
 ### Next action {#diagnostics-next_action}
 
-- Read \[data mount capacity\], \[data\] and sheng-exit records after testing the new image.
+- Record a new performance trace after each measured change.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [The input log records the selected S3908 transport and GENI errors. The power log records RTC count and haptics peripheral identification when the salami PMIC probe is selected.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/BootLog.c)
-- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/scripts/read-sheng-log.py)
-- `source`: [CLI1 header flag 1 identifies exact user-mode samples with the interrupting CPU ID in the wait field. The target CPU records its own timestamp, PC, LR and FP. CPF1 records the policy vote and EPSS domain state per governor window.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/BootUiTraceProbe.c)
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
+- `source`: [The input log records the selected S3908 transport and GENI errors. The power log records RTC count and haptics peripheral identification when the salami PMIC probe is selected.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/BootLog.c)
+- `source`: [Implementation and configuration described in this section](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/scripts/read-sheng-log.py)
+- `source`: [CLI1 header flag 1 identifies exact user-mode samples with the interrupting CPU ID in the wait field. The target CPU records its own timestamp, PC, LR and FP. CPF1 records the policy vote and EPSS domain state per governor window.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/BootUiTraceProbe.c)
 - `host`: [Reference sheng observation, not aston verification: The shared sampler retains the three expected return addresses for a blocked thread. The regression covers the TH\_WAIT \| TH\_RUN transition observed in boot 6ba5a54e, terminating threads, missing or out-of-stack saved state and a wrapping frame address.](https://github.com/UniXNU/UniXNU-sheng/blob/689400177f93219a38bd7cf5ae2e9f5782adc594/scripts/check-boot-ui-trace.py)
   Command: <code>python3 scripts/check-boot-ui-trace.py</code>. Revision: `571fcc972a4ea3e8c402183ba98a0a8f67a4750a`.
-- `source`: [With cs-profile=1, exact cross-calls target the SpringBoard main thread. The trace includes Mach wait durations and destinations, per-core PMU availability, EL0 instructions and cycles, and sampler time.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/scripts/sheng-springboard-profile.py)
-- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/patches/xnu-12377/aston-data-diagnostics.patch)
-- `host`: [Windows native policy, publication and capacity fixtures passed. API stand-ins do not qualify XNU, APFS or phone hardware; area remains implemented.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/reports/cpu-storage-fix.md)
+- `source`: [With cs-profile=1, exact cross-calls target the SpringBoard main thread. The trace includes Mach wait durations and destinations, per-core PMU availability, EL0 instructions and cycles, and sampler time.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/scripts/sheng-springboard-profile.py)
+- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/patches/xnu-12377/aston-data-diagnostics.patch)
+- `host`: [Windows native policy, publication and capacity fixtures passed. API stand-ins do not qualify XNU, APFS or phone hardware; area remains implemented.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/reports/cpu-storage-fix.md)
   Command: <code>python scripts/check-aston-cpu-storage.py --xnu .cache/xnu-verify --ramblock .cache/RamBlock --cc .cache/toolchain/ziglang/zig.exe cc</code>. Revision: `c72ab4e2aa75727569162823cac20100b4c36703`.
-- `device`: [Boot 5: 240 rounds, 0 write errors; reboot panic vnode\_rele\_ext symbolized against the CI 42596717622 kernel; 152 CrashReporter and 142 DiagnosticReports files read from Data.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/reports/aston-boot5-20261109.md)
+- `device`: [Boot 5: 240 rounds, 0 write errors; reboot panic vnode\_rele\_ext symbolized against the CI 42596717622 kernel; 152 CrashReporter and 142 DiagnosticReports files read from Data.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/reports/aston-boot5-20261109.md)
   Command: <code>python3 scripts/read-sheng-log.py --decode log.bin; python scripts/pull-aston-data.py; python3 scripts/apfs-read.py data.img find .ips</code>. Revision: `1ed895b0299f38274ca15657b9d9eca3c3ad6c39`.
 
 ## arm64e-os {#arm64e-os}
@@ -942,6 +966,7 @@ Components: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 
 ### Development findings {#arm64e-os-findings}
 
+- Salami \(2026-12-30\): iOS 27.0.1 \(24A446\) runs on XNU 12377.121.6. This phone's 19.2 MHz timer broke Swift's Task.sleep, which assumes 24 MHz; text-fixup1 corrects it \(confirmed on the phone\).
 - The CPU and Data diagnostic patches apply after the existing device series. They do not change the XNU source pin or claim a new OS ABI qualification.
 
 ### Completion criteria {#arm64e-os-completion}
@@ -954,12 +979,13 @@ Components: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
 
 ### Next action {#arm64e-os-next_action}
 
-- Build the current OS profile on the pinned Xcode runner.
+- Look for other uses of a fixed 24 MHz clock.
 
 ### Evidence {#arm64e-os-evidence}
 
-- `source`: [App Store service test restores Apple fairplayd.H2 and adid as stock launchd jobs. The 24A446 daemon imports IOKit, Security, AuthKit and MobileGestalt. On the baseline boot, the stock App Store reported no network route. After Wi-Fi and time synchronized, Safari loaded apple.com and App Store still reported that it could not obtain the hardware platform. The test payload built with matching OS and SystemOS windows. Stock service start, authorized download and app launch await the test boot.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/package/BootWatchdogPolicy.c)
-- `source`: [The CoreFP probe wraps a local Android AArch64 library in Mach-O with Darwin linker fixups and a limited Android ABI shim. The supplied Apple Music 7.1.0 beta library returned JNI 1.6 on Apple silicon macOS. Salami accepted and registered the probe IPA over USB with its application-identifier entitlement. The arm64 app faulted in dyld startup on pointer authentication. The rebuilt arm64e app loaded both dylibs in the iOS 27.0.1 device log and the operator observed JNI\_OnLoad returning 0x00010006. FairPlay service integration remains pending.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/tools/corefp-darwin/README.md)
+- `source`: [Salami's own state per issue number, with what was seen on the phone and what was only built or tested on a Mac](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/docs/known-issues.md)
+- `source`: [App Store service test restores Apple fairplayd.H2 and adid as stock launchd jobs. The 24A446 daemon imports IOKit, Security, AuthKit and MobileGestalt. On the baseline boot, the stock App Store reported no network route. After Wi-Fi and time synchronized, Safari loaded apple.com and App Store still reported that it could not obtain the hardware platform. The test payload built with matching OS and SystemOS windows. Stock service start, authorized download and app launch await the test boot.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/package/BootWatchdogPolicy.c)
+- `source`: [The CoreFP probe wraps a local Android AArch64 library in Mach-O with Darwin linker fixups and a limited Android ABI shim. The supplied Apple Music 7.1.0 beta library returned JNI 1.6 on Apple silicon macOS. Salami accepted and registered the probe IPA over USB with its application-identifier entitlement. The arm64 app faulted in dyld startup on pointer authentication. The rebuilt arm64e app loaded both dylibs in the iOS 27.0.1 device log and the operator observed JNI\_OnLoad returning 0x00010006. FairPlay service integration remains pending.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/tools/corefp-darwin/README.md)
 - `host`: [Reference sheng observation, not aston verification: IPSW SHA-256 f7f55fa36097a0c8f8784eefcd9eabfce3a1c55ecd470f6885f4862a9446f9c3; kernel Darwin 25.5.0, xnu-12377.122.8\~1/RELEASE\_ARM64\_T8142; 317 kexts.](https://updates.cdn-apple.com/2026SpringFCS/fullrestores/140-25976/000BB0A6-045B-47FF-AE4E-D8BF722E24FD/iPad17%2C1%2CiPad17%2C2%2CiPad17%2C3%2CiPad17%2C4_26.5.2_23F84_Restore.ipsw)
   Command: <code>shasum -a 256 &lt;ipsw&gt;; ipsw extract --kernel &lt;ipsw&gt;; ipsw kernel version &lt;kernelcache&gt;</code>. Revision: `759eb61b6b8d475de5b3d1b39e1de1f5294e8d9a`.
 - `host`: [Reference sheng observation, not aston verification: dyld cache iOS 26.5, 4261 images, 83 subcaches; 1208 SMSTART SM and 1287 SMSTART ZA in 11 subcaches. Sampled functions with names include \_sme\_sgemm, \_sme\_strsm and \*\_SME2.](https://updates.cdn-apple.com/2026SpringFCS/fullrestores/140-25976/000BB0A6-045B-47FF-AE4E-D8BF722E24FD/iPad17%2C1%2CiPad17%2C2%2CiPad17%2C3%2CiPad17%2C4_26.5.2_23F84_Restore.ipsw)
@@ -968,7 +994,7 @@ Components: `DarwinBoot`, `XnuPrelink`, `SoftwareAES`.
   Command: <code>./unixnu defconfig sheng_ipados26_defconfig -D ../UniXNU-sheng; ./unixnu kernel -D ../UniXNU-sheng</code>. Revision: `4ed86f68213ed7dc83726987c2d3a78b7c16114a`.
 - `host`: [Reference sheng observation, not aston verification: 298 entries, base 0xfffffe0007004000, 585131 fixups in pointer format 8, 0 symbols in every entry. For the 31 prelink roots \(30 with code, 7 kernel resources\): 1864 kernel targets, 47807 pointer sites, 42027 branch sites.](https://updates.cdn-apple.com/2026SpringFCS/fullrestores/140-25976/000BB0A6-045B-47FF-AE4E-D8BF722E24FD/iPad17%2C1%2CiPad17%2C2%2CiPad17%2C3%2CiPad17%2C4_26.5.2_23F84_Restore.ipsw)
   Command: <code>parse LC_FILESET_ENTRY, LC_DYLD_CHAINED_FIXUPS and kext __TEXT_EXEC branches of the decompressed kernelcache</code>. Revision: `4ed86f68213ed7dc83726987c2d3a78b7c16114a`.
-- `source`: [The XNU patch records Mach receive waits for the selected thread and handles trapped PMU reads during profiling.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/patches/xnu-12377/sheng-main-thread-profile.patch)
-- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/27457c5e56785e0d68a6696026cc7615f6155ca1/board.toml)
+- `source`: [The XNU patch records Mach receive waits for the selected thread and handles trapped PMU reads during profiling.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/patches/xnu-12377/sheng-main-thread-profile.patch)
+- `source`: [Aston CPU and storage candidate fix; host checks and remaining device checkpoints are described in reports/cpu-storage-fix.md.](https://github.com/justinthebergejr/UniXNU-salami/blob/a524edc77e6ec044dc9c99c2df86da143a4e6039/board.toml)
 
 </div>

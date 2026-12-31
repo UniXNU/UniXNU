@@ -6,7 +6,7 @@
 
 Xiaomi 13 \(fuxi, SM8550\) running iOS 27.0.1 \(24A446, V57AP\) arm64e with 16 KiB CPU / 4 KiB GPU hybrid paging, NativeMetal, locked 120 Hz DPU 9.0 UBWC 4.0 scanout, pure-kernel audio/haptics/camera/sensors/baseband, QcomIris decode+encode, and AppleAuthStore.
 
-Source record: [porting.toml](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/porting.toml), `b829e4611f431234f549d4842f41e7b2c2e3e2c7`.
+Source record: [porting.toml](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/porting.toml), `a2ae5f28de703db93ce8814cf8e02590a8b55b02`.
 
 This page is generated from the device record.
 
@@ -83,7 +83,7 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [16K/4K hybrid, NativeMetal, locked 120 Hz, LUN 0 userdata, and zero-config HyperOS firmware extraction configured in board.toml.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/board.toml)
+- `source`: [16K/4K hybrid, NativeMetal, locked 120 Hz, LUN 0 userdata, and zero-config HyperOS firmware extraction configured in board.toml.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/board.toml)
 
 ## Firmware and boot {#firmware}
 
@@ -125,7 +125,7 @@ Components: `Sm8550Platform`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [Zero-config HyperOS OS3.0.310.0.WMCCNXM firmware and sensor-pack extractor implemented.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/extract-fuxi-firmware.py)
+- `source`: [Zero-config HyperOS OS3.0.310.0.WMCCNXM firmware and sensor-pack extractor implemented.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/scripts/extract-fuxi-firmware.py)
 
 ## CPU and interrupts {#cpu}
 
@@ -165,7 +165,7 @@ Components: `Sm8550Platform`.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [SM8550 3-domain EPSS DVFS and L3/LPDDR5X BCM scaling wired with fuxi handheld thermal policy.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/package/CpuFreqProbe.cpp)
+- `source`: [SM8550 3-domain EPSS DVFS and L3/LPDDR5X BCM scaling wired with fuxi handheld thermal policy.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/package/CpuFreqProbe.cpp)
 
 ## Memory and DMA {#memory}
 
@@ -206,7 +206,7 @@ Components: `ArmSmmu4K`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [Xiaomi 13 SM8550 board device tree with memory map, SMMU streams, and peripheral bindings.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/dts/fuxi.dts)
+- `source`: [Xiaomi 13 SM8550 board device tree with memory map, SMMU streams, and peripheral bindings.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/dts/fuxi.dts)
 
 ## Storage and root {#storage}
 
@@ -246,7 +246,7 @@ Components: `ShengUfs`, `RamBlock`, `VerifiedRoot`, `VirtioMmioBlock`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [LUN 0 userdata geometry \(3110976..62165000\) and upstream ShengUfs wired.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/board.toml)
+- `source`: [LUN 0 userdata geometry \(3110976..62165000\) and upstream ShengUfs wired.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/board.toml)
 
 ## Display {#display}
 
@@ -290,6 +290,7 @@ Components: `GopFramebuffer`, `AppleKeyStoreState`.
 - Bumped drivers/GopFramebuffer to 379eaa8 \(GopFramebuffer\#29: 120 Hz zero-prepare\(\) companion-UBWC anchor PA cache and mlSyncValidatedStateLocked\(\)\).
 - Bumped drivers/QcomDsiDcsDisplay to b70e696 \(QcomDsiDcsDisplay\#15: drive fuxiDpu9FrameCounter from real 120 Hz hardware RD\_PTR TE IRQ counter vb-&gt;irq\_count with disarm/blank/suspend/staleness gating, fixing live 50 ms latch stall / 10 FPS under UEFI external TE mode\).
 - Bumped drivers/QcomDsiDcsDisplay to 90c3f9b \(QcomDsiDcsDisplay\#16: export native\_adreno\_clear\_ubwc\_by\_anchor to unpair stale UBWC4 companions\) and drivers/GopFramebuffer to 94af491 \(GopFramebuffer\#30: prevent HW VBlank CoarseOvershoot and arm VBlank before frameCounter\); defaulted BootWatchdogPolicy.c to vsync-fixed=1 \(moving gop-timed-present=1 to XNU\_TARGET\_OS\_OSX\).
+- Traced the 1080x2400 @3x status bar through 24A446: SBHScreenTypeForBounds has no 360x800 pt entry and returns D22Zoomed, whose notch-shaped exclusionArea matches no 1080-pixel-wide SystemStatusUI provider, so STUIStatusBarVisualProvider\_Fallback \(signal, Wi-Fi, battery only\) is used. text\_fixups select D93Zoomed and a sensor area centered on the punch hole; the canvas, scanout and layer assignment keep the panel-native 1080x2400 path.
 
 ### Completion criteria {#display-completion}
 
@@ -305,7 +306,7 @@ Components: `GopFramebuffer`, `AppleKeyStoreState`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [16K-aligned V57AP LegacyDisplay, SoftwareAES, and AKS builder aligned with upstream GopFramebuffer.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/build-fuxi-legacy-display-27.py)
+- `source`: [16K-aligned V57AP LegacyDisplay, SoftwareAES, and AKS builder aligned with upstream GopFramebuffer.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/scripts/build-fuxi-legacy-display-27.py)
 
 ## Input {#input}
 
@@ -334,6 +335,7 @@ Components: `QcomGeniSpi`, `ShengHidInput`, `ShengNovatekTouch`.
 - Bumped drivers/FuxiFtsTouch to 1d7563e \(\#38\) to use SM8550 active TCS 2 instead of sleep TCS 3, keep TCS 2 IRQ bit 2 cleared, and poll CONTROLLER\_IDLE + CMD\_STATUS\_COMPL.
 - Bumped drivers/QcomPmicHaptics to f215329 \(\#47 / QcomPmicHaptics\#1\) reducing SPMI startup delay from 18 s to 500 ms and calling native\_ioa2\_audio\_publish\_actuator\_ops\(\) immediately upon PM8550B HAP525\_HV ready so Actuator + AHSFirmwareReadyNotifier exist well inside VirtualAudio's 8 s boot window.
 - Wired package/FuxiMmRails.cpp into scripts/build-fuxi-touch-hid-27.py alongside VideoProbe.cpp so shared SM8550 MMCX/MXC/MM1 rails compile into libFuxiTouchHid.a \(\#50\).
+- Bumped drivers/FuxiFtsTouch to 7f1a075 \(shared SMMU group and GCC vote locks, official retry counts, bring-up retries, reset at display on, FuxiFtsTouch registry node\).
 - Bumped drivers/FuxiFtsTouch to 4b712833 \(\#51 / FuxiFtsTouch\#3: interrupt-safe IOSimpleLock for TTW state to prevent priority-inversion livelock\).
 - Added read-only V57AP-ABI-verified FuxiHidThermal \(package/FuxiHidThermal.&\#123;h,cpp&\#125;, registered via HidInputProbe.cpp and compiled/PAC-checked in build-fuxi-touch-hid-27.py with \_\_ZN10IOHIDEvent16temperatureEventEyij=0xfffffe000a0e57c8 in scripts/hid-event-service-24A446-v57ap.json\) exposing V57AP-Info.plist Tarc \(0x54617263, native\_fuxi\_xo\_mc\) and NAND CH0 temp \(0x544e306e, native\_thermal\_mc\[1\]\[9\]/THERMAL\_GROUP\_OTHER\) on \(0xff00, 5\) to satisfy thermalmonitord HID temperature matching.
 
@@ -351,7 +353,7 @@ Components: `QcomGeniSpi`, `ShengHidInput`, `ShengNovatekTouch`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [Pure-kernel touch, HID buttons, and PM8550B LRA haptics integrated with V57AP PAC verification.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/build-fuxi-touch-hid-27.py)
+- `source`: [Pure-kernel touch, HID buttons, and PM8550B LRA haptics integrated with V57AP PAC verification.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/scripts/build-fuxi-touch-hid-27.py)
 
 ## GPU {#gpu}
 
@@ -405,7 +407,7 @@ Components: `Adreno740`, `AdrenoFirmware`, `AdrenoPM4`, `NativeMetal`, `QcomIris
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [QcomIris compiled with -DQCOM\_IRIS\_ENABLE\_ENCODER=1 -DQCOM\_IRIS\_HEAP\_TABLES=1 and verified with host ASan+UBSan tests.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/build-qcom-iris.py)
+- `source`: [QcomIris compiled with -DQCOM\_IRIS\_ENABLE\_ENCODER=1 -DQCOM\_IRIS\_HEAP\_TABLES=1 and verified with host ASan+UBSan tests.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/scripts/build-qcom-iris.py)
 
 ## Network {#network}
 
@@ -447,7 +449,7 @@ Components: `Ath12kWifi`, `QcaBluetooth`.
 
 ### Evidence {#network-evidence}
 
-- `source`: [Ath12kWifi kernel compilation and Wi-Fi/AWDL host test suites pass.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/build-ath12k-wifi.py)
+- `source`: [Ath12kWifi kernel compilation and Wi-Fi/AWDL host test suites pass.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/scripts/build-ath12k-wifi.py)
 
 ## Audio {#audio}
 
@@ -476,6 +478,7 @@ Components: `Ath12kWifi`, `QcaBluetooth`.
 - Raised idle nextAnswer timeout in AudioProbe.cpp serve\(\) from 50 ms to 1000 ms \(wakeLoop\(\) wakes immediately on ring/route changes\) \(\#50\).
 - Fixed fx\_t21 severe microphone stuttering in package/AudioProbe.cpp + package/FuxiAudioCapture.h: set cfg.in\_latency\_frames=960 \(20 ms\) and cfg.in\_safety\_frames=1920 \(40 ms, 60 ms total matching UniXNU-sheng/hal/ShengAudioMic.h\), tracked input\_epoch/mic\_anchor\_host with mic\_ring zeroing on startInput\(\) and epoch changes, anchored capPos to framesSinceAnchor\(inAnchorHost, now\) with bounded +-40 ms \(1920-frame\) drift resync and gap zeroing, added monotonic nextToken\(\) + generation-retired FuxiCapStream validation rejecting stale tokens, non-zero status, wrong handle/port, and out-of-bounds/odd address/offset/data\_bytes, and populated native\_mic\_capture\[4\] \(last data\_bytes\) and native\_mic\_capture\[5\] \(per-period peak abs int16 pk=\).
 - Fixed fx\_t22 silent microphone regression \(cap=7/0 pk=0\) by aligning ShengAudioReach.c AR\_OP\_READ\_DONE parsing 1:1 with UniXNU-sheng \(d+20/d+24 are timestamp\_lsw/msw, not byte offset, so a-&gt;offset must be 0 instead of rejecting every capture packet in fuxi\_cap\_complete\) and recording capStream.rejected in native\_mic\_capture\[6\] \(\#63\).
+- Ran the CS35L41 speaker route through the stock Protection DSP: build-time extraction of odm/firmware/cs35l41-dsp1-spk-prot.wmfw and the T/B tuning \(scripts/extract-fuxi-firmware.py, scripts/stage-audio-firmware.py\), load from /private/var/ngpu once mounted, CAL\_R from persist/audio/crus\_calr.bin \(package/Ext4File.c\), OTP trims and VP brownout from the MiCode fuxi-t-oss driver, release cycle on GPIO 98/99, and amps enabled only while the I2S bus is clocked. Simulated on the host with the official files; hardware result pending.
 
 ### Completion criteria {#audio-completion}
 
@@ -491,7 +494,7 @@ Components: `Ath12kWifi`, `QcaBluetooth`.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [Pure-kernel NativeIOA2Audio + QcomCs35l41Audio + QcomPmicHaptics wiring complete.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/package/AudioProbe.cpp)
+- `source`: [Pure-kernel NativeIOA2Audio + QcomCs35l41Audio + QcomPmicHaptics wiring complete.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/package/AudioProbe.cpp)
 
 ## Power {#power}
 
@@ -503,7 +506,7 @@ Components: `Ath12kWifi`, `QcaBluetooth`.
 
 ### Configuration {#power-configuration}
 
-- thermal=1, thermal-ms=100, thermal-level=1, board-clock=7, platform-sleep=1.
+- thermal=1, thermal-ms=100, thermal-level=1, board-clock=7, platform-sleep=1; mi-pps=1 enables the vendor adapter session and thermal levels \(default 0\), battery-thermal-bypass=1 the automatic charge hold \(default 0\).
 
 ### Procedure {#power-procedure}
 
@@ -525,6 +528,8 @@ Components: `Ath12kWifi`, `QcaBluetooth`.
 - Updated GpuPowerProbe.cpp IFPC power-collapse guard to share refcounted ACKed GMU\_OOB\_GPU\_SET across ifpcPauseForLoad/ifpcResumeFromLoad, display sleep quiesce, threaded gpuIrqWorker, Adreno740 preemption, and SMMU/VM hooks.
 - Removed unused ifpcKeepaliveAcquire/ifpcKeepaliveRelease helpers in package/GpuPowerProbe.cpp after PR \#79 refcounted OOB cutover and added an early lockless oob\_refcount == 0 guard in fuxiGpuOobRelease\(\) \(\#80\).
 - Added paired sheng\_gpu\_ifpc\_oob\_acquire\_paired\_locked\(\) in GpuIfpc.h + GpuPowerProbe.cpp \(allocating gIfpc.lock before OOB hook install and preserving oob\_hw\_held on IFPC arm\) and bypassed Ring 0 rptr shadow in ringRead\(\) while OOB is held.
+- The charger DSP owns the PD/PPS contract, the charge pump, current limits and battery protection. With mi-pps=1 the board writes what the vendor daemons write: ShengChargeAuth.c runs the session of batterysecret \(sm8550-common OS2.0.212.VMKCNXM\), ShengChargeThermal.h the levels of mi\_thermald from odm/etc/thermal-normal.conf \(fuxi OS2.0.213.0.VMCCNXM\). Property numbers follow the OS3.0.310.0 qti\_battery\_charger.ko. kern.unixnu\_charger\_diag reads the state.
+- Platform sleep \(package/FuxiSleep.cpp\) is opt-in: platform-sleep=1 installs it and holds the phone awake, platform-sleep-auto=1 or kern.unixnu\_sleep\_auto=1 lets iOS sleep by itself. Wake sources are the SPMI line \(power key and PMK8550 RTC alarm\), touch, and the core timer; system alarms \(WakeByCalendarDate\) program the RTC alarm. kern.unixnu\_sleep\_test runs bounded stages 1 to 6, kern.unixnu\_soc\_sleep reads the AOSS, CX, DDR and subsystem sleep counters.
 
 ### Completion criteria {#power-completion}
 
@@ -532,15 +537,19 @@ Components: `Ath12kWifi`, `QcaBluetooth`.
 
 ### Current limits {#power-limits}
 
+- mi-pps=1 has not run on hardware with a PPS charger. The thermal levels are those of the default scene; the camera, video, game and call scenes of the vendor configuration are not selected.
 - 67W wired and 50W Qi wireless charging envelopes throttle conservatively to preserve compact handheld thermals.
 
 ### Next action {#power-next_action}
 
 - Validate sleep/wake power draw and ADC5 thermistor readings under charging load on device.
+- Charge from a Xiaomi 67 W charger with mi-pps=1, the user present, and record kern.unixnu\_charger\_diag.
+- Run kern.unixnu\_sleep\_test stages 1 to 4 on device, then measure sleep power draw.
+- Validate ADC5 thermistor readings under charging load on device.
 
 ### Evidence {#power-evidence}
 
-- `source`: [Xiaomi 13 10-channel ADC5 Gen3 thermistor table and MiCode thermal ceilings verified by host tests.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/package/FuxiAdc5Therm.h)
+- `source`: [Xiaomi 13 10-channel ADC5 Gen3 thermistor table and MiCode thermal ceilings verified by host tests.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/package/FuxiAdc5Therm.h)
 
 ## Image assembly {#packaging}
 
@@ -593,7 +602,7 @@ Components: `Ath12kWifi`, `QcaBluetooth`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [Unified 16K runtime addon builder with input-fingerprint cache for NativeMetal, AppleAuthStore, QcomCellularAgent, Wi-Fi/BT, AppSync, and firmware.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/build-fuxi-runtime.py)
+- `source`: [Unified 16K runtime addon builder with input-fingerprint cache for NativeMetal, AppleAuthStore, QcomCellularAgent, Wi-Fi/BT, AppSync, and firmware.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/scripts/build-fuxi-runtime.py)
 - `host`: [Green macos-26 package CI \(b03fd85\): artifact images-ios-27.0.1-24A446-v57ap-16k-12gb \(183,328,409 B\), boot-12gb.img 54,501,376 B \(&lt;= 201,326,592 B\).](https://github.com/UniXNU/UniXNU-fuxi/actions/runs/51335587900)
   Command: <code>gh workflow run package.yml -R UniXNU/UniXNU-fuxi -f use_github_hosted=true -f ram=12gb -f init_data=true</code>. Revision: `b03fd856135d3cf05f6d5005af87ba1e35a71169`.
 
@@ -664,7 +673,7 @@ Components: `QcomDwc3`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [Automated 7-stage local pre-push verification gate passing cleanly.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/pre-push-check.py)
+- `source`: [Automated 7-stage local pre-push verification gate passing cleanly.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/scripts/pre-push-check.py)
 
 ## camera {#camera}
 
@@ -743,7 +752,7 @@ Components: `QcomDwc3`.
 
 ### Evidence {#camera-evidence}
 
-- `source`: [Pure-kernel Virtual UVC 1.1 builder with PAC-verified V57AP IOUSBHostFamily bindings.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/build-fuxi-uvc.py)
+- `source`: [Pure-kernel Virtual UVC 1.1 builder with PAC-verified V57AP IOUSBHostFamily bindings.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/scripts/build-fuxi-uvc.py)
 
 ## sensors {#sensors}
 
@@ -769,6 +778,7 @@ Components: `QcomDwc3`.
 - Bumped drivers/QcomQshSensors to 88f29fdc \(\#2: persist registry dir seeding + forget\_session re-seed, 2 MiB overlay, 24 MHz orient\_stamp, FUXI\_SENSOR\_DEVMOTION, and NativeSandboxGrantProcess='\*' on FUXI\_SENSOR\_ORIENT\) in PR \#12.
 - Bumped drivers/QcomQshSensors to 95e23587 \(\#50 / QcomQshSensors\#4: 400 Hz QTimer camera gyro ring while capping HID dispatch &lt;= 100 Hz\).
 - Bumped drivers/QcomQshSensors to 6fd6328 \(QcomQshSensors\#5: ALSSensorType=8, SensorLocation=257, CurrentLuxValue+CurrentLux, real raw\_adc in ch0, un-clamped HBM lux, V57AP slot 211 copyMatchingEvent, paired-only kUSBContainerID, and wake replay\).
+- Added read-only sysctl hw.fuxi\_gyro \(gyro stream, requests, camera window reads, IPC router flow control\) and drivers/QcomQshSensors night/gyro-stream: a camera gyro stream silent for 3 s is stopped and configured again as NCSHeartbeatMgr does, and a stream request without an answer is sent again. The sensor PD gets the phone's factory calibration from /private/var/db/fuxi-sensors/persist.bin \(its own persist registry, packed by make-sensor-pack.py\) when that file exists. Not yet verified on hardware.
 
 ### Completion criteria {#sensors-completion}
 
@@ -784,7 +794,7 @@ Components: `QcomDwc3`.
 
 ### Evidence {#sensors-evidence}
 
-- `source`: [V57AP IOHIDEventService PAC fixture extended with verified ambientLightSensorEvent binding.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/scripts/hid-event-service-24A446-v57ap.json)
+- `source`: [V57AP IOHIDEventService PAC fixture extended with verified ambientLightSensorEvent binding.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/scripts/hid-event-service-24A446-v57ap.json)
 
 ## baseband {#baseband}
 
@@ -831,6 +841,6 @@ Components: `QcomDwc3`.
 
 ### Evidence {#baseband-evidence}
 
-- `source`: [Thin fuxi board adapter wiring UniXNU/QcomSdx70Baseband to UFS GPT/FAT, AppsSmmuLock, CS35L41 voice, and GNSS.](https://github.com/SadNutWall/UniXNU-fuxi/blob/b829e4611f431234f549d4842f41e7b2c2e3e2c7/package/ModemProbe.cpp)
+- `source`: [Thin fuxi board adapter wiring UniXNU/QcomSdx70Baseband to UFS GPT/FAT, AppsSmmuLock, CS35L41 voice, and GNSS.](https://github.com/SadNutWall/UniXNU-fuxi/blob/a2ae5f28de703db93ce8814cf8e02590a8b55b02/package/ModemProbe.cpp)
 
 </div>

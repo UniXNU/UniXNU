@@ -86,6 +86,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Redmi K80 Ultra](/devices/models/dali) | dali | MT6991 | 2 |
 | [Redmi 9A](/devices/models/dandelion) | dandelion | MT6765 | 1 |
 | [Huawei MatePad 11](/devices/models/dby-w09) | dby-w09 | SM8250 | 2 |
+| [Xiaomi 15S Pro \(O2S, XRING O1\)](/devices/models/dijun) | dijun | XRING O1 | 2 |
 | [Xiaomi Mi 8](/devices/models/dipper) | dipper | SDM845 | 1 |
 | [Redmi K50 Ultra \(diting/SM8475\): UniXNU bring-up from the Pong baseline](/devices/models/diting) | diting | SM8475 | 5 |
 | [realme GT6 RMX3800](/devices/models/divo) | divo | SM8650 | 1 |
@@ -95,15 +96,15 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [OnePlus 5T](/devices/models/dumpling) | dumpling | MSM8998 | 1 |
 | [Rongyue E5](/devices/models/e5) | e5 | UMS9621 | 1 |
 | [Lenovo Legion Y700 Gen 4](/devices/models/elden) | elden | SM8750P | 3 |
-| [Xiaomi Pad 5 Pro Wi-Fi](/devices/models/elish) | elish | SM8250-AC | 3 |
+| [Xiaomi Pad 5 Pro Wi-Fi](/devices/models/elish) | elish | SM8250-AC | 4 |
 | [OnePlus 6](/devices/models/enchilada) | enchilada | SDM845 | 5 |
 | [Xiaomi Pad 5 Pro 5G](/devices/models/enuma) | enuma | SM8250, SM8250-AC | 3 |
-| [OnePlus Pad 2 Pro](/devices/models/erhai) | erhai | SM8750 | 5 |
+| [OnePlus Pad 2 Pro](/devices/models/erhai) | erhai | SM8750 | 6 |
 | [Rockchip RK3588 EVB10 V10](/devices/models/evb10) | evb10 | RK3588 | 1 |
 | [OnePlus 15T](/devices/models/fairlady) | fairlady | SM8850 | 1 |
 | [OnePlus 6T](/devices/models/fajita) | fajita | SDM845 | 2 |
 | [LG V50 ThinQ \(LM-V500, flashlm\)](/devices/models/flashlm) | flashlm | SM8150 | 1 |
-| [Xiaomi 13](/devices/models/fuxi) | fuxi | SM8550 | 23 |
+| [Xiaomi 13](/devices/models/fuxi) | fuxi | SM8550 | 24 |
 | [Gree G0245D \(格力手机 / 色界\)](/devices/models/g0245d) | g0245d | msm8996 | 2 |
 | [Gree G0345D \(格力手机 G3\)](/devices/models/g0345d) | g0345d | msm8996 | 1 |
 | [Preliminary garnet bring-up; not bootable](/devices/models/garnet) | garnet | SM7435 | 1 |
@@ -135,7 +136,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Xiaomi 13 Ultra](/devices/models/ishtar) | ishtar | SM8550 | 3 |
 | [Lenovo Tab P11 \(TB-J606F\)](/devices/models/j606f) | j606f | SM6115 | 1 |
 | [Lenovo Xiaoxin Pad Pro 2021](/devices/models/j716f) | j716f | SM8250 | 2 |
-| [Xiaomi Pad 7 Ultra O80 12 GiB - host validation only](/devices/models/jinghu) | jinghu | XRING O1 | 1 |
+| [Xiaomi Pad 7 Ultra O80 12 GiB - host validation only](/devices/models/jinghu) | jinghu | XRING O1 | 2 |
 | [Huawei nova 9 SE \(JLN-AL00, SM6225\)](/devices/models/jln) | jln | SM6225 | 1 |
 | [LG V35 ThinQ](/devices/models/judyp) | judyp | SDM845 | 1 |
 | [OnePlus 8T](/devices/models/kebab) | kebab | SM8250 | 3 |
@@ -207,6 +208,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [OPPO Reno11 5G \(PJH110, MediaTek MT6896 / Dimensity 8200\) UniXNU bring-up](/devices/models/pjh110) | pjh110 | MT6896 | 1 |
 | [HUAWEI MateBook E 2019 \(SDM850\)](/devices/models/planck) | planck | SDM845 | 1 |
 | [OPPO Find X9 Ultra](/devices/models/pma120) | pma120 | SM8850 | 1 |
+| [Microsoft Surface Pro X \(poipu, SQ1/SQ2 SC8180X ARMv8.2-A, Adreno 680.1\) native UEFI bare-metal macOS 27.3](/devices/models/poipu) | poipu | SC8180X | 1 |
 | [Xiaomi Mi MIX 2S](/devices/models/polaris) | polaris | SDM845 | 4 |
 | [Nothing Phone \(2\)](/devices/models/pong) | pong | SM8250, SM8475 | 6 |
 | [Xiaomi 12X \(psyche, 2112123AC / 2112123AG\)](/devices/models/psyche) | psyche | SM8250 | 1 |
@@ -240,7 +242,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Unisoc UMS512 / T610YP](/devices/models/t610yp) | t610yp | unisoc-ums512-sharkl5pro-t610yp | 1 |
 | [Lenovo Xiaoxin Pad 2022](/devices/models/tb128fu) | tb128fu | SM6225 | 2 |
 | [Lenovo Legion Y700 Gen 3 \(2025 / TB321FU / kirby\), SM8650P \(PineappleP v2\), Adreno 750v2 \(0x43051401\), 16GB RAM, 512GB UFS 4.0](/devices/models/tb321fu) | tb321fu | SM8650 | 6 |
-| [Lenovo Legion Tab Y700 Gen 4 \(TB322FC / elden, SM8750P\): clean-room macOS 27.3 bring-up](/devices/models/tb322fc) | tb322fc | SM8750P | 1 |
+| [Lenovo Legion Tab Y700 Gen 4 \(TB322FC / elden, SM8750P\): clean-room macOS 27.3 bring-up](/devices/models/tb322fc) | tb322fc | SM8750P | 2 |
 | [Lenovo Xiaoxin Pad 12.1 \(2025\), Lenovo TB365FC \(board cava\_prc\_consumer\_wifi\)](/devices/models/tb365fc) | tb365fc | MT6835 | 1 |
 | [Lenovo Xiaoxin Pad Pro 12.7 \(2023\) / TB371FC](/devices/models/tb371fc) | tb371fc | SM8250 | 1 |
 | [Lenovo TB375FC \(MT6897 / MT8792\)](/devices/models/tb375fc) | tb375fc | MT6897, mt6897 | 3 |
@@ -262,7 +264,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Redmi K70](/devices/models/vermeer) | vermeer | SM8550 | 7 |
 | [Xiaomi 11T Pro \(vili, 2107113SG\), SM8350 / Snapdragon 888](/devices/models/vili) | vili | SM8350 | 1 |
 | [Xiaomi Redmi 5 Plus \(vince, Snapdragon 625, 8x Cortex-A53\)](/devices/models/vince) | vince | MSM8953 | 1 |
-| [Xiaomi Pad 7S Pro \(O81A, XRING O1\)](/devices/models/violin) | violin | XRING O1 | 1 |
+| [Xiaomi Pad 7S Pro \(O81A, XRING O1\)](/devices/models/violin) | violin | XRING O1 | 2 |
 | [Xiaomi Mi 6X \(2018\)](/devices/models/wayne) | wayne | SDM660 | 2 |
 | [Xiaomi Redmi Note 5](/devices/models/whyred) | whyred | SDM636 | 1 |
 | [Lenovo Legion Y700 Wuji \(TB324ZC, qcom,canoe, SM8850, 12 GiB\)](/devices/models/wuji) | wuji | SM8850 | 2 |

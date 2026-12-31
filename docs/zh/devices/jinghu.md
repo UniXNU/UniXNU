@@ -6,7 +6,7 @@
 
 小米 Pad 7 Ultra 12GB 机型的原生 macOS 离线适配。仅验证主机代码与原厂资料，未启动平板。
 
-源记录: [porting.toml](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/porting.toml), `8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6`.
+源记录: [porting.toml](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/porting.toml), `4ecd86095915fcfc9445c840c02e4a28b57da5c4`.
 
 本页按设备记录自动生成。
 
@@ -46,7 +46,7 @@
 
 ### 开发经验 {#configuration-findings}
 
-- 两种 Linux 架构对存储回放和显示完成路径执行 ASan 和 UBSan 检查。固定版本的真实回调仅进入主机测试。
+- Pin the Boot 140 dependencies and compare five patched trees using separate Git indexes. Linux host runs also check equal-block conversion against both O80 frame shapes.
 
 ### 完成条件 {#configuration-completion}
 
@@ -62,7 +62,7 @@
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [确认 5 个组件取自预期源码。处理器使用玄戒实现，子模块提交与组件目录默认值有差异。](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/tools/integration.py)
+- `source`: [确认 5 个组件取自预期源码。处理器使用玄戒实现，子模块提交与组件目录默认值有差异。](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/tools/integration.py)
 
 ## 固件与启动 {#firmware}
 
@@ -100,7 +100,7 @@
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [Ultra 固件提供设备树表。仍需对接启动载荷的交接方式。](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/firmware/probe.c)
+- `source`: [Ultra 固件提供设备树表。仍需对接启动载荷的交接方式。](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/firmware/probe.c)
 
 ## CPU 与中断 {#cpu}
 
@@ -138,7 +138,7 @@
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [16 个处理器槽位足够。38.4 MHz 到 24 MHz 的换算比为 5/8。](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/tools/kernel_logic.py)
+- `source`: [16 个处理器槽位足够。38.4 MHz 到 24 MHz 的换算比为 5/8。](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/tools/kernel_logic.py)
 
 ## 内存与 DMA {#memory}
 
@@ -158,7 +158,7 @@
 
 ### 开发经验 {#memory-findings}
 
-- 固定版本的三方内存比较通过 17 组合成输入，包含 12 GiB 和 16 GiB。导出清单记录每个输入的摘要、预期上界、拒绝原因和高区排除字节数。
+- The 174-patch and 185-patch kernels produce the same initial pmap file. An optional scoped delta reproduces the public O80 pmap bytes without changing the configured memory aperture.
 
 ### 完成条件 {#memory-completion}
 
@@ -174,7 +174,7 @@
 
 ### 证据 {#memory-evidence}
 
-- `source`: [Mu 原版解析器回放静态 O80 得到 8 GiB。12 GiB 为目标规格，运行时保留区仍未知。](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/tools/ram.py)
+- `source`: [Mu 原版解析器回放静态 O80 得到 8 GiB。12 GiB 为目标规格，运行时保留区仍未知。](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/tools/ram.py)
 
 ## 存储与根卷 {#storage}
 
@@ -194,7 +194,7 @@
 
 ### 开发经验 {#storage-findings}
 
-- 真实控制逻辑在模拟后端完成 23 组启动拒绝、6 组成功及退出。三种部分失败都只回报已完成的 64 KiB，后续均能读取最后一块。真实控制器尚未接入。
+- Replay the unchanged Boot 140 partition test from synthetic inputs. Check selection, backup header, ESP identification and 245 read-only translations independently without assuming any device layout.
 
 ### 完成条件 {#storage-completion}
 
@@ -210,7 +210,7 @@
 
 ### 证据 {#storage-evidence}
 
-- `source`: [记录时 B 槽正在使用。分区别名不能给出扇区范围。](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/dts/jinghu.dts)
+- `source`: [记录时 B 槽正在使用。分区别名不能给出扇区范围。](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/dts/jinghu.dts)
 
 ## 显示 {#display}
 
@@ -232,7 +232,7 @@
 
 ### 开发经验 {#display-findings}
 
-- 运行原版提交、等待、完成和取消函数及显示类的两级回调。24 次合成交接中正常完成 14 次、返回错误 4 次、取消 6 次。未连接真实 GPU 或屏幕。
+- Follow GPU submission in both directions through the original sheng LegacyDisplayProbe and keep the board group out of the native kernel until its imports and lifecycle are resolved.
 
 ### 完成条件 {#display-completion}
 
@@ -248,7 +248,7 @@
 
 ### 证据 {#display-evidence}
 
-- `source`: [固件退出时取消约 30 Hz 的刷新定时器。正确取得帧缓冲地址也可能只显示静态画面。](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/tests/gop_test.c)
+- `source`: [固件退出时取消约 30 Hz 的刷新定时器。正确取得帧缓冲地址也可能只显示静态画面。](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/tests/gop_test.c)
 
 ## 输入 {#input}
 
@@ -268,7 +268,7 @@
 
 ### 开发经验 {#input-findings}
 
-- O80 的 51 × 76 整数解码与 PaeoniaOS 参考程序对照，229 帧触点数量一致，各轴相差不超过一个像素。
+- Explicit TLV mode checks the header, whole frame, subrecord bounds and matrix plausibility. Rejected and pen-only frames keep the last output and calibration unchanged. Fixed-offset packets retain their own API.
 
 ### 完成条件 {#input-completion}
 
@@ -284,7 +284,7 @@
 
 ### 证据 {#input-evidence}
 
-- `source`: [两个配置编号均不同于旧驱动常量。旧驱动对固件总线字段的解释也与设备树冲突。](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/drivers/Goodix/jh_info.c)
+- `source`: [两个配置编号均不同于旧驱动常量。旧驱动对固件总线字段的解释也与设备树冲突。](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/drivers/Goodix/jh_info.c)
 
 ## GPU {#gpu}
 
@@ -320,7 +320,7 @@
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [解析到 9 段，模拟映射 240 页，使用 10 张页表。](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/fixtures/firmware.json)
+- `source`: [解析到 9 段，模拟映射 240 页，使用 10 张页表。](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/fixtures/firmware.json)
 
 ## 网络 {#network}
 
@@ -356,7 +356,7 @@
 
 ### 证据 {#network-evidence}
 
-- `source`: [三份固件文件都与 7S Pro 清单一致。校准与供电仍属板级工作。](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/tools/native.py)
+- `source`: [三份固件文件都与 7S Pro 清单一致。校准与供电仍属板级工作。](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/tools/native.py)
 
 ## 音频 {#audio}
 
@@ -392,7 +392,7 @@
 
 ### 证据 {#audio-evidence}
 
-- `source`: [两者的功放描述存在差异，兼容标识不足以推断焊接型号。](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/target.toml)
+- `source`: [两者的功放描述存在差异，兼容标识不足以推断焊接型号。](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/target.toml)
 
 ## 电源 {#power}
 
@@ -428,7 +428,7 @@
 
 ### 证据 {#power-evidence}
 
-- `source`: [公共层可以测试边界条件，板级热保护缺少实测。](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/tools/native.py)
+- `source`: [公共层可以测试边界条件，板级热保护缺少实测。](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/tools/native.py)
 
 ## 镜像组装 {#packaging}
 
@@ -464,7 +464,7 @@
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [可重复生成离线硬件描述与局部目标文件。](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/board.toml)
+- `source`: [可重复生成离线硬件描述与局部目标文件。](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/board.toml)
 
 ## 诊断 {#diagnostics}
 
@@ -484,7 +484,7 @@
 
 ### 开发经验 {#diagnostics-findings}
 
-- 只读块设备测试新增 128 块合成介质，逐字节核对 33 块分段读取、失败回调、引用与队列恢复。使用固定版原始启动和读请求函数。
+- The optional 175-patch ARM64e build includes the checked full-frame decoder. A separate display and touch group resolves the GPU offer and completion paths by name only. No device boot was tested.
 
 ### 完成条件 {#diagnostics-completion}
 
@@ -500,6 +500,6 @@
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [验证报告明确区分主机测试和实机结果。](https://github.com/yanghoalin/UniXNU-jinghu/blob/8aa020403bf67b31d63f3a6fe3f7f1caeb7a46a6/check.py)
+- `source`: [验证报告明确区分主机测试和实机结果。](https://github.com/yanghoalin/UniXNU-jinghu/blob/4ecd86095915fcfc9445c840c02e4a28b57da5c4/check.py)
 
 </div>

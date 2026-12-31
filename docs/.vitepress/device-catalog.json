@@ -210,6 +210,11 @@
     "title_zh": "dby-w09"
   },
   {
+    "name": "models/dijun",
+    "title": "dijun",
+    "title_zh": "dijun"
+  },
+  {
     "name": "models/dipper",
     "title": "dipper",
     "title_zh": "dipper"
@@ -813,6 +818,11 @@
     "name": "models/pma120",
     "title": "pma120",
     "title_zh": "pma120"
+  },
+  {
+    "name": "models/poipu",
+    "title": "poipu",
+    "title_zh": "poipu"
   },
   {
     "name": "models/polaris",

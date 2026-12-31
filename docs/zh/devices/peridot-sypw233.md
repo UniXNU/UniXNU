@@ -6,7 +6,7 @@
 
 Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Hardware runs verified 7-core/8-core SMP bring-up and a 600s 8-core run \(7a13ef51, eb52a8b2, 3b651a62\), Setup skip to the Lock Screen with swipe-up unlock \(e489940303, 704b6dfe68\), an operable Home Screen with icons and Settings via CPU-only icon-service cache \(27c82a4264\), direct DPU scanout copy=0 \(ac6b933acd\), single-ring Adreno 735 Metal rendering \(sheng-gpu-preempt=0\), and opt-in EPSS voting \(peridot-cpufreq=2\). Interactive smoothness, signed icon cache, persistent Data and remaining peripherals remain open.
 
-源记录: [porting.toml](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/porting.toml), `8794aff006c101e388d68c6a9fabd81a8fe4f7ee`.
+源记录: [porting.toml](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/porting.toml), `806e2f8fdf3ec1ca3c0ccd6665401ad3be328368`.
 
 本页按设备记录自动生成。
 
@@ -19,6 +19,7 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 | [存储与根卷](#storage) | `implemented` |
 | [显示](#display) | `implemented` |
 | [输入](#input) | `implemented` |
+| [video](#video) | `implemented` |
 | [GPU](#gpu) | `implemented` |
 | [网络](#network) | `implemented` |
 | [音频](#audio) | `planned` |
@@ -63,6 +64,7 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 - board.toml \[payload\] pmgr\_arg = sheng-pmgr tells payload.py which PMGR boot argument the board bridge in package/PeridotPower.cpp reads.
 - scripts/build-peridot-entry.py now merges the full board ADT, including adt.defaults.u32, into kernel.macho.adt. Extracted ADTs for cb03916513, 137a998af2 and 7646316351 each contain vmm-present=1 and sleep-disabled=1 as 32-bit values.
 - 2026-12-29 M0 baseline: board.toml \[payload\] size\_mib increased from 112 to 124 MiB for the V57AP 16 KiB bring-up payload window; temporary diagnostic patches and unverified Phase 3C AMP/Edge patch were excluded from the clean baseline.
+- 2026-12-31: .github/workflows/porting-record.yml also runs tests/peridot/test\_iris\_firmware\_addon.py on every push and pull request, so a missing or mismatched pinned Iris firmware constant fails the device documentation job.
 
 ### 完成条件 {#configuration-completion}
 
@@ -80,10 +82,10 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Device identity, component selection, ordered kernel archives, root-auth payload pin, payload arguments and boot image format.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/board.toml)
-- `source`: [Recorded source revisions from the development build snapshot.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/unixnu.lock)
-- `source`: [Board kernel options for source storage, volatile RAM Data, touch, display, GPU and diagnostics.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/configs/peridot_defconfig)
-- `source`: [Porting record validation against the pinned sypw233/UniXNU core fork revision that defines Sm8635Platform.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/.github/workflows/porting-record.yml)
+- `source`: [Device identity, component selection, ordered kernel archives, root-auth payload pin, payload arguments and boot image format.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/board.toml)
+- `source`: [Recorded source revisions from the development build snapshot.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/unixnu.lock)
+- `source`: [Board kernel options for source storage, volatile RAM Data, touch, display, GPU and diagnostics.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/configs/peridot_defconfig)
+- `source`: [Porting record validation against the pinned sypw233/UniXNU core fork revision that defines Sm8635Platform.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/.github/workflows/porting-record.yml)
 
 ## 固件与启动 {#firmware}
 
@@ -138,9 +140,9 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [Platform staging, SEC entry patch and optional vendor archive extraction.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/apply-peridot-firmware.py)
-- `source`: [Peridot Mu-Silicium platform package description.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/firmware/Platforms/Xiaomi/peridotPkg/peridot.dsc)
-- `source`: [Peridot DarwinBoot snapshot containing the arm64e v0 MH\_FILESET member parser fix.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/drivers/DarwinBoot/DarwinBootPkg/DarwinBoot.dsc)
+- `source`: [Platform staging, SEC entry patch and optional vendor archive extraction.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/apply-peridot-firmware.py)
+- `source`: [Peridot Mu-Silicium platform package description.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/firmware/Platforms/Xiaomi/peridotPkg/peridot.dsc)
+- `source`: [Peridot DarwinBoot snapshot containing the arm64e v0 MH\_FILESET member parser fix.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/drivers/DarwinBoot/DarwinBootPkg/DarwinBoot.dsc)
 
 ## CPU 与中断 {#cpu}
 
@@ -183,8 +185,8 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [peridot board device tree including SM8635 chip DTSI from UniXNU-sm8635-common.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/dts/peridot.dts)
-- `source`: [Board CPU inventory helper.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/peridot_cpu.py)
+- `source`: [peridot board device tree including SM8635 chip DTSI from UniXNU-sm8635-common.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/dts/peridot.dts)
+- `source`: [Board CPU inventory helper.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/peridot_cpu.py)
 
 ## 内存与 DMA {#memory}
 
@@ -200,7 +202,7 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 ### 配置 {#memory-configuration}
 
 - dts/peridot.dts describes board reserved-memory regions and hardware resources. The standalone chip repository's kits/Sm8635Platform/ShengGpuSmmu.c and Sm7675Llcc.h \(linked as kits/Sm8635Platform\) plus package/GpuMemoryPool.cpp and KernelAdapters.cpp implement SM8635 GPU SMMU, cache and memory-pool helpers.
-- board.toml \[payload.adt\] sets owned\_memory\_size = 0x180000000 \(6 GiB\), packed\_data\_ramdisk = true and persistent\_data = false.
+- board.toml \[payload.adt\] sets owned\_memory\_size = 0x180000000 \(6 GiB\), packed\_data\_ramdisk = true and persistent\_data = false; \[payload\] sets size\_mib = 90, dram\_size = "0x380000000" and boot\_partition\_bytes = 100663296, and both payload and system kernel args include vm\_compression\_limit=163840.
 
 ### 操作步骤 {#memory-procedure}
 
@@ -210,9 +212,15 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 ### 开发经验 {#memory-findings}
 
 - SM8635-specific GPU SMMU and LLCC helpers moved to the standalone UniXNU-sm8635-common Sm8635Platform kit instead of living in the SM8550 kit; package/ retains memory-pool and board policy helpers.
-- The payload reserves a 124 MiB FAT volume \(board.toml \[payload\] size\_mib = 124\) and declares no persistent Data. RAM Data used by the diagnostics is volatile.
+- The payload minimum is 90 MiB in board.toml \[payload\] size\_mib = 90, and declares no persistent Data. RAM Data used by the diagnostics is volatile. Because build-peridot-entry.py raises size\_mib to 112 MiB plus data-ramdisk sizing when --data-ramdisk is passed \(then adds 4 MiB for the GPU addon\), the 2026-12-31 B2 images were packed with a 120 MiB payload and measured 128,106,496 bytes \(addon\) and 123,912,192 bytes \(no addon\), both larger than boot\_partition\_bytes = 100663296.
+- 2026-12-31 B2 integration commit 55c288ed0c44ceab60dc0fcb45f1dd0abb640a20 built a 16 KiB DEVELOPMENT kernel \(kernel.macho 98,779,136 bytes, SHA-256 8354ba64383f13be910ce7a597a1a8da80cdafdbd213d9a4c7b91a149431c326, missing\_modules=0, missing\_references=0, mapping\_complete=true\) and Mu-Silicium firmware SILICIUM\_UEFI.fd \(3,145,728 bytes, SHA-256 4fbccecf094a80ea8f6cf55580f3c79deddc01b9b85365bae2d40b6d573fbd60\); the addon image is 91f481d5f183a3be6a4e82d07ded01dbfe4dbc4b9e551678aadabfadd7cf400f and the no-addon image is ac73acf6df0591ee88b35e71b874dc35ac137ed0ed983469e82630c4af1b3ba9.
+- 2026-12-31 temporary fastboot boot of addon image 91f481d5 passed OKAYperidot probes and fresh persistent BootLog attribution: capture 20261231-171109-91f481d5f1 boot\_id 429498340, 79 slots, 156 s, write\_errors=0, cryptex stage=5 status=0, staged apps union stage=5 status=0, DPU flips=136 copy=0 mapfail=0 latch&gt;50ms=0, DFPS st=4 hz 58.7-&gt;117.6 err=0, GPU hangs=0 restarts=0 faults=0, BT stg=6 err=0, sensor stg=6 fail=0, fastrpc smmu flt=0, USB smmu 3/3 err=0, UF reads=70938 failures=0. Capture 20261231-170550-91f481d5f1 repeated the same baseline with boot\_id 430392098, 79 slots, flips=5618 and copy=0 mapfail=0.
+- 2026-12-31 no-addon image ac73acf6 temporary boot passed OKAYperidot probes and fresh persistent BootLog attribution: capture 20261231-170009-ac73acf6df boot\_id 430295482, 79 slots, 156 s, write\_errors=0, cryptex stage=5 status=0, staged apps union stage=5 status=0, DPU flips=5338 copy=0 mapfail=0 latch&gt;50ms=0, DFPS st=4 hz 58.7-&gt;117.5 err=0, GPU hangs=0 restarts=0 faults=0, BT stg=6 err=0, sensor stg=6 fail=0, fastrpc smmu flt=0, USB smmu 3/3 err=0, UF reads=70365 failures=0.
+- 2026-12-31 CDC 'g' serial capture during addon boot 91f481d5 recorded early kernel printf 'peridot-air-cache: chmod 01777 air\_dirs=1 pso\_dirs=0' and 'peridot-air-cache: bundle=NativeAdrenoMetalV2.bundle stage=4 status=0', plus MEM phys=0x881004000+0x280000000\(10240MiB\) max=10117MiB actual=10117MiB sane=10019MiB excl\_pg=7809 and AIR\_CACHE stage=4 st=0 pin=1 mac=0 ng=1/0. The high-bank window 0x280000000 is confirmed by the kernel MEM output; the DarwinBoot UEFI Print line 'window auto 0x280000000' itself was not captured in the persistent log, CDC output or camera frames, and pso\_dirs=0 means no pso-v1 directory was created in this boot.
 - dts/peridot.dts keeps an empty top-level reserved-memory parent so the bootimg DTB patch can append splash\_region under it; this adds no reserved range of its own.
+- 2027-01-01 final image 3d0476ac \(56 args/998 bytes\) restored vm\_compression\_limit=163840 with peridot-iris=1 and peridot-sensor-hid=1. The previous image without it \(d9ccb91b\) had no kernel or serial output; this boot wrote a new BootLog header and reached launchd at 28.17 s. The argument is required for this 16 KiB kernel and must not be removed to save cmdline bytes.
 - Development notes discuss 43-bit user VA and 4 KiB shared-region patches in the shared iOS profile. Those shared patches are not owned by this repository and are not claimed as verified memory qualification here.
+- 2027-01-01 final boot with image 3d0476ac and kernel 3dc7235b restored vm\_compression\_limit=163840 while keeping peridot-iris=1 and peridot-sensor-hid=1. The earlier image that removed this argument stopped before BootLog and USB CDC; this image reached launchd at 28.17 s with 49,246 bytes of CDC output. The parameter is required for this 16 KiB kernel and must not be deleted to save command-line bytes. The desktop was not reached, so the boot is only validated up to that point.
 
 ### 完成条件 {#memory-completion}
 
@@ -220,17 +228,28 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 
 ### 当前范围 {#memory-limits}
 
+- Only one boot of the final image was run. The boot still stopped at 28.17 s and no desktop, Cryptex, DFPS, GPU, BT, WPSS or USB metric was observed.
 - Memory ownership and SMMU behavior have not been revalidated from this standalone snapshot. No persistent Data guarantee is made.
+- The 2026-12-31 B2 images are larger than boot\_partition\_bytes=100663296 because --data-ramdisk forces a 120 MiB payload; only temporary fastboot boot from RAM was tested, not partition write or partition boot. A standalone RELEASE kernel binary was not built \(only DEVELOPMENT kernel plus RELEASE fileset reference\), the DarwinBoot 'window auto' UEFI line was not directly captured, and pso-v1 directory creation was not observed.
+- 2027-01-01 vm\_compression\_limit validation is limited to one boot that stopped at 28.17 s; no desktop, no complete persistent BootLog slot and no return-to-Android timing were captured. The parameter removed the early kmem panic, but later memory behavior and long-run stability remain untested.
 
 ### 下一步 {#memory-next_action}
 
+- Keep vm\_compression\_limit=163840 in every 16 KiB image; remove other optional arguments first when the kernel\_args byte limit is tight.
 - Audit every peridot reserved-memory range and SMMU stream ID against hardware documentation and device observations using the pinned core branch.
+- Repack the B2 image without the data ramdisk or with a smaller payload so it fits within boot\_partition\_bytes=100663296 before any partition-write test, and capture the UEFI console separately if the DarwinBoot window line is required.
 
 ### 证据 {#memory-evidence}
 
-- `source`: [Peridot board memory and hardware resource description.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/dts/peridot.dts)
-- `source`: [SM8635 GPU SMMU helper implementation.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/package/GpuMemoryPool.cpp)
-- `source`: [Board GPU memory-pool helper implementation.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/package/GpuMemoryPool.cpp)
+- `source`: [Peridot board memory and hardware resource description.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/dts/peridot.dts)
+- `source`: [SM8635 GPU SMMU helper implementation.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/package/GpuMemoryPool.cpp)
+- `source`: [Board GPU memory-pool helper implementation.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/package/GpuMemoryPool.cpp)
+- `device`: [Temporary fastboot boot of B2 addon image 91f481d5 completed OKAYperidot probes and returned a fresh persistent BootLog \(capture 20261231-171109-91f481d5f1, boot\_id 429498340, 79 slots, 156 s, write\_errors=0\) with APFS/Cryptex stage 5, DPU flips=136 copy=0 mapfail=0, GPU/DFPS/BT/sensor/fastrpc/USB baselines clean; CDC 'g' captured MEM 0x280000000 \(10240 MiB\) max/actual 10117 MiB sane 10019 MiB excl\_pg=7809, air-cache chmod 01777 air\_dirs=1 pso\_dirs=0 and bundle stage=4 status=0. A second addon boot 20261231-170550-91f481d5f1 \(boot\_id 430392098, flips=5618, copy=0 mapfail=0\) matched. Image size 128,106,496 exceeds boot\_partition\_bytes 100663296, so only RAM boot was tested.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/docs/device-tests/20261231-cm-b2.md)
+  Command: <code>PYTHONUTF8=1 python -B scripts/peridot-timed-test.py --boot 91f481d5f183a3be6a4e82d07ded01dbfe4dbc4b9e551678aadabfadd7cf400f --artifact-dir out/captures --source-kernel out/entry.json</code>. Revision: `55c288ed0c44ceab60dc0fcb45f1dd0abb640a20`.
+- `device`: [Temporary fastboot boot of B2 no-addon image ac73acf6 completed OKAYperidot probes and returned a fresh persistent BootLog \(capture 20261231-170009-ac73acf6df, boot\_id 430295482, 79 slots, 156 s, write\_errors=0\) with APFS/Cryptex stage 5, DPU flips=5338 copy=0 mapfail=0, GPU/DFPS/BT/sensor/fastrpc/USB baselines clean; image size 123,912,192 exceeds boot\_partition\_bytes 100663296, so only RAM boot was tested.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/docs/device-tests/20261231-cm-b2.md)
+  Command: <code>PYTHONUTF8=1 python -B scripts/peridot-timed-test.py --boot ac73acf6df0591ee88b35e71b874dc35ac137ed0ed983469e82630c4af1b3ba9 --artifact-dir out/captures --source-kernel out/entry.json</code>. Revision: `55c288ed0c44ceab60dc0fcb45f1dd0abb640a20`.
+- `device`: [Temporary boot of image 3d0476ac with vm\_compression\_limit=163840 restored: fastboot probes passed, boot acknowledged, CDC 49,246 bytes, kernel output reached 28.17 s; the earlier no-output kmem panic did not recur. Desktop was not reached and the persistent BootLog kept the old 79 slots with only a new header boot\_id 438716622.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/docs/device-tests/20270101-defer-r2-fixedargs.md)
+  Command: <code>python -B F:/other_project/UniXNU-Group/.unixnu-work/scratch/20261231-unified-verify/isolation/round_boot.py --serial cbaedb69 --image F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/archive/peridot-xnu-entry-ram-only.img --entry F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/archive/entry.json --outdir F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/capture --label defer-r2-fixedargs --window-seconds 300 --cdc-script F:/other_project/UniXNU-Group/.unixnu-work/scratch/20261231-unified-verify/capture_cdc_unified.ps1 --cdc-seconds 330 --ignore-ports COM5,COM6</code>. Revision: `d9b5df13f8b05e64703fcbd25b70250d0348a651`.
 
 ## 存储与根卷 {#storage}
 
@@ -283,10 +302,10 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 
 ### 证据 {#storage-evidence}
 
-- `source`: [Source UFS runtime, policy reader and board package selection.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/build-sheng-source-storage.py)
-- `source`: [Source storage, audited owner root trust with verified block-root binding, RAM Data and cache options.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/configs/peridot_defconfig)
-- `source`: [Host-only verification metadata for the OS policy header and owner anchor. It records boot\_root\_authenticated = false and hardware\_tested = false.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/policies/ios-27.0.1-24A446/OS/verification.json)
-- `source`: [Persistent BootLog telemetry rows for \[bt\], \[iris\] and \[sns-hid\].](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/package/BootLog.c)
+- `source`: [Source UFS runtime, policy reader and board package selection.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/build-sheng-source-storage.py)
+- `source`: [Source storage, audited owner root trust with verified block-root binding, RAM Data and cache options.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/configs/peridot_defconfig)
+- `source`: [Host-only verification metadata for the OS policy header and owner anchor. It records boot\_root\_authenticated = false and hardware\_tested = false.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/policies/ios-27.0.1-24A446/OS/verification.json)
+- `source`: [Persistent BootLog telemetry rows for \[bt\], \[iris\] and \[sns-hid\].](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/package/BootLog.c)
 
 ## 显示 {#display}
 
@@ -350,9 +369,9 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 
 ### 证据 {#display-evidence}
 
-- `source`: [Board legacy display archive builder for the D17AP 24A446 ABI.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/build-gop-legacy-display.py)
-- `source`: [Peridot iOS 27 legacy display support implementation.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/package/LegacyDisplaySupport27.cpp)
-- `source`: [Device source snapshot for the peridot GopFramebuffer override.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/drivers/GopFramebuffer/LICENSE)
+- `source`: [Board legacy display archive builder for the D17AP 24A446 ABI.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/build-gop-legacy-display.py)
+- `source`: [Peridot iOS 27 legacy display support implementation.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/package/LegacyDisplaySupport27.cpp)
+- `source`: [Device source snapshot for the peridot GopFramebuffer override.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/drivers/GopFramebuffer/LICENSE)
 
 ## 输入 {#input}
 
@@ -372,6 +391,7 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 - package/TouchBoard.h and package/TouchProbe.cpp select QUPv3 wrapper 0xac0000, SE4 0xa90000, 4 MHz GENI SE\_DMA and apps\_smmu stream 0xa3 with VA64 bypass. FT3683G is probed before Goodix Berlin-D.
 - scripts/build-gop-legacy-display.py builds drivers/ShengHidInput/NativeHidInput.cpp and package/HidInputProbe.cpp against scripts/hid-device-24A446-d17ap.json. IOHIDDevice::handleReport uses IOHIDReportType at vtable slot 181 with PAC diversity 0xd548.
 - IOCatalogue::addDrivers registers an in-kernel IOHIDEventDriver personality for IOHIDInterface over SPI \(usage page 13, usage 4, probe score 100000\) to bypass DriverKit.
+- peridot-sensor-hid=1 is implemented in package/PeridotSensorHid.cpp and hooked from patches/xnu/device/peridot-sensors-probe.patch at the end of bsd\_init; package/BootLog.c emits the \[sns-hid\] row only when peridot\_sns\_hid\_stage reaches 2.
 
 ### 操作步骤 {#input-procedure}
 
@@ -380,6 +400,8 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 
 ### 开发经验 {#input-findings}
 
+- 2027-01-01: One instrumented fixedargs boot recorded stg=6 sub=16 call=104 in slots 3-78 \(6-156s\), all six ok/open pairs zero. IOHIDResource matched; the last published site covers the first accelerometer start call and its return interval. COM3 continued to 156.343389s. No desktop confirmed.
+- 2027-01-01: COM3 ended at 28.174776s; persistent BootLog continued with SNS-HID stg=6 and no successful device starts recorded. No desktop was confirmed.
 - The board kit owns the Goodix Berlin protocol code, TouchBoard mapping and TouchProbe integration. The device patch series contains the peridot touch probe hook.
 - Capture 20261226-123509-daa0dabf2f logged tp:smmu a3 s5 b70, tp:dma 8d05e8000 8d05e7000, tp:fts 5672 fw 2b and peridot-hid: IOHIDEventDriver matched touch service.
 - Capture 20261226-133242-137a998af2 logged tp:c1 through tp:c5 at 443.91?443.95s and hid:tx 1 through 3 with r=0 e=3. The reports returned success and the edge hook was installed.
@@ -390,6 +412,11 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 - All 195 HID reports returned kIOReturnSuccess. The edge hook recorded 25 contacts and 25 lifts.
 - NativeHidInput.cpp raised kEdgeY from 48 to 200 panel pixels \(1220x2712\) so natural bottom-edge swipe-ups carry FromEdgeTip \(prior swipe started at y=40322, 192 px above bottom 43392\).
 - Capture 20261226-172657-704b6dfe68 logged \[touch edge\] installed=1 contacts=9 from\_edge=5 skipped=0 install=3/220/256 with tp:c1 to hid:tx 1 latency \~0.37 ms. The operator confirmed Lock Screen swipe-up unlock and sliding work, though rendering remains very laggy.
+- 2026-12-31 round m3bt-20261231-1130-ds1 tested peridot-sensor-hid=1 as a single variable on top of the peridot-bt=1 baseline \(image sha256 4fcb9af3c0fc37d30ee13514aa9e03878b236ccb90933a3173ae8ed829179836, 994-byte cmdline, kernel sha256 2387229814b530ddcccbd6a978df976801b267caa0cb80d7db1f51ef6452b29c, capture F:\\other\_project\\UniXNU-Group\\UniXNU-peridot\\out\\captures\\20261231-150154-4fcb9af3c0\). The device returned to bootloader at 223.88s and recovered Android at 262.48s; the persistent BootLog untagged-19bd292a \(boot\_id 431827242, slots\_written=1, msgbuf 15511 bytes\) ends at \[ 22.496116\]: sheng-log: process stack capture enabled, latest.txt has only \[sensor\] SENSOR-f348: uninit, and summarize\_capture found no \[sns-hid\] row, no HID device enumeration or reports, dfps st=0, flips null, and no panic or SMMU fault. The desktop was never reached, so \[sns-hid\] telemetry, HID enumeration and reporting, and any conflict with QSH/SSC sampling remain unverified.
+- peridot-sensor-hid=1 runs v1-v5 and controls ctl/ctl2 showed that the earlier BootLog window unchanged/excluded results came from missing log=1 in the cmdline of v2, v3, v4 and ctl \(the BootLog writer is only enabled by log=1; v1 lacked sheng-lite=1 and returned to fastboot at 58.31s; v5 also lacked sheng-gpu-preempt=0\). ctl2 with log=1 but without peridot-sensor-hid=1 wrote a new persistent log and reached the desktop \(flips=6122, copy=0, dfps st=4, bt stg=6 err=0, GPU hangs=1\), while v7 with log=1, sheng-lite=1, sheng-gpu-preempt=0 and peridot-sensor-hid=1 still hung at \~22.5s. Both the committed synchronous kext-load probe and the threaded probe variant \(archived as stage-c-sensorhid-uncommitted-wip.patch in the round artifacts and reverted\) reproduce the same hang.
+- 2026-12-31 unified verification image a8d935e4fad7 \(Iris firmware addon + sensor-hid patch on top of B6, captures 20261231-230803-a8d935e4fa and 20261231-231334-a8d935e4fa\) ran two temporary boots with peridot-sensor-hid=1 and peridot-iris=1 on cbaedb69. Both rounds passed the OKAYperidot probe, downloaded the full 128,106,496-byte image and acknowledged boot, then returned to Android at 234.91s/236.14s \(uptime 29.77s/30.19s, slot \_b\) without returning to fastboot; no fresh persistent BootLog was written \(window unchanged, boot\_id 429498340, 79 slots, 156s from an earlier image\) and no CDC port appeared in round 2 \(0-byte capture\). No \[sns-hid\] row was observed, so telemetry, the 22.5s startup hang and HID enumeration remain unverified on this image.
+- 2026-12-31 Round A-D single-variable isolation on cbaedb69: Round A \(B6 image df50445f, 1000-byte cmdline without the two new switches, base addon 20633cc8\) and Round C \(unified kernel 443f3f4c with the same B6 cmdline and addon\) both booted, wrote new persistent BootLog windows \(Round A untagged-19d6bc61 boot\_id 433503329 with CDC 592,512 bytes; Round C untagged-1a0be770 boot\_id 436987760 with CDC 598,727 bytes\) and returned directly to fastboot with cryptex stage=5 status=0, dfps st=4 hz=58.7-&gt;117.5 err=0, bt stg=6 err=0, wpss ath11k stg=5 on ch=102 with link=- bss=0 and zero panic lines in msgbuf; neither log contains an \[iris\] or \[sns-hid\] row. Round B \(unified kernel, 980-byte cmdline with peridot-iris=1 and peridot-sensor-hid=1, base addon\) and Round D \(unified kernel, 998-byte cmdline with both switches plus gpu-delay-ms=9000, Iris addon 8e5bce4d\) both acknowledged boot, then returned to Android at 234.56s and 236.16s with an unchanged BootLog window and 0-byte CDC capture, so the Iris addon and gpu-delay-ms are excluded and the two new boot switches and their probe paths are the remaining difference; no kernel or serial output exists from the failing rounds.
+- 2027-01-01 correction: dual-switch BootLog 438716622 has 76 SNS-HID rows at stg=6 ld=0 pers=1 with all six ok flags zero; only CDC ended at 28.174776s. Expose sub and call in BootLog to distinguish matching, device startup and sink registration; exact stall site and USB causality remain unverified.
 
 ### 完成条件 {#input-completion}
 
@@ -397,17 +424,92 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 
 ### 当前范围 {#input-limits}
 
+- sensor-hid was observed only to the bring-up thread start. No \[sns-hid\] row, native\_modload\_kext\_waits, watchdog busy/lost, HID enumeration or reports were captured; both switches were on, so the 28.17 s stop cannot be attributed to sensor-hid alone.
 - The edge hook accepts IOHIDEventDriver and AppleUserHIDEventService. The later capture lacks a driver match line, and the logs alone cannot establish UI gesture response.
 - The operator reported no UI response in 137a998af2. The probe now publishes Built-In, DisplayIntegrated and 32-bit PrimaryUsagePage 0x0d and PrimaryUsage 4 on IOHIDEventDriver and its IOHIDInterface parent.
+- peridot-sensor-hid=1 is not verified: the probe freezes the kernel at about 22.5s before the desktop, so HID device enumeration, sensor reports, QSH/SSC coexistence and desktop impact could not be measured.
+- 2026-12-31 unified image a8d935e4fad7 produced no fresh persistent BootLog or CDC serial output across two rounds, so it is not known whether the startup hang remains, changed or was masked by an earlier boot failure; no \[sns-hid\] telemetry was observed.
+- 2026-12-31 Round A-D isolation: sensor-hid remains unverified. Round A \(B6 image\) and Round C \(unified kernel with the B6 cmdline, no peridot-sensor-hid=1\) both booted to the desktop with new persistent logs and CDC output, while Round B and Round D, the only rounds carrying peridot-sensor-hid=1, produced no kernel or serial output; the failing rounds also carried peridot-iris=1, so they cannot separate the sensor-hid probe from the iris probe.
+- 2027-01-01 final round observed sensor-hid only up to the bring-up thread start: no \[sns-hid\] row, no native\_modload\_kext\_waits, no watchdog busy/lost, no HID enumeration or reports, and the stop moved from about 22.5 s to 28.17 s but did not disappear. Both switches were on, so this round cannot attribute the 28.17 s stop to sensor-hid or Iris.
 
 ### 下一步 {#input-next_action}
 
 - Measure gesture response time and verify multi-finger input with log-input=1. The verified run recorded at most one finger per report.
+- With the deferred probe the boot now reaches 28.17 s but still has no \[sns-hid\] row; run a single-switch peridot-sensor-hid=1 boot and capture the bring-up thread and HID path before adding more delay.
+- Run peridot-sensor-hid=1 alone on image 3d0476ac \(deferred probe, B6 arguments plus vm\_compression\_limit=163840\) and capture the \[sns-hid\] row before testing Iris alone.
 
 ### 证据 {#input-evidence}
 
-- `source`: [Goodix Berlin touch protocol implementation.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/package/GoodixBerlin.c)
-- `source`: [Peridot touch board integration and probe.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/package/TouchProbe.cpp)
+- `source`: [Goodix Berlin touch protocol implementation.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/package/GoodixBerlin.c)
+- `source`: [Peridot touch board integration and probe.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/package/TouchProbe.cpp)
+- `source`: [peridot-sensor-hid boot-arg probe, IOHIDFamily kext loading and sensor HID device spawn \(currently hangs on hardware\).](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/package/PeridotSensorHid.cpp)
+- `source`: [bsd\_init hook calling peridot\_sensor\_hid\_probe and related weak-import probes.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/patches/xnu/device/peridot-sensors-probe.patch)
+- `device`: [Unified verification record: two temporary boots of image a8d935e4fad7 on device cbaedb69 returned to Android without a fresh persistent BootLog or CDC serial output; sensor-hid telemetry and startup hang status remain unverified.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/docs/device-tests/20261231-unified.md)
+  Command: <code>PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 python -B scripts/peridot-timed-test.py --serial cbaedb69 --boot a8d935e4fad7335cf09c55a0aa430486f8bb89971bf90c2ccb47deea6ac8ae90 --artifact-dir F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/images --source-kernel F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/evidence/kernel.macho --host-deadline-seconds 600</code>. Revision: `1c406dab70425fe911cc34bbdb14bde4b81f16c4`.
+- `device`: [Base revision plus HID instrumentation. Fresh boot\_id 434429575, 79 slots, 76 stable at 16/104, zero successful starts. COM3 171575 bytes. Exact location inside start unresolved.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/docs/device-tests/20270101-hid-stage6-call.md)
+  Command: <code>python -B -u F:/other_project/UniXNU-Group/.unixnu-work/scratch/task_681c3c76a43c-r1-bc4e4cfc/test.py boot</code>. Revision: `4da18c6b801b3cf102c670220abc1187253d346f`.
+- `device`: [Temporary boot of image 3d0476ac with peridot-sensor-hid=1 and peridot-iris=1 reached 28.17 s: CDC printed 'peridot-sns-hid: bring-up thread started' at 24.176 s but no \[sns-hid\] row, no HID enumeration or reports, and no \[iris\] row; the run stopped without a desktop.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/docs/device-tests/20270101-defer-r2-fixedargs.md)
+  Command: <code>python -B F:/other_project/UniXNU-Group/.unixnu-work/scratch/20261231-unified-verify/isolation/round_boot.py --serial cbaedb69 --image F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/archive/peridot-xnu-entry-ram-only.img --entry F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/archive/entry.json --outdir F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/capture --label defer-r2-fixedargs --window-seconds 300 --cdc-script F:/other_project/UniXNU-Group/.unixnu-work/scratch/20261231-unified-verify/capture_cdc_unified.ps1 --cdc-seconds 330 --ignore-ports COM5,COM6</code>. Revision: `d9b5df13f8b05e64703fcbd25b70250d0348a651`.
+- `device`: [CDC ended at 28.174776s. Persistent window untagged-1a2648ce heartbeat matches boot\_id 438716622 at 156s; SNS-HID stg=6, USB tx=48532, flips=0 and msgbuf through 178.374402s.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/docs/device-tests/20270101-defer-r2-fixedargs.md)
+  Command: <code>python -B F:/other_project/UniXNU-Group/.unixnu-work/scratch/20261231-unified-verify/isolation/round_boot.py --serial cbaedb69 --image F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/archive/peridot-xnu-entry-ram-only.img --entry F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/archive/entry.json --outdir F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/capture --label defer-r2-fixedargs --window-seconds 300 --cdc-script F:/other_project/UniXNU-Group/.unixnu-work/scratch/20261231-unified-verify/capture_cdc_unified.ps1 --cdc-seconds 330 --ignore-ports COM5,COM6</code>. Revision: `d9b5df13f8b05e64703fcbd25b70250d0348a651`.
+
+## video {#video}
+
+`implemented`
+
+### 硬件与依赖 {#video-inputs}
+
+- Qualcomm Iris VPU30 \(vpu30\_2v.mbn, ELF32 relocatable, 2.33 MiB\) H.264 encoder on SM8635 cliffs, including its GCC/VideoCC clocks, RPMh video rails, SMMU streams and HFI2 firmware interface.
+- libPeridotIris.a built by scripts/build-peridot-iris.py and force-loaded through configs/peridot\_defconfig \(CONFIG\_XNU\_PERIDOT\_IRIS=y\); patches/xnu/device/peridot-iris-probe.patch calls the weak peridot\_iris\_probe from bsd\_init.
+
+### 配置 {#video-configuration}
+
+- peridot-iris=1 enables package/PeridotIris.cpp; peridot\_iris\_probe starts irisWorkerThread, which waits 3s, loads /private/var/ngpu/firmware/vpu30\_2v.mbn, waits for WPSS, sets up SMMU queues and only then publishes the PeridotIris IOService and ARMED state.
+- package/BootLog.c emits the \[iris\] persistent row through the weak peridot\_iris\_status\_text symbol and filters out the uninit state.
+
+### 操作步骤 {#video-procedure}
+
+- Build and boot a single-variable image on the peridot-bt=1 baseline with peridot-iris=1; read the \[iris\] row from the persistent BootLog and check SMMU fault, GPU recovery and display swap statistics.
+
+### 开发经验 {#video-findings}
+
+- 2027-01-01 final image 3d0476ac carried the Iris addon 8e5bce4d \(9 entries, vpu30\_2v.mbn\) and peridot-iris=1. CDC showed \[INIT\] IRIS-f393: uninit, no \[iris\] row; output ended at 28.174 s before the desktop. Firmware load, rails, clocks, SMMU and HFI were not observed.
+- 2026-12-31 round m3bt-20261231-1130-ds1 ran peridot-iris=1 as the only new peripheral switch on top of the peridot-bt=1 baseline \(image sha256 7d0a31694cb3223eca3033a8e2ff40f220ece428a16d49a33717f5c4352e883c, 988-byte cmdline, capture F:\\other\_project\\UniXNU-Group\\UniXNU-peridot\\out\\captures\\20261231-151725-7d0a31694c\). The persistent BootLog untagged-1a27ec1c \(boot\_id 438823964, 79 slots, 156s\) reported \[iris\] IRIS-f393: stg=1 err=-1 cst=0x0 hfi=0/0 irq=0 fsr=0/0 uc=0 hw=0 test=0\(yuv=00/00/00\) ver=-, so the worker stopped in stage 1 firmware load before rails, clocks, SMMU mapping or HFI.
+- loadFirmwareFile retries vnode\_open of /private/var/ngpu/firmware/vpu30\_2v.mbn for 60s and returns false with lastErr=-1 when the file is unavailable; no vpu30\_2v.mbn exists in the repository, UniXNU-peridot/out, the round artifacts, the WSL pack-root or /home/sypw/.cache/peridot27, so the firmware was not staged for this boot. The msgbuf ring wrapped to 131072 bytes and lost the early S1 logf lines, while the persistent \[iris\] row preserved the stage and error.
+- The same capture showed no regression from the iris switch: flips=6626, copy=0, \[dfps\] st=4, summarize\_capture hangs\_faults=0, SMMU\_fault=0, panic=0, \[bt\] stg=6 err=0, \[wpss\] ath11k stg=0; the device returned to bootloader at 178.54s and Android reported boot at 216.79s slot \_b.
+- 2026-12-31 Iris firmware staging \(offline\): scripts/pack-iris-firmware-addon.py appends the pinned 2,331,336-byte vpu30\_2v.mbn \(SHA-256 6eea23c7c5e93be08b5b4032c86c5893d4992aabd50143ef7d48d6a169c0ae4a, LineageOS 23.2 peridot ODM dump published by redzrush101/firmware-xiaomi-peridot\) to an existing NGPUADD2 addon as firmware/vpu30\_2v.mbn mode 0644, so native\_gpu\_addon\_install writes /private/var/ngpu/firmware/vpu30\_2v.mbn. The base 8-entry addon of 3,284,480 bytes grows by 840,744 bytes \(840,691 of zlib level 9 payload plus 53 of entry header, name area and padding\) to 4,125,224 bytes with SHA-256 8e5bce4d9db117c730f79b8070f1ba6fd769a59547dbaf7ecb2f98f43f55668f; tests/peridot/test\_iris\_firmware\_addon.py covers the pinned constants, append and replace semantics and the CLI, and runs on every push in .github/workflows/porting-record.yml.
+- 2026-12-31 unified verification image a8d935e4fad7 \(Iris addon staged in the GPU addon plus peridot-iris=1 on top of B6, captures 20261231-230803-a8d935e4fa and 20261231-231334-a8d935e4fa\) ran two temporary boots on cbaedb69. Both rounds passed the OKAYperidot probe, downloaded the full 128,106,496-byte image and acknowledged boot, then returned to Android at 234.91s/236.14s \(uptime 29.77s/30.19s, slot \_b\) without returning to fastboot. No fresh persistent BootLog was written \(window unchanged, boot\_id 429498340, 79 slots, 156s from an earlier image\) and no CDC port appeared in round 2 \(0-byte capture\), so no \[iris\] stage row was observed and the firmware load stage remains unknown for this image.
+- 2026-12-31 Round A-D single-variable isolation on cbaedb69: Round D \(unified kernel 443f3f4c, 998-byte cmdline with peridot-iris=1 and peridot-sensor-hid=1, Iris addon 8e5bce4d carrying vpu30\_2v.mbn\) acknowledged boot and then returned to Android at 236.16s with an unchanged BootLog window and a 0-byte CDC capture, exactly like Round B \(base addon 20633cc8, 980-byte cmdline with both switches\). Round A \(B6 image df50445f\) and Round C \(unified kernel with the B6 cmdline, no Iris switch\) both booted and wrote new persistent logs, so the Iris addon and its staged firmware are not the cause of the silent boots and the \[iris\] stage row remains unobserved.
+- 2027-01-01 final image 3d0476ac carried the Iris addon 8e5bce4d with vpu30\_2v.mbn and peridot-iris=1. CDC printed \[INIT\] IRIS-f393: uninit and no \[iris\] row; kernel output ended at 28.174 s before the desktop. Firmware installation, stage 1 load, rails, clocks, SMMU, HFI and the self-test remain unobserved on this image.
+
+### 完成条件 {#video-completion}
+
+- The VPU30 firmware loads, video rails and clocks power up, SMMU mappings are established without faults, HFI initializes and the H.264 self-test passes without regressing display or GPU metrics.
+
+### 当前范围 {#video-limits}
+
+- IRIS stayed uninit and no \[iris\] stg/err row was captured. With both switches on, the 28.17 s stop cannot be separated from sensor-hid; the staged addon was not observed being installed by the running kernel.
+- peridot-iris=1 is not verified: stage 1 fails with err=-1 because vpu30\_2v.mbn is missing, so firmware load, power state, SMMU SID mapping, HFI and H.264 encode remain untested; only absence of SMMU/IO-PGFAULT and non-regression of the desktop metrics were confirmed.
+- The 2026-12-31 unified image a8d935e4fad7 with the staged firmware produced no fresh persistent BootLog or CDC serial output in two temporary boots, so it is not known whether stage 1 passes with the firmware present or an earlier boot fault masked the \[iris\] row.
+- Round D staged the firmware in the GPU addon \(gpu\_addon\_sha256 8e5bce4d, 9 entries\) and still produced no kernel or serial output, so whether vpu30\_2v.mbn reaches /private/var/ngpu/firmware/ and moves stage 1 past the firmware load is unverified; the staged addon was never observed being installed by a running kernel.
+- 2027-01-01 final image 3d0476ac printed IRIS-f393: uninit and no \[iris\] stg/err row, so the firmware load and all later Iris stages remain unverified. The 28.17 s stop cannot be attributed to Iris or sensor-hid because both switches were on.
+
+### 下一步 {#video-next_action}
+
+- After the sensor-hid path is separated, boot the unified kernel \(image 3d0476ac\) with peridot-iris=1 alone and read \[iris\] stg/err; the earlier Round B/D silent boots are no longer the current failure mode.
+- Once peridot-iris=1 boots, confirm native\_gpu\_addon\_install writes /private/var/ngpu/firmware/vpu30\_2v.mbn and read the \[iris\] stage row to observe S2 rails, S3 clocks, S4 SMMU mapping and the self-test.
+
+### 证据 {#video-evidence}
+
+- `source`: [Iris VPU30 probe, firmware load, power/SMMU setup and HFI implementation.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/package/PeridotIris.cpp)
+- `source`: [Builds libPeridotIris.a for the peridot kernel.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/build-peridot-iris.py)
+- `source`: [bsd\_init hook calling peridot\_iris\_probe.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/patches/xnu/device/peridot-iris-probe.patch)
+- `device`: [Unified verification record: two temporary boots of image a8d935e4fad7 with the firmware staged in the GPU addon and peridot-iris=1 returned to Android without a fresh persistent BootLog or CDC serial output, so no \[iris\] stage row was observed.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/docs/device-tests/20261231-unified.md)
+  Command: <code>PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 python -B scripts/peridot-timed-test.py --serial cbaedb69 --boot a8d935e4fad7335cf09c55a0aa430486f8bb89971bf90c2ccb47deea6ac8ae90 --artifact-dir F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/images --source-kernel F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/evidence/kernel.macho --host-deadline-seconds 600</code>. Revision: `8c9569a2368d08e0b5c24aa1dcd9ee94430b58cf`.
+- `device`: [Temporary boot of image 3d0476ac with the Iris addon 8e5bce4d and peridot-iris=1 printed \[INIT\] IRIS-f393: uninit; no \[iris\] row was observed and the run ended at 28.174 s before the desktop.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/docs/device-tests/20270101-defer-r2-fixedargs.md)
+  Command: <code>python -B F:/other_project/UniXNU-Group/.unixnu-work/scratch/20261231-unified-verify/isolation/round_boot.py --serial cbaedb69 --image F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/archive/peridot-xnu-entry-ram-only.img --entry F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/archive/entry.json --outdir F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/capture --label defer-r2-fixedargs --window-seconds 300 --cdc-script F:/other_project/UniXNU-Group/.unixnu-work/scratch/20261231-unified-verify/capture_cdc_unified.ps1 --cdc-seconds 330 --ignore-ports COM5,COM6</code>. Revision: `d9b5df13f8b05e64703fcbd25b70250d0348a651`.
+- `device`: [Temporary boot of image 3d0476ac with the Iris addon 8e5bce4d and peridot-iris=1: CDC showed \[INIT\] IRIS-f393: uninit and no \[iris\] row; output ended at 28.174 s before the desktop, so firmware load, rails, clocks, SMMU and HFI were not observed.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/docs/device-tests/20270101-defer-r2-fixedargs.md)
+  Command: <code>python -B F:/other_project/UniXNU-Group/.unixnu-work/scratch/20261231-unified-verify/isolation/round_boot.py --serial cbaedb69 --image F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/archive/peridot-xnu-entry-ram-only.img --entry F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/archive/entry.json --outdir F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/isolation/defer-r2-fixedargs/capture --label defer-r2-fixedargs --window-seconds 300 --cdc-script F:/other_project/UniXNU-Group/.unixnu-work/scratch/20261231-unified-verify/capture_cdc_unified.ps1 --cdc-seconds 330 --ignore-ports COM5,COM6</code>. Revision: `d9b5df13f8b05e64703fcbd25b70250d0348a651`.
 
 ## GPU {#gpu}
 
@@ -494,14 +596,16 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [D17AP iOS 27.0.1 \(24A446\) com.apple.iokit.IOGPUFamily IOAcceleratorES ABI bindings verified from kernelcache d99b7719.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/ioaccelerator-base-abi-d17ap-24A446.json)
-- `source`: [Builds the SM8635Platform ShengGmu sources into the arm64e kernel kit archive.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/build-adreno740-kits.py)
-- `source`: [Board GPU firmware and kit archive builder.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/build-adreno740-kits.py)
-- `source`: [Peridot GPU input metadata and pins.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/data/peridot-gpu-inputs.json)
+- `source`: [D17AP iOS 27.0.1 \(24A446\) com.apple.iokit.IOGPUFamily IOAcceleratorES ABI bindings verified from kernelcache d99b7719.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/ioaccelerator-base-abi-d17ap-24A446.json)
+- `source`: [Builds the SM8635Platform ShengGmu sources into the arm64e kernel kit archive.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/build-adreno740-kits.py)
+- `source`: [Board GPU firmware and kit archive builder.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/build-adreno740-kits.py)
+- `source`: [Peridot GPU input metadata and pins.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/data/peridot-gpu-inputs.json)
 
 ## 网络 {#network}
 
 `implemented`
+
+组件: `Ath12kWifi`.
 
 ### 硬件与依赖 {#network-inputs}
 
@@ -523,10 +627,15 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 
 - 2026-12-31 PeridotBt stage 6 bring-up on the fixed tree: peridot-bt=1 with m3bt-sA-v1 image cf2e0f18014c reaches \[bt\] stg=6 err=0 b=3200000 soc=40140120 fw=bluetooth\_a\(400/26\) tx=105887 rx=6783 ble=14\(38\) and keeps desktop flips healthy.
 - Root cause of the earlier display and Bluetooth conflict: btWorker cleared /defaults/vmm-present to 0 at runtime; sysctl\_vmm\_present\(\) reads that property live per call, so user space allocated &amp;BGA compressed surfaces \(stride 1280\) rejected by NativeLegacyDisplay validateSwapMultiLayer with reason=4. Removing the clear restored flips and SpringBoard survival.
-- Same-image consecutive green runs: capture 20261231-112928-cf2e0f1801 \(boot\_id 430319154, flips=6517, kicks=6779, copy=0, mapfail=0, dfps st=4, hangs=0, coherence timed out=0\) and capture 20261231-113352-cf2e0f1801 \(boot\_id 432079986, flips=6597, kicks=17942, copy=0, mapfail=0, dfps st=4, hangs=0, coherence timed out=0\), both \[bt\] stg=6 err=0, launchd, backboardd and SpringBoard alive, zero BLS CB\_DM, panic, CS\_KILLED and SMMU fault, 155s autoreset back to Android. An earlier run 20261231-112106-cf2e0f1801 had flips=262 and coherence timed out=1 with stg=6 err=0 and no crash; run 20261231-111647-cf2e0f1801 \(flips=1223\) plus the two green runs show the low-flips run was an occasional system scheduling outlier rather than a stable Bluetooth conflict.
+- Same-image consecutive green runs: capture 20261231-112928-cf2e0f1801 \(boot\_id 430319154, flips=6517, kicks=6779, copy=0, mapfail=0, dfps st=4, hangs=0, coherence timed out=0\) and capture 20261231-113352-cf2e0f1801 \(boot\_id 432079986, flips=6597, kicks=17942, copy=0, mapfail=0, dfps st=4, hangs=0, coherence timed out=0\), both \[bt\] stg=6 err=0, launchd, backboardd and SpringBoard alive, zero BLS CB\_DM, panic, CS\_KILLED and SMMU fault, 155s autoreset to bootloader with Android boot reported at \~217-219s \(captures 20261231-112928 fastboot 179.19s, 20261231-113352 fastboot 178.55s\). An earlier run 20261231-112106-cf2e0f1801 had flips=262 and coherence timed out=1 with stg=6 err=0 and no kernel panic or SpringBoard crash, but msgbuf shows multiple widget processes crashing with Too many corpses being created at 145.00-145.97s \(Too\_many\_corpses=7; Corpse allowed lines start at 143.98s; green runs and baseline show 5-6 similar widget corpse lines\); run 20261231-111647-cf2e0f1801 \(flips=1223\) plus the two green runs suggest the low-flips run was an occasional system scheduling outlier, an inference not directly proven by the logs, rather than a stable Bluetooth conflict. Record note: commit 0ebf2a3 porting.toml also carried unrelated GPU components \(Adreno740, Sm8550Platform\) and storage record updates; history is not rewritten and later updates are kept separate.
 - bluetoothd user space is not enabled yet: \[bt\] reports uc=0/0/0/0/0/0 and mg=0 because BootWatchdogPolicy lite\_jobs still suppresses com.apple.bluetoothd. Wi-Fi data path \(peridot-wpss=3\) and cellular are not implemented or verified.
-- 2026-12-31 peridot-wpss=3 single-variable test with m3bt-sC-wpss3-v1 \(sha256 b52632e659b0, capture 20261231-124508-b52632e659, boot\_id 438842646\) kept desktop healthy \(flips=6357, copy=0, mapfail=0, dfps st=4, coherence timed out=0, bt stg=6 err=0, no panic or SMMU fault, returned to Android after 240s\) and reached \[wpss\] glink\(ver=1 rx=51 tx=23\) ipcrtr=1 ath11k\(stg=3 sta=0 irqs=0 ctl=0/0 dma=0KB\). The image links weak stubs \(nw\_wifi\_start at fffffff00b559294, nw\_wifi\_step at fffffff00b55929c, 8-byte spacing\) because libPeridotAth11k.a is absent from the repository, cache and reference checkouts; nw\_wifi\_start returns -1 before DMA allocation, so the Wi-Fi data path is not verified and peridot-wpss=3 stops at stage 3.
-- 2026-12-31 bluetoothd user-space enablement was rolled back after three test rounds: removing com.apple.bluetoothd from BootWatchdogPolicy lite\_jobs and adding bluetoothd to native\_vmm\_hide\_default \(image m3bt-sB-v1 sha 301355ca26cc\) made launchd spawn bluetoothd, but the process crashed on the main thread with EXC\_BAD\_ACCESS SIGSEGV at far=0x350 \(bluetoothd offsets 0x4d6028, 0x111cc, 0x11134, 0x6bf55c, 0x31af8, 0xaf99c, 0x1f3f6c\). Repeated respawns caused coherence timeouts \(captures 20261231-114907-301355ca26 timed out=1503, 20261231-115557-301355ca26 timed out=1029, 20261231-120021-301355ca26 timed out=930\) while \[bt\] stayed uc=0/0/0/0/0/0 mg=0. A diagnostic build m3bt-sB-diag2 \(sha 891bf77d075b\) reached flips=6311, copy=0, timed out=0 but bluetoothd still did not stay alive. BootWatchdogPolicy.c and native\_vmm\_hide\_default are restored to the stage A state; user-space bluetoothd remains suppressed.
+- 2026-12-31 peridot-wpss=3 single-variable test with m3bt-sC-wpss3-v1 \(sha256 b52632e659b0, capture 20261231-124508-b52632e659, boot\_id 438842646\) kept desktop healthy \(flips=6357, copy=0, mapfail=0, dfps st=4, coherence timed out=0, bt stg=6 err=0, no panic or SMMU fault, 240s test wall time \(fastboot returned at 178.19s, Android boot reported at 217.42s\)\) and reached \[wpss\] glink\(ver=1 rx=51 tx=23\) ipcrtr=1 ath11k\(stg=3 sta=0 irqs=0 ctl=0/0 dma=0KB\). The image links weak stubs \(nw\_wifi\_start at fffffff00b559294, nw\_wifi\_step at fffffff00b55929c, 8-byte spacing\) because libPeridotAth11k.a is absent from the repository, cache and reference checkouts; nw\_wifi\_start returns -1 before DMA allocation, so the Wi-Fi data path is not verified and peridot-wpss=3 stops at stage 3.
+- 2026-12-31 bluetoothd user-space enablement was rolled back after three test rounds: removing com.apple.bluetoothd from BootWatchdogPolicy lite\_jobs and adding bluetoothd to native\_vmm\_hide\_default \(image m3bt-sB-v1 sha 301355ca26cc\) made launchd spawn bluetoothd, but the process crashed on the main thread with EXC\_BAD\_ACCESS SIGSEGV at far=0x350 \(bluetoothd offsets 0x4d5fa8, 0x111cc, 0x11134, 0x6bf55c, 0x31af8, 0xafa5c, 0x1f3f5c; crash report text archived in artifacts/m3bt-20261231-1130-ds1/stage-b-serial\_probe2.txt and stage-b-serial\_full2.txt \(stage-b-serial\_diag3\_dump.txt is the diag3 serial dump\), the seven offsets were derived from the crash report stack frames in stage-b-serial\_full2.txt rather than a standalone .ips file\). All three rounds show bluetoothd respawns in msgbuf; two of them accompany coherence timeouts \(captures 20261231-114907-301355ca26 timed out=1503, 20261231-115557-301355ca26 timed out=1423\) while 20261231-120021-301355ca26 had 17 bluetoothd Corpse/respawn lines and timed out=0, so repeated respawns did not always produce coherence timeouts; \[bt\] stayed uc=0/0/0/0/0/0 mg=0 in all three. A diagnostic build m3bt-sB-diag2 \(sha 891bf77d075b, test file test-sB-diag5-20261231-123240.json, capture 20261231-123242-891bf77d07\) reached flips=6311, copy=0, timed out=0 but bluetoothd still did not stay alive. BootWatchdogPolicy.c and native\_vmm\_hide\_default are restored to the stage A state; user-space bluetoothd remains suppressed.
+- 2026-12-31 combination regression m3bt-combo-v1 \(image 7d56e3ef883012a231aebf97aa101ba575c602bd9860a0d219789b0d40f8f383, cmdline 973 bytes: peridot-bt=1 on the peridot-wpss=2 baseline with peridot-usb=2/adsp=2/thermal=1/battery=1/audio=1, log-gpu=1 and log-input=1 removed, sensor-hid and iris off\) passed two boots. Capture 20261231-153228-7d56e3ef88 \(persistent untagged-19dfd88d, boot\_id 434100365, 79 slots, 156s\) reported flips=6365, copy=0, \[dfps\] st=4 hz=58.7-&gt;117.6, \[bt\] stg=6 err=0, \[wpss\] ath11k stg=0, hangs\_faults=0, SMMU\_fault=0, panic=0, coherence\_timeout=0 and Too\_many\_corpses=7; the device returned to bootloader at 178.59s and Android reported boot at 217.18s slot \_b. The first boot, capture 20261231-152736-7d56e3ef88 \(persistent untagged-19cb3b2b, boot\_id 432749355\), showed flips=163 with copy=0, \[dfps\] st=4, \[bt\] stg=6 err=0, SMMU\_fault=0 and panic=0 because SpringBoard stopped submitting frames at t=112.7s \(static UI; swap timeline ended at W167 t=112.721s\), so its low flip count reflects UI idle rather than a display or driver fault.
+- 2026-12-31 CM B6 ath11k integration \(offline\): feeds.toml pins Ath11kWifi 122631d048186a7a15c18421b6f7ab1e4d4ff11a \(Allenwdk fork, NW\_PLATFORM\_AHB\) and scripts/build-peridot-ath11k.py compiles 104 AHB objects into tree/build/peridot-wpss/libPeridotAth11k.a \(1,803,976 bytes, 105 ar members = 104 .o plus \_\_.SYMDEF, SHA-256 9a13b0cb75ea15ca437c743ad8e350ccbce772e876a46013e3e4447db475cf9c, renamed\_symbol\_count 1649, built 104/104, failed \[\], unresolved\_external\_count 1467\). CM Ath12kWifi 247804b is interface reference only and was not adopted: its nw\_wifi\_events.scan\_done is void \(\*\)\(int success\) while the compiled 122631d is void \(\*\)\(void\), which is what package/WifiNet.cpp:450 on\_scan\_done\(\) matches.
+- 2026-12-31 CM B6 strong-symbol check: llvm-nm -g --defined-only on mach.development.bcm2837.unstripped.noctf defines \_nw\_wifi\_start, \_nw\_wifi\_step, \_nw\_wifi\_stop, \_nw\_ahb\_start, \_nw\_wifi\_set\_platform, \_nw\_board\_bar, \_nw\_board\_msi\_iova, \_nw\_wifi\_control\_transport\_set, \_nw\_board\_glink\_xmit, \_nw\_wifi\_poll, \_nw\_wifi\_irq\_mode and \_nw\_wifi\_tx, with 1649 \_nwk-prefixed renamed symbols and no undefined \_nw\_ remnants; the 16 KiB prelink reports page\_size=16384, mapping\_complete=true, missing=&\#123;&\#125; and stubbed=14 kexts.
+- 2026-12-31 CM B6 limits: this round ran no fastboot boot, so there is no boot\_id and no persistent BootLog or CDC serial row; ath11k stage 3 crossing and the Wi-Fi data path are unverified on hardware and the peridot-wpss=3 data plane remains unproven.
+- 2026-12-31 CM B6 hardware result in the Round A and Round C isolation boots: Round A \(B6 image df50445f, persistent untagged-19d6bc61 boot\_id 433503329\) and Round C \(unified kernel 443f3f4c with the B6 cmdline, persistent untagged-1a0be770 boot\_id 436987760\) both report \[wpss\] WPSS-f219: slave=0x6 glink\(ver=1 rx=102 tx=75\) ipcrtr=1 smmu=1\(b68,s109/108,fsr=0\) dma=35296KB ath11k\(stg=5 sta=1 ch=102 bss=0 irqs=87/88 ctl=0/0 link=-\) plus 'WPSS READY in 32 ms\!' on CDC at 29.07s/29.26s, so ath11k passes stage 3 and reaches stage 5 on hardware, while bss=0 and link=- mean no association was established and the data plane stays unverified. The same two boots show bt stg=6 err=0 and no panic or SMMU fault; peridot-wpss=3 is present in both cmdlines.
 
 ### 完成条件 {#network-completion}
 
@@ -535,16 +644,18 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 ### 当前范围 {#network-limits}
 
 - Kernel-side Bluetooth HCI and BLE initialization is device-verified with peridot-bt=1; bluetoothd user space is suppressed after the rolled-back attempt, and Wi-Fi data path and cellular are not implemented or verified here.
+- ath11k reaches stage 5 on hardware in the Round A and Round C isolation boots \(sta=1 ch=102\), but bss=0 and link=- mean no scan result, association or traffic was observed, so the peridot-wpss=3 data plane stays unverified.
 
 ### 下一步 {#network-next_action}
 
-- Investigate the bluetoothd main-thread startup crash at offset 0x4d6028 before enabling com.apple.bluetoothd again; keep the stage A kernel-side peridot-bt=1 baseline until then.
+- Investigate the bluetoothd main-thread startup crash at offset 0x4d5fa8 before enabling com.apple.bluetoothd again; keep the stage A kernel-side peridot-bt=1 baseline until then.
 
 ### 证据 {#network-evidence}
 
-- `source`: [PeridotBt kernel probe: QUP1 GENI UART, GPIO and power, firmware download, HCI and BLE initialization and Apple Bluetooth service registration; keeps /defaults/vmm-present unchanged.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/package/PeridotBt.cpp)
-- `source`: [Kernel module probe entry selected by peridot-bt boot argument.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/package/PeridotBtProbe.cpp)
-- `source`: [Peripheral module build list including PeridotBt and PeridotBtProbe.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/build-peridot-peripherals.py)
+- `source`: [PeridotBt kernel probe: QUP1 GENI UART, GPIO and power, firmware download, HCI and BLE initialization and Apple Bluetooth service registration; keeps /defaults/vmm-present unchanged.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/package/PeridotBt.cpp)
+- `source`: [Kernel module probe entry selected by peridot-bt boot argument.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/package/PeridotBtProbe.cpp)
+- `source`: [Peripheral module build list including PeridotBt and PeridotBtProbe.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/build-peridot-peripherals.py)
+- `source`: [CM B6 offline build record: Ath11kWifi 122631d AHB backend compiled into libPeridotAth11k.a \(1,803,976 bytes, 105 ar members\), 16 KiB prelink missing=0 with stubbed=14 kexts, image sha256 df50445f69d6086041480b27e1f2abedbc64af1d9a7aa7e65ce9836b2913e2b0; no fastboot boot was run, so ath11k stage 3 crossing and the Wi-Fi data path remain unverified on hardware.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/docs/device-tests/20261231-cm-b6.md)
 
 ## 音频 {#audio}
 
@@ -622,8 +733,8 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 
 ### 证据 {#power-evidence}
 
-- `source`: [Peridot read-only EPSS and PMGR registration bridge.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/package/PeridotPower.cpp)
-- `source`: [Board power archive builder.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/build-peridot-power.py)
+- `source`: [Peridot read-only EPSS and PMGR registration bridge.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/package/PeridotPower.cpp)
+- `source`: [Board power archive builder.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/build-peridot-power.py)
 
 ## 镜像组装 {#packaging}
 
@@ -699,21 +810,21 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [Temporary diagnostic image assembly and digest checks.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/build-peridot-entry.py)
-- `source`: [Host tests for candidate hash/size, candidate\_written, mapping completeness, truthful loadable/runtime-qualified propagation, explicit diagnostic opt-in and CLI exit status.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/tests/peridot/test_build_gate.py)
-- `source`: [Reviewed vnodeop\_desc \(55\) plus IOPMGR::gMetaClass, IOMapper::metaClassE, OSSet::superClassE, IOInterruptController::gMetaClass; missing 69-&gt;10; closure\_pointers\_unmapped 215-&gt;23; candidate sha256 f32205e3e0342096d3ee55afb8532970782cb378e39dcf21d11d2a62e615ea08; later layout review confirmed IOMapper::metaClassE, reverted OSSet::superClassE \(slot is IOMemoryMap::metaClassE\) and added reviewed gMetaClass/metaClassE rows; missing 10-&gt;0; mapping\_complete true; candidate sha256 48d057972408f32f126ddad1ee604ed1f463cdc923e4c0cb22ee716ec2e371e6; loadable/runtime\_qualified remain hardcoded false in fileset\_emit; stubbed 27/242/438.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/kits/XnuPrelink/fixtures/fileset-d17ap-24A446-symbols.json)
-- `host`: [The pinned core commit built the DEVELOPMENT kernel and completed 4 KiB fileset prelink; kernel/kernel.macho SHA-256 was d025c72de95b9a4b33ec1cf23dc3e6d125978233ed8c1b002aff1e7296fe98e3.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/peridot-kernel-stubs.c)
+- `source`: [Temporary diagnostic image assembly and digest checks.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/build-peridot-entry.py)
+- `source`: [Host tests for candidate hash/size, candidate\_written, mapping completeness, truthful loadable/runtime-qualified propagation, explicit diagnostic opt-in and CLI exit status.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/tests/peridot/test_build_gate.py)
+- `source`: [Reviewed vnodeop\_desc \(55\) plus IOPMGR::gMetaClass, IOMapper::metaClassE, OSSet::superClassE, IOInterruptController::gMetaClass; missing 69-&gt;10; closure\_pointers\_unmapped 215-&gt;23; candidate sha256 f32205e3e0342096d3ee55afb8532970782cb378e39dcf21d11d2a62e615ea08; later layout review confirmed IOMapper::metaClassE, reverted OSSet::superClassE \(slot is IOMemoryMap::metaClassE\) and added reviewed gMetaClass/metaClassE rows; missing 10-&gt;0; mapping\_complete true; candidate sha256 48d057972408f32f126ddad1ee604ed1f463cdc923e4c0cb22ee716ec2e371e6; loadable/runtime\_qualified remain hardcoded false in fileset\_emit; stubbed 27/242/438.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/kits/XnuPrelink/fixtures/fileset-d17ap-24A446-symbols.json)
+- `host`: [The pinned core commit built the DEVELOPMENT kernel and completed 4 KiB fileset prelink; kernel/kernel.macho SHA-256 was d025c72de95b9a4b33ec1cf23dc3e6d125978233ed8c1b002aff1e7296fe98e3.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/peridot-kernel-stubs.c)
   Command: <code>UNIXNU_OUT=/home/sypw/.cache/peridot27/port/out python3 ../UniXNU-fork/unixnu build kernel -D /mnt/f/other_project/UniXNU-peridot</code>. Revision: `b9ce261e28fb696816e49a01a4e57ab3ee2cc415`.
-- `source`: [Validates both DEVELOPMENT and RELEASE proc\_prepareexit vararg layouts, including the RELEASE p\_exit\_reason offset 0x740 and format-pointer positions, while preserving the exact stack ABI checks.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/patch-xnu-entry-probe.py)
-- `host`: [Built the 4a9aab78-based RELEASE fileset candidate 94897c1248c9662254e141772178fb2db855e118de14d3ae77269202480b2fd5 and packaged diagnostic image bd05edbb3dcfdb6d8c553f152273492f62f39b8dbe1bafcc7012581429c6e3f2; kernel.json reports mapping\_complete=true, missing 0, stubbed modules/targets/references 17/92/92, loadable/runtime\_qualified false; entry.json records critical exit grid 0xfffffff00a5d1230, wrapper 0xfffffff00a2ff970 and flush 0xfffffff00a8d81a0; peridot-timed-test.py --archive-only verified boot inputs. Host build only; no device boot claim.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/build-peridot-entry.py)
+- `source`: [Validates both DEVELOPMENT and RELEASE proc\_prepareexit vararg layouts, including the RELEASE p\_exit\_reason offset 0x740 and format-pointer positions, while preserving the exact stack ABI checks.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/patch-xnu-entry-probe.py)
+- `host`: [Built the 4a9aab78-based RELEASE fileset candidate 94897c1248c9662254e141772178fb2db855e118de14d3ae77269202480b2fd5 and packaged diagnostic image bd05edbb3dcfdb6d8c553f152273492f62f39b8dbe1bafcc7012581429c6e3f2; kernel.json reports mapping\_complete=true, missing 0, stubbed modules/targets/references 17/92/92, loadable/runtime\_qualified false; entry.json records critical exit grid 0xfffffff00a5d1230, wrapper 0xfffffff00a2ff970 and flush 0xfffffff00a8d81a0; peridot-timed-test.py --archive-only verified boot inputs. Host build only; no device boot claim.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/build-peridot-entry.py)
   Command: <code>/home/sypw/.cache/peridot27/helpers/build-entry-metal.sh</code>. Revision: `a566132ec52d5c586dd4ef219c3746178a6ed4ee`.
-- `source`: [Canonical device release entry copied unchanged from the UniXNU template.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/package.sh)
-- `host`: [Clean RELEASE host packaging with core b9ce261e28fb696816e49a01a4e57ab3ee2cc415 succeeded in WSL/Linux: boot.img 85,450,752 bytes SHA-256 5718e15e7b5d87d2dcef0b9976d87fcb5eb8bfe288b0c49a4eb10ce3494ea5b5; payload.img 83,886,080 bytes SHA-256 e3dcf47ac93573b7bd2b8e99b1071c09a9007065baea10cb6e3476d622032a38; kernel.macho 78,692,352 bytes SHA-256 d025c72de95b9a4b33ec1cf23dc3e6d125978233ed8c1b002aff1e7296fe98e3; package.manifest.json 14,074 bytes SHA-256 5cf0b42da1bf5830fc76573a03ef89890e71d1ea87f4ce7b17a047fab0fda865. Host build only; no device boot claim.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/package.sh)
+- `source`: [Canonical device release entry copied unchanged from the UniXNU template.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/package.sh)
+- `host`: [Clean RELEASE host packaging with core b9ce261e28fb696816e49a01a4e57ab3ee2cc415 succeeded in WSL/Linux: boot.img 85,450,752 bytes SHA-256 5718e15e7b5d87d2dcef0b9976d87fcb5eb8bfe288b0c49a4eb10ce3494ea5b5; payload.img 83,886,080 bytes SHA-256 e3dcf47ac93573b7bd2b8e99b1071c09a9007065baea10cb6e3476d622032a38; kernel.macho 78,692,352 bytes SHA-256 d025c72de95b9a4b33ec1cf23dc3e6d125978233ed8c1b002aff1e7296fe98e3; package.manifest.json 14,074 bytes SHA-256 5cf0b42da1bf5830fc76573a03ef89890e71d1ea87f4ce7b17a047fab0fda865. Host build only; no device boot claim.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/package.sh)
   Command: <code>UNIXNU_UNIQUE_CHIP_ID=00000001 scripts/package.sh --os ios-27.0.1-24A446 --page-size 4k --gpu-backend m2v --unixnu ../UniXNU-fork --uefi /mnt/f/other_project/UniXNU/peridot-ios27/refer/Mu-Silicium --data-ramdisk .local-inputs/data/peridot-24A446.dbr --target RELEASE</code>. Revision: `014d12043345994f0026fbeb861fee49dcf4f875`.
-- `device`: [The exact RELEASE boot.img completed live OKAYperidot probes, 85,450,752-byte downloads and boot requests with OKAY acknowledgements in two attempts. Camera exposure -6 and a second run at exposure -2 after setting Android brightness to 255 both produced only dark frames, ADB did not return within 120 seconds, and the post-recovery BootLog was unchanged. Verified fastboot reboots restored Android slot B. No XNU execution, root mount or desktop result is claimed.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/docs/device-tests/20261223-format2-release-5718e15e7b.md)
+- `device`: [The exact RELEASE boot.img completed live OKAYperidot probes, 85,450,752-byte downloads and boot requests with OKAY acknowledgements in two attempts. Camera exposure -6 and a second run at exposure -2 after setting Android brightness to 255 both produced only dark frames, ADB did not return within 120 seconds, and the post-recovery BootLog was unchanged. Verified fastboot reboots restored Android slot B. No XNU execution, root mount or desktop result is claimed.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/docs/device-tests/20261223-format2-release-5718e15e7b.md)
   Command: <code>python -u out/captures/20261223-170925-5718e15e7b-bright/run_test.py</code>. Revision: `014d12043345994f0026fbeb861fee49dcf4f875`.
-- `source`: [Development checkout build workflow with single-installation CLANGPDB validation, toolchain fingerprinting and stale LLVM bitcode cache invalidation before kernel, payload and diagnostic image assembly.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/build-peridot-wsl.sh)
-- `source`: [Ordered kernel archives, payload configuration, boot image format and root-auth input pin.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/board.toml)
+- `source`: [Development checkout build workflow with single-installation CLANGPDB validation, toolchain fingerprinting and stale LLVM bitcode cache invalidation before kernel, payload and diagnostic image assembly.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/build-peridot-wsl.sh)
+- `source`: [Ordered kernel archives, payload configuration, boot image format and root-auth input pin.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/board.toml)
 
 ## 诊断 {#diagnostics}
 
@@ -754,6 +865,7 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 - 2026-12-26/28 diagnostic tooling expanded with scripts/peridot-set-boot-args.py \(in-place fixed-length boot-args editing with entry.json refresh\), peridot\_recovery.py / peridot-timed-test.py support for --panic-only 8-core entries relying on sheng-autoreset without a CPU1 timer watchdog, synthetic swipe/tap stress injection, and PID1 open/read/fcntl/spawn tracing patches \(peridot-pid1-io-stats.patch, peridot-pid1-spawn-fcntl-stats.patch\).
 - 2026-12-29 capture 20261229-133850-c1cc0b18c6 attribution: the missing persistent/ directory was caused by host peridot-timed-test.py terminating at \~160s \(13:41:52, after full159.jpg\) before the 320s autoreset return; the device did write a full 280s BootLog \(untagged-1d4739dc, boot\_id 491207132, 141 slots, 32692B msgbuf, 0 errors\) recovered live from unixnu after rebooting from bootloader fastboot. Both independent camera grid decodes \(full-frames 144 frames, crop 430 frames\) and untagged-1d4739dc showed the boot stalled at mount\('/private/var'\) \(0xfffffff00b0d0de8, after spaceman\_metazone\_init, A files=-1\) with \[process probe\] attempts=1 busy=1 because peridot-phase3c-vmm-amp-edge.patch enabled \_\_ARM\_AMP\_\_=1 \(CONFIG\_SCHED\_EDGE\) shifting struct thread fields before sched\_lock while build-sheng-source-storage.py reused stale pre-AMP .o objects \(BootProcessProbe.o/BootUiTraceProbe.o\) without header dependency invalidation. peridot-timed-test.py and pull-peridot-log.py now pass CREATE\_NO\_WINDOW on Windows subprocess calls.
 - 2026-12-31 M3 peripheral boot-args: scripts/peridot-timed-test.py passes peridot-bt and peridot-bt-baud \(plus wpss, sensor-hid and iris\) through the optional kernel argument whitelist. peridot-bt=1 validation with peridot-timed-test.py on image cf2e0f18014c passed two consecutive temporary boots \(captures 20261231-112928-cf2e0f1801 and 20261231-113352-cf2e0f1801\).
+- 2026-12-31 CM B2 validation: scripts/peridot-timed-test.py accepts an optional vm\_compression\_limit=... token from the boot image, and images 91f481d5 and ac73acf6 passed temporary boots with captures 20261231-171109-91f481d5f1, 20261231-170550-91f481d5f1 and 20261231-170009-ac73acf6df. A CDC 'g' command capture \(COM port, peridot-usb=2\) provided early kernel air-cache printf and the MEM/AIR\_CACHE snapshot that are not present in persistent BootLog; camera frames did not contain a readable DarwinBoot console.
 
 ### 完成条件 {#diagnostics-completion}
 
@@ -770,9 +882,9 @@ Xiaomi Poco F6 / Redmi Turbo 3 \(peridot, SM8635\) running iOS 27.0.1 24A446. Ha
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [Bounded WinUSB fastboot claim, exact OKAYperidot probe, stale-session state machine and one-shot temporary boot path.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/peridot_fastboot.py)
-- `source`: [Evidence source selection with persistent log primary and separately recorded complete-frame and cropped grid fallbacks.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/peridot_evidence.py)
-- `source`: [Host unit tests for live-session probing, stale interface refusal, response parsing and temporary boot behavior.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/tests/peridot/test_fastboot.py)
-- `source`: [Timed temporary-boot driver with the optional peripheral boot-arg whitelist and persistent BootLog capture.](https://github.com/sypw233/UniXNU-peridot/blob/8794aff006c101e388d68c6a9fabd81a8fe4f7ee/scripts/peridot-timed-test.py)
+- `source`: [Bounded WinUSB fastboot claim, exact OKAYperidot probe, stale-session state machine and one-shot temporary boot path.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/peridot_fastboot.py)
+- `source`: [Evidence source selection with persistent log primary and separately recorded complete-frame and cropped grid fallbacks.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/peridot_evidence.py)
+- `source`: [Host unit tests for live-session probing, stale interface refusal, response parsing and temporary boot behavior.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/tests/peridot/test_fastboot.py)
+- `source`: [Timed temporary-boot driver with the optional peripheral boot-arg whitelist and persistent BootLog capture.](https://github.com/sypw233/UniXNU-peridot/blob/806e2f8fdf3ec1ca3c0ccd6665401ad3be328368/scripts/peridot-timed-test.py)
 
 </div>

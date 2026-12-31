@@ -16,8 +16,8 @@ paths = ["board.toml", "feeds.toml", "unixnu.lock", "porting.toml", "configs/**"
 inputs = ["SM8250 f5e358f1b691", "iPhone10,3 d22ap 20H392", "XNU 1b191cb58250"]
 configuration = ["schema_version = 2，kebab_defconfig，device:patches/xnu/series"]
 procedure = ["用配套的 20H392 profile 依次运行 defconfig、status、tree 和 release --check --no-deps。"]
-findings = ["8796 的 481 个板级补丁和 5 个 Xcode 补丁使用一个有序清单。主线 10063 的补丁不参与。0625 至 0627 接在临时 0699 之后，只收口原版 IOSurface 源码路径，不是实机资格。", "官方布局迁移进行中。dts/kebab.dts 与 local.toml.example 已加入仓库，生产 ADT 仍是 scripts/make-kebab-adt.py。布局文件补齐不是资格化里程碑。"]
-completion = ["核对 486 项顺序、内容摘要、版本、构建树和组件依赖。"]
+findings = ["8796 清单采用 495 个板级补丁和 5 个兼容补丁。0641、0642 来自同板 8d89f94，保留原版 IOKit Sandbox 检查，不含 0643。", "官方布局迁移进行中。dts/kebab.dts 与 local.toml.example 已加入仓库，生产 ADT 仍是 scripts/make-kebab-adt.py。布局文件补齐不是资格化里程碑。"]
+completion = ["核对 500 项顺序、内容摘要、版本、构建树和组件依赖。"]
 limits = ["主线没有随附该 OS profile，配套文件位于 UniXNU-main 的 profiles/os 下。"]
 next_action = ["发布时同时标明设备仓和含 20H392 profile 的主仓版本。"]
 [[area.evidence]]
@@ -27,7 +27,7 @@ result = "选用 SM8250、20H392 和独立的 8796 补丁系列。"
 [[area.evidence]]
 kind = "source"
 reference = "patches/xnu/series"
-result = "有序清单现为 486 项，含 0625 至 0627 的原版 IOSurface 源码收口补丁。"
+result = "500 项顺序和内容逐一匹配同板 8d89f94 的前 500 项和本轮 16 KiB 构建输入。"
 [[area.evidence]]
 kind = "source"
 reference = "docs/OFFICIAL-LAYOUT-MIGRATION.md"
@@ -41,7 +41,7 @@ paths = ["firmware/**", "package/**", "drivers/DarwinBoot/**", "patches/xnu-8796
 inputs = ["UniXNU/DarwinBoot 28bf7ae，nuwa 8796 参数布局，独立 EFI 使用 Mu_Basecore cfb93724，整机 FD 使用本地 Mu-Silicium a4c986f9"]
 configuration = ["保留 UniXNU-kebab 的固件配置。下列固件记录来自 P33 参考仓，本次仅验证内核。"]
 procedure = ["运行 unixnu build package、scripts/build-darwinboot.sh 和 unixnu build firmware，解开固件卷，对照 PE、PDB 与内核 DWARF。"]
-findings = ["FD 仅含一个 DarwinBoot，匹配整机编译的 PE。按 nuwa 使用 608 字节命令行，结构大小 0x2e0，使用官方 32 MiB L2 对齐。", "P33 的 0236、0610 已随 486 项清单回放。DarwinBoot 主机解析通过，未写入 Preboot 或刷写固件。"]
+findings = ["FD 仅含一个 DarwinBoot，匹配整机编译的 PE。按 nuwa 使用 608 字节命令行，结构大小 0x2e0，使用官方 32 MiB L2 对齐。", "P33 的 0236、0610 已随 498 项清单回放。同步 P33 的 GOP 和背光服务，DarwinBoot 主机解析通过，未写入 Preboot 或刷写固件。"]
 completion = ["确认匹配的固件、ADT、入口与内核参数，取得同一版实机交接日志。"]
 limits = ["DEBUG 固件沿用同板 ENABLE_SECUREBOOT=0、DEVICE_MODEL=0。原始 FD 的空白区已在打包时注入 64 MiB FAT。"]
 next_action = ["保持相同加载器、原始清单及信任缓存，核对完整用户态。"]
@@ -92,11 +92,11 @@ result = "KEBAB 设置 __ARM_16K_PG__。"
 id = "storage"
 status = "implemented"
 components = []
-paths = ["patches/xnu-8796-kebab/*ufs*", "patches/xnu-8796-kebab/0191-*", "patches/xnu-8796-kebab/0192-*", "patches/xnu-8796-kebab/0256-*", "scripts/driver-standardization/**", "patches/xnu-8796-kebab/0255-*", "patches/xnu-8796-kebab/0615-*"]
+paths = ["patches/xnu-8796-kebab/*ufs*", "patches/xnu-8796-kebab/0191-*", "patches/xnu-8796-kebab/0192-*", "patches/xnu-8796-kebab/0256-*", "scripts/driver-standardization/**", "patches/xnu-8796-kebab/0255-*", "patches/xnu-8796-kebab/0615-*", "patches/xnu-8796-kebab/0641-*"]
 inputs = ["内建 Kebab UFS 和 20H392 IOStorageFamily"]
 configuration = ["XNU_NATIVE_UFS=n，使用 0070 板级驱动。"]
 procedure = ["使用本次编译树的 KebabPrelinkBindings.cpp 和 IOBlockStorageDevice.h 运行 audit-storage-abi.py。"]
-findings = ["移除 0490 的首块诊断读取。按同板 1335cfd 同步新 Preboot UUID，重编后通过供体 ABI 检查。", "三卷补丁 0615 与 0255、0256 配套回放。P3.1 离线副本的存储 ABI 核对通过 10 个绑定和 22 个桥接槽位，设备卷标识尚未核实。"]
+findings = ["移除 0490 的首块诊断读取。按同板 1335cfd 同步新 Preboot UUID，重编后通过供体 ABI 检查。", "三卷补丁 0615 与 0255、0256 配套回放。P3.1 离线副本的存储 ABI 核对通过 10 个绑定和 22 个桥接槽位，设备卷标识尚未核实。", "0640 的独立映射副本再次通过 10 个绑定和 22 个槽位检查。GOP 主机测试使用同目录 ADT 编解码器，未读写设备卷。", "0641 包含 Preboot GPU overlay，缺少 staging 属性时不执行该写入。本轮仅主机模拟，默认内核和编译对照均通过存储绑定检查。"]
 completion = ["核对 10 个绑定与 22 个桥接槽位，再验证 APFS、SystemOS 和加密 Data 挂载。"]
 limits = ["20H392 userdata 写入有 121 组成功回执。当前镜像仅含 System 与 Preboot，无旧 Data。"]
 next_action = ["0256 新增一次失败，APFS slot 1 已占用。工具 3 只读恢复通过，Data 未挂载。只查能保留 Preboot 的匹配参考，禁止重建、覆盖和重放。"]
@@ -113,11 +113,11 @@ result = "提供供体存储类与编译头文件的 ABI 审计。"
 id = "display"
 status = "implemented"
 components = []
-paths = ["patches/xnu-8796-kebab/*display*", "patches/xnu-8796-kebab/*framebuffer*", "patches/xnu-8796-kebab/*iosurface*", "scripts/driver-standardization/adt-gop-display.py", "scripts/tests/test-gop-display-adt.py", "scripts/apply-orig-iosurface-patches.sh", "scripts/tests/orig-iosurface/**", "package/KebabGopDisplay.cpp", "scripts/build-gop-legacy-display-16k.py"]
+paths = ["patches/xnu-8796-kebab/*display*", "patches/xnu-8796-kebab/*framebuffer*", "patches/xnu-8796-kebab/*iosurface*", "scripts/driver-standardization/adt-gop-display.py", "scripts/tests/test-gop-display-adt.py", "scripts/apply-orig-iosurface-patches.sh", "scripts/tests/orig-iosurface/**", "package/KebabGopDisplay.cpp", "scripts/build-gop-legacy-display-16k.py", "package/KebabNativeBacklightService.h", "patches/xnu-8796-kebab/063[7-8]-*"]
 inputs = ["KB2000 当前 GOP 和 CPU 合成显示链路"]
 configuration = ["保留 0377 CPU framebuffer 策略，XNU_NATIVE_LEGACY_DISPLAY=n。"]
 procedure = ["核对 framebuffer、帧提交与实际面板画面。"]
-findings = ["GOP 与缩放脚本使用同一个 ADT 编解码器。主机测试拒绝 6 个非法显示描述和 9 个非法缩放或树结构。启动显示 5 组、CPU 缩放核心 31 例、客户端 15 例和面板呈现 21 例通过。CPU 合成与 GPU 加速的验收独立。", "0625 停止发布内置 KebabSurfaceRoot，0626 拒绝把内置 surface ID 当作 compositor 抓帧，0627 把自测改到原版 IOCoreSurfaceRoot 与 IOMobileFramebuffer。主机回放 486 项通过，尚未做实机 ioreg。", "16 KiB 内核已链接 GOP 显示库。预链接清单含 IOSurface、IOGPUFamily 和 IOMobileGraphicsFamily，未验收原版表面寿命与后段帧。"]
+findings = ["GOP 与缩放脚本使用同一个 ADT 编解码器。主机测试拒绝 6 个非法显示描述和 9 个非法缩放或树结构。启动显示 5 组、CPU 缩放核心 31 例、客户端 15 例和面板呈现 21 例通过。CPU 合成与 GPU 加速的验收独立。", "0629 和 0631 移除内置 scaler 和 KebabSurface 编译项。0632 只开关原版客户端，0633 从 GOP 读取来源 2 并拒绝来源 3，0634 使用 NLD 垂直同步快照。", "16 KiB 内核已链接 GOP 显示库。预链接清单含 IOSurface、IOGPUFamily 和 IOMobileGraphicsFamily，未验收原版表面寿命与后段帧。", "回放助手加入 0641 和 0642。kebab GOP 显示入口仍使用原版表面与未发布 AGX 探测路径。"]
 completion = ["面板持续更新，触摸反馈与熄屏唤醒可见。"]
 limits = ["没有本轮画面或刷新率测量。原版 IOSurface 收口仍缺实机 create/lookup/map 与后段帧证据。"]
 next_action = ["经设备测试授权后，仅 boot_b 核对原版 IOCoreSurfaceRoot、表面寿命和后段帧。"]
@@ -155,14 +155,14 @@ result = "保留 S3908 触摸驱动。"
 id = "gpu"
 status = "planned"
 components = []
-paths = ["patches/xnu-8796-kebab/*GPU*", "patches/xnu-8796-kebab/*A650*", "scripts/tests/test-adreno-client-contract-0609.cpp", "drivers/Adreno650/**", "package/gpu-pipa/**", "scripts/build-gpu-pipa-16k.py", "patches/xnu-8796-kebab/0619-*", "patches/xnu-8796-kebab/0620-*"]
+paths = ["patches/xnu-8796-kebab/*GPU*", "patches/xnu-8796-kebab/*A650*", "scripts/tests/test-adreno-client-contract-0609.cpp", "drivers/Adreno650/**", "package/gpu-pipa/**", "scripts/build-gpu-pipa-16k.py", "patches/xnu-8796-kebab/0619-*", "patches/xnu-8796-kebab/0620-*", "drivers/AdrenoMetal/OriginalAcceleratorABI.h", "scripts/data/ioaccelerator-base-abi-20H392.json", "patches/xnu-8796-kebab/064[12]-*", "scripts/tests/gpu-overlay/**", "scripts/tests/metal/**"]
 inputs = ["SM8250 Adreno 650"]
 configuration = ["XNU_NATIVE_ADRENO=n，板级历史补丁随 series 保留。"]
 procedure = ["区分时钟、离屏输出和实际桌面合成证据。"]
-findings = ["同板 0609 客户端契约和 A6xx 中断解码主机测试通过。Adreno650 089f006 的 11 项测试中 10 项通过，队列控制字检查失败。该版本和 d9113c6 仍要求 4 KiB CPU 页。官方 8518725 有混合页测试，未验证 A650 硬件支持。", "pipa a45eb59 的 9 组 C++ 主机测试和 0609 基础契约通过。其内核仍要求 4 KiB CPU 页，方法 19 和 21 返回不支持。NativeMetal 9a01f21 的补丁可应用，A740 PM4 主机回归通过。", "P33 离线构建编译并链接了 33 个 A650 对象，固件输入仅在本机使用。未进行设备绘制或桌面合成测试。"]
+findings = ["同板 0609 客户端契约和 A6xx 中断解码主机测试通过。Adreno650 089f006 的 11 项测试中 10 项通过，队列控制字检查失败。该版本和 d9113c6 仍要求 4 KiB CPU 页。官方 8518725 有混合页测试，未验证 A650 硬件支持。", "pipa a45eb59 的 9 组 C++ 主机测试和 0609 基础契约通过。其内核仍要求 4 KiB CPU 页，方法 19 和 21 返回不支持。NativeMetal 9a01f21 的补丁可应用，A740 PM4 主机回归通过。", "P33 0640 构建归档了 35 个 A650 对象。已核对 20H392 两张虚表的布局、5 个入口摘要与 3 个绑定。AGXAccelerator 延迟初始化，未启用发布。插件 a62c1f8 的 iOS 构建通过，610 个导入匹配 20H392，尚未在设备上加载。", "0642 主线与 alioth 编译对照均完成预链接。r514 插件 613 个导入匹配，126 项 Rust 测试和 589 项挂载模拟通过。旧 owner 记录拒绝新包。", "20H392 QuartzCore 四组参考样本的 7 个独立阶段输入均生成 A650 IR3。隐式 imageblock 有 4 个拒绝，实际桌面着色器参数与像素结果待验。"]
 completion = ["确认 20H392 上实际加速和可见输出。"]
 limits = ["20H392 的 _MTLDevice 为 528 字节，a28c12e 的 arm64 前端要求 536。新内核尚无 GPU IRQ、硬件离屏回读或 20H392 Metal 实测。", "17 份维护 ADT 均无 0609 要求的四个 GPU 固件属性。原厂 Recovery 未提供可用的 ADB 文件读取通道，未取得手机原件。"]
-next_action = ["查找同时满足内核参数间隔检查、32 MiB 物理基址对齐、版本 2 内存表和独立低地址 DMA 保留记录的同板 EFI 与测量流程。保留 CPU 显示路径，不回退 EFI。"]
+next_action = ["查找保留原版安全检查且适配 kebab GOP 实际启动路径的同板注册实现。现有 16K 内核没有读取 hios-gpu-metal 的入口。", "查找同时满足内核参数间隔检查、32 MiB 物理基址对齐、版本 2 内存表和独立低地址 DMA 保留记录的同板 EFI 与测量流程。保留 CPU 显示路径，不回退 EFI。"]
 [[area.evidence]]
 kind = "source"
 reference = "docs/16K-P32-20261227.md"
@@ -179,6 +179,14 @@ result = "列出客户端版本、混合页测试、pipa 提交能力及失败�
 kind = "source"
 reference = "docs/16K-BRING-UP-20261203.md"
 result = "历史 Soft GPU 记录只覆盖部分初始化步骤。"
+[[area.evidence]]
+kind = "source"
+reference = "docs/GPU-16K-20261231.md"
+result = "记录 0640 的预链接摘要、主机测试与 M4 冲突。未验证真实应用。"
+[[area.evidence]]
+kind = "source"
+reference = "docs/GPU-M4-20H392.md"
+result = "两种预链接内核、r514 导入核对、权限回归与尚未实测的 M4 入口。"
 
 [[area]]
 id = "network"
@@ -239,7 +247,7 @@ paths = ["scripts/p1-run/prelink-fix/**", "scripts/data/**", "scripts/boot123-20
 inputs = ["20H392 kernelcache、KEBAB 原生内核、FairPlay 重定位配置"]
 configuration = ["os_overrides 使用 kits/XnuPrelink/emit_prelink.py，子模块固定 yecw/XnuPrelink 117891a9171d 和 20H392 重定位配置。"]
 procedure = ["unixnu build kernel 生成中间文件，再执行已有 watchdog 映射和存储审计。"]
-findings = ["主线 0ac4483 缺少 --relocation-profile。使用设备提供的组件对同一 P3 原生内核回放，两阶段均逐字节一致。", "scripts/package.sh 与 package.yml 已加入官方布局位置。干净公开检出仍不能复现可刷镜像，打包脚本失败关闭。"]
+findings = ["主线 0ac4483 缺少 --relocation-profile。使用设备提供的组件对同一 P3 原生内核回放，两阶段均逐字节一致。", "scripts/package.sh 与 package.yml 已加入官方布局位置。干净公开检出仍不能复现可刷镜像，打包脚本失败关闭。", "ioaccelerator-base-abi-20H392.json 对应本轮预链接的 IOGPUFamily 代码摘要。未封装启动镜像。"]
 completion = ["原版代码哈希、预链接和存储 ABI 一致，后续单独验证启动镜像。"]
 limits = ["已回读 64 MiB FAT 并按同板脚本封装 Android v2 镜像。尚未跑通完整 schema 2 打包命令。"]
 next_action = ["保持首次维护和正常启动配置分离，先验收新加密 Data。"]
@@ -256,11 +264,11 @@ result = "官方打包入口失败关闭，公开检出不能产出可刷镜像�
 id = "diagnostics"
 status = "implemented"
 components = []
-paths = ["drivers/KebabEarlyConsole/**", "patches/xnu-8796-kebab/*usb*", "patches/xnu-8796-kebab/*USB*"]
+paths = ["drivers/KebabEarlyConsole/**", "patches/xnu-8796-kebab/*usb*", "patches/xnu-8796-kebab/*USB*", "patches/xnu-8796-kebab/063[7-9]-*", "patches/xnu-8796-kebab/0640-*", "patches/xnu-8796-kebab/064[12]-*"]
 inputs = ["现有 USB CDC ACM 串口和早期控制台"]
 configuration = ["保留 0091、0092 和 0165，XNU_BOOT_PROGRESS=n。"]
 procedure = ["将串口时间线与启动记录和实际画面核对。"]
-findings = ["移除 0485、0487、0488 与 0490 定位补丁，不新增探针。"]
+findings = ["移除 0485、0487、0488、0490 和 0699。保留同板 0637 至 0640 的零亮度保护和显示属性诊断。", "保留同板 0641、0642 的 overlay 和外部模块只读报告入口，未向手机发送命令。"]
 completion = ["可区分启动阶段、故障与实际界面状态。"]
 limits = ["已有实机 USB 日志和 PID 1 栈，仍缺实际画面与日志的对应记录。"]
 next_action = ["保留阶段性检查记录，区分预期的维护结束与意外 panic。"]

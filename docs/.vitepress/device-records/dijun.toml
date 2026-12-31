@@ -1,0 +1,267 @@
+schema_version = 1
+
+[device]
+name = "dijun"
+soc = "XRING O1"
+os_profile = "macos-27.3-26C5035r"
+summary = "Xiaomi 15S Pro (dijun / O2S / XRING O1 / 16 GiB LPDDR5T / Immortalis-G925 MC16) running macOS 27.3 (26C5035r, arm64e, 16 KiB CPU pages) via Project Silicium multi-boot UEFI and UniXNU (Boot 6g baseline with native ultrasonic Touch ID and in-OS OTA updater)."
+
+[[area]]
+id = "configuration"
+status = "device-verified"
+components = ["ArmDTPlatform", "XnuPrelink", "AppleKeyStoreState", "SoftwareAES"]
+paths = ["board.toml", "feeds.toml", "configs/**", "dts/**", "patches/**"]
+inputs = ["Xiaomi XRING O1 (O2S), macOS 27.3 (26C5035r) arm64e 16 KiB profile, UniXNU-xring-o1-common, and NativeMaliMetal."]
+configuration = ["schema_version = 2; board.name = dijun; board.soc = XRING O1; page_size = 16384; Mac17,11 identity with SoftwareAES and AppleKeyStoreState."]
+procedure = ["Apply patches/upstream/*.patch and patches/xnu/*.patch.", "Select dijun_macos_defconfig and build kernel.macho, kernel.macho.adt, kernel.macho.gpuaddon, and kernel.macho.trustcache."]
+findings = ["Prelink output requires inner Mach-O subtype @0x8008 patched from 0x80000002 to 0xC0000002 before arm64e POST sealing.", "Non-SEP macOS 27 requires vmm-present=1 for AMFI bring-up alongside SoftwareAES and AppleKeyStoreState."]
+completion = ["Board configuration, DTS, defconfig, and XNU patches build and boot to macOS 27.3 desktop on Xiaomi 15S Pro."]
+limits = ["No hardware Apple SEP; BAA attestation is unavailable."]
+next_action = ["Keep board pins aligned with upstream UniXNU and NativeMaliMetal."]
+
+[[area.evidence]]
+kind = "device"
+reference = "board.toml"
+command = "ioreg -rd1 -c IOPlatformExpertDevice | grep compatible && sw_vers"
+revision = "9affa732c3be94db8e6a266560771b720ed74abc"
+result = "Boot 6g booted macOS 27.3 (26C5035r) on XiaoMi,Xring_o1-o2s with SoftwareAES and AppleKeyStoreState active."
+
+[[area]]
+id = "firmware"
+status = "device-verified"
+components = ["DarwinBoot"]
+paths = ["tools/build_dijun_uefi_v84_macos.py", "configs/unixnu.toml.example"]
+inputs = ["Project Silicium multi-boot UEFI (Mu-XringO1 v84 OLED) embedding UniXNU.efi and DarwinBoot.efi."]
+configuration = ["Loads \\EFI\\UniXNU\\unixnu.toml and Payloads directly from 4096 B FAT32 UFS ESP while preserving Android, Windows 11, and Linux entries."]
+procedure = ["Build or flash Mu-dijun-v84-oled-macos.img to inactive boot slot and stage Payloads + dynamic-LBA unixnu.toml on ESP."]
+findings = ["Loading kernel.macho and payloads from ESP bypasses the 96 MiB Android boot_a/boot_b partition size limit."]
+completion = ["UEFI v84 boots macOS 27.3 reliably on Xiaomi 15S Pro with zero GPT modification."]
+limits = ["Requires unlocked bootloader and Project Silicium UEFI in Mu-XringO1."]
+next_action = ["Maintain compatibility with O1 multiboot deployer UEFI validation rules."]
+
+[[area.evidence]]
+kind = "device"
+reference = "configs/unixnu.toml.example"
+command = "Boot Mu-dijun-v84-oled-macos.img -> DarwinBoot.efi -> Payloads/kernel.macho"
+revision = "9affa732c3be94db8e6a266560771b720ed74abc"
+result = "UEFI v84 loaded Boot 6g kernel.macho (147,996,672 B), kernel.macho.adt (22,528 B), gpuaddon (6,981,000 B), and 33-entry trustcache directly from ESP."
+
+[[area]]
+id = "cpu"
+status = "device-verified"
+components = ["ArmCpu"]
+paths = ["board.toml", "dts/dijun.dts"]
+inputs = ["XRING O1 10-core 3-cluster ARMv9.2 AMP CPU (2x X925 + 4x A725 + 4x A520), GIC-700, 24 MHz timebase."]
+configuration = ["cpus=10 smp=1 armcpu-self-ipi=1 timebase-hz=24000000 timebase-user=1."]
+procedure = ["Configure 10-CPU topology in dts/dijun.dts and boot with SMP + 24 MHz timebase."]
+findings = ["All 10 XRING O1 cores bring up cleanly on dijun with 16 KiB CPU granule."]
+completion = ["10-core SMP verified online under macOS 27.3."]
+limits = ["Deep platform-sleep and full Apple PMGR telemetry remain follow-up work."]
+next_action = ["Port platform-sleep PSCI CPU_OFF/CPU_ON validation from UniXNU-jinghu."]
+
+[[area.evidence]]
+kind = "device"
+reference = "dts/dijun.dts"
+command = "sysctl hw.ncpu hw.activecpu"
+revision = "9affa732c3be94db8e6a266560771b720ed74abc"
+result = "Boot 6g verified hw.ncpu=10 and hw.activecpu=10 on XiaoMi,Xring_o1-o2s."
+
+[[area]]
+id = "memory"
+status = "device-verified"
+components = ["RamBlock"]
+paths = ["dts/dijun.dts", "tools/build_dijun_adt.py", "patches/xnu/05-xring-o1-pmap-wc-and-sh-inner.patch", "drivers/JinghuRamOverlay/**"]
+inputs = ["16 GiB LPDDR5T DRAM; Bank 1 (0x100000000..0x3FFFFE000) provides 11.81 GiB contiguous usable RAM cleanly above the [0xC0000000..0x100000000) MMIO hole."]
+configuration = ["owned_memory_size=0x2F4000000 (11.8125 GiB) covering Bank 1 (0x10C000000..0x3FFFFE000) without touching Bank 0 carveouts or MMIO."]
+procedure = ["Generate ADT via tools/build_dijun_adt.py and apply patches/xnu/05-xring-o1-pmap-wc-and-sh-inner.patch."]
+findings = ["Keeping dram-base at Bank 1 gives 11.81 GiB usable macOS RAM while avoiding Device-GRE overlap on Bank 0 MMIO."]
+completion = ["11.81 GiB usable RAM verified stable under WindowServer, Mali GPU, and VDEC workloads."]
+limits = ["Bank 0 RAM (~2 GiB usable) is left unmapped intentionally for simplicity and safety."]
+next_action = ["Evaluate optional Bank 0 outside-ranges expansion if workloads require >12 GiB."]
+
+[[area.evidence]]
+kind = "device"
+reference = "tools/build_dijun_adt.py"
+command = "sysctl hw.memsize"
+revision = "9affa732c3be94db8e6a266560771b720ed74abc"
+result = "Boot 6g booted with ~11.81 GiB Bank 1 RAM and zero MMIO/DMA faults."
+
+[[area]]
+id = "storage"
+status = "device-verified"
+components = ["VerifiedRoot"]
+paths = ["drivers/XringUfs/**", "package/DijunSourceStorage.cpp", "package/SourceRootBinding.cpp", "scripts/status/dijun_ota_updater.pl", "tools/macos_ota_esp_fat32.pl"]
+inputs = ["UFS 4.1 LUN2 (sdc, 4096 B LBA) dedicated macOS partition (unixnu/linux) and 4096 B FAT32 ESP."]
+configuration = ["xring-ufs-data=2 xring-ufs-esp=1 native-source-storage=1 apfs-boot-shim=1; 6-layer hardware write fencing via JinghuShngPartition.h."]
+procedure = ["Deploy SHNGROOT v2 + clean APFS Data via O1-macOSPack and perform in-OS ESP updates via scripts/status/dijun_ota_updater.pl."]
+findings = ["Hardware-fenced ESP discovery (/dev/rdisk3, FAT1==FAT2) supports safe in-OS Wi-Fi OTA updates with 100% SHA-256 readback verification."]
+completion = ["Persistent APFS Data, VerifiedRoot mount, and fenced ESP OTA engine verified on hardware."]
+limits = ["Dedicated macOS partition must reside on LUN2 (sdc) with 4096 B LBA."]
+next_action = ["Maintain dynamic [storage] LBA compatibility with O1 Multiboot Deployer."]
+
+[[area.evidence]]
+kind = "device"
+reference = "scripts/status/dijun_ota_updater.pl"
+command = "sudo perl /Applications/DijunStatus.app/Contents/Resources/dijun_ota_updater.pl --status"
+revision = "9affa732c3be94db8e6a266560771b720ed74abc"
+result = "Verified ok=true, device=dijun, esp_device=/dev/rdisk3 (FAT32 4096B, FAT1==FAT2), os_build=27.3_26C5035r."
+
+[[area]]
+id = "display"
+status = "device-verified"
+components = ["GopFramebuffer"]
+paths = ["drivers/DijunDisplay/**", "package/DijunSourceStorage.cpp"]
+inputs = ["1440x3200 120Hz portrait OLED panel, DPU TBU zero-copy scanout, 14-bit DBV backlight."]
+configuration = ["vsync=120 vsync-fixed=1 early-retire=1; RT pri=81 DPU TBU scanout with transient-failure last-frame hold."]
+procedure = ["Build libNativeLegacyDisplay.late.a and libDijunSourceStorage.a via tools/build_dijun_legacy_display.py and tools/build_dijun_source_storage.py."]
+findings = ["1440x3200 120Hz OLED scanout and native brightness control run smoothly on hardware."]
+completion = ["1440x3200 120Hz OLED desktop scanout and 14-bit DBV backlight control verified on hardware."]
+limits = ["USB-C DP Alt-Mode external output (DijunDp.cpp) remains staged and disabled by default."]
+next_action = ["Validate USB-C DP external monitor hotplug and dual-display scanout."]
+
+[[area.evidence]]
+kind = "device"
+reference = "package/DijunSourceStorage.cpp"
+command = "system_profiler SPDisplaysDataType"
+revision = "9affa732c3be94db8e6a266560771b720ed74abc"
+result = "Boot 6g verified 1440x3200 120Hz OLED desktop scanout and DBV backlight control."
+
+[[area]]
+id = "input"
+status = "device-verified"
+components = []
+paths = ["drivers/DijunTouch/DijunSynapticsTouch.cpp", "drivers/DijunPower/DijunFingerprint.cpp", "drivers/DijunPower/JinghuFpSysctl.c", "drivers/DijunPower/JinghuButtons.cpp", "drivers/DijunPower/NativeHidInput.cpp", "drivers/MinimalAppleACM/**", "scripts/fp/**"]
+inputs = ["Synaptics S3910P SPI touch controller, Goodix Pacific/Tokyo ultrasonic under-display fingerprint sensor, SPMI power/volume keys."]
+configuration = ["touch-hid=1 touch=1 offline-hid-input=1 offline-key-events=1; kern.jinghu_fp_fod kernel touch gate at (720, 2502) r=195px; /private/var/ngpu/libexec union mount for biometrickitd."]
+procedure = ["Build DijunSynapticsTouch + DijunFingerprint + MinimalAppleACM into kernel; deploy dijun-biometricd in gpuaddon and DijunFodOverlay.swift as LaunchAgent."]
+findings = ["Kernel FOD touch gate suppresses phantom touch clicks during fingerprint capture while feeding press/release state directly to jinghu_goodix_bridge.c; UsAlgo::updateBase (1001, 22) and tempered-glass ultrasonic calibration enable reliable enrollment and lockscreen unlock."]
+completion = ["Multi-touch, physical buttons, FOD overlay ring, and native Apple Touch ID enrollment + unlock verified on hardware."]
+limits = ["Ultrasonic factory calibration (reefs.bin) must be supplied from the user's own Android persist partition."]
+next_action = ["Improve under-display Touch ID low-power wake directly from screen-off state."]
+
+[[area.evidence]]
+kind = "device"
+reference = "drivers/DijunTouch/DijunSynapticsTouch.cpp"
+command = "bioutil -r && sysctl kern.jinghu_fp_status kern.jinghu_fp_fod"
+revision = "9affa732c3be94db8e6a266560771b720ed74abc"
+result = "Boot 6g verified native ultrasonic Touch ID enrollment and unlock with FOD touch gate and DijunFodOverlay active."
+
+[[area]]
+id = "gpu"
+status = "device-verified"
+components = []
+paths = ["drivers/XringMaliCsf/**", "drivers/NativeMaliMetal/**", "drivers/JinghuVdec/**", "patches/upstream/NativeMaliMetal-jinghu-macos27.patch", "tools/build_dijun_mali_metal_bundle.py"]
+inputs = ["Immortalis-G925 MC16 (Mali CSF v13), Mesa Panfrost Valhall compiler, NativeMaliMetalV2, and VC9000D hardware video decoder."]
+configuration = ["xring-mali=1 gpu-addon=1 gpu-bundle-system=1 mali-native-v2=1; TILER_OOM dynamic chunk growth, AFBC 16x16, hardware CSF reset recovery."]
+procedure = ["Apply patches/upstream/NativeMaliMetal-jinghu-macos27.patch and run tools/build_dijun_mali_metal_bundle.py."]
+findings = ["Hardware-accelerated WindowServer/desktop/apps and VC9000D video decode run cleanly on Xiaomi 15S Pro."]
+completion = ["Immortalis-G925 MC16 Metal acceleration and VC9000D decode verified on hardware."]
+limits = ["Some Apple private VFX / VectorKit render passes (Weather/Maps 3D) still exhibit artifacts shared with NativeMaliMetal."]
+next_action = ["Track upstream NativeMaliMetal / Panfrost Valhall fixes for VFX and VectorKit."]
+
+[[area.evidence]]
+kind = "device"
+reference = "drivers/NativeMaliMetal/NativeMaliMetalV2_macos27.mm"
+command = "sysctl kern.jinghu_mali_status"
+revision = "9affa732c3be94db8e6a266560771b720ed74abc"
+result = "Boot 6g loaded NativeMaliMetalV2 (11,789,668 B) in gpuaddon with WindowServer running at 120Hz."
+
+[[area]]
+id = "network"
+status = "device-verified"
+components = []
+paths = ["drivers/JinghuWifi/**", "drivers/JinghuBt/**"]
+inputs = ["PCIe1 MediaTek MT6639 Wi-Fi 7 (en0) and UART3 4Mbps MT6639 Bluetooth (/dev/cu.BLTH)."]
+configuration = ["ethernet=1 xring-pcie=1 wifi-hw-csum=0 bluetooth=1."]
+procedure = ["Extract MT6639 firmware read-only from device Android /vendor/firmware to ESP and deploy Type-0 bluetoothd in gpuaddon."]
+findings = ["MT6639 Wi-Fi 7 associates reliably with SSH/OTA throughput and Type-0 Bluetooth stack initializes cleanly."]
+completion = ["Wi-Fi 7 and Bluetooth verified on hardware."]
+limits = ["AWDL AirDrop stack and Wi-Fi geolocation require optional userland compat libraries."]
+next_action = ["Port optional AWDL + hvg_sysctl compat stack from UniXNU-jinghu."]
+
+[[area.evidence]]
+kind = "device"
+reference = "drivers/JinghuWifi/JinghuWifiGlue.cpp"
+command = "ifconfig en0"
+revision = "9affa732c3be94db8e6a266560771b720ed74abc"
+result = "Boot 6g verified en0 Wi-Fi 7 UP/ACTIVE with stable SSH and OTA connectivity."
+
+[[area]]
+id = "audio"
+status = "device-verified"
+components = []
+paths = ["drivers/DijunAudio/**"]
+inputs = ["HiFi5 ADSP and dual Halo DSP stereo speakers on Xiaomi 15S Pro."]
+configuration = ["DijunAudio.cpp + DijunHaloDsp.c paired with ShengAudio.driver CoreAudio HAL plugin in gpuaddon."]
+procedure = ["Build DijunAudio into kernel and include ShengAudio.driver in kernel.macho.gpuaddon."]
+findings = ["Dual speaker audio path initializes cleanly with CoreAudio HAL output."]
+completion = ["Stereo speaker playback verified on hardware."]
+limits = ["Multi-mic spatial capture and voice-call AEC tuning remain follow-up work."]
+next_action = ["Refine microphone array capture routing and speaker EQ curves."]
+
+[[area.evidence]]
+kind = "device"
+reference = "drivers/DijunAudio/DijunAudio.cpp"
+command = "system_profiler SPAudioDataType"
+revision = "9affa732c3be94db8e6a266560771b720ed74abc"
+result = "Boot 6g enumerated ShengAudio CoreAudio device backed by DijunAudio + DijunHaloDsp."
+
+[[area]]
+id = "power"
+status = "device-verified"
+components = []
+paths = ["drivers/DijunPower/DijunBattery.cpp", "drivers/DijunPower/JinghuButtons.cpp", "drivers/DijunUsb/DijunUsbXhci.cpp"]
+inputs = ["Battery fuel gauge, SC6601A PD + SC8577 charge pump, DWC3 xHCI USB-C Host, SPMI PMIC RTC & keys."]
+configuration = ["usb=1; SC660X DRP + SC8577 OVPGATE interlock + 20ms 5V OTG precharge; SPMI PMIC RTC."]
+procedure = ["Build DijunBattery, JinghuButtons, and DijunUsbXhci into kernel and monitor via DijunStatus.app."]
+findings = ["Battery telemetry, USB-C Host enumeration, and PMIC hardware RTC persistence work reliably on dijun."]
+completion = ["Battery/charging telemetry, USB-C xHCI Host, and hardware RTC verified on hardware."]
+limits = ["Wireless charging coil telemetry and deep platform-sleep remain follow-up work."]
+next_action = ["Port platform-sleep and add wireless charging telemetry to DijunBattery."]
+
+[[area.evidence]]
+kind = "device"
+reference = "drivers/DijunPower/DijunBattery.cpp"
+command = "pmset -g batt"
+revision = "9affa732c3be94db8e6a266560771b720ed74abc"
+result = "Boot 6g reported live battery percentage, voltage, current, and temperature telemetry."
+
+[[area]]
+id = "packaging"
+status = "device-verified"
+components = []
+paths = ["tools/build_dijun_adt.py", "tools/build_dijun_legacy_display.py", "tools/build_dijun_source_storage.py", "tools/build_dijun_mali_metal_bundle.py", "tools/repack_dijun_touchid_addon.py", "tools/update_jinghu_trustcache.py"]
+inputs = ["Cross-compiled XNU kernel.macho, Bank 1 kernel.macho.adt, NGPUADD2 kernel.macho.gpuaddon, TrustCache, root-policies.bin, and O1-macOSPack v1 release spec."]
+configuration = ["o1_macospack_v1 compliant zip layout with SHA256SUMS.txt, dynamic LBA unixnu.toml template, zero Apple IPSW/OEM firmware blobs, and clean OOBE gate."]
+procedure = ["Assemble ESP payloads and system_overlay, then package and validate with o1_multiboot_deployer scripts/make_pack.py --device dijun."]
+findings = ["O1-macOSPack-dijun-27.3_26C5035r-v1.0.0.zip passes check_macospack(), validate_clean_oobe_tree(), and live dijun_ota_updater.pl --verify-pack & --apply --dry-run."]
+completion = ["Reproducible O1-macOSPack-dijun release zip verified against O1 Multiboot Deployer and live in-OS OTA updater."]
+limits = ["Users must supply official UniversalMac_27.3_26C5035r_Restore.ipsw and extract OEM firmware read-only from their own Android partition."]
+next_action = ["Publish O1-macOSPack-dijun-27.3_26C5035r-v1.0.0.zip on GitHub Releases."]
+
+[[area.evidence]]
+kind = "device"
+reference = "tools/repack_dijun_touchid_addon.py"
+command = "python scripts/make_pack.py --device dijun <stage> O1-macOSPack-dijun-27.3_26C5035r-v1.0.0.zip"
+revision = "9affa732c3be94db8e6a266560771b720ed74abc"
+result = "Boot 6g payloads and DijunStatus.app v1.1 overlay packaged and validated for o1_macospack_v1."
+
+[[area]]
+id = "diagnostics"
+status = "device-verified"
+components = []
+paths = ["patches/xnu/01-violin-ramoops-console-psci.patch", "drivers/DijunPower/JinghuNpu.cpp", "drivers/DijunPower/DijunSensors.cpp", "scripts/status/DijunStatus.swift", "scripts/status/dijun_ota_updater.pl", "scripts/od/org.unixnu.dijun-od-health.sh"]
+inputs = ["0xA0040000 persistent RAMOOPS console, VIP9000 MP6 NPU Stage 3 RO telemetry (1.2 GHz), SensorHub telemetry, and DijunStatus.app v1.1 companion."]
+configuration = ["violin_ramoops=1; DijunStatus.app v1.1 menu-bar + portrait/landscape dashboard + in-OS OTA tab; username-agnostic org.unixnu.dijun-od-health.sh."]
+procedure = ["Build and deploy DijunStatus.app v1.1 with tools/build_deploy_dijun_status.py and monitor telemetry live on device."]
+findings = ["DijunStatus.app v1.1 displays live CPU/GPU/NPU/Battery/Wi-Fi/Touch ID/SensorHub telemetry and verifies OTA packs directly on Xiaomi 15S Pro."]
+completion = ["Persistent RAMOOPS, NPU/SensorHub sysctl telemetry, and DijunStatus.app v1.1 verified on hardware."]
+limits = ["VIP9000 NPU Stage 4/5 NNRT compute execution is still in progress."]
+next_action = ["Add NPU M3 firmware power-domain bring-up for Stage 4/5 inference."]
+
+[[area.evidence]]
+kind = "device"
+reference = "scripts/status/DijunStatus.swift"
+command = "perl /Applications/DijunStatus.app/Contents/Resources/dijun_ota_updater.pl --status"
+revision = "9affa732c3be94db8e6a266560771b720ed74abc"
+result = "Boot 6g verified DijunStatus.app v1.1 live menu-bar daemon and OTA engine status probe on XiaoMi,Xring_o1-o2s."

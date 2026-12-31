@@ -33,7 +33,7 @@ paths = [
 inputs = ["board.toml", "configs/**", "dts/nuwa.dts", "profiles/nuwa-ios18/**"]
 configuration = ["os_profile = ios-18.6.2-22G100", "defconfig = nuwa_ios18_defconfig", "boot_partition_bytes = 100663296"]
 procedure = ["Validate porting.toml with porting-record.py check", "Build and pack via scripts/package.sh or buildkit"]
-findings = ["Aligned device.os_profile and [package.defconfig] to ios-18.6.2-22G100; added D14 llms.txt, build/flash guide (including 6 bk build preflight/proxy/patch rules), and Layer 1/2 GitHub Actions workflows. 2026-12-30: fixed #58 (16K defaults memory-outside=0 with 2x consecutive clean boots), completed shared Metal cache suffixes (.idx.lock/.mtlb), verified cool 4-track NUWABIN1 REPEAT (APP_LIBRARY 72.09 -> 92.60 fps, ca_cpu_late=0; TODAY_VIEW 95.54 fps), and documented #44 Neon High root-cause audit."]
+findings = ["Aligned device.os_profile and [package.defconfig] to ios-18.6.2-22G100; added D14 llms.txt, build/flash guide (including 6 bk build preflight/proxy/patch rules), and Layer 1/2 GitHub Actions workflows. 2026-12-30: fixed #58 (16K defaults memory-outside=0 with 2x consecutive clean boots), completed shared Metal cache suffixes (.idx.lock/.mtlb), verified cool 4-track NUWABIN1 REPEAT (APP_LIBRARY 72.09 -> 92.60 fps, ca_cpu_late=0; TODAY_VIEW 95.54 fps), and documented #44 Neon High root-cause audit. 2026-12-31: slimmed BOOT_ARGS 593B -> 92B via PE_builtin_boot_args[] (#61, keeping board.toml [adt.defaults.u32] strictly for PE_get_default() keys), landed #62 7 freq/thermal fixes + #60 M6 latch pacing + E6 2s EM-cycle debounce, and verified 4-track A/B (total slow frames 143 -> 105, -26.6%; IFPC gx-off 72.5%). 2026-12-31b: landed #60 D6 (EL1 FEAT_SSBS, start.o+cswitch.o verified), #60 D2/M7 (1024 MiB LRU pruner + YCbCr 540/543, CDHash=b614e9928f94c85325120112916b62b3ebd19dd2), and stage_xnu_objects.py offline xnu-restored-headers-cache fast path (see docs/2026-12-31-16k-d2-m7-d6-power-observation.md)."]
 completion = ["iOS 18.6.2 22G100 boots cleanly on slot b with zero panics and crashes=0."]
 limits = ["Proprietary IPSW and vendor firmware remain out of tree per proprietary-files.txt."]
 next_action = ["Keep porting.toml updated on each milestone commit."]
@@ -111,7 +111,7 @@ paths = [
 inputs = ["SM8550 3+4+1 EPSS DVFS tables", "PSCI v1.1 suspend states"]
 configuration = ["PSCI mode=1 active / mode=2 screen-off deep sleep", "X3 dual-gate + AST_QUANTUM up-migrate + lsb_next rotation", "connectivity TG E-steering", "WI/quantum perfcontrol v7 boost", "ThermalPolicy slew-rate clamping"]
 procedure = ["Run host policy tests and verify 8-core online + 4-track NUWABIN1 + 120s screen-off deep sleep on device"]
-findings = ["All 8 CPUs online; added tcp_log.o/udp_log.o leaf-object replacement (net_log_objects.py) silencing XNU 11417 DEVELOPMENT network log spam (3x live COM5 klog dumps: tcp/udp=0) and ThermalProbe.h TSENS [-40C, +150C] range bounds guard."]
+findings = ["All 8 CPUs online; added tcp_log.o/udp_log.o leaf-object replacement (net_log_objects.py) silencing XNU 11417 DEVELOPMENT network log spam (3x live COM5 klog dumps: tcp/udp=0) and ThermalProbe.h TSENS [-40C, +150C] range bounds guard. 2026-12-31: #62 fixes ACV=8 Tier>=2, NuwaPowerOptPolicy wiring, Prime 100% overwrite, 1.50x/700pm ramp, d0 75% HID, UFS cold-start boost, pubglite55 thermal alignment, and gold_shed multi-core release (see docs/2026-12-31-16k-freq-policy-and-bootargs-observation.md). 2026-12-31b: #62 WI 50ms run-gap filter + nuwa_wi_should_boost_overrun + dynamic Prime parking (NuwaPrimeParkPolicy.h, HOST_C_TESTS 49/49 PASS) lowered idle home THERM to 43.2-44.0/43.2-43.6/43.8-44.2C, Prime lowest band 60.1%, idle GPU IFPC gx-off 94.1% (busy 0.028%), BAT +532..+584 mA with 3-track slow frames 103->102 (see docs/2026-12-31-16k-d2-m7-d6-power-observation.md)."]
 completion = ["HOME_SWIPE10X_post_w12 REPEAT avg=108.69fps p50=8.27ms p95=16.58ms p99=16.63ms 1%low=60.11fps >=3x=0.0%; SLEEP st=1 phase=1 entries=2 pwr_wakes=2 asleep_ms=155308 spur=0 rc=0; THERM cpu=38.1C gpu=38.5C ddr=38.2C cap=100%/L8."]
 limits = ["Unplugged battery mA drain measurement remains open in ISSUES.md (#28/#20)."]
 next_action = ["Measure unplugged screen-off standby drain and tune background CPUMON (#32)."]
@@ -159,7 +159,7 @@ paths = [
 inputs = ["SM8550 12 GiB RAM map", "xnu-11417 4 KiB kernel page size"]
 configuration = ["validation_disables=0x11060 (KF_COMPRSV_OVRD)", "vm_compressor=2"]
 procedure = ["Verify MEM telemetry line and crash-free stability on device"]
-findings = ["Closed #32 with 4K-safe kIOMemoryLedgerTagGraphics accounting (GPUL=679/0/0/0), wired headroom guard, 2-strike BG CPUMON, and critical daemon Jetsam protection."]
+findings = ["Closed #32 with 4K-safe kIOMemoryLedgerTagGraphics accounting (GPUL=679/0/0/0), wired headroom guard, 2-strike BG CPUMON, and critical daemon Jetsam protection. 2026-12-31: moved 26 PE_parse_boot_argn() integer switches into BootWatchdogPolicy.c PE_builtin_boot_args[] (#61, BOOT_ARGS 593B -> 92B)."]
 completion = ["MEM max=10170MB out=15MB ref=0 tier=12G bo_cap=256MB pg=4096/4096/4096 comp=2 kf=0x11060 cwp=0 GPUL=679/0/0/0."]
 limits = ["Observe Photos video playback compatibility with gpu-llcc (#24); camera rear IMX989 deferred (#16); ADSP sensors default off (#11)."]
 next_action = ["Evaluate Wave 4B.2 DPU 9.0 multi-layer scanout after upstream GopFramebuffer ABI v2 lands (#31)."]
@@ -226,7 +226,7 @@ paths = [
 inputs = ["Samsung E6 LTPO AMOLED DCS timings", "22G100 UIKitCore/TelephonyUI geometry fixups"]
 configuration = ["1284x2856 logical 20:9 (428x952 pt @3x)", "PANEL mode=120 peak=120Hz", "nuwa-panel-sleep=1", "200ms Q16 ease-out wake ramp"]
 procedure = ["Run 4-track NUWABIN1 benchmark and verify <3s/>5s panel sleep/wake smooth ramp + backlight slider on device"]
-findings = ["True 120 Hz zero-copy scanout, slp_err=0 across repeated sleep/wake cycles, exact 20:9 UI geometry, and fixed #41 (>=3s wake instant brightness jump) via pre-wake trigger, explicit DBV=0 before DISPON, and 200ms Q16 ease-out ramp."]
+findings = ["True 120 Hz zero-copy scanout, slp_err=0 across repeated sleep/wake cycles, exact 20:9 UI geometry, and fixed #41 (>=3s wake instant brightness jump) via pre-wake trigger, explicit DBV=0 before DISPON, and 200ms Q16 ease-out ramp. 2026-12-31: added #60 M6 120 Hz VBlank latch pacing (8ms fence timer, gop-fence-missed-global=1, stopVsync cleanup) and E6 2s EM-cycle debounce (NuwaEmCycleDebounce.h)."]
 completion = ["HOME_SWIPE10X_post_w3 REPEAT avg=107.91fps p50=8.27ms p95=16.55ms p99=16.82ms 1%low=59.46fps >=3x=0.0%; PANEL slp=0/6/6/0 slp_err=0 cpy=0."]
 limits = ["DPU 9.0 4-layer direct scanout (#31) awaits exact 22G100 IOMFBSwapIORequest offset derivation."]
 next_action = ["Derive 22G100 IOMFBSwapIORequest ABI offsets before attempting 4-layer direct scanout (#31)."]
@@ -323,7 +323,7 @@ paths = [
 inputs = ["wh1stl3/NativeMetal arm64e", "air-cache.nmpack", "vpu30_4v.mbn (local OTA)"]
 configuration = ["LLCC GPU SCID 9 + HTW SCID 11 (cpuss-llcc=0)", "IFPC enabled", "NEON BT.709 YCbCr for read-only 420v/420f", "PR #138 a740_vsc_promote_enabled"]
 procedure = ["Build arm64e NativeAdrenoMetal, assemble overlay, flash slot b, verify 4-track benchmark and GPU counters"]
-findings = ["Enabled NativeMetal PR #138 (a740_vsc_promote_enabled) while keeping #38 NEON BT.709 YCbCr->BGRA8Unorm and #32 kIOMemoryLedgerTagGraphics accounting; home swipe repeat avg rose 99.94 -> 107.91 fps (+8.0%) and p99 halved 33.11 -> 16.82 ms."]
+findings = ["Enabled NativeMetal PR #138 (a740_vsc_promote_enabled) while keeping #38 NEON BT.709 YCbCr->BGRA8Unorm and #32 kIOMemoryLedgerTagGraphics accounting; home swipe repeat avg rose 99.94 -> 107.91 fps (+8.0%) and p99 halved 33.11 -> 16.82 ms. 2026-12-31: #62 removed 1.2s IFPC blocker (gx-off 72.5%, GPU busy 3.30%), enabled demand-gated display_wake, lowered top jump to 65%, raised thermal trips to 80/84/88C, and wired real sheng_gpu_note_display_wait()."]
 completion = ["CDHash=29b6be6b9e9d404d3682e1b44a6433cca0cbe2f6; OVERLAY_OK entries=39; GPUL=644/0/0/0; LLCC en=1 fail=0; VPU st=6 state=2 err=0."]
 limits = ["Observe Photos video playback compatibility with gpu-llcc (#24); camera rear IMX989 deferred (#16); ADSP sensors default off (#11)."]
 next_action = ["Add kIOMemoryLedgerTagGraphics accounting with 4K-safe Jetsam limits (#32)."]
@@ -494,7 +494,7 @@ paths = [
 inputs = ["UniXNU/templates/package.sh", "board.toml [package]", "profiles/nuwa-ios18/overlay-manifest.json"]
 configuration = ["boot_partition_bytes = 100663296", "Layer 1 ci.yml + Layer 2 package.yml"]
 procedure = ["Validate scripts/package.sh syntax, run CI checks, and flash slot b via flash_nuwa_slotb.ps1"]
-findings = ["Copied canonical UniXNU/templates/package.sh untouched, added boot_partition_bytes = 100663296, and added Layer 1/2 GitHub Actions workflows."]
+findings = ["Copied canonical UniXNU/templates/package.sh untouched, added boot_partition_bytes = 100663296, and added Layer 1/2 GitHub Actions workflows. 2026-12-31: registered test_nuwa_em_cycle_debounce_host and expanded #62 host ASan+UBSan tests (HOST_C_TESTS_OK 48/48)."]
 completion = ["flash_nuwa_slotb.ps1 verified slot b size, product, bootable state, and USB serial enumeration."]
 limits = ["Full vendor_boot packaging requires out-of-tree IPSW and ROM firmware listed in proprietary-files.txt."]
 next_action = ["Keep Layer 1 ci.yml green on every push to main."]
@@ -536,10 +536,10 @@ paths = ["package/baseband/**", "package/nuwa-usb-debug/NuwaUsbDebug.cpp", "test
 inputs = ["SM8550 SDX70 modem read-only FAT16 & reserved-memory map"]
 configuration = ["baseband=0 default off (opt-in baseband=1)", "RAM-only RMTFS write sink", "strict IMEI/ICCID/IMSI redaction"]
 procedure = ["Run host ASan+UBSan baseband phase 1 test; verify baseband=0 BB off on device"]
-findings = ["Phase 1 read-only transport, QMI DMS/UIM/NAS decoders, and PII redaction landed with baseband=0 default verified (BB off, crashes=0, zero regression). Opt-in baseband=1 triggered TZ reset at MP_ASSIGN SMC call and reverted safely to baseband=0."]
-completion = ["TEST_NUWA_BASEBAND_PHASE1 PASS; baseband=0 BB off verified on slot b."]
-limits = ["baseband=1 live bringup blocked at MP_ASSIGN x5 ext-arg / cx.lvl+mss.lvl proxy rail voting (#22)."]
-next_action = ["Fix MP_ASSIGN x5/rail-vote handshake and wire SMEM 478/479/480 GLINK IPCRTR before re-testing baseband=1 (#22)."]
+findings = ["Phase 1 read-only transport, QMI DMS/UIM/NAS decoders, and PII redaction landed with baseband=0 default verified (BB off, crashes=0, zero regression). 2026-12-31 Phase 2: added redacted DMS operating-mode history (dmsh), UIM card/app telemetry, and pure-C11 on-demand QMI LOC GNSS lease FSM (NuwaBasebandLoc.h) with COM5 gnss start/stop/status (ZERO coordinates printed). On device, BB reaches st=4 step=8 err=0 smp=6 glk=1 srv=47 seen=7 ok; GNSS start returns rc=-19 because SDX70 in m=5 (PERSISTENT_LPM) does not advertise QMI service 0x10 (LOC) on QRTR (l=0/0/0, dmsh=5,ff,ff,ff, uim=255/255/0)."]
+completion = ["TEST_NUWA_BASEBAND_PHASE1 PASS; TEST_NUWA_BASEBAND_PHASE2 PASS; TEST_NUWA_GNSS_LOC PASS; device BB st=4 step=8 err=0 srv=47 ok (redacted)."]
+limits = ["SDX70 remains in PERSISTENT_LPM (m=5) and does not advertise QMI LOC (0x10) until exiting LPM (#22)."]
+next_action = ["Trace SDX70 QMI_ERR 0x34 exit-from-LPM prerequisites (MCFG/EFS/UIM) before re-testing QMI LOC (#22)."]
 
 [[area.evidence]]
 kind = "host"
@@ -547,3 +547,24 @@ reference = "tests/test_nuwa_baseband_phase1_host.c"
 command = "clang -O0 -g -Wall -Wextra -Werror -fsanitize=address,undefined -Ipackage -Ipackage/baseband tests/test_nuwa_baseband_phase1_host.c package/baseband/NuwaBasebandGate.c package/baseband/NuwaModemQrtr.c package/baseband/NuwaModemRmtfs.c package/baseband/NuwaModemTftp.c -o /tmp/t && setarch x86_64 -R /tmp/t"
 revision = "67ea24ea49fbabbdca29b1bf68fe351aa86a7581"
 result = "TEST_NUWA_BASEBAND_PHASE1 PASS (gate, non-overlap, TFTP sanitize, QMI DMS/UIM/NAS, zero PII slice leak)."
+
+[[area]]
+id = "power-freq-bootargs-m6"
+title = "BOOT_ARGS slimming (#61), freq/thermal policy fixes (#62), and M6 120Hz latch pacing"
+status = "device-verified"
+components = ["GopFramebuffer"]
+paths = ["board.toml", "profiles/nuwa-ios18/boot_args.json", "profiles/nuwa-ios18/profile.json", "profiles/nuwa-ios18/stage_board_display.py", "profiles/nuwa-ios18/stage_kernel_link.py", "package/BootWatchdogPolicy.c", "package/NuwaCpuFreqPolicy.h", "package/CpuFreqProbe.cpp", "package/GpuPowerProbe.cpp", "package/ThermalLevel.h", "package/ThermalPolicy.h", "package/NuwaEmCycleDebounce.h", "package/AppleARMBacklight.cpp", "package/NuwaPanelProbe.cpp", "package/NuwaStage1Stubs.cpp", "scripts/run_host_c_tests.sh", "docs/boot-args-maintenance.md", "docs/2026-12-31-16k-freq-policy-and-bootargs-observation.md"]
+inputs = ["profiles/nuwa-ios18/profile.json", "board.toml"]
+configuration = ["BOOT_ARGS=92B (command line) + PE_builtin_boot_args[]", "dpu-ubwc=1", "1284x2856"]
+procedure = ["Build vendor_boot via buildkit, flash nuwa slot b, verify all peripherals and 4-track NUWABIN1 REPEAT A/B vs a740_vsc_nom1, run WSL gates"]
+findings = ["PE_parse_boot_argn() only checks CommandLine and PE_builtin_boot_args[], not ADT /defaults; moving 26 integer switches to PE_builtin_boot_args[] shrank BOOT_ARGS from 593B to 92B with zero peripheral regression.", "Fixing all 7 #62 frequency/thermal bugs and landing #60 M6 latch pacing + E6 2s EM-cycle debounce improved all 4 tracks (total slow frames 143 -> 105, -26.6%) and drove GPU IFPC gx-off to 72.5% (3.30% GPU busy).", "2026-12-31 sleep/M9/BB/GNSS/CAM run (vendor_boot sha256=8fd54bacc33c5b134e47fcba501be48ecfdd09a009b9f00f63346c27d9f59aea): #28 USB sleep poll fix (150ms->4ms) + early watchdog clear passed 2 consecutive standalone 125s SLEEP tests; cool 4-track NUWABIN1 REPEAT reached 88 total slow frames (HOME 116.20/slow=35, CC 121.02/1x=100%/slow=0, TODAY 117.01/slow=16, APP_LIB 106.71/slow=37).", "2026-12-31b #28 root-cause fix (vendor_boot_ios18_fix_zerobw.img sha256=75d170a531b83486a0fbdc051c127a5519add44c7c76d22a54437aa38d32aa7b): bisect + PMK8550 PON (wr=c4) + real-time [WT] proved gpuVoteZeroBw() dropping CN0/SH0/MC0=0 during screen-off caused AHB/NoC hang when ringMmioIfpc/preempt touched GX on CPU0 while CPUs 1..7 were in PSCI mode=2. Added NuwaGpuDarkPolicy.h (default gpu-zero-bw=0) + ButtonProbe/UsbDebug read-only PON telemetry. Passed 10/10 mixed sleep-wake (asleep_ms=350401) + standalone 213.7s sleep wake (entries=20 pwr_wakes=20 asleep_ms=564136 spur=0 rc=0, LAST_HANG none, crashes=0)."]
+completion = ["HOST_C_TESTS_OK 53/53, Python unittest 11/11, bk check inputs --deny-history 291/0 pass, vendor_boot 100663296B verified on slot b, 10/10 mixed + 213.7s standalone SLEEP pass, cool 4-track slow=88."]
+limits = ["IFPC fail=9..11 (non-fatal 0x0b09 CP_LPAC_PROTECT_CNTL in 91cafed 61-reg list) noted for future cleanup; CpuFreqProbe reclaimMemBcmInFlight() 200ms lock timeout also noted."]
+next_action = ["Clean up non-fatal IFPC 0x0b09 reg entry (#62); derive SDX70 LPM exit (#22); enable opt-in camera sensor probe (#16)."]
+
+[[area.evidence]]
+kind = "device"
+reference = "docs/2026-12-31-16k-freq-policy-and-bootargs-observation.md"
+command = "scripts/flash_nuwa_slotb.ps1 + scripts/nuwa_perf_4track.py (COM5)"
+revision = "1f9e2985208e6f6b7e065618dcdf4164643921ec"
+result = "vendor_boot-0.bin sha256=3de7e92127477de28d51ef4bff264009ee4a3b51ca318c45213d4c2a50c8d3d2; HOME 116.68/slow=33, CC 120.88/slow=2, TODAY 109.24/slow=31, APP_LIB 106.75/slow=39 (total slow=105 vs 143); ADDN fail=0, IFPC reg=61, idle latency us=12, crashes=0, LAST_HANG none."
