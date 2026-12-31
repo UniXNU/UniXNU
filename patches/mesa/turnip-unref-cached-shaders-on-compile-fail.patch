@@ -1,0 +1,48 @@
+diff --git a/src/freedreno/vulkan/tu_pipeline.cc b/src/freedreno/vulkan/tu_pipeline.cc
+index 087b4a9..8174ace 100644
+--- a/src/freedreno/vulkan/tu_pipeline.cc
++++ b/src/freedreno/vulkan/tu_pipeline.cc
+@@ -2050,7 +2050,8 @@ tu_pipeline_builder_compile_shaders(struct tu_pipeline_builder *builder,
+    if (!cache_hit) {
+       if (builder->create_flags &
+           VK_PIPELINE_CREATE_2_FAIL_ON_PIPELINE_COMPILE_REQUIRED_BIT_KHR) {
+-         return VK_PIPELINE_COMPILE_REQUIRED;
++         result = VK_PIPELINE_COMPILE_REQUIRED;
++         goto fail;
+       }
+ 
+       result = tu_compile_shaders(builder->device,
+@@ -2217,6 +2218,15 @@ fail:
+       vk_pipeline_cache_object_unref(&builder->device->vk,
+                                      &nir_shaders->base);
+ 
++   for (mesa_shader_stage stage = MESA_SHADER_VERTEX;
++        stage < ARRAY_SIZE(shaders);
++        stage = (mesa_shader_stage) (stage + 1)) {
++      if (shaders[stage]) {
++         vk_pipeline_cache_object_unref(&builder->device->vk,
++                                        &shaders[stage]->base);
++      }
++   }
++
+    return result;
+ }
+ 
+diff --git a/src/freedreno/vulkan/tu_shader.cc b/src/freedreno/vulkan/tu_shader.cc
+index 7d40d48..0933307 100644
+--- a/src/freedreno/vulkan/tu_shader.cc
++++ b/src/freedreno/vulkan/tu_shader.cc
+@@ -3761,10 +3761,12 @@ fail:
+    for (mesa_shader_stage stage = MESA_SHADER_VERTEX; stage < MESA_SHADER_STAGES;
+         stage = (mesa_shader_stage) (stage + 1)) {
+       if (shaders[stage]) {
+-         tu_shader_destroy(device, shaders[stage]);
++         vk_pipeline_cache_object_unref(&device->vk, &shaders[stage]->base);
++         shaders[stage] = NULL;
+       }
+       if (nir_out && nir_out[stage]) {
+          ralloc_free(nir_out[stage]);
++         nir_out[stage] = NULL;
+       }
+    }
+ 
