@@ -4963,6 +4963,21 @@ components = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "RamBlock",
 record_state = "missing"
 
 [[device]]
+name = "poipu"
+repository = "lhf1a/UniXNU-poipu"
+title = "Microsoft Surface Pro X (poipu, SC8180X)"
+title_zh = "Microsoft Surface Pro X（poipu，SC8180X）"
+format = 2
+legacy_page = "link"
+repository_id = 1519189816
+revision = "4591772b01481ada03ddcbf82afe849c9e566664"
+board = "poipu"
+soc = "SC8180X"
+os_profile = "macos-27.3-26C5035r"
+components = ["ArmDTPlatform", "ArmCpu", "ArmSmmu4K", "GopFramebuffer", "SoftwareAES", "AppleKeyStoreState", "RamBlock", "VerifiedRoot", "XnuPrelink", "DarwinBoot", "Adreno740", "NativeMetal"]
+record_state = "available"
+
+[[device]]
 name = "polaris"
 repository = "luuu20309/UniXNU-polaris"
 title = "Xiaomi Mi MIX 2S (polaris)"
