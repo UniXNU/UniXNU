@@ -141,12 +141,29 @@ def signing_tests(work):
         build.run('codesign', '--remove-signature', unsigned / name)
     for resource in unsigned.glob('**/_CodeSignature'):
         shutil.rmtree(resource)
-    build.run(harness, unsigned, 'repair')
+    # Unsigned bundles lack application-identifier, so pre-validation repair signs
+    # them with 4K pages + synthesized application-identifier before Call 1.
+    build.run(harness, unsigned, 'valid')
     for name in binaries:
         build.run('codesign', '--verify', '--strict', unsigned / name)
+        disp = build.run('codesign', '-d', '--verbose=4', unsigned / name, capture=True).stderr
+        assert 'Page size=4096' in disp, disp
     # Each nested bundle needs its own resource seal; installd validates them one by one.
     for name in nested:
         build.run('codesign', '--verify', '--strict', unsigned / name)
+    assert build.entitlements(unsigned / 'Main') == {
+        'application-identifier': 'UNIXNU0000.org.unixnu.fixture',
+        'com.apple.developer.team-identifier': 'UNIXNU0000',
+    }
+    assert build.entitlements(unsigned / 'PlugIns/Widget.appex/Widget') == {
+        'application-identifier': 'UNIXNU0000.org.unixnu.fixture.widget',
+        'com.apple.developer.team-identifier': 'UNIXNU0000',
+    }
+    assert build.entitlements(unsigned / 'Extensions/Capture.appex/Capture') == {
+        'application-identifier': 'UNIXNU0000.org.unixnu.fixture.capture',
+        'com.apple.developer.team-identifier': 'UNIXNU0000',
+    }
+    assert build.entitlements(unsigned / 'Frameworks/Kit.framework/Kit') == {}
 
     # installd calls the library repeatedly in one process. A failed command
     # (ldid's exit) must return to the caller, and later calls must still sign.
@@ -185,9 +202,83 @@ def signing_tests(work):
     fat = work / 'fat'
     build.run('xcrun', 'lipo', '-create', universal / 'Main', arm64e, '-output', fat)
     shutil.copyfile(fat, universal / 'Main')
-    build.run(harness, universal, 'repair')
+    build.run(harness, universal, 'valid')
     for arch in ('arm64', 'arm64e'):
         build.run('codesign', '--verify', '--strict', '-a', arch, universal / 'Main')
+    assert build.entitlements(universal / 'Main')['application-identifier'] == 'UNIXNU0000.org.unixnu.fixture'
+
+    # Ad-hoc signed user bundle carrying only application-groups (omitting application-identifier):
+    # passes native CodeDirectory verification on its own, yet fails installd with
+    # MIInstallerErrorDomain Code=63 unless application-identifier is synthesized.
+    missing_appid = work / 'MissingAppID.app'
+    shutil.copytree(base, missing_appid)
+    groups_ent = {'com.apple.security.application-groups': ['group.org.unixnu.fixture']}
+    groups_plist = work / 'groups-only.plist'
+    groups_plist.write_bytes(plistlib.dumps(groups_ent))
+    build.run('codesign', '--force', '--sign', '-', '--pagesize', '4096', '--digest-algorithm', 'sha256',
+              '--identifier', 'org.unixnu.fixture', '--entitlements', groups_plist, missing_appid / 'Main')
+    build.run('codesign', '--force', '--sign', '-', '--pagesize', '4096', '--digest-algorithm', 'sha256',
+              '--identifier', 'org.unixnu.fixture.kit', missing_appid / 'Frameworks/Kit.framework/Kit')
+    build.run(signing_tool, '-Hsha256', '-M', '-S', missing_appid)
+    build.run('codesign', '--verify', '--strict', '--deep', missing_appid)
+    assert 'application-identifier' not in build.entitlements(missing_appid / 'Main')
+    build.run(harness, missing_appid, 'valid')
+    build.run('codesign', '--verify', '--strict', '--deep', missing_appid)
+    assert build.entitlements(missing_appid / 'Main') == {
+        'com.apple.security.application-groups': ['group.org.unixnu.fixture'],
+        'com.apple.developer.team-identifier': 'UNIXNU0000',
+        'application-identifier': 'UNIXNU0000.org.unixnu.fixture',
+    }
+    assert build.entitlements(missing_appid / 'Frameworks/Kit.framework/Kit') == {}
+    disp = build.run('codesign', '-d', '--verbose=4', missing_appid / 'Main', capture=True).stderr
+    assert 'Page size=4096' in disp and 'Signature=adhoc' in disp, disp
+
+    # Ad-hoc signed user bundle with zero embedded entitlements.
+    zero_ent = work / 'ZeroEnt.app'
+    shutil.copytree(base, zero_ent)
+    build.run('codesign', '--force', '--sign', '-', '--pagesize', '4096', '--digest-algorithm', 'sha256',
+              '--identifier', 'org.unixnu.fixture', zero_ent / 'Main')
+    build.run(signing_tool, '-Hsha256', '-M', '-S', zero_ent)
+    assert build.entitlements(zero_ent / 'Main') == {}
+    build.run(harness, zero_ent, 'valid')
+    build.run('codesign', '--verify', '--strict', '--deep', zero_ent)
+    assert build.entitlements(zero_ent / 'Main') == {
+        'application-identifier': 'UNIXNU0000.org.unixnu.fixture',
+        'com.apple.developer.team-identifier': 'UNIXNU0000',
+    }
+    disp = build.run('codesign', '-d', '--verbose=4', zero_ent / 'Main', capture=True).stderr
+    assert 'Page size=4096' in disp, disp
+
+    # Nested .appex missing application-identifier while parent .app already has one:
+    # parent preserves its existing application-identifier; PlugIns/Widget.appex reuses
+    # its existing team ID + preserves application-groups; Extensions/Capture.appex gets UNIXNU0000.
+    nested_missing = work / 'NestedMissingAppID.app'
+    shutil.copytree(base, nested_missing)
+    widget_ent_plist = work / 'widget-team-only.plist'
+    widget_ent_plist.write_bytes(plistlib.dumps({
+        'com.apple.developer.team-identifier': 'KEEPTEAM01',
+        'com.apple.security.application-groups': ['group.org.unixnu.widget'],
+    }))
+    build.run('codesign', '--force', '--sign', '-', '--pagesize', '4096', '--digest-algorithm', 'sha256',
+              '--identifier', 'org.unixnu.fixture.widget', '--entitlements', widget_ent_plist,
+              nested_missing / 'PlugIns/Widget.appex/Widget')
+    build.run('codesign', '--force', '--sign', '-', '--pagesize', '4096', '--digest-algorithm', 'sha256',
+              '--identifier', 'org.unixnu.fixture.capture',
+              nested_missing / 'Extensions/Capture.appex/Capture')
+    build.run(signing_tool, '-Hsha256', '-M', '-S', nested_missing)
+    build.run('codesign', '--verify', '--strict', '--deep', nested_missing)
+    build.run(harness, nested_missing, 'valid')
+    build.run('codesign', '--verify', '--strict', '--deep', nested_missing)
+    assert build.entitlements(nested_missing / 'Main') == entitlements
+    assert build.entitlements(nested_missing / 'PlugIns/Widget.appex/Widget') == {
+        'com.apple.developer.team-identifier': 'KEEPTEAM01',
+        'com.apple.security.application-groups': ['group.org.unixnu.widget'],
+        'application-identifier': 'KEEPTEAM01.org.unixnu.fixture.widget',
+    }
+    assert build.entitlements(nested_missing / 'Extensions/Capture.appex/Capture') == {
+        'com.apple.developer.team-identifier': 'UNIXNU0000',
+        'application-identifier': 'UNIXNU0000.org.unixnu.fixture.capture',
+    }
 
     openssl = '/opt/homebrew/opt/openssl@3/bin/openssl'
     for name, days in [('FakeIdentity', '365'), ('Expired', '-1')]:
@@ -235,7 +326,31 @@ def signing_tests(work):
     before = build.sha(encrypted / 'Main')
     build.run(harness, encrypted, 'reject')
     assert build.sha(encrypted / 'Main') == before
-    print('PASS: unsigned/fat/nested code, fake/expired identities, resource/profile repair, entitlement preservation, encrypted and escaping-symlink rejection')
+
+    # Encrypted binary that also omits application-identifier must still be rejected untouched.
+    encrypted_no_appid = work / 'EncryptedNoAppID.app'
+    shutil.copytree(zero_ent, encrypted_no_appid)
+    build.run('codesign', '--force', '--sign', '-', '--pagesize', '4096', '--digest-algorithm', 'sha256',
+              '--identifier', 'org.unixnu.fixture', encrypted_no_appid / 'Main')
+    code2 = bytearray((encrypted_no_appid / 'Main').read_bytes())
+    count2, size2 = struct.unpack_from('<II', code2, 16)
+    at2 = 32
+    for _ in range(count2):
+        command, length = struct.unpack_from('<II', code2, at2)
+        if command == 0x2c:
+            struct.pack_into('<I', code2, at2 + 16, 1)
+            break
+        at2 += length
+    else:
+        at2 = 32 + size2
+        assert code2[at2:at2+24] == bytes(24)
+        code2[at2:at2+24] = struct.pack('<6I', 0x2c, 24, 0, 0, 1, 0)
+        struct.pack_into('<II', code2, 16, count2 + 1, size2 + 24)
+    (encrypted_no_appid / 'Main').write_bytes(code2)
+    before2 = build.sha(encrypted_no_appid / 'Main')
+    build.run(harness, encrypted_no_appid, 'reject')
+    assert build.sha(encrypted_no_appid / 'Main') == before2
+    print('PASS: unsigned/fat/nested/missing-appid/zero-entitlement code, fake/expired identities, resource/profile repair, entitlement preservation & synthesis, encrypted and escaping-symlink rejection')
 
 
 def target_tests(os_root, output, os_image=None):

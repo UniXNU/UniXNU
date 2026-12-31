@@ -1,9 +1,18 @@
 --- a/ldid.cpp
 +++ b/ldid.cpp
-@@ -1454,6 +1454,31 @@
+@@ -128,6 +128,7 @@
+ std::vector<std::string> cleanup;
+ bool flag_H(false);
+ const char *flag_t(NULL);
++bool flag_ensure_app_id(false);
+ 
+ template <typename Type_>
+ struct Iterator_ {
+@@ -1453,6 +1454,31 @@
+     operator std::string() const {
          return std::string(static_cast<char *>(data_), size_);
      }
- };
++};
 +
 +// A read-only streambuf backed by an mmap of the file, so reading it does not
 +// copy it onto the heap. UniXNU signs inside installd, whose jetsam memory
@@ -28,11 +37,10 @@
 +
 +    const void *data() const { return map_.data(); }
 +    size_t size() const { return map_.size(); }
-+};
+ };
  #endif // LDID_NOTOOLS
  
- namespace ldid {
-@@ -2438,6 +2463,9 @@
+@@ -2438,6 +2464,9 @@
  Hash Sign(const void *idata, size_t isize, std::streambuf &output, const std::string &identifier, const std::string &entitlements, bool merge, const std::string &requirements, const ldid::Signer &signer, const Slots &slots, uint32_t flags, uint8_t platform, const Progress &progress) {
      Hash hash;
  
@@ -42,7 +50,7 @@
  
      std::string team;
      std::string common;
-@@ -2890,6 +2918,12 @@
+@@ -2890,6 +2919,12 @@
  }
  
  void DiskFolder::Open(const std::string &path, const Functor<void (std::streambuf &, size_t, const void *)> &code) const {
@@ -55,7 +63,75 @@
      std::filebuf data;
      auto result(data.open(Path(path).c_str(), std::ios::binary | std::ios::in));
      _assert_(result == &data, "DiskFolder::Open(%s)", Path(path).c_str());
-@@ -3137,6 +3171,16 @@
+@@ -3052,6 +3087,67 @@
+     return data;
+ }
+ 
++static bool Ends(const std::string &lhs, const std::string &rhs) {
++    return lhs.size() >= rhs.size() && lhs.compare(lhs.size() - rhs.size(), rhs.size(), rhs) == 0;
++}
++
++// Synthesize application-identifier (and default team ID if absent) for user
++// .app/.appex executables whose embedded entitlements omit it, preserving all
++// existing entitlements (such as application-groups) without altering frameworks.
++static std::string EnsureApplicationIdentifier(const std::string &existingXml,
++                                               const std::string &overrideXml,
++                                               const std::string &bundleIdentifier) {
++    if (bundleIdentifier.empty())
++        return overrideXml;
++
++    auto combined(plist(existingXml));
++    _scope({ plist_free(combined); });
++    if (plist_get_node_type(combined) != PLIST_DICT)
++        return overrideXml;
++
++    auto mergedOverride(plist(overrideXml));
++    _scope({ plist_free(mergedOverride); });
++    if (plist_get_node_type(mergedOverride) != PLIST_DICT)
++        return overrideXml;
++
++    plist_dict_iter iterator(NULL);
++    plist_dict_new_iter(mergedOverride, &iterator);
++    _scope({ free(iterator); });
++    for (;;) {
++        char *key(NULL);
++        plist_t value(NULL);
++        plist_dict_next_item(mergedOverride, iterator, &key, &value);
++        if (key == NULL)
++            break;
++        _scope({ free(key); });
++        plist_dict_set_item(combined, key, plist_copy(value));
++    }
++
++    auto readNonEmptyString = [](plist_t dict, const char *key) -> std::string {
++        plist_t item(plist_dict_get_item(dict, key));
++        if (item == NULL || plist_get_node_type(item) != PLIST_STRING)
++            return "";
++        return plist_s(item);
++    };
++
++    if (!readNonEmptyString(combined, "application-identifier").empty())
++        return overrideXml;
++
++    std::string team(readNonEmptyString(combined, "com.apple.developer.team-identifier"));
++    if (team.empty()) {
++        team = "UNIXNU0000";
++        plist_dict_set_item(mergedOverride, "com.apple.developer.team-identifier", plist_new_string(team.c_str()));
++    }
++    std::string appID(team + "." + bundleIdentifier);
++    plist_dict_set_item(mergedOverride, "application-identifier", plist_new_string(appID.c_str()));
++
++    char *xml(NULL);
++    uint32_t xmlSize(0);
++    plist_to_xml(mergedOverride, &xml, &xmlSize);
++    _scope({ free(xml); });
++    return std::string(xml, xmlSize);
++}
++
+ enum Mode {
+     NoMode,
+     OptionalMode,
+@@ -3137,6 +3233,16 @@
  };
  
  static Hash Sign(const uint8_t *prefix, size_t size, std::streambuf &buffer, Hash &hash, std::streambuf &save, const std::string &identifier, const std::string &entitlements, bool merge, const std::string &requirements, const ldid::Signer &signer, const Slots &slots, size_t length, uint32_t flags, uint8_t platform, const Progress &progress) {
@@ -72,22 +148,53 @@
      // XXX: this is a miserable fail
      std::stringbuf temp;
      put(temp, prefix, size);
-@@ -3208,6 +3252,14 @@
+@@ -3164,6 +3270,7 @@
+ Bundle Sign(const std::string &root, Folder &parent, const ldid::Signer &signer, State &local, const std::string &requirements, const Functor<std::string (const std::string &, const std::string &)> &alter, bool merge, uint8_t platform, const Progress &progress) {
+     std::string executable;
+     std::string identifier;
++    std::string package_type;
  
+     bool mac(false);
+ 
+@@ -3198,6 +3305,9 @@
+                 exit(1);
+             }
+             identifier = plist_s(nodebuf);
++            nodebuf = plist_dict_get_item(node, "CFBundlePackageType");
++            if (nodebuf != NULL && plist_get_node_type(nodebuf) == PLIST_STRING)
++                package_type = plist_s(nodebuf);
+         }));
+     }));
+ 
+@@ -3206,15 +3316,26 @@
+ 
+     progress(root + "*");
+ 
++    std::string existing_entitlements;
      std::string entitlements;
      folder.Open(executable, fun([&](std::streambuf &buffer, size_t length, const void *flag) {
 +#ifndef LDID_NOTOOLS
 +        // Analyze reads only the load commands; sign straight from the mapping.
 +        if (auto *mapped = dynamic_cast<MapBuffer *>(&buffer)) {
 +            (void) length, (void) flag;
-+            entitlements = alter(root, Analyze(mapped->data(), mapped->size()));
++            existing_entitlements = Analyze(mapped->data(), mapped->size());
++            entitlements = alter(root, existing_entitlements);
 +            return;
 +        }
 +#endif
          // XXX: this is a miserable fail
          std::stringbuf temp;
          copy(buffer, temp, length, progress);
-@@ -3253,7 +3305,9 @@
+         // XXX: this is a stupid hack
+         pad(temp, 0x10 - (length & 0xf));
+         auto data(temp.str());
+-        entitlements = alter(root, Analyze(data.data(), data.size()));
++        existing_entitlements = Analyze(data.data(), data.size());
++        entitlements = alter(root, existing_entitlements);
+     }));
+ 
+     static const std::string directory("_CodeSignature/");
+@@ -3253,7 +3374,9 @@
      }
  
      std::string failure(mac ? "Contents/|Versions/[^/]*/Resources/" : "");
@@ -98,7 +205,7 @@
      std::map<std::string, Bundle> bundles;
  
      if (!flag_w) {
-@@ -3268,7 +3322,7 @@
+@@ -3268,7 +3391,7 @@
              SubFolder subfolder(folder, bundle);
  
              State remote;
@@ -107,3 +214,17 @@
                  static_cast<const Functor<std::string (const std::string &, const std::string &)> &>(fun([&](const std::string &, const std::string &) -> std::string { return entitlements; }))
              , merge, platform, progress);
              local.Merge(bundle, remote);
+@@ -3463,7 +3586,12 @@
+             Slots slots;
+             slots[1] = local.files.at(info);
+             slots[3] = local.files.at(signature);
+-            bundle.hash = Sign(NULL, 0, buffer, local.files[executable], save, identifier, entitlements, merge, requirements, signer, slots, length, 0, platform, Progression(progress, root + executable));
++            std::string exec_entitlements(entitlements);
++            if (flag_ensure_app_id && package_type != "FMWK" &&
++                (root.empty() || Ends(root, ".app/") || Ends(root, ".appex/"))) {
++                exec_entitlements = EnsureApplicationIdentifier(existing_entitlements, entitlements, identifier);
++            }
++            bundle.hash = Sign(NULL, 0, buffer, local.files[executable], save, identifier, exec_entitlements, merge, requirements, signer, slots, length, 0, platform, Progression(progress, root + executable));
+         }));
+     }));
+ 

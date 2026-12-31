@@ -39,15 +39,21 @@ ID validation for every `.app` tree on Data (`/private/var/` or `/var/`). This
 includes installation staging, embedded frameworks and extensions. Original
 options are restored on success, failure and exceptions.
 
-`Signing.m` first invokes the original verifier. If it rejects a user package,
+`Signing.m` checks whether the `.app` or any nested `.appex` executable omits a
+non-empty `application-identifier` entitlement (which otherwise passes
+`MICodeSigningVerifier` but fails `installd` with `MIInstallerErrorDomain` code
+63), and otherwise invokes the original verifier first. When repair is needed,
 the adapter locks that bundle, preflights its Mach-O slices, removes obsolete
 embedded provisioning profiles, and signs the bundle recursively with the
 signer library inside installd, whose sandbox denies process-fork. The signer
-preserves existing XML/DER entitlements, regenerates code and resource
-signatures, and marks signatures without a CMS identity as ad-hoc. The original
-verifier then validates the result and creates native signing information.
-Valid packages remain unchanged. Concurrent repairs serialize on the bundle;
-a failed signer or second validation remains an installation failure.
+preserves existing XML/DER entitlements, synthesizes `application-identifier`
+(reusing an existing `com.apple.developer.team-identifier` or defaulting to
+`UNIXNU0000`) for `.app`/`.appex` executables that omit it without modifying
+frameworks, regenerates code and resource signatures, and marks signatures
+without a CMS identity as ad-hoc. The original verifier then validates the
+result and creates native signing information. Valid packages that already carry
+`application-identifier` remain unchanged. Concurrent repairs serialize on the
+bundle; a failed signer or second validation remains an installation failure.
 
 The signer is [Procursus ldid](https://github.com/ProcursusTeam/ldid), with the
 small `ldid-adhoc.patch` required by this AMFI path. `signer-sources.json` pins
