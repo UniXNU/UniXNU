@@ -3733,15 +3733,18 @@ record_error = "Upcry/UniXNU-munch: device.name must match board.toml"
 
 [[device]]
 name = "muyu"
-repository = "yehua123-oos/UniXNU-muyu"
+repository = "yehua123-oos/UniXNU-muyu-pad7pro-verynew"
 title = "Xiaomi Pad 7 Pro"
 title_zh = "Xiaomi Pad 7 Pro"
-format = 1
+format = 2
 legacy_page = "link"
-repository_id = 1439813079
-revision = "0a5202a5484d7ddd8bb201cdbb6328f7473ce9be"
+repository_id = 1508414350
+revision = "eff58564dfbc50be81be1822f976e782ba520f79"
 board = "muyu"
 soc = "SM8635"
+os_profile = "ipados-27.0.1-24A446"
+components = ["ArmDTPlatform", "ArmCpu", "RamBlock", "ShengUfs", "AppleKeyStoreState", "XnuPrelink", "DarwinBoot", "GopFramebuffer", "QcomGeniSpi", "ShengNovatekTouch", "Adreno740", "AdrenoMetal", "AdrenoFirmware", "AdrenoPM4", "ArmSmmu4K", "AirNir", "Ath12kWifi", "QcomIris"]
+record_state = "available"
 
 [[device]]
 name = "muyu-bozibz"
