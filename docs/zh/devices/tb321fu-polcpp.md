@@ -6,7 +6,7 @@
 
 Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload build here. Every image boots from RAM with fastboot boot, and every watchdog bite lands in fastboot. Stages 1 to 4b \(2026-12-07 and 2026-12-08\): the a97c57c UEFI draws the UniXNU menu, the stage 2 image \(boot image sha256 a5b03f08\) boots the payload to DarwinBoot's hand-off, and the stage 3 images \(d22b338c and 0a8ff0a6\) run the kernel to its wait for the root device, the deadline bite and the hang bite each landing in fastboot. The stage 4 image \(038d5e92\) puts the kernel console on the USB cable, the stage 4-smp image \(1bb845b6\) runs all eight cores to the deadline, and the stage 4b image \(f6d9e8e7\) reaches the same deadline with slot a active. Stage 5 \(2026-12-09, port 1aa572f\): the kernel reads the bounds of userdata \(stage 5a image 3bc6f1df\), MicroOS writes the root image to userdata and reads it back byte equal, and the kernel reads all three of its windows as built \(stage 5c image 9abe38ba\). Stage 6 \(2026-12-09, port 24ec971\): the kernel mounts the root from the OS window, a bare APFS container with no partition map, mounts Data and starts launchd \(stage 6a image c4e8f711\). The boot log lands in its window at the end of userdata, and MicroOS reads it back \(stage 6b image 2f8df811\). Data persists across boots in the store: the second boot mounts the checkpoint the first one wrote \(stage 6c-first image 24557af2, then stage 6c image ffe0fad9\). Without the owner tool each stage 6 boot ends about 122 s in, at launchd's mount-phase-1: Apple's apfs\_boot\_util cannot make a VM volume on the read only root, and launchd panics. With UniXNU's owner apfs\_boot\_util in its place, mount-phase-1 and mount-phase-2 run it, the boot tasks go on to init\_exclavekit, and about 1 s later launchd exits with SIGABRT, which ends the boot \(2026-12-09, port 32aafd1, stage 6c-first image c8834377\). Before its first boot task launchd prints failed to find AppleKeyStore service. Stages 7c-first and 7c add the key store service \(2026-12-10, port 95139c1\); the first boot of 7c-first with it still ended in launchd's SIGABRT, and the initproc trace placed the abort in libsystem\_darwin's os\_lockdown\_mode\_enabled. tb321fu-lockdown-mode-state-public.patch adds security.mac.lockdown\_mode\_state\_public, after which launchd passes Early boot complete and starts WindowServer \(stage 7c-first image cc9d977d\). Stages 7f-first and 7f add the display; WindowServer runs to the 480 s deadline without opening it \(stage 7f-first image 81277da5\). The next port starts the software AES provider and the Ethernet controller WindowServer waits on, and WindowServer opens the display and aborts on SkyLight's No suitable Metal devices present after 30 seconds \(stage 7g-first image 46730694; the crash trace at 28d702f6 names it\). Stages 7i-first to 7p carry the GPU ladder from the GMU through the command processor, zap shader and Metal device, the half float copy controls, all eight cores with ArmCpu's SPI IPIs, and 7p's performance level 8, fb-half-rate 20 and awake job. Stages 7l-first to 7n-first booted the level 10 device; 7o-first and 7p have not booted.
 
-源记录: [porting.toml](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/porting.toml), `5c80aecf38f17a2f0069f59ee85dff83b4ae21d8`.
+源记录: [porting.toml](https://github.com/PolCPP/unixnu-y700-gen3/blob/61b69d31060a789555f9228fd11c76680eba4edb/porting.toml), `61b69d31060a789555f9228fd11c76680eba4edb`.
 
 本页按设备记录自动生成。
 
@@ -95,6 +95,9 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 - 2026-12-31: patches/xnu-12377 has tb321fu-timebase-lasting and tb321fu-timebase-switch \(changes to XNU, APSL-2.0\) at the end of its series: the start argument tb-clock=1 shows programs a clock of 24 MHz, off without it. patches/nativemetal/0025 \(MIT\) reports ray tracing to the apps on the user's list; all 25 apply in order on the pinned commit.
 - 2026-12-31: patches/nativemetal 0026 to 0033 \(MIT\): bfloat, barycentric coordinates and places in a pixel; no false errors of finished jobs; jump tables of the Rust code; indirect command buffers, off; ranges of many commands; ray tracing structures chosen in the shader. All 33 apply in order on the pinned commit. patches/unixnu/rust-pac-rewrite-jump-tables.patch belongs to 0028 and applies on the pinned UniXNU.
 - 2026-12-31: all pins of upstream.toml, feeds.toml and unixnu.lock were read without an account except one: loolooc/UniXNU-sm8650-common, the first sm8650 address in feeds.toml, answers 404. Asultop/UniXNU-sm8650-common holds the same commit 0ecf7ae0 with the same tree. feeds.toml names it now. uefi-sheng 66421cb7 is public, but no branch or tag ends there. docs/llm/from-zero.md has the commands.
+- 2026-12-31: patches/nativemetal 0034 to 0047 and patches/submodules/ArmCpu.patch \(calls between the cores by SGI, chosen at run time, off at the start\) are in image 0a8d2877, kernel 95e708e74f4687fd. docs/llm/patches.md has a line for each.
+- 2027-01-01: patches/nativemetal 0048 to 0096 and patches/adreno740/0003 are in image b1792d56, kernel 3086bd69978ca440. All 96 apply to a fresh copy of the commit in upstream.toml and give the tree the driver was built from. docs/llm/patches.md has a line for each. The image also has the seven kernel patches of pull request 7; a build from this repository lacks exactly these until they are merged \(docs/llm/state.md\).
+- The seven imported Erhai XNU ABI patches restore signed Block descriptors, Darwin 26 CLOFORK and pipe2 conventions, persona audit-token lookup and macOS work-interval CREATE2 and thread-group lifetime. In an owner-compatible RAM-only test the prior Block\_copy panic was crossed. Stable daily boot on that test tablet is not established.
 
 ### 完成条件 {#configuration-completion}
 
@@ -110,7 +113,10 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [porting\_record\_commit is the UniXNU revision of the porting-record workflow. It differs from commit because GitHub calls workflows only at a commit on a branch or tag; the workflow file is the same in both.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/upstream.toml)
+- `source`: [porting\_record\_commit is the UniXNU revision of the porting-record workflow. It differs from commit because GitHub calls workflows only at a commit on a branch or tag; the workflow file is the same in both.](https://github.com/PolCPP/unixnu-y700-gen3/blob/61b69d31060a789555f9228fd11c76680eba4edb/upstream.toml)
+- `source`: [Six tests of the seven runtime ABI patches of pull request 7 on the prepared XNU source. All pass on macOS; each fails when its patch is taken away.](https://github.com/PolCPP/unixnu-y700-gen3/blob/61b69d31060a789555f9228fd11c76680eba4edb/scripts/test-tb321fu-runtime-abi.py)
+- `device`: [2026-12-31: all seven patches, two starts with login, Finder, Dock and menu bar, 14 of 16 answers as on a Mac \(4 before, 13 without the persona patch\), no thread group left behind by 100 work intervals \(100 before\), a deep sleep of 45 s.](https://github.com/PolCPP/unixnu-y700-gen3/blob/61b69d31060a789555f9228fd11c76680eba4edb/docs/llm/patches.md)
+  Command: <code>fastboot boot of image f0f4795d, then a small program with 16 questions to the kernel</code>. Revision: `c9211242cd0f3627623defb7813fc914508868c7`.
 
 ## 固件与启动 {#firmware}
 
@@ -157,7 +163,7 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [The firmware check compares the revision of the porting-record workflow with porting\_record\_commit in upstream.toml. GitHub refuses the build's UniXNU commit there, which is on no branch any more.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/scripts/check-tb321fu-firmware.py)
+- `source`: [The firmware check compares the revision of the porting-record workflow with porting\_record\_commit in upstream.toml. GitHub refuses the build's UniXNU commit there, which is on no branch any more.](https://github.com/PolCPP/unixnu-y700-gen3/blob/61b69d31060a789555f9228fd11c76680eba4edb/scripts/check-tb321fu-firmware.py)
 
 ## CPU 与中断 {#cpu}
 
@@ -346,7 +352,7 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#storage-evidence}
 
-- `source`: [The offline check compares both GPT copies, the upper RAM runs and the stock DTB. It never authorizes a write.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/docs/VARIANT.md)
+- `source`: [The offline check compares both GPT copies, the upper RAM runs and the stock DTB. It never authorizes a write.](https://github.com/PolCPP/unixnu-y700-gen3/blob/61b69d31060a789555f9228fd11c76680eba4edb/docs/VARIANT.md)
 
 ## 显示 {#display}
 
@@ -394,6 +400,8 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 - 2026-12-31: package/Display.cpp gives the copy times of its log in real milliseconds also with tb-clock=1. apps/turn-screen/controls.swift waits with a dispatch timer instead of Task.sleep, which came late by a quarter of the uptime. apps/tablet-controls takes over turning and charging; Turn Screen stays here.
 - 2026-12-31: apps/tablet-controls has a page for plugins and, held upright, a button at the right edge, because macOS hides the menu bar icon there. Installed 13:38, button and panel seen working upright. It contains no plugin; the touchpad helper is one, installed by itself.
 - 2026-12-31: package/Display.cpp sets the recommended cores again after each deep sleep, five times. Core 0 is the last one running on the way down, becomes the scheduler's last resort and stayed usable afterwards; eight threads then gave about 6,280 in place of about 6,000. With the change, after 45 s of deep sleep: kern.sched\_recommended\_cores 252, core 0 at 0 % of the work \(81 % before\), one core 1,014, eight threads 5,956 to 6,010 against 5,963 to 6,018 before the sleep.
+- 2026-12-31: apps/tablet-controls/addons/core-calls, "Quicker core calls", a second plugin of Tablet Controls: it sets kern.tb321fu\_ipi\_auto at login, off after its installation, on trial. Its test \(test/run.sh\) passes 12 of 12 made-up cases on a Mac. Not tried on the tablet.
+- 2027-01-01: apps/tablet-controls draws the system's Liquid Glass with no veil over it and takes the focus while the panel is open, because macOS draws the whole glass only in the focused window. Seen on the tablet beside the system's own glass. Refreshes missed while scrolling, image b1792d56, one window behind: 1.1 to 3.8 % in 9 of 10 runs, 26.5 % in one, where the fallback to 60 pictures a second held for about 4 s. With more windows 5 to 8 % \(image cec498be\).
 
 ### 完成条件 {#display-completion}
 
@@ -410,7 +418,7 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#display-evidence}
 
-- `device`: [On 2026-12-15 the TB321FU panel visibly displayed the macOS 27.3 first-boot Language Chooser; the 7p-grant console log shows level 9 and 10 ok, WindowServer PID 109 and Language Chooser PID 242 with sustained Metal submits, and 1240 half-float swaps/copies in the first 183 s.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/docs/PORT-REFERENCE.md)
+- `device`: [On 2026-12-15 the TB321FU panel visibly displayed the macOS 27.3 first-boot Language Chooser; the 7p-grant console log shows level 9 and 10 ok, WindowServer PID 109 and Language Chooser PID 242 with sustained Metal submits, and 1240 half-float swaps/copies in the first 183 s.](https://github.com/PolCPP/unixnu-y700-gen3/blob/61b69d31060a789555f9228fd11c76680eba4edb/docs/PORT-REFERENCE.md)
   Command: <code>fastboot boot out/7p-grant/boot-7p-grant.img</code>. Revision: `0527653936d218e3ab0f4c6d1b7f860064e5cdaa`.
 
 ## 输入 {#input}
@@ -438,7 +446,7 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 - 2026-12-30, camera and deep sleep: stopping the camera left its power switch, memory network and requests on and lowered MM0, on which the display lives. The next deep sleep never came back, twice; without camera use it did. The program now switches everything off 4 s after the last picture and keeps MM0. package/camera/Tb321fuCameraOff.h does the same on the way into a sleep if the program was killed: network at rest in 261 us, power switch off in 615 us, sleep good \(image 0771f520\). With Photo Booth open the memory rested 34.8 s of 45 and the picture was back 283 ms after the wake \(image ac4107d6\); good again with image 0b3a3662. test/off.c checks it against a made-up chip. Image 9ecf03b7 and earlier have the fault.
 - 2026-12-31: package/input/FingerBeat.h hands a moving finger's places on once per picture, for one moment before it \(switch beat, off\). On a computer the steps then differ by at most 14 % of a picture's way, before by up to 100 %. It is driven by PanelBeat.h; Pointer.cpp also writes the fingers into the recording. On the tablet, one series of 12 pairs: 8.0 points more missed refreshes \(p 0.021\), the first picture 3.7 ms later. It stays off.
 - 2026-12-31: package/input/Touch.cpp drops fingers while the cover is closed \(tb321fu\_cover\_shut\), because a magnet on the glass counts as a finger and kept the system awake. Until the cover opens, or the screen has been on for 15 s with it closed.
-- 2026-12-31: apps/touch-keyboard: split, everything stays inside its half and touches between the halves go to what is behind; update.sh changes builds and goes back; the keyboard answers dump. 1,081,004 comparisons off the screen, 4,107 faults before, 0 after with the usual settings. Installed on the tablet, not checked there yet: its permission has to be given again by hand.
+- 2026-12-31: apps/touch-keyboard: split, everything stays inside its half and touches between the halves go to what is behind; update.sh changes builds and goes back; the keyboard answers dump. 1,081,004 comparisons off the screen, 4,107 faults before, 0 after with the usual settings. On the tablet, lying down: right, and it types. After a new build the old Accessibility entry must be removed first \(tccutil reset Accessibility local.touch-keyboard\); switching it off and on keeps the old code hash.
 
 ### 完成条件 {#input-completion}
 
@@ -519,6 +527,8 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 - 2026-12-31: tests/gpu/ray has apps \(who gets ray tracing, 54 questions, 0 wrong on a Mac\) and lost \(jobs that do not come back\); switch now has 17 values, 0 wrong. obj 67, draw 24, levels 49 and curves 76 checks, 0 wrong, on an M3. The test app apps/raytracing/test on the tablet: 19 checks, 0 wrong.
 - 2026-12-31: tests/gpu/small.mm on the tablet: bary 36 and places 18 checks right, bfloat 55 of 55 after its division was corrected. waits.mm: many false errors in 180 jobs before 0027, 0 after. icb.mm: 25 checks right for commands encoded by the processor; encoded by a shader words 2, cpucall 1, apart 2, first 1, shader 14, many 1 and gpurange 6, all right. as.mm: plain 36, chosen 20, kept 18, tables 8, all right. With 0032 and 0033 also nested 10, sets 8, range50k 14 and range200k 14, all right; a range from a buffer works in up to 33,554,432 commands, tried up to 200,000. GravityMark 1.89 \(50,000 asteroids, 1200x700\) runs in normal mode, looks right, about 5 pictures a second. Its ray tracing mode is wrong: too bright, letters missing, below 1 picture a second; one job touched an invalid address and the recovery had the graphics running after 6 ms.
 - 2026-12-31, PR \#4 \(ainexur68\): the graphics curve's thread gets one wake for several kicks; the kick that turns the flag from 0 to 1 wakes it, with preemption off in between \(added here\). Compiled with the kernel's settings and tested on the host only; no tablet run, no gain measured.
+- 2026-12-31, image 0a8d2877 from memory: patches/nativemetal up to 0047. enc 57 of 57, mixed 320 and pointers 252 runs, each also under the watch, big 0 wrong, persample 28 of 28, bodies right, deferred 15 of 15; tessellation 48 of 48 with an earlier image. An empty job takes 117 us, 175 before. GravityMark, only run: with 0040 16 wrong writes of ours, longest ray job 859 ms, 2 hangs; with 0047 0, 25 ms, 1 hang that recovered. Something still fetches from address 0, cause open. The sources of these tests are in tests/gpu. package/gpu/Metal.cpp: tb-gfault=1 notes each wrong address of a program, for finding faults.
+- 2027-01-01, image c93daeb0 \(kernel 3086bd69978ca440, patches/nativemetal up to 0094\) from memory: copies 1704, ASTC, EAC and ETC2 658, attachments 186, clears 97, 3D levels 72, patches in indirect command buffers 63, dispatches there 53, tessellation 48, resolve 48, rays 45, image blocks 42, once per sample 28, layers 21, all right; tile functions 36 and image blocks of fragment functions 6, with NATIVE\_METAL\_TILE\_SHADING=1. Three jobs that hang end with MTLCommandBufferErrorTimeout, a second program beside them has no error. Expected misses: formats 552, 555 and vertex format 55, archives and timestamps \(off\). With 0095 and 0096 \(image b1792d56, no switch set\) the same results; the general tests show the same five known differences, speed within 1 % in 24 figures. GravityMark, only run: hangs in the drawing after its rays, and one compute function reads from address 0; both causes open.
 
 ### 完成条件 {#gpu-completion}
 
@@ -526,17 +536,18 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 当前范围 {#gpu-limits}
 
-- Ray tracing is off except in apps the user chooses, and in software for motion, curves, vertex and fragment functions; intersection function buffers, direct access to intersection results, rays from indirect command buffers and Metal 4 are missing, an error can land on a neighbouring command buffer, no real app was tried. The Metal translator has no mesh functions or tessellation. Full speed in Game Mode was never tried with a real game. A job cannot be interrupted: the picture stands still until a long one ends or is thrown away after 1 to 1.5 s, and its program is not told. docs/WHAT-WORKS.md lists what is not translated.
+- Ray tracing is off except in apps the user chooses, and in software for motion, curves, vertex and fragment functions; an error can land on a neighbouring command buffer; the one real app tried, GravityMark, is slow and hangs. Mesh shaders, the XR10 formats, vertex format 55, several layers of a depth texture with levels and Metal 4 are missing; tile shading is off without NATIVE\_METAL\_TILE\_SHADING=1. Full speed in Game Mode was never tried with a real game. A job cannot be interrupted: the picture stands still until a long one ends or is thrown away after 1 to 1.5 s; its program gets an error, the window server does not. docs/WHAT-WORKS.md lists what is not translated.
 
 ### 下一步 {#gpu-next_action}
 
-- Try the restart with a real hang and by force \(set gpurest 161\).
+- Find why GravityMark hangs in the drawing after its rays, and what reads from address 0.
+- Try the restart by force \(set gpurest 161\).
 - Read the chip's grade and leave out 903 MHz on grade 1.
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [smcCall waits up to 30 s for TrustZone's kScmInterrupted resumes, yielding every 64 resumes, so PAS\_INIT\_IMAGE can finish its zap load instead of failing after 21 resumes.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/package/gpu/Gpu.cpp)
-- `device`: [On 2026-12-15 level 10 published AGXAccelerator; WindowServer and Language Chooser opened it, issued Metal submits, and rendered the first-boot UI visibly on the TB321FU panel with zero hangs or faults.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/docs/PORT-REFERENCE.md)
+- `source`: [smcCall waits up to 30 s for TrustZone's kScmInterrupted resumes, yielding every 64 resumes, so PAS\_INIT\_IMAGE can finish its zap load instead of failing after 21 resumes.](https://github.com/PolCPP/unixnu-y700-gen3/blob/61b69d31060a789555f9228fd11c76680eba4edb/package/gpu/Gpu.cpp)
+- `device`: [On 2026-12-15 level 10 published AGXAccelerator; WindowServer and Language Chooser opened it, issued Metal submits, and rendered the first-boot UI visibly on the TB321FU panel with zero hangs or faults.](https://github.com/PolCPP/unixnu-y700-gen3/blob/61b69d31060a789555f9228fd11c76680eba4edb/docs/PORT-REFERENCE.md)
   Command: <code>fastboot boot out/7p-grant/boot-7p-grant.img</code>. Revision: `0527653936d218e3ab0f4c6d1b7f860064e5cdaa`.
 
 ## 网络 {#network}
@@ -576,6 +587,8 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 - Wi-Fi chip crash, 2026-12-30: the firmware crashed once by itself during a transfer, and every join failed until a restart, because the interface had been closed during the chip's restart and the send queues stayed stopped. ath12k-awdl-chip-restart.patch, ath12k-flush-dead-chip.patch and nw\_mainline.c bring it back: 6 of 6 crashes made with switch 99 and Wi-Fi off 0, 0.3, 1, 3, 8 and 20 s later, within 40 s, the time switched off included \(2bdd77e3\).
 - 2026-12-30: a block ack frame that came while AirDrop's fast path was down stayed queued and counted as work, so the Wi-Fi thread kept a core busy until the path came up, up to an hour. In the public code from 2026-12-28 \(8784367\) up to dd0951f. nw\_awdl\_bridge.c now drops such a frame after 400 ms and counts it only while the path is up. tests/wifi-rest on a computer: before 4 of 12 right with 3000000 rounds a minute, now 12 of 12 with 58824. On the tablet \(ee9c4e47\) at most 27127 rounds in 30 s over 21 minutes; the heartbeat line prints them as passes= and those without a wait as restless=.
 - 2026-12-31: the MHI event context has 64-bit fields at offsets divisible by four only, and the compiled driver uses plain 8-byte accesses there. They are allowed because SCTLR\_EL1.A is clear and the driver's 64 MiB block is mapped with kIOMapWriteCombineCache, normal memory for RAM that is\_dram\_addr accepts. No build option concerns alignment.
+- 2026-12-31: package/bluetooth/qca/qbt\_tty.c gives ETIMEDOUT in place of EWOULDBLOCK after its time limit. That is the number of EAGAIN, for which userland\_sysctl calls a handler again without an end. The time limit itself was not provoked on the tablet.
+- 2027-01-01: package/bluetooth/Tb321fuBtRest.h. After a deep sleep the serial port in front of the Bluetooth chip had lost its registers, so the chip seemed silent and macOS started it again after 10 s. Now the link is put to rest in order and the port is set up anew: answered after 1 to 4 ms in 13 of 13 sleeps. lab/remote.py set btrest 0 is the old way. Typing on a connected keyboard after a sleep was not tried.
 
 ### 完成条件 {#network-completion}
 
@@ -616,6 +629,7 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 - State of 2026-12-28: the speakers work, held 18 dB below full. Both microphones work, 48 kHz stereo. The sound processor sleeps in a deep sleep. docs/WHAT-WORKS.md has the details.
 - 2026-12-30: scripts/build-tb321fu-audio.py also compiles package/power/Tb321fuSmc.cpp, the stand-in for the one SMC key of the charge limit. Nothing about sound changed.
 - 2026-12-31: package/audio/Tb321fuSensors.cpp asks the sensor hub for the Hall sensor only with kern.tb321fu\_cover=1. With the interrupt on, the hub changed the settings of its pin.
+- 2026-12-31: scripts/build-tb321fu-audio.py also compiles package/power/Tb321fuIpiAuto.c, which belongs to the calls between the cores. Nothing about sound changed.
 
 ### 完成条件 {#audio-completion}
 
@@ -631,7 +645,7 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#audio-evidence}
 
-- `source`: [Speakers and microphones work.](https://github.com/PolCPP/unixnu-y700-gen3/blob/5c80aecf38f17a2f0069f59ee85dff83b4ae21d8/docs/WHAT-WORKS.md)
+- `source`: [Speakers and microphones work.](https://github.com/PolCPP/unixnu-y700-gen3/blob/61b69d31060a789555f9228fd11c76680eba4edb/docs/WHAT-WORKS.md)
 
 ## 电源 {#power}
 
@@ -678,6 +692,8 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 - 2026-12-31: the cover's magnet puts the tablet to sleep and wakes it \(kern.tb321fu\_cover=3, off after a start\), tried by hand several times with a magnet, also with a deep sleep of 98 s; a real cover was not tried. The interrupt's settings are looked at and put back, and after 10 sleeps in a minute it pauses for 20 s. A speed curve for the processor was measured and not built: about 0.16 W on average, no single test sure, work 21 to 55 % longer.
 - 2026-12-31: kernel ac6d8c562dbcb623, 45 s of deep sleep: awake after 45,138 ms, memory at rest for 34.7 s, the Wi-Fi link back after 182 ms, nothing missing.
 - 2026-12-31, PR \#4 \(ainexur68\): the clocks' thread gets one wake for several kicks, with preemption off between the flag and the wake \(added here\). Frequencies and limits are unchanged. With the everyday settings the thread is parked. Host tests only; power and wake times on the tablet are not measured.
+- 2026-12-31, kernel 95e708e74f4687fd from memory: kern.tb321fu\_ipi\_auto=1 switches the calls between the cores to SGI after a test, and again after each full wake; one lost call ends it until the next start \(found after 499 us when lost on purpose\). Everyday deep sleep, depth 115: 45138 ms with the memory at rest for 34615 ms after camera use; with the automatic calls on, memory at rest for 35047 ms and on again by itself after a new test. Wi-Fi back, no core busy. Off by default; days of use are missing.
+- 2027-01-01: package/power/Tb321fuChargeWatch.h watches a charge limit in a sleep \(kern.tb321fu\_charge\_watch, tb-charge-watch; 1 by default, only with a limit set\). Limit 91 %, 89 % in the battery: one look after 61 s, then a pause at 90.00 %; a look took 11.6 s once. tests/chargewatch.cpp: 31,223 checks, 0 wrong. Mode 2 was never tried. USB hubs, keyboards and mice \(kern.tb321fu\_usb\_auto 0, 1, 2; package/usb\): written, 89 checks on a computer, not tried with a real hub.
 
 ### 完成条件 {#power-completion}
 
@@ -685,7 +701,7 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 当前范围 {#power-limits}
 
-- A charge limit is not watched during sleep: below it, or plugged in while asleep, the tablet charges past it until the wake. A weak port with a heavy load still draws on the battery during a pause. Not tried: taking the plug out and in during a pause. Android after a pause in macOS charges again \(87 to 88 % within three minutes, seen once\). The battery use of the deep sleep was measured once, from whole percents: 96 to 90 % in about 4.5 h without the cable, about 1.3 % an hour \(2026-12-28\). The main supplies cx and mx stay on; letting them go with the memory at rest froze the tablet beyond the watchdog. Sleep by cover was not tried with a cover.
+- Plugged in while it is already asleep, the tablet can charge past a limit until the wake; otherwise a limit is watched in a sleep. A weak port with a heavy load still draws on the battery during a pause. Not tried: taking the plug out and in during a pause. Android after a pause in macOS charges again \(87 to 88 % within three minutes, seen once\). The battery use of the deep sleep was measured once, from whole percents: 96 to 90 % in about 4.5 h without the cable, about 1.3 % an hour \(2026-12-28\). The main supplies cx and mx stay on; letting them go with the memory at rest froze the tablet beyond the watchdog. Sleep by cover was not tried with a cover.
 
 ### 下一步 {#power-next_action}
 
@@ -761,6 +777,8 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 - 2026-12-31: scripts/check-tb321fu-payload.py accepts tb-curve=0 to 3. With tb-curve=2 the everyday argument line of lab/args.sh and board.toml has 1,000 characters; the kernel's BOOT\_LINE\_LENGTH is 1,024.
 - 2026-12-31: scripts/check-tb321fu-payload.py accepts tb-clock and checks bin/raytracing when the package holds it.
 - 2026-12-31: .github/workflows/package.yml also applies patches/unixnu/rust-pac-rewrite-jump-tables.patch, which nativemetal 0028 needs. The workflow has not run with it.
+- 2026-12-31: scripts/check-tb321fu-payload.py knows the start arguments tb-gfault and diag \(0 or 1\), for finding faults and measuring only.
+- 2027-01-01: scripts/check-tb321fu-payload.py knows the start argument tb-charge-watch \(0, 1, 2\), the charge limit in a sleep. The image b1792d56 was made with the seven kernel patches of pull request 7, which patches/xnu-12377/series does not name.
 
 ### 完成条件 {#packaging-completion}
 
@@ -840,6 +858,9 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 - 2026-12-31: tests/speed.c with eight threads gives more after a deep sleep than after a start, as long as core 0 takes part. Two versions must be compared both before a sleep or both after one.
 - 2026-12-31: tests/join.c measures rounds of equal parts that wait for the slowest. tests/gpu/steps.sh runs the steps for nativemetal 0030 to 0033.
 - 2026-12-31, PR \#4 \(ainexur68\): tests/extras/wake-coalescing-test.py cuts the kick functions and the UFS slot pool out of the sources and runs them on the host: one wake for each round of kicks, made with preemption off; no wake without a waiter; a lost controller still wakes the waiters. It fails on the code before the pull request.
+- 2026-12-31: lab/pack-metal.sh with MORE set takes initproc-trace=1 and crash-trace=1 out of the start arguments one by one. It looked for both side by side; where CLOCK=1 had already taken out the first, the pair was not found and crash-trace=1 stayed. lab/remote.py and scripts/tb321fu-remote.py know the console word ipi 0 to 5.
+- 2027-01-01: new tests in tests/gpu for patches/nativemetal 0048 to 0096, tests/chargewatch.cpp, tests/extras/usbhub-test.cpp, and tests/usbsee, which says on the tablet what hangs on the USB port. lab/remote.py and scripts/tb321fu-remote.py know the console words watch and btrest. tb-gfault keeps 256 notes and names the part of the chip.
+- scripts/test-tb321fu-runtime-abi.py checks six host source-fragment groups with ASan/UBSan, including 768 modeled signed, unsigned, copied and tampered descriptors. The original Block test fails and the patched test passes; the linked arm64e implementation contains the required AUTDA/PACDA. The host model is not hardware PAC verification.
 
 ### 完成条件 {#diagnostics-completion}
 
@@ -856,6 +877,6 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#diagnostics-evidence}
 
-按下一步操作收集证据。
+- `source`: [2027-01-01: as submitted, two of the six tests did not compile on macOS \(user\_addr\_t is a type in its sys/types.h, and &lt;initializer\_list&gt; was missing\). With both mended all six pass there on the prepared XNU source of image b1792d56. Not run on Linux since.](https://github.com/PolCPP/unixnu-y700-gen3/blob/61b69d31060a789555f9228fd11c76680eba4edb/scripts/test-tb321fu-runtime-abi.py)
 
 </div>

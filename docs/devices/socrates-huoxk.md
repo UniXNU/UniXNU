@@ -6,7 +6,7 @@
 
 Redmi K60 Pro 的 iOS 27.0.1、16 KiB 设备仓库整理基线。
 
-Source record: [porting.toml](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/porting.toml), `58e5862f3a7d63389a6559149324be3bceb981c2`.
+Source record: [porting.toml](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/porting.toml), `de461fafc89b8b51b4052b9801831b0d3ecd8311`.
 
 This page is generated from the device record.
 
@@ -67,7 +67,7 @@ Components: `AdrenoFirmware`, `AdrenoPM4`, `ArmSmmu4K`, `Sm8550Platform`, `Virti
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [Socrates 设备配置已解析为 iOS 27.0.1（24A446）、arm64e、16 KiB。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/board.toml)
+- `source`: [Socrates 设备配置已解析为 iOS 27.0.1（24A446）、arm64e、16 KiB。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/board.toml)
 
 ## Firmware and boot {#firmware}
 
@@ -108,7 +108,7 @@ Components: `DarwinBoot`, `ShengPreflight`, `XnuPrelink`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [保留板级固件取材清单。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/proprietary-files.txt)
+- `source`: [保留板级固件取材清单。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/proprietary-files.txt)
 - `source`: [发布的 Socrates 板级 DSC、FDF、内存映射与固件配置。配套 DTB 校验通过，完整固件构建和实机复测待完成。](https://github.com/huoxk/uefi-socrates/tree/f4c67d3fe15f61e00888e546769baff7b56d90a3)
 
 ## CPU and interrupts {#cpu}
@@ -147,7 +147,7 @@ Components: `ArmCpu`.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [保留本地 Socrates CPU 配置。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/configs/socrates_ios27_defconfig)
+- `source`: [保留本地 Socrates CPU 配置。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/configs/socrates_ios27_defconfig)
 
 ## Memory and DMA {#memory}
 
@@ -186,7 +186,7 @@ Components: `ArmDTPlatform`.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [保留板级设备树及内存描述。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/dts/socrates.dts)
+- `source`: [保留板级设备树及内存描述。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/dts/socrates.dts)
 
 ## Storage and root {#storage}
 
@@ -227,7 +227,7 @@ Components: `AppleKeyStoreState`, `RamBlock`, `ShengUfs`, `VerifiedRoot`.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [固定基线上的六个补丁文件与日常版驱动源码一致。主机模型测试通过，存储归档和驱动编译检查均使用同一份补丁后源码。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/patches/ShengUfs/socrates.patch)
+- `source`: [固定基线上的六个补丁文件与日常版驱动源码一致。主机模型测试通过，存储归档和驱动编译检查均使用同一份补丁后源码。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/patches/ShengUfs/socrates.patch)
 
 ## Display {#display}
 
@@ -259,6 +259,7 @@ Components: `GopFramebuffer`.
 - E16JD 实机确认屏幕旋转，E16JF 实机确认听筒通话遮挡熄屏、移开亮屏。SpringBoard 读取 SocAccelerometer 和 SocCallProximity。免提和蓝牙仅验证主机判断逻辑。
 - E16JO 测试镜像在 SSC 确认 pickup 订阅后停止熄屏连续加速度采样。三次拿起均在 DSP 事件后通过姿态判断，静置时采样计数保持不变。当时开关同步返回 0xe00002e2。
 - E16JQ-L10n 实机确认显示与亮度页面有抬起唤醒开关，中文显示恢复。关闭后的底层订阅、重启保持和待机功耗尚未实测。
+- E16M18 起 SocratesUI.m 增加 InCallService 加载分支与 CallRoute.inc 切换听筒/免提，Proximity.h 联动免提状态避免遮挡误熄屏，ShengQrtr.c 为 ADSP 注册 QMI\_SERVREG\_NOTIF 0x42:b401。
 
 ### Completion criteria {#display-completion}
 
@@ -274,7 +275,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `source`: [保存 M11 OLED 背光驱动、最低亮度下限与唤醒重同步逻辑，配套 UniXNUBacklight.dylib 挂载与 CoreBrightness 息屏防置零补丁。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/package/AppleARMBacklight.cpp)
+- `source`: [保存 M11 OLED 背光驱动、最低亮度下限与唤醒重同步逻辑，配套 UniXNUBacklight.dylib 挂载与 CoreBrightness 息屏防置零补丁。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/package/AppleARMBacklight.cpp)
 
 ## Input {#input}
 
@@ -318,8 +319,8 @@ Components: `QcomGeniSpi`, `ShengHidInput`, `ShengNovatekTouch`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [Goodix 在更新触点数前记录单指持续时间，单独触摸不启动马达。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/package/GoodixTouchProbe.cpp)
-- `source`: [原版及已应用边缘手势补丁的 HID 源码均通过 arm64e 对象编译、触摸和电源键主机测试。用 475 帧历史样本回放检查三种姿势和九轴数据转换。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/patches/ShengHidInput/socrates.patch)
+- `source`: [Goodix 在更新触点数前记录单指持续时间，单独触摸不启动马达。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/package/GoodixTouchProbe.cpp)
+- `source`: [原版及已应用边缘手势补丁的 HID 源码均通过 arm64e 对象编译、触摸和电源键主机测试。用 475 帧历史样本回放检查三种姿势和九轴数据转换。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/patches/ShengHidInput/socrates.patch)
 
 ## GPU {#gpu}
 
@@ -359,7 +360,7 @@ Components: `Adreno740`, `NativeMetal`.
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [保存本机 GPU 构建配置改动。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/scripts/build-adreno740-kits.py)
+- `source`: [保存本机 GPU 构建配置改动。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/scripts/build-adreno740-kits.py)
 
 ## Network {#network}
 
@@ -387,6 +388,7 @@ Components: `Ath12kWifi`, `QcaBluetooth`, `QcomDwc3`.
 - 工作区实机已可正常开启 Wi-Fi 并扫描到周围网络；本仓库整理后尚未重新构建验证关联与吞吐。
 - E16OC/E16OE/E16OF 实机验证：QcomDwc3.cpp 启动时由 /chosen/chip-id 与 unique-chip-id 动态生成 24 位十六进制 UDID 写入 IOPlatformSerialNumber 与 serialNumber，修复 Mac usbmuxd 信任配对 EINVAL；QcomUcsi.h 与 qcom\_dwc3\_vbus\(\)/cableChanged\(\) 修复单次 UCSI 命令超时锁死及小米墙充 ↔ Mac 电脑热插拔重枚举恢复。
 - 光感接入复用板级构建脚本。对比 41ffe3a，USB、Wi-Fi 和蓝牙的启动参数、驱动选择和版本均保持不变。
+- E16M21 起 WifiNet.cpp 增加熄屏期间 30 秒 Wi-Fi 扫描节流（native\_legacy\_panel\_off 非零时延后返回缓存扫描结果，避免每 5 秒射频扫描耗电）。
 
 ### Completion criteria {#network-completion}
 
@@ -402,8 +404,8 @@ Components: `Ath12kWifi`, `QcaBluetooth`, `QcomDwc3`.
 
 ### Evidence {#network-evidence}
 
-- `source`: [USB 编译步骤仅选择板级源码，缺少源码或共享头文件时停止。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/scripts/build-gop-legacy-display-27.py)
-- `source`: [保留 WCN7850 PMIC、电源轨电压与 PCIe0 PHY 电源轨适配。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/package/WifiProbe.cpp)
+- `source`: [USB 编译步骤仅选择板级源码，缺少源码或共享头文件时停止。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/scripts/build-gop-legacy-display-27.py)
+- `source`: [保留 WCN7850 PMIC、电源轨电压与 PCIe0 PHY 电源轨适配。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/package/WifiProbe.cpp)
 
 ## Audio {#audio}
 
@@ -437,6 +439,7 @@ Components: `NativeIOA2Audio`.
 - E16IA 开发工作区使用 UniXNU-sheng 7ef60815836d540da312697b89712956094d2a77、UniXNU 6a8a3639b16b2bae452034e3701b03d8d9a4b111、SM8550 common 69cbd21c3b1172c7f5263ac5720302331170791c 和 NativeIOA2Audio b96ef3d69b65cd8a63dbb682481dc4711539c235，含本地修改。移植前公开设备基线为 7fcb5833dc8fba6b7b93cda0fae2b276124d6d5d。
 - MPSS 服务定位表新增 avs/audio 和 avtimer/avtimer。SocratesVoiceReach.h 提供 VCPM 双向语音图构建代码，双向通话出声与录音仍需单独验证。
 - E16JF 的 AdspProbe 在 GLINK 轮询后处理传感器订阅。显示状态变化通过工作线程更新订阅，通话时保留距离事件。未改变通话音频路径。
+- E16M23 起 AdspProbe.cpp 增加 socrates\_ipcc\_sleep\_enter/should\_wake/leave/resume，在 S3 休眠期间屏蔽 LPASS/AOP 三个门铃，仅放行 Modem（client 2）唤醒 SPI 229。
 
 ### Completion criteria {#audio-completion}
 
@@ -452,9 +455,9 @@ Components: `NativeIOA2Audio`.
 
 ### Evidence {#audio-evidence}
 
-- `source`: [主机测试覆盖 5904 组 IOA2 环形缓冲区时序、90 组探测场景及故障保护。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/package/tests/socrates_haptics_host.py)
-- `source`: [校验 Mach 时基换算、48 kHz 帧间隔、24 小时累计值和定时器取整与饱和。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/development/haptics/test_clock.py)
-- `source`: [E16G 历史实机已确认播放与录音。整理后的标准打包尚未验证。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/development/e16g/README.md)
+- `source`: [主机测试覆盖 5904 组 IOA2 环形缓冲区时序、90 组探测场景及故障保护。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/package/tests/socrates_haptics_host.py)
+- `source`: [校验 Mach 时基换算、48 kHz 帧间隔、24 小时累计值和定时器取整与饱和。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/development/haptics/test_clock.py)
+- `source`: [E16G 历史实机已确认播放与录音。整理后的标准打包尚未验证。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/development/e16g/README.md)
 
 ## Power {#power}
 
@@ -481,6 +484,7 @@ Components: `NativeIOA2Audio`.
 - 保留已有板级配置，电源适配结果待重新归档。
 - E16OD/E16OE 实机验证：ShengBattery.cpp 将默认 USB SDP 输入限流提升至 1500 mA（支持 Mac Type-C 6 W 边连边充），并在 socrates 上回退至 ADSP 真实电池温度与 JEITA 保护（解除 sheng ADC5 虚拟温度误锁 300 mA，MiPPS 墙充实测 35 W+ 正常激活）。
 - 自动亮度开启时，手动拖动后至少保持 30 秒，随后需环境光持续越过阈值。熄屏时停止面板调光，唤醒后优先恢复稳定亮度。
+- E16M22/E16M23 实机验证：ShengSleep.cpp 启用 iOS 27 S3 深度休眠（platform-sleep=1，副核 PSCI CPU\_OFF，CPU0 PSCI 0x40000004）并接入 AdspProbe IPCC 唤醒过滤，实测 entries=18 total\_ms=439925 last\_ms=74737 fail=0 sp=0。
 
 ### Completion criteria {#power-completion}
 
@@ -496,7 +500,7 @@ Components: `NativeIOA2Audio`.
 
 ### Evidence {#power-evidence}
 
-- `source`: [保留已有板级配置，电源适配结果待重新归档。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/board.toml)
+- `source`: [保留已有板级配置，电源适配结果待重新归档。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/board.toml)
 
 ## Image assembly {#packaging}
 
@@ -533,7 +537,7 @@ Components: `NativeIOA2Audio`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [采用主仓库的通用 package.sh，单一 iOS 目标通过 board.toml 选择。手动工作流只检查构建计划。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/scripts/package.sh)
+- `source`: [采用主仓库的通用 package.sh，单一 iOS 目标通过 board.toml 选择。手动工作流只检查构建计划。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/scripts/package.sh)
 
 ## Diagnostics {#diagnostics}
 
@@ -561,6 +565,7 @@ Components: `QcomIris`.
 - E16IA 的 \[haptics\] 增加探测次数、失败阶段、配置采样、轻触与长按计数，以及驱动码回读匹配次数。
 - BootLog 增加 \[brightness\] 的手动亮度、自动模式与校验字段，并记录光感启动条件、传感器服务和 M11 刷新状态。
 - E16JF 的 BootLog 增加 \[sensors\] prox1031 原始事件与各辅助传感器的启停、拒收和采样计数。可结合 SpringBoard 的 \[SocProx\] 区分距离变化和听筒路由判断。
+- E16M20–E16M23 起 BootWatchdogPolicy.c 启用 wifi-aspm=1 native-ufs-ah8=15 armcpu-psci-idle=2 armcpu-edge=1 platform-sleep=1 并禁用崩溃循环守护进程 com.apple.aonsensed。
 
 ### Completion criteria {#diagnostics-completion}
 
@@ -576,7 +581,7 @@ Components: `QcomIris`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [保留持久日志和诊断源码。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/package/BootLog.c)
+- `source`: [保留持久日志和诊断源码。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/package/BootLog.c)
 
 ## cellular {#cellular}
 
@@ -600,21 +605,22 @@ Components: `QcomIris`.
 - E16MG–E16NY 开发版已完成 MPSS/IPA v5.5 冷启动、只读 RMTFS/TFTP 服务、QcomSdx70Baseband CommCenter 桥接、双卡 5G/4G 注册与信号格显示，以及 4 字节 QMAPv1 IPA WAN 数据面（含 31 ms HOLB 定时器与持续无线电状态轮询），实测可通过蜂窝网络浏览网页与加载视频。
 - 基带桥接接入 IMS DCM（QMI 0x302，双卡分别使用 QMAP mux 5 和 6），初始化两路 VOICE 状态。构建时 QcomImsBearer.inc 来自共享的 QcomSdx70Baseband 驱动。
 - E16JF 通话版通过 VoiceLease.inc 只读查询通话授权，在系统未识别听筒时参考 DSP 阶段和免提标记。基础音频源码缺少所需通话接口，单独构建时不发布 SocCallProximity。
+- E16M18–E16M25 开发版已接入 QMI\_SERVREG\_NOTIF、InCallService 免提路由（development/socrates-ui/CallRoute.inc）并修正 WCD9385 通话麦克风增益。SIM 1（460-01）在 5G NR（kRatNR）下实测通话同时上网（VoNR），基带上层日志确认 IMS supported=3（Voice+Sms）与 SMS over IMS is supported and set by baseband。
 
 ### Completion criteria {#cellular-completion}
 
-- 补齐 SMS-over-IMS 短信、IMS 注册、VoLTE/VoNR 电话拨接及双向通话音频。
+- 验证 SIM 2 的 IMS 注册与通话、纯 4G VoLTE 通话及 SMS-over-IMS 收发。
 
 ### Current limits {#cellular-limits}
 
-- 短信、IMS 注册与语音通话尚未完成；目前实机结果来自本地 16K 开发版构建。
+- SIM 2 的 new imsPref 为 None，纯 4G VoLTE 及 VoWiFi/视频通话/紧急呼叫尚未验证；目前实机结果来自本地 16K 开发版构建。
 
 ### Next action {#cellular-next_action}
 
-- 实机核对双卡 IMS 承载、注册与呼叫状态，再分别验证 SMS-over-IMS 和 VoLTE/VoNR 的双向音频。
+- 验证 SIM 2 的 IMS 承载与通话，以及切换至纯 4G（LTE）驻网后的 VoLTE 通话。
 
 ### Evidence {#cellular-evidence}
 
-- `source`: [记录同板基带保留区和移动数据、通话的独立验收路径。](https://github.com/huoxk/UniXNU-socrates/blob/58e5862f3a7d63389a6559149324be3bceb981c2/development/baseband/README.md)
+- `source`: [记录同板基带保留区和移动数据、通话的独立验收路径。](https://github.com/huoxk/UniXNU-socrates/blob/de461fafc89b8b51b4052b9801831b0d3ecd8311/development/baseband/README.md)
 
 </div>

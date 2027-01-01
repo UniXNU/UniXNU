@@ -10,7 +10,7 @@ summary = "XREAL Android XR Puck (Aura), Qualcomm SXR2330P. visionOS 27.2.1 (24N
 id = "configuration"
 status = "implemented"
 components = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "SoftwareAES"]
-paths = ["board.toml", "feeds.toml", "unixnu.lock", "local.toml.example", "configs/**", "patches/**", "prelink/**", ".gitignore", ".github/**", "scripts/axrpuck_aes.py", "scripts/software-aes-24A446.json", "package/AxrpuckAes.cpp", "package/prelink-regression-24A446.json"]
+paths = ["board.toml", "feeds.toml", "unixnu.lock", "local.toml.example", "configs/**", "scripts/check-loader.py", "patches/**", "prelink/**", ".gitignore", ".github/**", "scripts/axrpuck_aes.py", "scripts/software-aes-24A446.json", "package/AxrpuckAes.cpp", "package/prelink-regression-24A446.json"]
 inputs = ["niobe SoC from UniXNU-niobe-common (sibling checkout).", "OS profile visionos-27.2.1-24N124: visionOS 27.2.1 userspace; the kernel links Apple's kexts from the iPadOS 27.0.1 (24A446) kernel collection.", "The visionOS IPSW for RealityDevice14,1, supplied by the builder."]
 configuration = ["board.toml selects the components, kernel archives, prelink roots, the xnu-12377 patch series and the N301 identity in the ADT; axrpuck_defconfig sets the kernel options."]
 procedure = ["./unixnu defconfig axrpuck_defconfig -D ../UniXNU-axrpuck; ./unixnu status --json -D ../UniXNU-axrpuck"]
@@ -32,6 +32,8 @@ evidence = [
   { kind = "source", reference = "patches/xnu-12377/niobe-panic-told.patch", result = "tmp/v597-sway.img stopped with an empty panic log, a panic within a panic. The patch is built and linked in both kernels and boots (v598); no panic has used it yet." },
   { kind = "source", reference = "board.toml", result = "v600: a pinch draws in Freeform. text_fixups lets its isVirtualDevice say yes; before, its own debug lines said the pen refuses a finger touch, and the canvas moved." },
   { kind = "source", reference = "board.toml", result = "AppleGameControllerPersonality is in the kernel collection: without it a paired DualSense had no driver (AppleUserHIDEventDriver start fail) and gamecontrollerd saw no gamepad." },
+  { kind = "source", reference = "patches/xnu-12377/niobe-driver-segments.patch", result = "Our drivers' code, constants and data lie in segments of their own in the holes of left-out kexts; v682 boots with 1.8 MB instead of 2.5 KB left for kernel code" },
+  { kind = "source", reference = "scripts/check-loader.py", result = "Runs DarwinBoot's ParseKernel on the host; names the line that refused the first v682 kernel" },
 ]
 
 [[area]]
@@ -55,6 +57,7 @@ evidence = [
   { kind = "source", reference = "sources/sources.toml", result = "Adreno830.patch and QcomIris.patch renewed on 2026-12-30; fetch.py rebuilds both from their public bases to the same trees." },
   { kind = "source", reference = "sources/QcomIris.patch", result = "VtHost keeps the device session open after a dfin: the host test scrubs through 24 pictures without a new session, where the 18th was dropped before." },
   { kind = "source", reference = "sources/QcomIris.patch", result = "Renewed for the change to VtHost.cpp; fetch.py builds the same tree." },
+  { kind = "source", reference = "sources/XnuPrelink.patch", result = "Places __DRV_EXEC, __DRV_CONST and __DRV_DATA in the largest free run; fetch.py makes the recorded tree" },
 ]
 
 [[area]]
@@ -137,6 +140,9 @@ evidence = [
   { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Dwc3.c", result = "The block bridge's descriptors and transfers are unchanged by the optional mouse and keyboard: tests/test_block.c passes as before." },
   { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Dwc3.c", result = "v643: the block bridge installs apps before and after connections with the mouse and keyboard." },
   { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Dwc3.c", result = "The block bridge's device is back unchanged after the port was a game controller (tests/test_pad.c)." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Dwc3.c", result = "The microphone's transfers and sound lie in buffers that the block and vendor endpoints never use; test_block and test_superspeed pass, and files went over the cable on v677 while it was there." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Dwc3.c", result = "The headset's ring and sound lie behind the short answers in the buffer of endpoint 5, only while the port is a controller; the block tests pass." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Dwc3.c", result = "The headset's sound lies behind short messages of endpoints 1, 3, 4 and 5, only while the port is a controller; block tests pass." },
 ]
 
 [[area]]
@@ -201,6 +207,9 @@ evidence = [
   { kind = "source", reference = "xr/AxrpuckHandMenu.h", result = "A gaze resting on the hand menu waits just above it until a press, and with the palm open visionOS is told of the fingers half a metre lower. Before, the button turned away from whoever looked at it, and Home took the fingertips beside it for a touch and cancelled the pinch. With a simulated hand and the buttons in the line of sight: none of 8 presses of Control Center on v665, all 7 of it and all 6 of Home on v671." },
   { kind = "source", reference = "xr/AxrpuckHandMenu.h", result = "Real fingers open before a press of the hand menu is over (133 to 166 ms against 194), and their tips go some centimetres then; until its end visionOS now sees them where they touched. In the picture that brings up Home the fingers are told lower already: one picture beside it was a touch that visionOS held on to (no press of Home counted in one boot of v674). The gaze's ring is not drawn while it waits beside the menu. Made-up hand on v675: 6 of 6 presses of Home, 5 of 5 of Control Center." },
   { kind = "source", reference = "xr/AxrpuckHandMenu.h", result = "With the back of the hand up the fingertips are told lower too. A wearer's index fingertip was 1 to 4 cm beside and 1 to 5 cm behind Control Center's button before every press (recorded joints, v675), a finger pushed through it for visionOS. Made-up hand with its fingertips there, same presses: Control Center 0 of 6 on the code before (v676-before), 6 of 6 with this (v676-test). A pinch counts for the button only with the head pointed at it, and is dropped when it points at the hand, as a wearer describes Vision Pro. The menu goes when the hand leaves the place where it came to rest by 12 cm. Not yet tried by the wearer." },
+  { kind = "source", reference = "package/AxrpuckDpIn.cpp", result = "Writes of type 4 to kern.axrpuck_dpin are sound for the USB microphone at the other end; the view says whether it is there and whether it is recorded." },
+  { kind = "source", reference = "package/AxrpuckDpInSound.cpp", result = "What a console plays on the emulated headset goes into the ring of the display's sound, so the app plays it the same way." },
+  { kind = "source", reference = "package/AxrpuckDpIn.cpp", result = "dpin-console=1 gives a computer the controller, for tests without a console; off by default." },
 ]
 
 [[area]]
@@ -232,13 +241,15 @@ evidence = [
   { kind = "source", reference = "xr/AxrpuckHandMenu.h", result = "The palm menu: a second press within half a second of the first is not counted, since it closed what had just opened, and a pinch right after the menu came is an ordinary pinch. Tested on 2026-12-29 (v614) with a made-up hand whose fingers bounce: four presses, four second ones ignored." },
   { kind = "source", reference = "package/AxrpuckButtons.cpp", result = "The date comes from the power chip's running counter (pmk8550 rtc, read only: four bytes with one command, twice, and only when both agree) and an offset kept on the Data volume. Without a network the puck was days behind, and new pictures sorted under old dates; on v651 without a network a film got the real time." },
   { kind = "source", reference = "package/AxrpuckGlassesUsb.cpp", result = "kern.axrpuck_recorder: how many GPU jobs visionOS's recorder has handed in, for the compositor's pacing (xr/AxrpuckPace.h); read 72 times a second on v655." },
+  { kind = "source", reference = "package/AxrpuckGlassesUsb.cpp", result = "The glasses' microphones (interface 11, 16 kHz, four channels): two microphones on each side, as they are. In a quiet room channels 1 and 2 correlated by 0.80, 3 and 4 by 0.89, the pairs by 0 to 0.3 (2026-12-31)." },
+  { kind = "source", reference = "package/AxrpuckGlassesUsb.cpp", result = "The microphones' USB periods are 4 ms long: 663344 frames in 40 s on v680, none late, none odd." },
 ]
 
 [[area]]
 id = "gpu"
 status = "implemented"
 components = []
-paths = ["package/AxrpuckGpu*", "scripts/build-axrpuck-gpu.py", "scripts/build-axrpuck-gpu-userspace.py", "scripts/prepare-axrpuck-gpu-inputs.py", "scripts/add-addon-dir.py", "scripts/replace-addon-entries.py", "scripts/data/**"]
+paths = ["package/AxrpuckGpu*", "scripts/build-axrpuck-gpu.py", "scripts/axrpuck_segments.py", "scripts/build-axrpuck-gpu-userspace.py", "scripts/prepare-axrpuck-gpu-inputs.py", "scripts/add-addon-dir.py", "scripts/replace-addon-entries.py", "scripts/data/**"]
 inputs = ["Adreno 831 (gen8_4_0, chip ID 0x44050100) with the device's own gen80000 SQE, GMU, AQE and zap firmware."]
 configuration = ["Adreno830 kernel driver from UniXNU-niobe-common with this board's glue; AdrenoMetal and Turnip in userspace, loaded from the GPU add-on."]
 procedure = ["Build with scripts/build-axrpuck-gpu.py and scripts/build-axrpuck-gpu-userspace.py, then boot with the GPU add-on."]
@@ -256,6 +267,7 @@ evidence = [
   { kind = "source", reference = "package/AxrpuckGpuBoard.cpp", result = "v601: the driver reads gpuss-0..7 (tsens1 sensors 5..12) and its governor runs the GPU at 576 to 753 MHz instead of a fixed 576. Film in full screen with an environment: 35 instead of 29 new window pictures a second, 17 instead of 38 ms old; six windows with an environment: 20 instead of 16. GPU at 65 C, no hang." },
   { kind = "source", reference = "scripts/build-axrpuck-gpu.py", result = "The DisplayPort input's two files are built into the board archive with the rest of the port's drivers; warnings are errors (v618 to v623)." },
   { kind = "source", reference = "sources/Adreno830.patch", result = "native_adreno_recorder_jobs counts the recorder's submissions (test_userclient). Its jobs on the interrupting ring were tried on v653: right times as well, but 2740 instead of 2080 switches in 10 s and the GPU 90 instead of 77 percent busy." },
+  { kind = "source", reference = "scripts/axrpuck_segments.py", result = "Renames the sections of libAdreno830.a; 72 pictures a second, Wi-Fi, Bluetooth and the codec test ran from there on v682" },
 ]
 
 [[area]]
@@ -319,7 +331,7 @@ evidence = [
 id = "audio"
 status = "planned"
 components = []
-paths = ["package/AxrpuckAudio*", "package/AxrpuckDpAudio*", "package/AxrpuckGpr*", "hal/**", "scripts/build-axrpuck-audio.py", "scripts/check-dpaudio-host.py"]
+paths = ["package/AxrpuckAudio*", "package/AxrpuckMicRing.h", "package/AxrpuckDpAudio*", "package/AxrpuckGpr*", "hal/**", "scripts/build-axrpuck-audio.py", "scripts/check-dpaudio-host.py"]
 inputs = ["No speaker on the puck; audio goes to the DisplayPort sink or the glasses."]
 configuration = ["aud=1 loads a CoreAudio driver with one 48 kHz output that measures the mix and discards it.", "dpaud=1 (with adsp=2 ucsi=1 dp=4) plays it over DisplayPort through the audio DSP, dpaud=2 a 30 s test tone first."]
 procedure = ["Boot with aud=1 and the audio add-on; trigger an interface sound and read the driver's peak meter."]
@@ -331,6 +343,9 @@ evidence = [
   { kind = "source", reference = "hal/AxrpuckAudio/README.md", result = "Null-sink CoreAudio driver." },
   { kind = "source", reference = "package/AxrpuckDpAudio.cpp", result = "DisplayPort playback through the ADSP: 48000 frames/s for nine minutes, no stall; the test tone was heard on the monitor and visionOS's own sound was recorded from the port." },
   { kind = "source", reference = "hal/AxrpuckAudio/AxrpuckAudioPlugin.m", result = "12 dB of make-up gain instead of 18, which was a little loud in the glasses (the user's wish)" },
+  { kind = "source", reference = "package/AxrpuckMicRing.h", result = "The microphones are on only while the ring is wanted: v678 booted with the stream running and the microphones off." },
+  { kind = "source", reference = "hal/AxrpuckAudio/AxrpuckAudioPlugin.m", result = "A second device, Digital Mic: audiomxd takes it and starts it with the speaker, as visionOS's one route plays and records (v677). MediaExperience is asked who records, and only then are the glasses' microphones on (v678: off after the boot). Not yet recorded by an app." },
+  { kind = "source", reference = "hal/AxrpuckAudio/AxrpuckMicReader.h", result = "12 ms of reserve for the microphones instead of 30, and more only after a gap; USB periods of 4 ms instead of 10 (v680)." },
 ]
 
 [[area]]
@@ -403,6 +418,9 @@ evidence = [
   { kind = "source", reference = "userspace/hands/main.cpp", result = "RECORD=1 keeps the joints of the last four minutes in a file, for doing a wearer's movements again. TILT and CURL make the made-up hand more like a real one; it no longer pinches before the menu is up, which opened an app." },
   { kind = "source", reference = "userspace/hands/main.cpp", result = "RECORD=1 writes the joints as lines of the USB log: the sandbox refused every folder tried on v675. Encoded and read back on the Mac; no wearer yet." },
   { kind = "source", reference = "userspace/hands/tests/hands_madeup.cpp", result = "BEHIND=1 puts the made-up fingertips where a wearer's were measured: the first made-up hand that brought the fault of Control Center back." },
+  { kind = "source", reference = "userspace/dpin/app/shape.swift", result = "Parts of the computer's picture: 4:3, 21:9, 32:9 and side-by-side 3D with an eye each, looked at on v676 with the cycle build. The microphone button and the pointer in a cropped picture are not yet tried by hand." },
+  { kind = "source", reference = "userspace/dpin/app/mic.swift", result = "Sound goes to the kernel as it comes, no longer every 10 ms; build.sh listen measures its age." },
+  { kind = "source", reference = "userspace/dpin/app/main.swift", result = "build.sh listen writes its lines into the app's Documents, because the log has no cable while a controller has it." },
 ]
 
 [[area]]
@@ -425,6 +443,7 @@ evidence = [
   { kind = "source", reference = "host/puck.sh", result = "puck.sh collects the log through any number of cable reconnects, as the DisplayPort input causes them; worn.py reads all logs of a start; abscene.sh compares two images in the same scene; visionos.txt lists the Display Input app for the Metal driver. All four used on 2026-12-28 and 2026-12-29 with v617 to v637." },
   { kind = "source", reference = "scripts/add-clock-fixups.py", result = "--earlier takes the table of an earlier add-on, and the build scripts of xr and userspace/apps keep the programs they patched before, so an image can be built without the volume of visionOS at hand; the table is byte for byte the one it had." },
   { kind = "source", reference = "host/tools/puck_dev/image.sh", result = "The Mac tools as of v655: image.sh without the volume of visionOS and with variables for single programs, recscene.sh for the cost of a recording, a2s.py for names from the index alone." },
+  { kind = "source", reference = "host/tools/puck_dev/checkkernel.py", result = "Mac tools copied: the room of every segment, names in the drivers' segments" },
 ]
 
 [[area]]
@@ -460,4 +479,9 @@ evidence = [
   { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Pad2.h", result = "The Switch 2 controller's protocol passes its tests (tests/test_pad2.c, tests/test_pad.c), and a Switch 2 on 23.6.0 paired with it and took its buttons on 2026-12-30." },
   { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Pad2.h", result = "The GameCube controller's descriptors, calibration and triggers pass tests/test_pad2.c. Not tried on a console." },
   { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Pad2.h", result = "A Switch 2 on 23.6.0 takes the GameCube controller with its analog triggers (user, 2026-12-31, v662)." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Dwc3.c", result = "A USB microphone next to the mouse and keyboard (isochronous EP 0x85): a Mac listed it, and recorded a 440 Hz tone for 60 s at the sent level without a break (v677, 2026-12-31). The same sound in the Pro Controller 2's headset socket has host tests only." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Dwc3.c", result = "v679: a Switch 2 takes the emulated Pro Controller's microphone and moves its own sound to that headset, even with the ears bit off. EP3 OUT now receives it, with the console's volume; host tests only so far." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/MicRing.h", result = "20 ms between the app and the USB microphone instead of 50: 25 s to a Mac on v680 without a gap; the app has the sound at most 12 ms after it was taken." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Dwc3.c", result = "DCFG speed 3 brought the controller up at high speed on the DWC_usb31; a Switch 2 then split the headset's sound into microframes and v680 heard an eighth. With 1 it is 12 Mbit/s: a Mac as the console sent 30044 packets in 30 s, 48 frames each, none empty, played without a gap (v681)." },
+  { kind = "source", reference = "drivers/QcomXnuUsbDebug/usb/Dwc3.c", result = "A Switch 2 plays its sound on the emulated headset of v681 while the microphone is on, and the Joy-Con's mouse is as before at full speed (user, 2026-12-31)." },
 ]

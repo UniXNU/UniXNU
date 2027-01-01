@@ -405,6 +405,8 @@ procedure = [
   "Inspect touch behavior through persistent logs or retained camera evidence without claiming a desktop milestone from input packets alone.",
 ]
 findings = [
+  "2027-01-01: With sensor HID donor authentication metadata, 76 consecutive slots showed acc=10 as=1/0 then 1/1 stg=10 sub=18 call=0. Accelerometer startup recovered; sample delivery remains unverified.",
+  "2027-01-01: In the follow-up boot, 76 consecutive slots showed acc=6 as=0/0 stg=6 sub=16 call=104. The last marker precedes IOHIDDevice::start; no descriptor or return marker was observed. COM3 continued to 176.486301s.",
   "2027-01-01: One instrumented fixedargs boot recorded stg=6 sub=16 call=104 in slots 3-78 (6-156s), all six ok/open pairs zero. IOHIDResource matched; the last published site covers the first accelerometer start call and its return interval. COM3 continued to 156.343389s. No desktop confirmed.",
   "2027-01-01: COM3 ended at 28.174776s; persistent BootLog continued with SNS-HID stg=6 and no successful device starts recorded. No desktop was confirmed.",
   "The board kit owns the Goodix Berlin protocol code, TouchBoard mapping and TouchProbe integration. The device patch series contains the peridot touch probe hook.",
@@ -467,6 +469,20 @@ reference = "docs/device-tests/20261231-unified.md"
 result = "Unified verification record: two temporary boots of image a8d935e4fad7 on device cbaedb69 returned to Android without a fresh persistent BootLog or CDC serial output; sensor-hid telemetry and startup hang status remain unverified."
 command = "PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 python -B scripts/peridot-timed-test.py --serial cbaedb69 --boot a8d935e4fad7335cf09c55a0aa430486f8bb89971bf90c2ccb47deea6ac8ae90 --artifact-dir F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/images --source-kernel F:/other_project/UniXNU-Group/.unixnu-work/artifacts/20261231-unified-verify/evidence/kernel.macho --host-deadline-seconds 600"
 revision = "1c406dab70425fe911cc34bbdb14bde4b81f16c4"
+
+[[area.evidence]]
+kind = "device"
+reference = "docs/device-tests/20270101-sensor-abi.md"
+command = "python -B -u F:/other_project/UniXNU-Group/.unixnu-work/scratch/task_af7f16091c26-r1-dc56b353/test.py boot"
+revision = "e89f6d39e26009eac1e1f7a6be4dacbf946fb200"
+result = "Base plus reviewed sensor ABI patch. Fresh boot_id 433936883, slots 3-9 acc=10 as=1/0, slots 10-78 acc=10 as=1/1. No kernel panic signature observed. Sampling unverified."
+
+[[area.evidence]]
+kind = "device"
+reference = "docs/device-tests/20270101-acc-start.md"
+command = "python -B -u F:/other_project/UniXNU-Group/.unixnu-work/scratch/task_c35418ccd993-r1-f66247bb/test.py boot"
+revision = "806e2f8fdf3ec1ca3c0ccd6665401ad3be328368"
+result = "Base plus reviewed acc instrumentation. Fresh boot_id 435442549, slots 3-78 acc=6 as=0/0, no confirmed accelerometer start or specific failure code. COM3 311848 bytes."
 
 [[area.evidence]]
 kind = "device"

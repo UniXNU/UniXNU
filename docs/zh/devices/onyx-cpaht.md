@@ -6,7 +6,7 @@
 
 Evidence-first Redmi Turbo 4 Pro \(onyx\) reconstruction retargeted to iOS 16.5.1 \(XNU 8796\); no device boot is claimed.
 
-源记录: [porting.toml](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/porting.toml), `6ecead31ae6ce3130ac04f0eb8124edf1b62b97d`.
+源记录: [porting.toml](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/porting.toml), `005eb8e072dfe7e2d016a04c8ce37ba370751331`.
 
 本页按设备记录自动生成。
 
@@ -92,7 +92,7 @@ Evidence-first Redmi Turbo 4 Pro \(onyx\) reconstruction retargeted to iOS 16.5.
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Records pinned vendor source and the missing local SoC inputs.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/ONYX-REBUILD.md)
+- `source`: [Records pinned vendor source and the missing local SoC inputs.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/ONYX-REBUILD.md)
 
 ## 固件与启动 {#firmware}
 
@@ -171,9 +171,9 @@ Evidence-first Redmi Turbo 4 Pro \(onyx\) reconstruction retargeted to iOS 16.5.
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [Records the source baseline versus uncommitted diff, example gate, unresolved firmware-DTB input, host acceptance criteria, QR scope and no-successful-boot status.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/TAKEOVER-UEFI.md)
-- `source`: [Existing black-screen fastboot boot observation is explicitly a failure/unobserved result, not a UEFI boot.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/DEVICE-DIAGNOSTIC-FAILURE.md)
-- `source`: [Records the temporary host firmware integration evidence and remaining menu/device verification.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/QR-ADVANCED-LOGGER-INTEGRATION.md)
+- `source`: [Records the source baseline versus uncommitted diff, example gate, unresolved firmware-DTB input, host acceptance criteria, QR scope and no-successful-boot status.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/TAKEOVER-UEFI.md)
+- `source`: [Existing black-screen fastboot boot observation is explicitly a failure/unobserved result, not a UEFI boot.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/DEVICE-DIAGNOSTIC-FAILURE.md)
+- `source`: [Records the temporary host firmware integration evidence and remaining menu/device verification.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/QR-ADVANCED-LOGGER-INTEGRATION.md)
 
 ## CPU 与中断 {#cpu}
 
@@ -247,9 +247,9 @@ Evidence-first Redmi Turbo 4 Pro \(onyx\) reconstruction retargeted to iOS 16.5.
 
 ### 证据 {#memory-evidence}
 
-- `source`: [KernelSU read-only capture records runtime identity, memory/reg tuples, initrd start/end and /proc/iomem reservation.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/RUNTIME-ANDROID17.md)
-- `source`: [All 22 measured windows, the ADT single-range constraint, the chosen 8 GiB window and its two runners-up, the DarwinBoot window, and the six negative tests that keep the choice honest.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/BOOT-WINDOW.md)
-- `source`: [Builds the payload ADT from the same DTS and board.toml through unixnu.devicetree.generate, then searches every /chosen value \(dram-base, dram-size, darwinboot-memory-size, chip-id, unique-chip-id, intc, cpu0\) in the bytes; --board takes a mutated copy so the checker can be checked.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/scripts/adt_handoff.py)
+- `source`: [KernelSU read-only capture records runtime identity, memory/reg tuples, initrd start/end and /proc/iomem reservation.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/RUNTIME-ANDROID17.md)
+- `source`: [All 22 measured windows, the ADT single-range constraint, the chosen 8 GiB window and its two runners-up, the DarwinBoot window, and the six negative tests that keep the choice honest.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/BOOT-WINDOW.md)
+- `source`: [Builds the payload ADT from the same DTS and board.toml through unixnu.devicetree.generate, then searches every /chosen value \(dram-base, dram-size, darwinboot-memory-size, chip-id, unique-chip-id, intc, cpu0\) in the bytes; --board takes a mutated copy so the checker can be checked.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/scripts/adt_handoff.py)
 
 ## 存储与根卷 {#storage}
 
@@ -323,8 +323,8 @@ Evidence-first Redmi Turbo 4 Pro \(onyx\) reconstruction retargeted to iOS 16.5.
 
 ### 证据 {#display-evidence}
 
-- `source`: [Every display constant this port uses, with the device-tree property it came from, the register table's upstream source, and the three things that remain unmeasured.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/DISPLAY-FACTS.md)
-- `source`: [Machine-readable: MDP base and size, seven pipe offsets, pipe types, pipe register block size, CTL/mixer/INTF/DSPP/WB/DSC offsets, DSI0/1 ctrl and PHY windows, and both display GDSC addresses with their regulator names and retain-regs flags.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/inputs/display-facts.json)
+- `source`: [Every display constant this port uses, with the device-tree property it came from, the register table's upstream source, and the three things that remain unmeasured.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/DISPLAY-FACTS.md)
+- `source`: [Machine-readable: MDP base and size, seven pipe offsets, pipe types, pipe register block size, CTL/mixer/INTF/DSPP/WB/DSC offsets, DSI0/1 ctrl and PHY windows, and both display GDSC addresses with their regulator names and retain-regs flags.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/inputs/display-facts.json)
 
 ## 输入 {#input}
 
@@ -635,7 +635,7 @@ Evidence-first Redmi Turbo 4 Pro \(onyx\) reconstruction retargeted to iOS 16.5.
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [Reviews the hash-bound 0031 raw capture; power state and branch progress remain inconclusive. Retracts the unsupported ce93bc8 interpretation.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/bringup/gdsc-observation-review-20261206.json)
+- `source`: [Reviews the hash-bound 0031 raw capture; power state and branch progress remain inconclusive. Retracts the unsupported ce93bc8 interpretation.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/bringup/gdsc-observation-review-20261206.json)
 
 ## ios16-profile {#ios16-profile}
 
@@ -680,9 +680,9 @@ Evidence-first Redmi Turbo 4 Pro \(onyx\) reconstruction retargeted to iOS 16.5.
 
 ### 证据 {#ios16-profile-evidence}
 
-- `source`: [Records why iOS 16 needs its own profile, the measured IPSW values, the eleven REQUIRED\_ inputs and the rebase scale.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/IOS16-PROFILE.md)
-- `source`: [Records the boot header, kernel payload type, dtbo layout and text\_offset facts read from the factory archives.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/STOCK-IMAGE-FACTS.md)
-- `source`: [Records the eight porting steps as they stand on this board and the ordered next actions.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/PORT-PLAN.md)
+- `source`: [Records why iOS 16 needs its own profile, the measured IPSW values, the eleven REQUIRED\_ inputs and the rebase scale.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/IOS16-PROFILE.md)
+- `source`: [Records the boot header, kernel payload type, dtbo layout and text\_offset facts read from the factory archives.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/STOCK-IMAGE-FACTS.md)
+- `source`: [Records the eight porting steps as they stand on this board and the ordered next actions.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/PORT-PLAN.md)
 
 ## offline-selfcheck {#offline-selfcheck}
 
@@ -722,8 +722,8 @@ Evidence-first Redmi Turbo 4 Pro \(onyx\) reconstruction retargeted to iOS 16.5.
 
 ### 证据 {#offline-selfcheck-evidence}
 
-- `source`: [Records the last run, each check's source of truth and the two mismatches it caught.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/SELFCHECK.md)
-- `source`: [Machine-readable result of that run: 10 pass, 0 fail, 1 skip, 1 info.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/inputs/selfcheck.json)
+- `source`: [Records the last run, each check's source of truth and the two mismatches it caught.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/SELFCHECK.md)
+- `source`: [Machine-readable result of that run: 10 pass, 0 fail, 1 skip, 1 info.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/inputs/selfcheck.json)
 
 ## device-facts {#device-facts}
 
@@ -766,9 +766,9 @@ Evidence-first Redmi Turbo 4 Pro \(onyx\) reconstruction retargeted to iOS 16.5.
 
 ### 证据 {#device-facts-evidence}
 
-- `source`: [Readable form of every measured value, with the three corrections it forced.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/DEVICE-FACTS.md)
-- `source`: [Machine-readable dump: identity, 21 DRAM windows, display map, panel timings, UFS and the darwin slot.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/inputs/device-facts/20261223T231855Z/facts.json)
-- `device`: [Read on onyx in Android 15 \(OS4.0.3.1.XOLCN\) over adb, root, read-only. device-facts PASS: 21 DRAM windows, panel dsi\_video\_mode, darwin slot yes; a deliberately corrupted window makes it FAIL with the exact index.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/inputs/device-facts/20261223T231855Z/SUMMARY.txt)
+- `source`: [Readable form of every measured value, with the three corrections it forced.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/DEVICE-FACTS.md)
+- `source`: [Machine-readable dump: identity, 21 DRAM windows, display map, panel timings, UFS and the darwin slot.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/inputs/device-facts/20261223T231855Z/facts.json)
+- `device`: [Read on onyx in Android 15 \(OS4.0.3.1.XOLCN\) over adb, root, read-only. device-facts PASS: 21 DRAM windows, panel dsi\_video\_mode, darwin slot yes; a deliberately corrupted window makes it FAIL with the exact index.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/inputs/device-facts/20261223T231855Z/SUMMARY.txt)
   Command: <code>scripts/collect-device-facts.sh; scripts/dt2dts.py; scripts/read-device-facts.py; python3 scripts/selfcheck.py</code>. Revision: `6bee52e7ef4c7ad69996f417d7fc6d1b47ab2cdb`.
 
 ## rebase-8796 {#rebase-8796}
@@ -813,12 +813,12 @@ Evidence-first Redmi Turbo 4 Pro \(onyx\) reconstruction retargeted to iOS 16.5.
 
 ### 证据 {#rebase-8796-evidence}
 
-- `host`: [56 entries: 44 applied strictly, 12 rejected; the 12 retried with GNU patch -F3 give 1 whitespace-only pass, 10 single-hunk conflicts and 1 SPTM path-generation conflict. Ten rewritten, then 56 of 56.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/inputs/series-8796.json)
+- `host`: [56 entries: 44 applied strictly, 12 rejected; the 12 retried with GNU patch -F3 give 1 whitespace-only pass, 10 single-hunk conflicts and 1 SPTM path-generation conflict. Ten rewritten, then 56 of 56.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/inputs/series-8796.json)
   Command: <code>sh scripts/try-series.sh /tmp/rebase/xnu-xnu-8796.121.2 ../UniXNU/profiles/arch/arm64/patches/xnu/series</code>. Revision: `783846b04cbe53d539c289d9645aef3ec59a54e3`.
-- `source`: [Readable form of both tables, the tag-availability finding, the dead patch and the ordered fix plan.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/REBASE-8796.md)
-- `host`: [make all exit 0 after 27 rounds. mach.release.bcm2837 9,035,376 B sha256 17157c0f3087a2d86c6956659d8369be79164cbdc52f9201e3154a5431a7f669, file reports Mach-O 64-bit executable arm64, \_\_TEXT at 0xfffffff007004000, \_\_PRELINK\_TEXT at 0xfffffff004004000, banner Darwin Kernel Version 22.5.0. All \_\_PRELINK\_\*/\_\_PLK\_\* segments are 0 bytes: a linkable kernel, not a bootable image.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/builds/RELEASE_ARM64_BCM2837/MANIFEST.txt)
+- `source`: [Readable form of both tables, the tag-availability finding, the dead patch and the ordered fix plan.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/REBASE-8796.md)
+- `host`: [make all exit 0 after 27 rounds. mach.release.bcm2837 9,035,376 B sha256 17157c0f3087a2d86c6956659d8369be79164cbdc52f9201e3154a5431a7f669, file reports Mach-O 64-bit executable arm64, \_\_TEXT at 0xfffffff007004000, \_\_PRELINK\_TEXT at 0xfffffff004004000, banner Darwin Kernel Version 22.5.0. All \_\_PRELINK\_\*/\_\_PLK\_\* segments are 0 bytes: a linkable kernel, not a bootable image.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/builds/RELEASE_ARM64_BCM2837/MANIFEST.txt)
   Command: <code>XNU_SRC=/tmp/rebase/xnu-xnu-8796.121.2 sh scripts/build-xnu-8796-macos.sh</code>. Revision: `783846b04cbe53d539c289d9645aef3ec59a54e3`.
-- `source`: [The twelve toolchain layers and three source patches, each tied to the error that forced it, plus an explicit list of what still separates this artifact from a boot.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/BUILD-8796.md)
+- `source`: [The twelve toolchain layers and three source patches, each tied to the error that forced it, plus an explicit list of what still separates this artifact from a boot.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/BUILD-8796.md)
 
 ## prelink-8796 {#prelink-8796}
 
@@ -862,12 +862,12 @@ Evidence-first Redmi Turbo 4 Pro \(onyx\) reconstruction retargeted to iOS 16.5.
 
 ### 证据 {#prelink-8796-evidence}
 
-- `host`: [10 pass / 0 fail. 65,319 pointer slots re-read from the image, 1,835 kernel symbols demanded and all present, 30 \_\_macho\_list entries inside \_\_PRELINK\_TEXT, 119 component segments clear of the kernel, 101,286 code words with 0 references into a native kernel segment, and the AMFI initializer 0xfffffff004706c54 carrying verbatim word 0xd103c3ff at an r-x address.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/inputs/prelink-audit.json)
+- `host`: [10 pass / 0 fail. 65,319 pointer slots re-read from the image, 1,835 kernel symbols demanded and all present, 30 \_\_macho\_list entries inside \_\_PRELINK\_TEXT, 119 component segments clear of the kernel, 101,286 code words with 0 references into a native kernel segment, and the AMFI initializer 0xfffffff004706c54 carrying verbatim word 0xd103c3ff at an r-x address.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/inputs/prelink-audit.json)
   Command: <code>.venv/bin/python scripts/audit-prelink-onyx.py</code>. Revision: `11cf8cd1b4b55460256c90985b1bca4fb6a6d0e5`.
-- `source`: [What the kit actually does \(repack, rebind, append metadata, never touch code\), the ten checks with their numbers, how the AMFI initializer was derived and cross-checked on a second kernelcache, and the four things that remain unproven with the reason each one cannot be settled offline.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/PRELINK-8796.md)
-- `host`: [components 30, codeless 1, roots 31, kernel\_interfaces 7, pointer\_counts kernel 41,094 / component 24,225, extents 119, sparse\_index 30 headers, pc\_relative\_encodings\_preserved 235,543, not\_code\_words\_excused 142, early\_security\_initializers com.apple.driver.AppleMobileFileIntegrity 0xfffffff004706c54, images\_modified false.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/builds/xnu-prelink/onyx-candidate-03.json)
+- `source`: [What the kit actually does \(repack, rebind, append metadata, never touch code\), the ten checks with their numbers, how the AMFI initializer was derived and cross-checked on a second kernelcache, and the four things that remain unproven with the reason each one cannot be settled offline.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/PRELINK-8796.md)
+- `host`: [components 30, codeless 1, roots 31, kernel\_interfaces 7, pointer\_counts kernel 41,094 / component 24,225, extents 119, sparse\_index 30 headers, pc\_relative\_encodings\_preserved 235,543, not\_code\_words\_excused 142, early\_security\_initializers com.apple.driver.AppleMobileFileIntegrity 0xfffffff004706c54, images\_modified false.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/builds/xnu-prelink/onyx-candidate-03.json)
   Command: <code>.venv/bin/python scripts/emit-prelink-onyx.py --kernel builds/RELEASE_ARM64_BCM2837/mach.release.bcm2837 --prelinked /tmp/rebase/kc-20F75.thin --output builds/xnu-prelink/onyx-candidate-03.macho</code>. Revision: `11cf8cd1b4b55460256c90985b1bca4fb6a6d0e5`.
-- `host`: [235 stub entries \(208 named\), one mac\_policy\_register stub 0xfffffff00571b488, one call site 0xfffffff005706fa4, one enclosing entry 0xfffffff005706c54 at \_\_TEXT\_EXEC offset 0x8c54; the same derivation on 20H392 gives 0xfffffff005703c54 at the same offset.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/6ecead31ae6ce3130ac04f0eb8124edf1b62b97d/docs/inputs/early-security-init-20F75.json)
+- `host`: [235 stub entries \(208 named\), one mac\_policy\_register stub 0xfffffff00571b488, one call site 0xfffffff005706fa4, one enclosing entry 0xfffffff005706c54 at \_\_TEXT\_EXEC offset 0x8c54; the same derivation on 20H392 gives 0xfffffff005703c54 at the same offset.](https://github.com/CPAht/Unixnu-onyx-ios27/blob/005eb8e072dfe7e2d016a04c8ce37ba370751331/docs/inputs/early-security-init-20F75.json)
   Command: <code>.venv/bin/python scripts/find-early-security-init.py /tmp/rebase/kc-20F75.thin</code>. Revision: `11cf8cd1b4b55460256c90985b1bca4fb6a6d0e5`.
 
 </div>

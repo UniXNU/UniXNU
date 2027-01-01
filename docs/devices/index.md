@@ -60,7 +60,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Nothing Phone \(3a\)](/devices/models/asteroids) | asteroids | SM7635 | 2 |
 | [OnePlus Ace 3 PJE110](/devices/models/aston) | aston | SM8550 | 3 |
 | [XREAL Android XR Puck \(Aura\), Qualcomm SXR2330P](/devices/models/axrpuck) | axrpuck | niobe | 1 |
-| [Xiaomi MIX Fold 3](/devices/models/babylon) | babylon | SM8550 | 2 |
+| [Xiaomi MIX Fold 3](/devices/models/babylon) | babylon | SM8550 | 3 |
 | [Lenovo Legion Tab Y700 Gen 5 \(TB323FU / baldur, SM8850P\): iPadOS 27.0.1 bring-up merging y700g5-macos UEFI/storage with UniXNU-wuji iPadOS 27 support](/devices/models/baldur) | baldur | SM8850P | 1 |
 | [BBK/EEBBK A2, X2 and X2P tablet \(ums512\_1h190, Unisoc T610 / UMS512 SharkL5Pro\)](/devices/models/bbk-a2) | bbk-a2 | UMS512 | 1 |
 | [Legion Y900 11 — single-core XNU early boot](/devices/models/beryl) | beryl | MT6991 | 2 |
@@ -167,7 +167,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Xiaomi Redmi K40S \(munch, 22021211RC\)](/devices/models/munch) | munch | SM8250 | 4 |
 | [Xiaomi Pad 7 Pro](/devices/models/muyu) | muyu | SM8635 | 6 |
 | [Redmi K90 Pro Max / Poco F8 Ultra](/devices/models/myron) | myron | SM8850 | 2 |
-| [Xiaomi Pad 5](/devices/models/nabu) | nabu | SM8150 | 9 |
+| [Xiaomi Pad 5](/devices/models/nabu) | nabu | SM8150 | 10 |
 | [Motorola Moto Z2 Force](/devices/models/nash) | nash | MSM8998 | 1 |
 | [OnePlus 10 Pro 5G](/devices/models/negroni) | negroni | SM8450 | 1 |
 | [Xiaomi 17 Ultra](/devices/models/nezha) | nezha | SM8850 | 1 |
