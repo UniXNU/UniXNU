@@ -217,6 +217,10 @@ def hardware_properties(entry, handles, base=0):
             properties.append((key, raw))
         elif key in U32:
             properties.append((key, struct.pack('<I', entry.scalar(key))))
+            # IOKit registers interrupt parents under AAPL,phandle. Keep the
+            # standard phandle as well for the UniXNU hardware drivers.
+            if key == 'phandle' and 'interrupt-controller' in entry.properties and '#interrupt-cells' in entry.properties:
+                properties.append(('AAPL,phandle', struct.pack('<I', entry.scalar(key))))
         elif key in U64:
             cells = entry.cells(key)
             if len(cells) not in (1, 2):
