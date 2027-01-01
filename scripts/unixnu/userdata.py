@@ -139,6 +139,20 @@ def build(ctx, dry_run=False):
     out, image, report = paths(ctx)
     out.mkdir(parents=True, exist_ok=True)
     entries = []
+    verifier = spec.get('verify_pair')
+    destination = image
+    if verifier:
+        import tempfile
+        import sys
+        bundle = Path(ctx.board['payload']['root_policies'].format(tree=ctx.tree, out=ctx.work))
+        owner = Path(verifier['owner'].format(tree=ctx.tree, out=ctx.work))
+        library = Path(verifier['library'].format(tree=ctx.tree, out=ctx.work))
+        for required in (bundle, owner, library):
+            if not required.is_file():
+                raise Error(f'missing root-pair input: {required}')
+        temporary = tempfile.NamedTemporaryFile(prefix='userdata-', suffix='.partial', dir=out, delete=False)
+        image = Path(temporary.name)
+        temporary.close()
     with image.open('wb') as target:
         target.truncate(total)
         for (name, offset, size), (_, dmg) in zip(layout, sources):
@@ -174,6 +188,18 @@ def build(ctx, dry_run=False):
         header[4064:4096] = hashlib.sha256(bytes(header[:4064])).digest()
         target.seek(0)
         target.write(header)
+    if verifier:
+        expected = {label: {'uuid': ctx.board['root'][label.lower() + '_volume_uuid'],
+                           'sha256': ctx.board['root'][label.lower() + '_image_sha256']} for label, *_ in entries}
+        with tempfile.TemporaryDirectory(dir=out) as work:
+            contract = Path(work) / 'expected.json'
+            contract.write_text(json.dumps(expected))
+            try:
+                subprocess.run([sys.executable, ctx.device / verifier['tool'], image, bundle, owner, library, contract], check=True)
+                image.replace(destination)
+            finally:
+                image.unlink(missing_ok=True)
+        image = destination
     data = {'image_bytes': total, 'image_sha256': sha256_file(image), 'manifest_sha256': hashlib.sha256(bytes(header)).hexdigest(),
             'windows': [{'name': n, 'offset': o, 'size': s, 'sha256': d.hex()} for n, o, s, d in entries],
             'objects': [{'name': n, 'offset': o, 'size': s, 'sha256': d.hex()} for n, o, s, d in object_entries],

@@ -109,7 +109,10 @@ def build_cc_kext():
     # kernel headers (Kernel.framework); inttypes.h, stdio.h and gethostuuid.h come from Libc and Libsyscall, as they
     # do from an SDK's usr/include.
     out = FAKEROOT / 'usr/local/lib/kernel/libcc_kext.a'
-    if out.is_file():
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import kernel_target
+    stamp = out.with_suffix('.target')
+    if out.is_file() and stamp.is_file() and stamp.read_text() == kernel_target.TRIPLE:
         return
     src = ROOT / '.cache/linux'
     fetch(src / 'llvm-project', 'https://github.com/llvm/llvm-project', LLVM_COMMIT,
@@ -120,13 +123,17 @@ def build_cc_kext():
     objects.mkdir(parents=True, exist_ok=True)
     out.parent.mkdir(parents=True, exist_ok=True)
     for name in PROFILE_SOURCES:
-        subprocess.run(['xcrun', 'clang', '-target', 'arm64-apple-ios17.0', '-arch', 'arm64', '-isysroot', FAKEROOT,
+        subprocess.run(['xcrun', 'clang', '-target', kernel_target.TRIPLE, '-arch', kernel_target.ARCH, '-isysroot', FAKEROOT,
                         '-mkernel', '-DKERNEL_USE', '-O3', '-fPIC', '-w',
                         '-I', rt / 'include', '-I', FAKEROOT / 'System/Library/Frameworks/Kernel.framework/Headers',
                         '-idirafter', src / 'Libc/include', '-idirafter', XNU / 'libsyscall/wrappers',
                         '-c', rt / f'lib/profile/{name}.c', '-o', objects / f'{name}.o'], check=True)
-    subprocess.run(['xcrun', 'libtool', '-static', '-o', out, *(objects / f'{n}.o' for n in PROFILE_SOURCES)],
+        kernel_target.check_object((objects / f'{name}.o').read_bytes(), name)
+    pending = out.with_suffix('.pending.a')
+    subprocess.run(['xcrun', 'libtool', '-static', '-o', pending, *(objects / f'{n}.o' for n in PROFILE_SOURCES)],
                    check=True)
+    pending.replace(out)
+    stamp.write_text(kernel_target.TRIPLE)
     info(f'libcc_kext.a: {out}')
 
 
