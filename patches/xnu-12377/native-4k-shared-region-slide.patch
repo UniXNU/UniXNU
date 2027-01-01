@@ -134,7 +134,7 @@
  } *shared_region_pager_t;
  #define SHARED_REGION_PAGER_NULL        ((shared_region_pager_t) NULL)
  
-@@ -472,9 +476,199 @@
+@@ -472,9 +476,203 @@
  {
  	panic("shared_region_pager_data_initialize: should never get called");
  	return KERN_FAILURE;
@@ -175,7 +175,11 @@
 +		if (vm_page_wait(fault_info->interruptible)) {
 +			goto retry;
 +		}
-+		return KERN_RESOURCE_SHORTAGE;
++		OS_FALLTHROUGH;
++	case VM_FAULT_INTERRUPTED:
++		return MACH_SEND_INTERRUPTED;
++	case VM_FAULT_BUSY:
++		return KERN_ALREADY_WAITING;
 +	case VM_FAULT_SUCCESS_NO_VM_PAGE:
 +		vm_object_paging_end(object);
 +		vm_object_unlock(object);
@@ -334,7 +338,7 @@
   * shared_region_pager_data_request()
   *
   * Handles page-in requests from VM.
-@@ -707,6 +901,49 @@
+@@ -707,6 +905,54 @@
  		 * Process the original contents of the source page
  		 * into the destination page.
  		 */
@@ -367,6 +371,11 @@
 +					top_page = VM_PAGE_NULL;
 +				}
 +				kr = shared_region_pager_slide_part(pager, dst_vaddr, offset_in_backing_object, slide_start_address, &fault_info);
++				if (kr == MACH_SEND_INTERRUPTED || kr == KERN_ALREADY_WAITING) {
++					/* Not a slide error: the source page is already released and the fault is taken again. */
++					retval = kr;
++					goto done;
++				}
 +				if (kr != KERN_SUCCESS) {
 +					if (panic_on_dyld_issue) {
 +						panic("%s(): shared region 4 KiB part slide error %d", __func__, kr);
@@ -384,7 +393,7 @@
  		for (offset_in_page = 0;
  		    offset_in_page < PAGE_SIZE;
  		    offset_in_page += slide_info_page_size) {
-@@ -789,6 +1026,9 @@
+@@ -789,6 +1035,9 @@
  			shared_region_pager_slid++;
  		}
  
@@ -394,7 +403,7 @@
  		assert(VM_PAGE_OBJECT(src_page) == src_page_object);
  		assert(src_page->vmp_busy);
  		assert(src_page_object->paging_in_progress > 0);
-@@ -989,6 +1229,12 @@
+@@ -989,6 +1238,12 @@
  			pager->srp_slide_info = NULL;
  		}
  
@@ -407,7 +416,7 @@
  		if (pager->srp_header.mo_control != MEMORY_OBJECT_CONTROL_NULL) {
  			memory_object_control_deallocate(pager->srp_header.mo_control);
  			pager->srp_header.mo_control = MEMORY_OBJECT_CONTROL_NULL;
-@@ -1180,6 +1426,10 @@
+@@ -1180,6 +1435,10 @@
  	pager->srp_header.mo_control = MEMORY_OBJECT_CONTROL_NULL;
  	pager->srp_header.mo_last_unmap_ctid = 0;
  
