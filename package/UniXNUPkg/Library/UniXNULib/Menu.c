@@ -68,7 +68,9 @@ DrawCountdown (
 {
   CHAR16  Line[128];
 
-  if (RemainingMs >= 0) {
+  if ((RemainingMs >= 0) && (Ui->Theme == UniXNUThemeGrub) && (Ui->Mode == UniXNUUiGraphics)) {
+    UnicodeSPrint (Line, sizeof (Line), L"The default entry will boot in %u s.", (UINT32)((RemainingMs + 999) / 1000));
+  } else if (RemainingMs >= 0) {
     UnicodeSPrint (
       Line,
       sizeof (Line),
@@ -132,7 +134,9 @@ UniXNUMenuRun (
   UniXNUUiDrawStatus (
     Ui,
     1,
-    HasInput ? L"Up/Down: select    Enter: boot    1-9: boot entry    Esc: stop timer"
+    (HasInput && (Ui->Theme == UniXNUThemeGrub) && (Ui->Mode == UniXNUUiGraphics))
+      ? L"Use volume or arrow keys to select. Press Power or Enter to boot."
+      : HasInput ? L"Up/Down: select    Enter: boot    1-9: boot entry    Esc: stop timer"
              : L"No input device: the default entry boots when the timer ends"
     );
   if (Ui->Notice[0] != L'\0') {

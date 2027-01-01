@@ -64,7 +64,7 @@ governor's per-domain busy share: UI work should load the P domains.
 ## 2. Account for memory and DMA
 
 Compare firmware RAM, secure carveouts, framebuffer, DSP/GPU firmware, payload
-and kernel allocations. The hardware DTS uses a contiguous handoff RAM range;
+and kernel allocations. Describe one or more DRAM ranges in the [hardware DTS](/porting/device-tree);
 the loader's owned-memory request has its own size and alignment constraints.
 Keep both consistent with the actual UEFI memory map.
 

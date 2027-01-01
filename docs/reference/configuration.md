@@ -24,7 +24,7 @@ kernel_args = ["-v", "serial=3", "debug=0x14e"]
 
 Replace the placeholders with your port's inputs. Relative paths start at the configuration file's directory. Command-line flags take priority, followed by environment variables, then this file, then device defaults. `kernel_args` overrides board arguments by name; `--kernel-arg` overrides local arguments by name.
 
-Supported path keys are `device`, `out`, `uefi`, `edk2`, `clang_bin`, `kernel_sdk`, `kernel_tools`, `kernelcache`, `kernel`, `trust_cache`, `owner_trust_cache`, `data_ramdisk`, `gpu_addon`, `dtb`, `fd`, `ramdisk`, and `output`. Other keys are `ipsw` (path or URL), `unique_chip_id` (hex string), `jobs` (positive integer), `target` (`DEBUG` or `RELEASE`), `boot_menu_theme` (`default` or `oc-like`, corresponding to `--boot-menu-theme` or `UNIXNU_BOOT_MENU_THEME`), and `kernel_args` (string array). `ramdisk = "none"` selects an empty boot-image ramdisk.
+Supported path keys are `device`, `out`, `uefi`, `edk2`, `clang_bin`, `kernel_sdk`, `kernel_tools`, `kernelcache`, `kernel`, `trust_cache`, `owner_trust_cache`, `data_ramdisk`, `gpu_addon`, `dtb`, `fd`, `ramdisk`, and `output`. Other keys are `ipsw` (path or URL), `unique_chip_id` (hex string), `jobs` (positive integer), `target` (`DEBUG` or `RELEASE`), `boot_menu_theme` (`default`, `oc-like` or `grub`, corresponding to `--boot-menu-theme` or `UNIXNU_BOOT_MENU_THEME`), and `kernel_args` (string array). `ramdisk = "none"` selects an empty boot-image ramdisk.
 
 `clang_bin` selects the EDK II tool directory containing `clang`, `lld-link`, `llvm-lib` and `llvm-rc` (`--clang-bin` or `CLANG_BIN`). `kernel_sdk` and `kernel_tools` select an exported iPhoneOS SDK and toolchain `bin` directory for kernel compilation and prelink. Their command-line options are `--kernel-sdk` and `--kernel-tools`; their environment variables are `UNIXNU_KERNEL_SDK` and `UNIXNU_KERNEL_TOOLS`.
 
@@ -186,6 +186,8 @@ Types are `s` for string, `x` for hex cells, `i` for decimal cells, `u` for unsi
 | --- | --- | --- |
 | `tool` | string | ADT generator path |
 | `chip_id` | string | Chip ID for the ADT |
+| `auto_serial` | boolean | Format 2, off by default. For unset root serial properties, use `UNIXNU_SERIAL_NUMBER` and `UNIXNU_MLB_SERIAL_NUMBER`, then `UNIXNU_SERIAL_STORE` (default `<device>/local/device-serial.json`). Missing or invalid values are generated and saved. A write failure warns that values may change on the next build. Keep local serials out of Git |
+| `boot_files` | table | Format 2. Map property names under `/chosen/boot-payload` to file paths. Do not use the reserved property `name` or also define `[adt.chosen.boot-payload]`. `{tree}` expands to the build tree. Each file must be nonempty and at most 16 MiB, e.g. `boot_files = { calibration = "{tree}/build/calibration.bin" }` |
 | `owned_memory_size` | string | Contiguous window request |
 | `owned_memory_excluded_ranges` | integer | Size of the excluded-range table; the window may then span more than one run of free memory. Only for an OS profile whose XNU reads the table |
 | `loader_inputs` | boolean | Reserve the records in which DarwinBoot reports where the payload RAM disk and the initrd buffer lie |

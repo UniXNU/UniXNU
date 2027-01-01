@@ -231,7 +231,7 @@ def build(ctx, kernel=None):
         dtb = compile_hardware(ctx)
         (payloads / 'kernel.macho.adt').write_bytes(generate(
             dtb, ctx.board, unique_chip_id=seed, data=bool(data), trust=bool(trust), addon=bool(addon),
-            root_policies=bool(policies)))
+            root_policies=bool(policies), tree=ctx.tree, device=ctx.device))
     else:
         command = ['python3', ctx.tree / adt['tool'], '--output', payloads / 'kernel.macho.adt', '--dram-size', str(spec['dram_size'])]
         for key, flag in (('owned_memory_size', '--owned-memory-size'), ('root_match_volume_uuid', '--root-match-volume-uuid'),
@@ -257,8 +257,8 @@ def build(ctx, kernel=None):
             command += ['--text-fixup', fixup]
         run(command, cwd=ctx.tree, env=dict(os.environ, UNIXNU_UEFI=str(ctx.uefi or '')), log_file=ctx.logs / 'payload-adt.log')
     theme = (getattr(args, 'boot_menu_theme', None) or os.environ.get('UNIXNU_BOOT_MENU_THEME') or spec.get('boot_menu_theme') or 'default').lower()
-    if theme not in ('default', 'oc-like'):
-        raise Error(f'boot_menu_theme must be default or oc-like, got {theme!r}')
+    if theme not in ('default', 'oc-like', 'grub'):
+        raise Error(f'boot_menu_theme must be default, oc-like or grub, got {theme!r}')
     ui_block = f'[ui]\ntheme = "{theme}"\n' if theme != 'default' else ''
     initrd = 'initrd = "Payloads/scratch-data.img"\n' if data else ''
     loader = '' if spec.get('loader', 'firmware') == 'firmware' else '[[driver]]\npath = "Payloads/DarwinBoot.efi"\n'

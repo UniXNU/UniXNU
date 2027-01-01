@@ -96,16 +96,21 @@ def toolchain_path(path=None):
     return os.pathsep.join(extra + [path if path is not None else os.environ.get('PATH', '')])
 
 
-def linux_env(ctx):
+def linux_env(ctx, env=None):
     """Environment of the kernel step on a Linux host, with the toolchain of scripts/linux/setup-toolchain.py.
 
-    The xcrun shim answers every --sdk query with the fakeroot this build makes. The target is plain arm64 for
-    iOS 17, so the clang wrapper adds only the flag that keeps C++ static destructors in __mod_term_func.
+    The xcrun shim answers every --sdk query with the fakeroot this build makes. The selected architecture and
+    iOS-platform deployment target also apply when the kernel serves macOS userspace.
     CCC_OVERRIDE_OPTIONS (read by the clang driver itself, so also by the archive builders that replay xnu's
     compile records) turns off two warnings that upstream clang has and Apple clang does not; the builders compile
     with -Werror.
     """
-    toolchain = Path(os.environ.get('UNIXNU_TOOLCHAIN', '/opt/unixnu-linux'))
+    env = env if env is not None else os.environ
+    arch, version = env.get('UNIXNU_XNU_ARCH', 'arm64'), env.get('UNIXNU_IOS_VERSION', '17.0')
+    extra_flags = '-mllvm -disable-atexit-based-global-dtor-lowering'
+    if arch == 'arm64e':
+        extra_flags = '-fptrauth-function-pointer-type-discrimination ' + extra_flags
+    toolchain = Path(env.get('UNIXNU_TOOLCHAIN', '/opt/unixnu-linux'))
     clt, xctoolchain = toolchain / 'CommandLineTools/usr', toolchain / 'XcodeDefault.xctoolchain/usr'
     for path in (toolchain / 'llvm/bin/clang', clt / 'bin/ld', clt / 'bin/xnu-host-cc', clt / 'libexec/migcom',
                  xctoolchain / 'bin/iig', Path('/usr/bin/xcrun'), toolchain / 'bin/lzfse'):
@@ -115,10 +120,10 @@ def linux_env(ctx):
     return {'PATH': os.pathsep.join([str(clt / 'bin'), str(toolchain / 'bin'), os.environ.get('PATH', '')]),
             'LC_ALL': 'C', 'CLT_PREFIX': str(clt), 'XCTOOLCHAIN_PREFIX': str(xctoolchain),
             'XNU_TOOLCHAIN_BIN': f'{clt / "bin"} {xctoolchain / "bin"}',
-            'UNIXNU_SDKROOT': str(fakeroot), 'UNIXNU_SDK_VERSION': '17.0',
+            'UNIXNU_SDKROOT': str(fakeroot), 'UNIXNU_SDK_VERSION': version,
             'UNIXNU_PLATFORM_PATH': str(fakeroot / 'Platforms/iPhoneOS.platform'),
-            'CROSS_CLANG': str(toolchain / 'llvm/bin/clang'), 'DARWIN_TRIPLE': 'arm64-apple-ios17.0',
-            'CROSS_EXTRA_FLAGS': '-mllvm -disable-atexit-based-global-dtor-lowering',
+            'CROSS_CLANG': str(toolchain / 'llvm/bin/clang'), 'DARWIN_TRIPLE': f'{arch}-apple-ios{version}',
+            'CROSS_EXTRA_FLAGS': extra_flags,
             'CCC_OVERRIDE_OPTIONS': '# +-Wno-missing-designated-field-initializers +-Wno-unused-but-set-global'}
 
 
@@ -273,16 +278,16 @@ def build(ctx, modules):
     env = dict(os.environ)
     # ar records each member's mtime; without this the archives change on every build and the release reference never hits its cache.
     env['ZERO_AR_DATE'] = '1'
+    env.update(xnu_env(ctx))
+    env.update(version_env(modules, ctx))
     if platform.system() == 'Linux':
         for name in ('git', 'make', 'cmake', 'ninja', 'unifdef'):
             tool(name, 'run sudo scripts/linux/setup-toolchain.py')
-        env.update(linux_env(ctx))
+        env.update(linux_env(ctx, env))
     else:
         for name in ('git', 'make', 'clang', 'cmake', 'ninja', 'unifdef'):
             tool(name, 'brew install ' + name)
         tool('xcodebuild', 'the kernel step builds with the Xcode iphoneos SDK')
-    env.update(xnu_env(ctx))
-    env.update(version_env(modules, ctx))
     if ctx.schema_version == 2:
         env['UNIXNU_PATCH_LIST'] = str(patches.prepare(ctx, modules, env=env))
         generated = ctx.tree / 'build/generated'

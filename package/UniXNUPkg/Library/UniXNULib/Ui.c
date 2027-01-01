@@ -644,6 +644,172 @@ UniXNUUiChoosePortrait (
 // Public
 // ---------------------------------------------------------------------------
 
+// GRUB-style text grid on GOP. Use the same font, clipping and allocation
+// helpers as the default theme. The menu owns input and all boot decisions.
+STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL  mBlack = PIXEL (0, 0, 0);
+STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL  mGray  = PIXEL (0xAA, 0xAA, 0xAA);
+
+STATIC
+VOID
+DrawGrubRow (
+  IN UNIXNU_UI      *Ui,
+  IN UNIXNU_CONFIG  *Config,
+  IN UINTN          Index,
+  IN BOOLEAN        Selected
+  )
+{
+  EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Bg;
+  UINTN                          Cw;
+  UINTN                          Y;
+  CHAR16                         Text[PORTRAIT_TEXT_MAX + 2];
+
+  Cw = UNIXNU_GLYPH_WIDTH * Ui->Scale;
+  Y  = Ui->MenuTop + (Index - Ui->FirstVisible) * Ui->RowHeight;
+  Bg = Selected ? mGray : mBlack;
+  Text[0] = Selected ? L'*' : L' ';
+  FitText (Config->Entries[Index].Title, Ui->MenuWidth / Cw - 1, Text + 1);
+  FillRect (Ui, Ui->MenuLeft, Y, Ui->MenuWidth, Ui->RowHeight, Bg);
+  DrawText (Ui, Ui->MenuLeft, Y, Text, Ui->Scale, Selected ? mBlack : mGray, Bg, Ui->MenuWidth);
+}
+
+STATIC
+VOID
+DrawGrubEntry (
+  IN UNIXNU_UI      *Ui,
+  IN UNIXNU_CONFIG  *Config,
+  IN UINTN          Index,
+  IN BOOLEAN        Selected
+  )
+{
+  UINTN  I;
+  UINTN  Right;
+  UINTN  End;
+
+  if ((Ui->VisibleRows == 0) || (Index >= Config->EntryCount)) {
+    return;
+  }
+
+  if ((Index >= Ui->FirstVisible) && (Index - Ui->FirstVisible < Ui->VisibleRows)) {
+    DrawGrubRow (Ui, Config, Index, Selected);
+    return;
+  }
+
+  if (!Selected) {
+    return;
+  }
+
+  // The input loop redraws just the old and new selection. Repaint the
+  // window only when the selection moves past its top or bottom edge.
+  Ui->FirstVisible = (Index < Ui->FirstVisible) ? Index : Index + 1 - Ui->VisibleRows;
+  End = Ui->FirstVisible + Ui->VisibleRows;
+  for (I = Ui->FirstVisible; I < End; I++) {
+    DrawGrubRow (Ui, Config, I, I == Index);
+  }
+
+  Right = Ui->MenuLeft + Ui->MenuWidth;
+  DrawText (Ui, Right, Ui->MenuTop, Ui->FirstVisible ? L"^" : L" ", Ui->Scale, mGray, mBlack, 0);
+  DrawText (Ui, Right, Ui->ContentBottom - Ui->RowHeight, End < Config->EntryCount ? L"v" : L" ", Ui->Scale, mGray, mBlack, 0);
+}
+
+STATIC
+VOID
+DrawGrubStatus (
+  IN UNIXNU_UI     *Ui,
+  IN UINTN         Line,
+  IN CONST CHAR16  *Text
+  )
+{
+  CHAR16  First[PORTRAIT_TEXT_MAX + 1];
+  CHAR16  Second[PORTRAIT_TEXT_MAX + 1];
+  UINTN   Y;
+  UINTN   Pitch;
+
+  // Put the key hint above the timer. Keep separate two-row slots for the
+  // confirmation prompt, the selected choice and any return/error notice.
+  Pitch = UNIXNU_GLYPH_HEIGHT * Ui->Scale;
+  Y = Ui->FooterTop + ((Line == 1) ? 0 : (Line == 0) ? 2 : 4) * Pitch;
+  WrapText (Text, Ui->StatusWidth / (UNIXNU_GLYPH_WIDTH * Ui->Scale), First, Second);
+  FillRect (Ui, Ui->StatusLeft, Y, Ui->StatusWidth, 2 * Pitch, mBlack);
+  DrawText (Ui, Ui->StatusLeft, Y, First, Ui->Scale, mGray, mBlack, Ui->StatusWidth);
+  DrawText (Ui, Ui->StatusLeft, Y + Pitch, Second, Ui->Scale, mGray, mBlack, Ui->StatusWidth);
+}
+
+STATIC
+VOID
+DrawGrubFrame (
+  IN UNIXNU_UI      *Ui,
+  IN UNIXNU_CONFIG  *Config
+  )
+{
+  UINTN   Cw;
+  UINTN   Ch;
+  UINTN   Left;
+  UINTN   Top;
+  UINTN   Bottom;
+  UINTN   Width;
+  UINTN   Rows;
+  UINTN   Extra;
+  CHAR16  Line[192];
+  CHAR16  Fit[PORTRAIT_TEXT_MAX + 1];
+
+  Cw = UNIXNU_GLYPH_WIDTH * Ui->Scale;
+  Ch = UNIXNU_GLYPH_HEIGHT * Ui->Scale;
+  FillRect (Ui, 0, 0, Ui->Width, Ui->Height, mBlack);
+  Ui->VisibleRows = 0;
+  Ui->FirstVisible = 0;
+  if ((Ui->Width < 10 * Cw) || (Ui->Height < 13 * Ch)) {
+    return;
+  }
+
+  // Two lines around the title, the two rules, one blank line below the
+  // box and six status lines. Reserve an extra row only for actual notices.
+  Extra = ((Config->Error[0] != '\0') || (Config->Notice[0] != '\0')) ? 1 : 0;
+  Rows = Ui->Height / Ch - 12;
+  if (Rows > Extra + 1) {
+    Rows -= Extra + 1;
+  } else {
+    Extra = 0;
+  }
+
+  Left   = Cw + Cw / 2;
+  Width  = Ui->Width - 2 * Left;
+  Top    = 3 * Ch + Ch / 2;
+  Bottom = Top + (Rows + 1) * Ch;
+  Ui->MenuTop       = 4 * Ch;
+  Ui->RowHeight     = Ch;
+  Ui->MenuLeft      = 2 * Cw;
+  Ui->MenuWidth     = Ui->Width - 5 * Cw;
+  Ui->VisibleRows   = Rows;
+  Ui->ContentTop    = Ui->MenuTop;
+  Ui->ContentBottom = Ui->MenuTop + Rows * Ch;
+  Ui->FooterTop     = Ui->ContentBottom + 2 * Ch;
+  Ui->StatusLeft    = 3 * Cw;
+  Ui->StatusWidth   = Ui->Width - 6 * Cw;
+  Ui->StatusLines   = STATUS_LINES;
+
+  UnicodeSPrint (Line, sizeof (Line), L"%s  version %a", Config->Title, UNIXNU_VERSION_STRING);
+  FitText (Line, Ui->Width / Cw - 2, Fit);
+  DrawText (Ui, (Ui->Width - StrLen (Fit) * Cw) / 2, Ch, Fit, Ui->Scale, mGray, mBlack, 0);
+  FillRect (Ui, Left, Top, Width, Ui->Scale, mGray);
+  FillRect (Ui, Left, Bottom, Width, Ui->Scale, mGray);
+  FillRect (Ui, Left, Top, Ui->Scale, Bottom - Top, mGray);
+  FillRect (Ui, Left + Width - Ui->Scale, Top, Ui->Scale, Bottom - Top, mGray);
+  if (Config->EntryCount > Rows) {
+    DrawText (Ui, Ui->MenuLeft + Ui->MenuWidth, Ui->ContentBottom - Ch, L"v", Ui->Scale, mGray, mBlack, 0);
+  }
+
+  if (Extra != 0) {
+    if (Config->Error[0] != '\0') {
+      UnicodeSPrint (Line, sizeof (Line), L"Config error: %a", Config->Error);
+    } else {
+      UnicodeSPrint (Line, sizeof (Line), L"%a", Config->Notice);
+    }
+
+    FitText (Line, Ui->StatusWidth / Cw, Fit);
+    DrawText (Ui, Ui->StatusLeft, Ui->FooterTop + 6 * Ch, Fit, Ui->Scale, mGray, mBlack, Ui->StatusWidth);
+  }
+}
+
 VOID
 UniXNUUiInit (
   IN  UNIXNU_CONFIG  *Config,
@@ -671,7 +837,15 @@ UniXNUUiInit (
       Ui->Width  = Ui->Gop->Mode->Info->HorizontalResolution;
       Ui->Height = Ui->Gop->Mode->Info->VerticalResolution;
       Ui->Portrait = UniXNUUiChoosePortrait (Config->Layout, Config->PortraitBelow, Ui->Width, Ui->Height);
-      if (Ui->Theme == UniXNUThemeOcLike) {
+      if (Ui->Theme == UniXNUThemeGrub) {
+        // Prefer 80 columns on a monitor and 40 on a phone. Bound explicit
+        // scales as well so a tall font cannot push the controls off-screen.
+        UINTN  Columns = Ui->Portrait ? 40 : 80;
+        UINTN  Limit   = MIN (Ui->Width / (32 * UNIXNU_GLYPH_WIDTH), Ui->Height / (17 * UNIXNU_GLYPH_HEIGHT));
+        UINTN  Wanted  = Config->Scale ? Config->Scale : Ui->Width / (Columns * UNIXNU_GLYPH_WIDTH);
+
+        Ui->Scale = MAX (1, MIN (Wanted, Limit));
+      } else if (Ui->Theme == UniXNUThemeOcLike) {
         UniXNUUiOcLikeInit (Config, Ui);
       } else if (Ui->Portrait) {
         //
@@ -699,7 +873,7 @@ UniXNUUiInit (
       Ui->Height,
       (UINT32)Ui->Scale,
       Ui->Portrait ? "portrait" : "landscape",
-      (Ui->Theme == UniXNUThemeOcLike) ? "oc-like" : "default"
+      (Ui->Theme == UniXNUThemeGrub) ? "grub" : (Ui->Theme == UniXNUThemeOcLike) ? "oc-like" : "default"
       );
   } else if (Ui->Mode == UniXNUUiText) {
     UniXNULog ("ui: text console %ux%u", (UINT32)Ui->TextColumns, (UINT32)Ui->TextRows);
@@ -749,6 +923,11 @@ UniXNUUiDrawFrame (
   }
 
   if (Ui->Mode != UniXNUUiGraphics) {
+    return;
+  }
+
+  if (Ui->Theme == UniXNUThemeGrub) {
+    DrawGrubFrame (Ui, Config);
     return;
   }
 
@@ -845,6 +1024,11 @@ UniXNUUiDrawEntry (
   CONST CHAR16                   *Tag;
   CHAR16                         Line[160];
 
+  if ((Ui->Mode == UniXNUUiGraphics) && (Ui->Theme == UniXNUThemeGrub)) {
+    DrawGrubEntry (Ui, Config, Index, Selected);
+    return;
+  }
+
   if (Index >= Ui->VisibleRows) {
     return;
   }
@@ -923,6 +1107,11 @@ UniXNUUiDrawStatus (
   }
 
   if (Ui->Mode != UniXNUUiGraphics) {
+    return;
+  }
+
+  if (Ui->Theme == UniXNUThemeGrub) {
+    DrawGrubStatus (Ui, Line, Text);
     return;
   }
 

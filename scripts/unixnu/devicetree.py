@@ -211,16 +211,30 @@ REFERENCES = {'interrupt-parent': None, 'iommus': '#iommu-cells', 'clocks': '#cl
 
 def hardware_properties(entry, handles, base=0):
     properties = []
+    board_u32 = set(entry.strings('unixnu,adt-u32'))
+    board_u64 = set(entry.strings('unixnu,adt-u64'))
+    board_arrays = set(entry.strings('unixnu,adt-u32-array'))
+    board_props = board_u32 | board_u64 | board_arrays
+    reserved = STRINGS | U32 | U64 | FLAGS | REFERENCES.keys() | {'name', 'reg', 'interrupts', 'status'}
+    if len(board_props) != len(board_u32) + len(board_u64) + len(board_arrays) or board_props & reserved:
+        raise Error(f'{entry.name}: conflicting ADT property types')
+    if board_props - entry.properties.keys():
+        raise Error(f'{entry.name}: declared ADT property is missing')
     for key, raw in entry.properties.items():
         if key in STRINGS:
             entry.strings(key)
             properties.append((key, raw))
-        elif key in U32:
+        elif key in U32 or key in board_u32:
             properties.append((key, struct.pack('<I', entry.scalar(key))))
-        elif key in U64:
+        elif key in board_arrays:
             cells = entry.cells(key)
-            if len(cells) not in (1, 2):
-                raise Error(f'{entry.name}: {key} requires one or two cells')
+            if not cells:
+                raise Error(f'{entry.name}: {key} requires a nonempty cell array')
+            properties.append((key, struct.pack(f'<{len(cells)}I', *cells)))
+        elif key in U64 or key in board_u64:
+            cells = entry.cells(key)
+            if len(cells) not in ((2,) if key in board_u64 else (1, 2)):
+                raise Error(f'{entry.name}: invalid cell count for {key}')
             properties.append((key, struct.pack('<Q', number(cells))))
         elif key in FLAGS:
             if raw:
@@ -321,7 +335,54 @@ def memory_floor(options):
     return [('darwinboot-memory-floor', struct.pack('<Q', floor))]
 
 
-def generate(dtb, config, *, unique_chip_id=None, data=False, trust=False, addon=False, root_policies=False):
+def device_serial_properties(options, device=None):
+    """Return auto-generated or configured serial/MLB ADT properties."""
+    if not options.get('auto_serial'):
+        return []
+    import json, secrets, sys
+    alphabet = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ'
+    serial = os.environ.get('UNIXNU_SERIAL_NUMBER', '').strip().upper()
+    mlb = os.environ.get('UNIXNU_MLB_SERIAL_NUMBER', '').strip().upper()
+    store_override = os.environ.get('UNIXNU_SERIAL_STORE', '').strip()
+    store = Path(store_override) if store_override else ((Path(device) / 'local/device-serial.json') if device else None)
+    if not (serial and mlb) and store and store.is_file():
+        try:
+            saved = json.loads(store.read_text())
+            serial = serial or str(saved.get('serial_number', '')).strip().upper()
+            mlb = mlb or str(saved.get('mlb_serial_number', '')).strip().upper()
+        except (OSError, ValueError):
+            pass
+    created = False
+    if len(serial) != 10 or any(c not in alphabet for c in serial):
+        serial = ''.join(secrets.choice(alphabet) for _ in range(10))
+        created = True
+    if len(mlb) != 17 or any(c not in alphabet for c in mlb):
+        mlb = ''.join(secrets.choice(alphabet) for _ in range(17))
+        created = True
+    if created and store:
+        tmp = store.with_suffix('.tmp')
+        try:
+            store.parent.mkdir(parents=True, exist_ok=True)
+            data = (json.dumps({'serial_number': serial, 'mlb_serial_number': mlb}, indent=2) + '\n').encode('utf-8')
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            try:
+                os.write(fd, data)
+            finally:
+                os.close(fd)
+            tmp.replace(store)
+        except OSError as exc:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            print(f'warning: could not persist generated serial store {store}: {exc}', file=sys.stderr)
+    return [
+        ('serial-number', serial.encode('ascii').ljust(32, b'\0')),
+        ('mlb-serial-number', mlb.encode('ascii').ljust(32, b'\0')),
+    ]
+
+
+def generate(dtb, config, *, unique_chip_id=None, data=False, trust=False, addon=False, root_policies=False, tree=None, device=None):
     root = read_fdt(Path(dtb).read_bytes())
     entries = list(root.walk())
     handles = {}
@@ -334,11 +395,22 @@ def generate(dtb, config, *, unique_chip_id=None, data=False, trust=False, addon
     payload, platform = config.get('payload', {}), config.get('adt', {})
     options = payload.get('adt', {})
     memory = [entry for entry in root.children if entry.strings('device_type') == ['memory'] and entry.enabled()]
-    if len(memory) != 1 or len(registers(memory[0])) != 1:
-        raise Error('ADT handoff requires one contiguous DRAM range')
-    dram_base, dram_size = registers(memory[0])[0]
-    if payload.get('dram_size') is not None and int(str(payload['dram_size']), 0) != dram_size:
-        raise Error('payload.dram_size differs from the hardware DTS')
+    ranges = sorted(span for entry in memory for span in registers(entry))
+    if not ranges or any(not size or base + size > 1 << 64 for base, size in ranges):
+        raise Error('ADT handoff requires valid DRAM ranges')
+    dram_base, dram_size = ranges[0]
+    declared = payload.get('dram_size')
+    if len(ranges) == 1:
+        if declared is not None and int(str(declared), 0) != dram_size:
+            raise Error('payload.dram_size differs from the hardware DTS')
+    else:
+        if declared is None or not options.get('owned_memory_excluded_ranges'):
+            raise Error('Disjoint DRAM requires payload.dram_size and loader memory exclusions')
+        if any(base + size > next_base for (base, size), (next_base, _) in zip(ranges, ranges[1:])):
+            raise Error('Hardware DTS DRAM ranges overlap')
+        dram_size = int(str(declared), 0)
+        if not sum(size for _, size in ranges) <= dram_size < 1 << 64 or dram_base + dram_size > 1 << 64:
+            raise Error('payload.dram_size is outside the valid physical DRAM size')
     # xnu-12377 takes 4 x 64 seed bytes on ARM and panics with fewer; older kernels read the first 64.
     chosen = [('random-seed', os.urandom(256)), ('dram-base', struct.pack('<Q', dram_base)),
               ('dram-size', struct.pack('<Q', dram_size)), *empty_nvram_proxy()]
@@ -401,6 +473,30 @@ def generate(dtb, config, *, unique_chip_id=None, data=False, trust=False, addon
         if child not in PROPERTY_TYPES and not isinstance(value, dict):
             raise Error(f'ADT node chosen: {child} is neither a property type nor a child node')
     chosen_children = [platform_node(child, value) for child, value in chosen_table.items() if child not in PROPERTY_TYPES]
+    boot_files = options.get('boot_files', {})
+    if not isinstance(boot_files, dict):
+        raise Error('payload.adt.boot_files must be a table of property names and paths')
+    if boot_files:
+        if 'boot-payload' in chosen_table:
+            raise Error('payload.adt.boot_files conflicts with adt.chosen.boot-payload')
+        if tree is None:
+            raise Error('payload.adt.boot_files requires a build tree path')
+        payload_props = []
+        for prop_name, raw_path in boot_files.items():
+            if not prop_name or prop_name == 'name' or '\0' in prop_name or len(prop_name.encode()) > 31:
+                raise Error(f'payload.adt.boot_files: invalid ADT property name {prop_name!r}')
+            if not isinstance(raw_path, str) or not raw_path:
+                raise Error(f'payload.adt.boot_files[{prop_name}] requires a file path')
+            file_path = Path(raw_path.replace('{tree}', str(tree)))
+            if not file_path.is_file():
+                raise Error(f'payload.adt.boot_files[{prop_name}] missing: {file_path}')
+            limit = 16 * 1024 * 1024
+            with file_path.open('rb') as stream:
+                blob = stream.read(limit + 1)
+            if not blob or len(blob) > limit:
+                raise Error(f'payload.adt.boot_files[{prop_name}] invalid size: expected 1 to {limit} bytes')
+            payload_props.append((prop_name, blob))
+        chosen_children.append(node('boot-payload', payload_props))
     mappings = [('PackedRAMDisk' if options.get('packed_data_ramdisk') else 'RAMDisk', bytes(16))] if data else []
     mappings += [('TrustCache', bytes(16))] if trust else []
     mappings += [('GpuAddon', bytes(16))] if addon else []
@@ -456,6 +552,10 @@ def generate(dtb, config, *, unique_chip_id=None, data=False, trust=False, addon
                        ('#size-cells', struct.pack('<I', 2)), *configured.items()]
     if not any(key == 'model' for key, _ in root_properties):
         root_properties.append(('model', root.properties['model']))
+    existing_keys = {key for key, _ in root_properties}
+    for key, value in device_serial_properties(options, device=device):
+        if key not in existing_keys:
+            root_properties.append((key, value))
     return node('device-tree', root_properties, children)
 
 

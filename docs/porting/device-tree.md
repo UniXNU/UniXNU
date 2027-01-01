@@ -72,12 +72,29 @@ mapping. Each register range must have one matching translation. Referenced
 providers require unique nonzero phandles and their argument-cell counts.
 Interrupt specifiers must match the selected interrupt controller.
 
-The generator exports enabled nodes with `unixnu,adt-name`. Exported names are
-unique. Add a typed binding in the common converter when a driver needs another
-property. FDT integer cells are decoded before ADT encoding.
+The generator exports enabled nodes with unique `unixnu,adt-name` values.
+To export extra integer properties on a node, list their names as strings on that node.
+`unixnu,adt-u32` takes one cell per property, `unixnu,adt-u64` takes two (high cell first),
+and `unixnu,adt-u32-array` takes a nonempty cell array. The generator converts values to
+little endian. Each property must exist and cannot have conflicting types or override a built-in binding.
 
-The root supplies `model` and `compatible`. One enabled memory node provides a
-contiguous DRAM range. `/cpus` supplies `timebase-frequency`; each enabled CPU
+```dts
+unixnu,adt-u32 = "width", "height";
+unixnu,adt-u64 = "buffer-base";
+unixnu,adt-u32-array = "channels";
+width = <800>;
+height = <600>;
+buffer-base = <1 0x20000000>;
+channels = <0 2 3>;
+```
+
+The root supplies `model` and `compatible`. Enabled memory nodes may describe one or more
+nonempty, non-overlapping DRAM ranges. For a single range, `payload.dram_size` must match
+its size if set. Multiple ranges require an explicit `payload.dram_size` at least as large as
+the sum of the sizes, a nonzero `payload.adt.owned_memory_excluded_ranges` and a kernel
+that reads the exclusion table.
+
+`/cpus` supplies `timebase-frequency`; each enabled CPU
 has `reg` containing its MPIDR affinity and `compatible`. The first enabled CPU
 is the boot CPU. Multiple CPUs require `/psci` with `method = "smc"` or `"hvc"`.
 
