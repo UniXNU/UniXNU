@@ -202,6 +202,26 @@ outputs = []
 legacy_name = "NativeNovatekTouch"
 
 [[component]]
+id = "SmartPalm"
+repository_id = 1516862654
+kind = "driver"
+function = "Optional motion-only recovery for unpublished contacts near a palm"
+scope = "input"
+repository = "https://github.com/Frederic711/SmartPalm.git"
+revision = "dec46efcaa946b35187ade2acf3cb52ab5b74e87"
+path = "drivers/SmartPalm"
+hardware = ["Touch controller with tracked contacts"]
+os_abi = []
+board_dependencies = ["contact generations and palm evidence", "sensor scale and timing", "relative motion sink"]
+verified_devices = []
+dependencies = []
+source_files = ["include/smartpalm/smartpalm.hpp", "include/smartpalm/motion.hpp"]
+runtime_identifiers = ["smartpalm::Candidate", "smartpalm::MotionContact"]
+build_stage = "embedded"
+build = []
+outputs = []
+
+[[component]]
 id = "QcomGeniSpi"
 repository_id = 1426849026
 kind = "driver"

@@ -26,7 +26,7 @@
 
 - **GPU 主线**：[`Adreno740`](https://github.com/UniXNU/Adreno740) + [`NativeMetal`](https://github.com/UniXNU/NativeMetal)（直出 AIR -> NIR -> IR3 -> PM4）。旧 `AdrenoMetal` / `metal2vulkan` 已弃用（仅作 `--gpu-backend m2v` 回退）。
 - **页表配置**：默认采用 **16 KiB CPU + 4 KiB GPU** 混合页表（`CONFIG_XNU_ARM64_16K_PAGES=y`，`sheng` 默认），同时保留可选 **4 KiB CPU** 编译选项（`CONFIG_XNU_ARM64_16K_PAGES=n`）。
-- **文档**：[unixnu.com/zh/](https://unixnu.com/zh/)（[设备移植](https://unixnu.com/zh/porting/)、[构建与启动](https://unixnu.com/zh/building)）。
+- **文档**：[unixnu.com/zh/](https://unixnu.com/zh/)（[设备移植](https://unixnu.com/zh/porting/)、[构建与启动](https://unixnu.com/zh/building)、[触控输入测试](https://unixnu.com/zh/porting/input)）。
 
 ## 核心仓库
 

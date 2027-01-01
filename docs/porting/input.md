@@ -82,6 +82,26 @@ rg -n 'native_touch_|ReportDescriptor' drivers/ShengHidInput/NativeHidInput.cpp
 **Expected result:** the OS receives correct down, move and up reports for each
 contact, and UI gestures follow the panel orientation.
 
+### Check a swipe next to a resting palm {#near-palm}
+
+A small contact beside a palm can be a fingertip or part of the grip. Replay the same
+tip positions at equal intervals, changing only the reference palm. For example,
+hold Y fixed and use these X coordinates in the sensor's units:
+
+| Case | Tip X | Palm X | Check |
+| --- | --- | --- | --- |
+| Independent swipe | 100 → 124 → 148 | 300 → 300 → 300 | Intentional motion continues; no tap on lift |
+| Grip adjustment | 100 → 124 → 148 | 300 → 324 → 348 | No pointer movement, scroll or click |
+
+Continue the trajectories as needed for the controller's scale and scan rate.
+Check that a turn does not replace an accepted contact ID, and that a canceled
+contact cannot reappear when its slot is reused. Repeat both cases in portrait
+and landscape. Count missed swipes and unintended activations separately.
+If firmware hides rejected contacts, check the visible result on hardware.
+
+[SmartPalm](/drivers/community-smartpalm) provides an optional host replay.
+The check does not require that component or a decision on a specific scan.
+
 ## 4. Adapt physical buttons
 
 Use `ButtonProbe.cpp` in the [source map](#source-map) as a reference for

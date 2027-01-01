@@ -43,7 +43,7 @@
 
 ## 社区驱动
 
-这些仓库由各自维护者维护，由使用它的设备仓库链接。
+这些仓库由各自维护者维护。设备支持情况和仅用于主机验证的示例见对应页面。
 
 | 驱动 | 设备 | 仓库 | 页面 |
 | --- | --- | --- | --- |
@@ -61,6 +61,7 @@
 | Adreno830 | 一加 13T（SM8750） | [Shad0w23333/Adreno830](https://github.com/Shad0w23333/Adreno830) | [Adreno830](/zh/drivers/community-adreno830) |
 | MinimalAppleACM | 通用 ARM64（小米平板 7 实证） | [TongHuaQWQ/MinimalAppleACM](https://github.com/TongHuaQWQ/MinimalAppleACM) | [MinimalAppleACM](/zh/drivers/community-minimal-apple-acm) |
 | NativeIOA2Audio | 通用 ARM64 / iOS 27.0.1（一加 Ace 2 Pro 实证） | [breezeczz/NativeIOA2Audio](https://github.com/breezeczz/NativeIOA2Audio) | [NativeIOA2Audio](/zh/drivers/community-native-ioa2-audio) |
+| SmartPalm | 已跟踪的触点（主机回放） | [Frederic711/SmartPalm](https://github.com/Frederic711/SmartPalm) | [SmartPalm](/zh/drivers/community-smartpalm) |
 
 ## 设备分支
 

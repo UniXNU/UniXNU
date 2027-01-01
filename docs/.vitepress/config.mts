@@ -151,6 +151,7 @@ function taskSidebars(prefix: string, zh: boolean) {
     ], true),
     group('Community drivers', '社区驱动', [
       item('NativeIOA2Audio', 'NativeIOA2Audio', 'drivers/community-native-ioa2-audio'),
+      item('SmartPalm', 'SmartPalm', 'drivers/community-smartpalm'),
       item('Adreno830', 'Adreno830', 'drivers/community-adreno830'),
       item('MinimalAppleACM', 'MinimalAppleACM', 'drivers/community-minimal-apple-acm'),
       item('NativeAdreno (fuxi)', 'NativeAdreno (fuxi)', 'drivers/community-native-adreno-fuxi'),
