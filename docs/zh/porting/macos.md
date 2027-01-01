@@ -106,6 +106,20 @@ macOS 补丁序列增加的内核参数：
 | `timebase-hz=24000000` | 硬件计数器频率不同时，为用户空间提供 24 MHz 时基 |
 | `gpu-addon=1` | 把 Metal 插件写入 `/Library/GPUBundles` |
 
+### 可选指纹运行时 {#fingerprint}
+
+对于具备指纹驱动的 macOS 设备，在设备的系统配置覆写中将
+`payload.runtime.fingerprint` 设为 `true`。在设备仓库中提供两个脚本。
+macOS 运行时按以下顺序调用它们。
+
+1. `scripts/stage-fingerprint-firmware.py OUTPUT` 将设备所有者提供的固件放在
+   `OUTPUT/firmware` 下。从 `firmware_tools` 中移除此脚本，避免重复装配。
+2. `scripts/build-fingerprint-app.py OUTPUT` 构建已签名的服务，在输出目录中写入一个
+   `org.unixnu.*fingerprint*.plist`。当客户端源码由独立仓库维护时，先核对驱动 ABI。
+
+检查 `fingerprint-addon.bin`，确认服务位于 `fingerprint/` 下，启动配置位于
+`Library/LaunchDaemons/` 下。不要将专有固件、用户凭据或已录入的模板提交到 Git。
+
 ## 3. 选择 profile {#select}
 
 `--os` 只对当前命令生效。macOS 构建的每条命令都要带上它；只构建 macOS 的板子可以设置
