@@ -37,10 +37,6 @@ CountInputDevices (
   UINTN       Physical;
   VOID        *Path;
 
-  if (gST->ConIn == NULL) {
-    return 0;
-  }
-
   Status = gBS->LocateHandleBuffer (ByProtocol, &gEfiSimpleTextInProtocolGuid, NULL, &Count, &Handles);
   if (EFI_ERROR (Status)) {
     return 0;
@@ -55,6 +51,54 @@ CountInputDevices (
 
   FreePool (Handles);
   return Physical;
+}
+
+//
+// Poll gST->ConIn first, then any standalone SimpleTextIn handle. Some OEM
+// firmware exposes detachable or USB keyboards on their own SimpleTextIn
+// handle without aggregating them into ConSplitter's gST->ConIn.
+//
+STATIC
+EFI_STATUS
+PollAnyKey (
+  OUT EFI_INPUT_KEY  *Key
+  )
+{
+  EFI_STATUS                      Status;
+  EFI_HANDLE                      *Handles;
+  UINTN                           Count;
+  UINTN                           Index;
+  EFI_SIMPLE_TEXT_INPUT_PROTOCOL  *TextIn;
+
+  if ((gST->ConIn != NULL) && !EFI_ERROR (gST->ConIn->ReadKeyStroke (gST->ConIn, Key))) {
+    return EFI_SUCCESS;
+  }
+
+  Handles = NULL;
+  Count   = 0;
+  Status  = gBS->LocateHandleBuffer (ByProtocol, &gEfiSimpleTextInProtocolGuid, NULL, &Count, &Handles);
+  if (EFI_ERROR (Status) || (Handles == NULL)) {
+    return EFI_NOT_READY;
+  }
+
+  for (Index = 0; Index < Count; Index++) {
+    TextIn = NULL;
+    if (EFI_ERROR (gBS->HandleProtocol (Handles[Index], &gEfiSimpleTextInProtocolGuid, (VOID **)&TextIn))) {
+      continue;
+    }
+
+    if ((TextIn == NULL) || (TextIn == gST->ConIn)) {
+      continue;
+    }
+
+    if (!EFI_ERROR (TextIn->ReadKeyStroke (TextIn, Key))) {
+      FreePool (Handles);
+      return EFI_SUCCESS;
+    }
+  }
+
+  FreePool (Handles);
+  return EFI_NOT_READY;
 }
 
 STATIC
@@ -189,6 +233,10 @@ UniXNUMenuRun (
 
     Previous = Selected;
     if (Signaled == 0) {
+      if (!EFI_ERROR (PollAnyKey (&Key))) {
+        goto HandleKey;
+      }
+
       if (RemainingMs > 0) {
         RemainingMs -= TICK_MS;
         if (RemainingMs <= 0) {
@@ -206,10 +254,11 @@ UniXNUMenuRun (
         }
       }
     } else {
-      if (EFI_ERROR (gST->ConIn->ReadKeyStroke (gST->ConIn, &Key))) {
+      if (EFI_ERROR (PollAnyKey (&Key))) {
         continue;
       }
 
+HandleKey:
       if (!UserActive) {
         //
         // The first key takes over: no more countdown or rotation, and the
