@@ -186,6 +186,8 @@ Types are `s` for string, `x` for hex cells, `i` for decimal cells, `u` for unsi
 | --- | --- | --- |
 | `tool` | string | ADT generator path |
 | `chip_id` | string | Chip ID for the ADT |
+| `auto_serial` | boolean | Format 2, off by default. For unset root serial properties, use `UNIXNU_SERIAL_NUMBER` and `UNIXNU_MLB_SERIAL_NUMBER`, then `UNIXNU_SERIAL_STORE` (default `<device>/local/device-serial.json`). Missing or invalid values are generated and saved. A write failure warns that values may change on the next build. Keep local serials out of Git |
+| `boot_files` | table | Format 2. Map property names under `/chosen/boot-payload` to file paths. Do not use the reserved property `name` or also define `[adt.chosen.boot-payload]`. `{tree}` expands to the build tree. Each file must be nonempty and at most 16 MiB, e.g. `boot_files = { calibration = "{tree}/build/calibration.bin" }` |
 | `owned_memory_size` | string | Contiguous window request |
 | `owned_memory_excluded_ranges` | integer | Size of the excluded-range table; the window may then span more than one run of free memory. Only for an OS profile whose XNU reads the table |
 | `loader_inputs` | boolean | Reserve the records in which DarwinBoot reports where the payload RAM disk and the initrd buffer lie |

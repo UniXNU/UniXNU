@@ -183,6 +183,8 @@ kernel_args = ["-v", "serial=3", "debug=0x14e"]
 | --- | --- | --- |
 | `tool` | 字符串 | ADT 生成器路径 |
 | `chip_id` | 字符串 | ADT 芯片 ID |
+| `auto_serial` | 布尔 | 格式 2，默认关闭。未显式配置的根节点序列号优先取自 `UNIXNU_SERIAL_NUMBER` 和 `UNIXNU_MLB_SERIAL_NUMBER`，再读取 `UNIXNU_SERIAL_STORE`（默认 `<device>/local/device-serial.json`）。缺失或无效时生成并保存；无法保存时会警告，下次构建可能使用不同的值。请勿提交本地序列号 |
+| `boot_files` | 表 | 格式 2，键为 `/chosen/boot-payload` 下的属性名，值为文件路径。不能使用保留属性 `name`，也不能同时定义 `[adt.chosen.boot-payload]`。`{tree}` 替换为构建树路径。每个文件必须非空且不超过 16 MiB，例如 `boot_files = { calibration = "{tree}/build/calibration.bin" }` |
 | `owned_memory_size` | 字符串 | 连续窗口请求 |
 | `owned_memory_excluded_ranges` | 整数 | 排除区间表的大小；窗口可以跨越多段空闲内存。仅用于内核会读取该表的 OS 配置 |
 | `loader_inputs` | 布尔 | 预留记录，DarwinBoot 在其中报告载荷内存盘和 initrd 缓冲所在的位置 |

@@ -70,10 +70,24 @@ payload 步骤运行 `dtc`，在解析后的输出目录写入 `device-tree/hard
 匹配一条转换。引用目标的 phandle 必须非零且唯一，参数数量由提供者声明。
 中断描述符必须匹配选中的中断控制器。
 
-生成器导出带 `unixnu,adt-name` 的启用节点，导出名必须唯一。驱动需要其他属性时，
-在共享转换器中添加明确的类型绑定。FDT 整数 cell 先解码，再编码到 ADT。
+生成器导出带 `unixnu,adt-name` 的启用节点，导出名必须唯一。要在该节点导出额外的整数属性，
+用字符串列表声明属性名。`unixnu,adt-u32` 要求一个 cell，`unixnu,adt-u64` 要求两个 cell（高位在前），
+`unixnu,adt-u32-array` 要求非空 cell 数组。生成器将数值转成小端序。属性必须存在，不能重复指定类型或覆盖内置绑定。
 
-根节点提供 `model` 和 `compatible`。一个启用的 memory 节点提供连续 DRAM 范围。
+```dts
+unixnu,adt-u32 = "width", "height";
+unixnu,adt-u64 = "buffer-base";
+unixnu,adt-u32-array = "channels";
+width = <800>;
+height = <600>;
+buffer-base = <1 0x20000000>;
+channels = <0 2 3>;
+```
+
+根节点提供 `model` 和 `compatible`。启用的内存节点可以提供一个或多个非空、互不重叠的 DRAM 区间。
+单个区间的大小必须与配置的 `payload.dram_size`（如有）一致。多个区间要求显式设置 `payload.dram_size`
+（不得小于各区间大小之和）和非零的 `payload.adt.owned_memory_excluded_ranges`，并使用支持排除区间表的内核。
+
 `/cpus` 提供 `timebase-frequency`，各启用 CPU 的 `reg` 保存 MPIDR affinity，
 `compatible` 描述 CPU。第一个启用 CPU 是启动 CPU。多 CPU 需要 `/psci`，
 其 `method` 为 `smc` 或 `hvc`。

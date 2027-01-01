@@ -56,7 +56,7 @@ SoC 有两类核心时，在板级 DTS 中给每个 CPU 节点加 `unixnu,cluste
 ## 2. 核对内存和 DMA
 
 对照固件 RAM、安全保留区、帧缓冲、DSP/GPU 固件、payload 和内核分配。
-硬件 DTS 使用连续交接 RAM 范围；加载器拥有的内存请求有独立大小与对齐约束。
+按照[设备树说明](/zh/porting/device-tree)在 DTS 中描述一个或多个 DRAM 区间；加载器拥有的内存请求有独立大小与对齐约束。
 两者都应与实际 UEFI 内存映射一致。
 
 对每个 DMA 设备记录地址宽度、物理地址到 IOVA 的映射、SMMU 实例/stream/context 所有权和缓存策略。
