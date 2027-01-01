@@ -473,18 +473,28 @@ def generate(dtb, config, *, unique_chip_id=None, data=False, trust=False, addon
         if child not in PROPERTY_TYPES and not isinstance(value, dict):
             raise Error(f'ADT node chosen: {child} is neither a property type nor a child node')
     chosen_children = [platform_node(child, value) for child, value in chosen_table.items() if child not in PROPERTY_TYPES]
-    boot_files = options.get('boot_files')
+    boot_files = options.get('boot_files', {})
+    if not isinstance(boot_files, dict):
+        raise Error('payload.adt.boot_files must be a table of property names and paths')
     if boot_files:
+        if 'boot-payload' in chosen_table:
+            raise Error('payload.adt.boot_files conflicts with adt.chosen.boot-payload')
         if tree is None:
             raise Error('payload.adt.boot_files requires a build tree path')
         payload_props = []
         for prop_name, raw_path in boot_files.items():
-            file_path = Path(str(raw_path).replace('{tree}', str(tree)))
+            if not prop_name or prop_name == 'name' or '\0' in prop_name or len(prop_name.encode()) > 31:
+                raise Error(f'payload.adt.boot_files: invalid ADT property name {prop_name!r}')
+            if not isinstance(raw_path, str) or not raw_path:
+                raise Error(f'payload.adt.boot_files[{prop_name}] requires a file path')
+            file_path = Path(raw_path.replace('{tree}', str(tree)))
             if not file_path.is_file():
                 raise Error(f'payload.adt.boot_files[{prop_name}] missing: {file_path}')
-            blob = file_path.read_bytes()
-            if not blob or len(blob) > 16 * 1024 * 1024:
-                raise Error(f'payload.adt.boot_files[{prop_name}] invalid size: {len(blob)} bytes')
+            limit = 16 * 1024 * 1024
+            with file_path.open('rb') as stream:
+                blob = stream.read(limit + 1)
+            if not blob or len(blob) > limit:
+                raise Error(f'payload.adt.boot_files[{prop_name}] invalid size: expected 1 to {limit} bytes')
             payload_props.append((prop_name, blob))
         chosen_children.append(node('boot-payload', payload_props))
     mappings = [('PackedRAMDisk' if options.get('packed_data_ramdisk') else 'RAMDisk', bytes(16))] if data else []

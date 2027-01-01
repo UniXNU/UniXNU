@@ -75,6 +75,31 @@ def compile_dts(tmpdir: Path, name: str, memory_reg: str) -> Path:
     return dtb
 
 
+class HardwarePropertyTests(unittest.TestCase):
+    def test_declarations_convert_big_endian_cells_without_exporting_metadata(self):
+        entry = devicetree.FdtNode('panel', properties={
+            'unixnu,adt-u32': b'width\0height\0', 'width': struct.pack('>I', 800), 'height': struct.pack('>I', 600),
+            'unixnu,adt-u64': b'buffer-base\0', 'buffer-base': struct.pack('>II', 1, 0x20000000),
+            'unixnu,adt-u32-array': b'channels\0', 'channels': struct.pack('>III', 0, 2, 3),
+            'unlisted': bytes(4),
+        })
+        self.assertEqual(dict(devicetree.hardware_properties(entry, {})), {
+            'width': struct.pack('<I', 800), 'height': struct.pack('<I', 600),
+            'buffer-base': struct.pack('<Q', 0x120000000), 'channels': struct.pack('<III', 0, 2, 3),
+        })
+
+    def test_rejects_conflicting_missing_and_malformed_properties(self):
+        for props, error in [
+            ({'unixnu,adt-u32': b'reg\0'}, 'conflicting'),
+            ({'unixnu,adt-u32': b'x\0', 'unixnu,adt-u64': b'x\0'}, 'conflicting'),
+            ({'unixnu,adt-u32': b'x\0'}, 'missing'),
+            ({'unixnu,adt-u64': b'x\0', 'x': bytes(4)}, 'invalid cell count'),
+            ({'unixnu,adt-u32-array': b'x\0', 'x': b''}, 'nonempty'),
+        ]:
+            with self.subTest(props=props), self.assertRaisesRegex(Error, error):
+                devicetree.hardware_properties(devicetree.FdtNode('panel', properties=props), {})
+
+
 class AutoSerialTests(unittest.TestCase):
     def test_disabled_returns_empty(self):
         self.assertEqual(devicetree.device_serial_properties({}), [])
@@ -121,6 +146,26 @@ class AutoSerialTests(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which('dtc'), 'dtc required')
 class DevicetreeGenerateTests(unittest.TestCase):
+    def test_boot_files_reject_invalid_tables_and_duplicate_adt_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dtb = compile_dts(root, 'single', '0 0x80000000 0 0x10000000')
+            blob = root / 'blob.bin'
+            blob.write_bytes(b'data')
+            for files, chosen, error in [
+                (['blob.bin'], {}, 'must be a table'),
+                ({'blob': 42}, {}, 'requires a file path'),
+                ({'name': str(blob)}, {}, 'invalid ADT property name'),
+                ({'blob': str(blob)}, {'boot-payload': {}}, 'conflicts with'),
+            ]:
+                cfg = {'payload': {'adt': {'boot_files': files}}, 'adt': {'chosen': chosen}}
+                with self.subTest(files=files), self.assertRaisesRegex(Error, error):
+                    devicetree.generate(dtb, cfg, tree=root)
+            with blob.open('wb') as stream:
+                stream.truncate(16 * 1024 * 1024 + 1)
+            with self.assertRaisesRegex(Error, 'invalid size'):
+                devicetree.generate(dtb, {'payload': {'adt': {'boot_files': {'blob': str(blob)}}}}, tree=root)
+
     def test_disjoint_dram_validation_and_boot_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
