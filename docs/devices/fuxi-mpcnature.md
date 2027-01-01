@@ -6,7 +6,7 @@
 
 Xiaomi 13 \(fuxi, SM8550 v2\): draft port to the arm64e iPadOS 27 and macOS 27 profiles. The boot chain reaches the UniXNU menu on hardware with no kernel payload; profile and kernel work remain planned.
 
-Source record: [porting.toml](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/porting.toml), `9c8116081e7ad3a1d76cadbed00d58a3e6ad389b`.
+Source record: [porting.toml](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/porting.toml), `b0478d2b78a7680a8737bebec0094a2ba83e77b1`.
 
 This page is generated from the device record.
 
@@ -94,14 +94,14 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`
 - `source`: [States that iOS and iPadOS 27 are arm64e only, lists the four requirement checks, and lists sheng as the only SM8550 device on the 27 profiles.](https://unixnu.com/porting/arm64e)
 - `source`: [The fuxi iPadOS 17 board file: SM8550, kit fuxi, sm8550 source pin, the four fuxi boot arguments and the 0x130000000 DarwinBoot window.](https://github.com/OddlyLabs/unixnu-fuxi/blob/78f30b651c0ca6ea325682832bb25767523212f5/board.toml)
 - `source`: [The macOS 27 override this board's macOS section is derived from, including the ADT identity \(chip\_id 6050\) and the runtime table.](https://github.com/UniXNU/UniXNU-sheng/blob/c8f92b208068eeaa4cd2b0f592671f04ee70076e/board.toml)
-- `source`: [Resolves all 76 cross-repository references of this board against UniXNU 8542980 and UniXNU-sm8550-common 2dc650c; run by the CI checks job.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/scripts/audit-references.py)
-- `host`: [Read ProductVersion 27.0.1 / build 24A446 from the manifest's top level, chip\_id 33104 \(0x8150\), board\_id 8 \(0x08\), DeviceClass v57ap, kernelcache.release.v57 raw member sha256 594bb83a240f165b2f7494e442287c4957ac60b45034588cbffaf8bc7b88ae8f; the scaffold left the prelink kernelcache pin, slide, early\_security\_init and four root-window fields REQUIRED.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/docs/G1-IPSW.md)
+- `source`: [Resolves all 76 cross-repository references of this board against UniXNU 8542980 and UniXNU-sm8550-common 2dc650c; run by the CI checks job.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/scripts/audit-references.py)
+- `host`: [Read ProductVersion 27.0.1 / build 24A446 from the manifest's top level, chip\_id 33104 \(0x8150\), board\_id 8 \(0x08\), DeviceClass v57ap, kernelcache.release.v57 raw member sha256 594bb83a240f165b2f7494e442287c4957ac60b45034588cbffaf8bc7b88ae8f; the scaffold left the prelink kernelcache pin, slide, early\_security\_init and four root-window fields REQUIRED.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/docs/G1-IPSW.md)
   Command: <code>python3 scripts/new-os-profile.py --ipsw iPhone18,3_27.0.1_24A446_Restore.ipsw --inspect</code>. Revision: `d212a4e7669183188188eafc21ac5111ab80c135`.
-- `host`: [The decoded kernelcache is a thin arm64e MH\_FILESET, 78,135,296 bytes, sha256 349c4692a6a85df0d396681f28d2d48dc04b95c6d60df0f94d84501e3d0c57e3; the decoded DeviceTree gives target-type V57, target-sub-type V57AP, compatible V57AP and model iPhone18,3. The raw IM4P member hash is 594bb83a240f165b2f7494e442287c4957ac60b45034588cbffaf8bc7b88ae8f. All 31 copied roots occur in the decoded kernelcache. The MH\_FILESET has no LC\_SYMTAB; early\_security\_init was derived from the same-build iPadOS kext in the next entry.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/docs/G1-IPSW.md)
+- `host`: [The decoded kernelcache is a thin arm64e MH\_FILESET, 78,135,296 bytes, sha256 349c4692a6a85df0d396681f28d2d48dc04b95c6d60df0f94d84501e3d0c57e3; the decoded DeviceTree gives target-type V57, target-sub-type V57AP, compatible V57AP and model iPhone18,3. The raw IM4P member hash is 594bb83a240f165b2f7494e442287c4957ac60b45034588cbffaf8bc7b88ae8f. All 31 copied roots occur in the decoded kernelcache. The MH\_FILESET has no LC\_SYMTAB; early\_security\_init was derived from the same-build iPadOS kext in the next entry.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/docs/G1-IPSW.md)
   Command: <code>python3 scripts/ipsw-payload.py --ipsw iPhone18,3_27.0.1_24A446_Restore.ipsw --member kernelcache.release.v57 --out kernelcache.lzfse &amp;&amp; lzfse -decode -i kernelcache.lzfse -o kernelcache.bin &amp;&amp; sha256sum kernelcache.bin</code>. Revision: `f2c79d0c55e4e1aa1cdd09f7ee05047c6640b5d2`.
-- `host`: [Read only the iPadOS 27.0.1 kernelcache member through HTTP Range; its decoded sha256 38e6d9fa5f789b8228f4617ef4c6d2a3fd8ab564abdc9b62920f1db53fc1780a matches the reference pin. The reference early\_security\_init 0xfffffe00092551ac is +0xe7ec in the iPad AMFI \_\_TEXT\_EXEC base 0xfffffe00092469c0; the iPhone AMFI \_\_TEXT\_EXEC base 0xfffffe00092241e0 gives 0xfffffe00092329cc. Both filesets share \_\_TEXT 0xfffffe0007004000, so slide -0x1000000 is carried.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/docs/G1-IPSW.md)
+- `host`: [Read only the iPadOS 27.0.1 kernelcache member through HTTP Range; its decoded sha256 38e6d9fa5f789b8228f4617ef4c6d2a3fd8ab564abdc9b62920f1db53fc1780a matches the reference pin. The reference early\_security\_init 0xfffffe00092551ac is +0xe7ec in the iPad AMFI \_\_TEXT\_EXEC base 0xfffffe00092469c0; the iPhone AMFI \_\_TEXT\_EXEC base 0xfffffe00092241e0 gives 0xfffffe00092329cc. Both filesets share \_\_TEXT 0xfffffe0007004000, so slide -0x1000000 is carried.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/docs/G1-IPSW.md)
   Command: <code>python3 ~/tools/remote-ipsw-amfi.py &amp;&amp; python3 ~/tools/amfi-offset.py</code>. Revision: `242fe23f64b28cac0f9f85ae5655415d8433cd75`.
-- `host`: [Exit 0: the profile merged with kernelcache pin 349c4692a6a85df0d396681f28d2d48dc04b95c6d60df0f94d84501e3d0c57e3, slide -0x1000000, early\_security\_init com.apple.driver.AppleMobileFileIntegrity=0xfffffe00092329cc and ADT V57/V57AP; after the board override the config fragment is os:configs/ios.config. Status work list: ShengUfs, xnu, edk2, libdispatch, libplatform, libpthread, AvailabilityVersions, IOStorageFamily, corecrypto-2023.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/docs/G1-PROFILE/README.md)
+- `host`: [Exit 0: the profile merged with kernelcache pin 349c4692a6a85df0d396681f28d2d48dc04b95c6d60df0f94d84501e3d0c57e3, slide -0x1000000, early\_security\_init com.apple.driver.AppleMobileFileIntegrity=0xfffffe00092329cc and ADT V57/V57AP; after the board override the config fragment is os:configs/ios.config. Status work list: ShengUfs, xnu, edk2, libdispatch, libplatform, libpthread, AvailabilityVersions, IOStorageFamily, corecrypto-2023.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/docs/G1-PROFILE/README.md)
   Command: <code>python3 unixnu status --json --os ios-27.0.1-24A446 -D ~/unixnu-fuxi --local-module soc:sm8550=&lt;UniXNU-sm8550-common-2dc650c&gt; (pinned snapshot 8542980)</code>. Revision: `773c95abe5db7d132cd7070aea80e2bb899a9bcf`.
 - `host`: [Boot chain job green; build job stopped at 'unixnu: \[kernel\] archives needs component entries for: Adreno740, AppleKeyStoreState, RamBlock, ShengUfs, SoftwareAES, VirtioMmioBlock'; the payload/firmware/bootimg steps were skipped. The iOS component override now trims to ArmDTPlatform/ArmCpu/XnuPrelink/DarwinBoot.](https://github.com/mpcnature/unixnu-fuxi/actions/runs/48081139055)
   Command: <code>gh workflow run build.yml -f profile=ios27 -f run_27_build=true -f build_baseline=false -f upload_image=true</code>. Revision: `3dd41d5824aa269415dd3d7154b58458aabed75f`.
@@ -172,7 +172,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `device`: [ABL loaded the image and the UniXNU menu appeared on the panel; image 2ea7764c, firmware fd b7d66bf9. fastbootd had refused the same command with Unrecognized command boot.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/evidence/2026-12-07-boot-chain-menu.md)
+- `device`: [ABL loaded the image and the UniXNU menu appeared on the panel; image 2ea7764c, firmware fd b7d66bf9. fastbootd had refused the same command with Unrecognized command boot.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/evidence/2026-12-07-boot-chain-menu.md)
   Command: <code>fastboot boot boot.img (after fastboot reboot bootloader from fastbootd)</code>. Revision: `c6f3339b25456959cc6f10f098e5bbe30f8d3c7a`.
 - `host`: [Firmware and a kernel-less boot image built: boot.img 1,929,216 bytes, v0 header, text\_offset 0, ramdisk 0, sha256 2ea7764ceba2006e5105b26bf4e3a923b95f9e2af5ea60116bb3fbbc5ef225a6; artifact fuxi-boot-chain-1](https://github.com/mpcnature/unixnu-fuxi/actions/runs/47344215703)
   Command: <code>gh workflow run build.yml -f profile=ipados27 -f build_baseline=true -f run_27_build=false (boot-chain job: preflight, build firmware, bootimg --no-payload)</code>. Revision: `c6f3339b25456959cc6f10f098e5bbe30f8d3c7a`.
@@ -270,8 +270,8 @@ Components: `ArmDTPlatform`, `ArmSmmu4K`.
 ### Evidence {#memory-evidence}
 
 - `source`: [Platform and memory adaptation: DMA, SMMU ownership and the handoff regions XNU receives.](https://unixnu.com/porting/platform)
-- `source`: [The window arithmetic from the measured rows, the tool that repeats it and the capture procedure that replaces the estimate.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/docs/MEMORY-FUXI.md)
-- `device`: [12 GB unit, Android 16 OS3.0.310.0.WMCCNXM: System RAM 8c0000000-affffefff; stock memory rows 0x8C0000000+0xC0000000 and 0x980000000+0x180000000 contiguous; window-candidates reports 9.00 GiB; the iomem reserved tail from 0xAEA700000 leaves 8.663 GiB usable. uefi-fuxi's FuxiBootMemoryDxe ADD\_BELOW SIZE\_4GB caps high additions, so the firmware-visible row is the 17 port's 5 GiB; the hand-off page still has to confirm the DarwinBoot window.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/evidence/2026-12-08-fuxi-memory.md)
+- `source`: [The window arithmetic from the measured rows, the tool that repeats it and the capture procedure that replaces the estimate.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/docs/MEMORY-FUXI.md)
+- `device`: [12 GB unit, Android 16 OS3.0.310.0.WMCCNXM: System RAM 8c0000000-affffefff; stock memory rows 0x8C0000000+0xC0000000 and 0x980000000+0x180000000 contiguous; window-candidates reports 9.00 GiB; the iomem reserved tail from 0xAEA700000 leaves 8.663 GiB usable. uefi-fuxi's FuxiBootMemoryDxe ADD\_BELOW SIZE\_4GB caps high additions, so the firmware-visible row is the 17 port's 5 GiB; the hand-off page still has to confirm the DarwinBoot window.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/evidence/2026-12-08-fuxi-memory.md)
   Command: <code>su -c 'cat /proc/iomem' and su -c 'od -An -tx1 /proc/device-tree/memory/reg' on the fuxi unit</code>. Revision: `22f451e00a61df721d3b6719e76da4a769a98abc`.
 
 ## Storage and root {#storage}
@@ -333,8 +333,8 @@ Components: `ShengUfs`, `RamBlock`, `VerifiedRoot`, `VirtioMmioBlock`.
 - `source`: [The three-window macOS userdata layout, the Data seed and the signed root policy requirement.](https://unixnu.com/porting/macos)
 - `source`: [The archive recipe: policy verification fields, the VROOTB01 bundle, the board source list and the macOS TARGET\_OS\_OSX include.](https://github.com/UniXNU/UniXNU/blob/8542980d02b4d2cc5c32ee3542de1760b2562aac/scripts/build-sheng-source-storage.py)
 - `source`: [How a window is signed and verified, and which files a policy directory holds.](https://github.com/UniXNU/UniXNU/blob/8542980d02b4d2cc5c32ee3542de1760b2562aac/scripts/make-root-policies.py)
-- `source`: [The imported source set, the SHA-256 pin, the include-closure check and the weak/strong portability audit of these 28 files.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/docs/PACKAGE-SOURCES.md)
-- `device`: [Logical sector 4096; userdata 3,110,976..124,331,002 = 496,517,230,592 bytes \(462.4 GiB\); super 751,680..3,110,975 \(9 GiB\); metadata 16,384..32,767 \(64 MiB\). data\_gib set to 400; the dry-run is pending.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/evidence/2026-12-08-fuxi-storage.md)
+- `source`: [The imported source set, the SHA-256 pin, the include-closure check and the weak/strong portability audit of these 28 files.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/docs/PACKAGE-SOURCES.md)
+- `device`: [Logical sector 4096; userdata 3,110,976..124,331,002 = 496,517,230,592 bytes \(462.4 GiB\); super 751,680..3,110,975 \(9 GiB\); metadata 16,384..32,767 \(64 MiB\). data\_gib set to 400; the dry-run is pending.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/evidence/2026-12-08-fuxi-storage.md)
   Command: <code>su -c 'blockdev --getss /dev/block/sda; blockdev --getsize64 /dev/block/by-name/userdata; dd if=/dev/block/sda bs=4096 count=34'; GPT parsed on the fuxi unit</code>. Revision: `80ed4050a6417a82dcc5398e504cefcc52505ce4`.
 
 ## Display {#display}
@@ -466,7 +466,7 @@ Components: `Adreno740`, `AdrenoMetal`, `AdrenoPM4`, `AdrenoFirmware`, `Sm8550Pl
 ### Evidence {#gpu-evidence}
 
 - `source`: [GPU adaptation: generation, firmware, votes, SMMU, submission, fences and the Metal frontend ABI.](https://unixnu.com/porting/gpu)
-- `source`: [The measured shared/board split of the 27 script commands, each board script's input contract and the D1-D6 task list.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/docs/GPU-DISPLAY-FUXI.md)
+- `source`: [The measured shared/board split of the 27 script commands, each board script's input contract and the D1-D6 task list.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/docs/GPU-DISPLAY-FUXI.md)
 
 ## Network {#network}
 
@@ -802,7 +802,7 @@ Components: `DarwinBoot`.
 ### Evidence {#diagnostics-evidence}
 
 - `source`: [Log transport, persistent capture and the firmware log exporter.](https://unixnu.com/porting/log-capture)
-- `source`: [The eight checkpoints with their pass conditions, capture steps, failure actions and the record entry each one produces.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/docs/BRINGUP-CHECKLIST.md)
+- `source`: [The eight checkpoints with their pass conditions, capture steps, failure actions and the record entry each one produces.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/docs/BRINGUP-CHECKLIST.md)
 
 ## arm64e-os {#arm64e-os}
 
@@ -850,9 +850,9 @@ Components: `XnuPrelink`, `DarwinBoot`, `SoftwareAES`, `AppleKeyStoreState`.
 ### Evidence {#arm64e-os-evidence}
 
 - `source`: [Requirements, supported devices, profile layout, PAC programming and the per-OS facts for the 27 profiles.](https://unixnu.com/porting/arm64e)
-- `device`: [Features include paca pacg; verifiedbootstate green, flash.locked 1, veritymode enforcing. Partial PAC hint only; the EL1 key-register/PACIA checks and the bootloader unlock state are still unread.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/evidence/2026-12-08-fuxi-storage.md)
+- `device`: [Features include paca pacg; verifiedbootstate green, flash.locked 1, veritymode enforcing. Partial PAC hint only; the EL1 key-register/PACIA checks and the bootloader unlock state are still unread.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/evidence/2026-12-08-fuxi-storage.md)
   Command: <code>su -c 'grep -m1 "^Features" /proc/cpuinfo'; getprop ro.boot.verifiedbootstate; getprop ro.boot.flash.locked; getprop ro.boot.veritymode (on the fuxi unit)</code>. Revision: `80ed4050a6417a82dcc5398e504cefcc52505ce4`.
-- `device`: [ID\_AA64ISAR1\_EL1 0x0010101101211052 \(APA 2, API 5, GPI 1, GPA 2\), ISAR2 0, PFR0 0x0001000000110011, MMFR0 0x00000111ff000000, CTR\_EL0 0x000000049444c004; no register trapped. A hint, not the EL1 key/PACIA test.](https://github.com/mpcnature/unixnu-fuxi/blob/9c8116081e7ad3a1d76cadbed00d58a3e6ad389b/evidence/2026-12-08-fuxi-el0-idregs.md)
+- `device`: [ID\_AA64ISAR1\_EL1 0x0010101101211052 \(APA 2, API 5, GPI 1, GPA 2\), ISAR2 0, PFR0 0x0001000000110011, MMFR0 0x00000111ff000000, CTR\_EL0 0x000000049444c004; no register trapped. A hint, not the EL1 key/PACIA test.](https://github.com/mpcnature/unixnu-fuxi/blob/b0478d2b78a7680a8737bebec0094a2ba83e77b1/evidence/2026-12-08-fuxi-el0-idregs.md)
   Command: <code>clang -O1 -o idreg idreg.c &amp;&amp; ./idreg (EL0 mrs with a SIGILL handler) on the fuxi unit</code>. Revision: `fd235584932a83942923221281191ac3ff609194`.
 
 </div>

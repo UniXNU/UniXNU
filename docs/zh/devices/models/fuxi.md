@@ -11,6 +11,7 @@
 | [hannana-26/unixnu-fuxi](https://github.com/hannana-26/unixnu-fuxi) | [Xiaomi 13 \(hannana-26\)](/zh/devices/fuxi-hannana-26) | 记录待补齐 | SM8550 |
 | [hanzi123-bilp/unixnu-fuxi](https://github.com/hanzi123-bilp/unixnu-fuxi) | [Xiaomi 13 \(hanzi123-bilp\)](/zh/devices/fuxi-hanzi123-bilp) | 适配记录 | SM8550 |
 | [kashewaro/UniXNU-fuxi](https://github.com/kashewaro/UniXNU-fuxi) | [Xiaomi 13 \(kashewaro\)](/zh/devices/fuxi-kashewaro) | 适配记录 | SM8550 |
+| [Kerfand-0721/UniXNU-fuxi](https://github.com/Kerfand-0721/UniXNU-fuxi) | [Xiaomi 13 \(fuxi\) SM8550 \(Kerfand-0721\)](/zh/devices/fuxi-kerfand-0721) | 适配记录 | SM8550 |
 | [Kerfand/UniXNU-fuxi](https://github.com/Kerfand/UniXNU-fuxi) | [Xiaomi 13 \(Kerfand\)](/zh/devices/fuxi-kerfand) | 适配记录 | SM8550 |
 | [kkkpc/UniXNU-fuxi](https://github.com/kkkpc/UniXNU-fuxi) | [Xiaomi 13 \(kkkpc\)](/zh/devices/fuxi-kkkpc) | 适配记录 | SM8550 |
 | [ljhhkx529/unixnu-fuxi](https://github.com/ljhhkx529/unixnu-fuxi) | [Xiaomi 13 \(ljhhkx529\)](/zh/devices/fuxi-ljhhkx529) | 适配记录 | SM8550 |

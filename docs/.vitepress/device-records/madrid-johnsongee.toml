@@ -1,0 +1,281 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (c) 2027, JohnsonGee
+
+schema_version = 1
+
+[device]
+name = "madrid"
+soc = "SM8975"
+os_profile = "ios-27.0.1-24A446-v57ap"
+summary = "Xiaomi 18 Pro Max with the iOS 27.0.1 of the iPhone 17. Board code for supplies, touch, storage, USB, PCIe, cameras and charging passes its tests on simulated hardware. There is no boot image and nothing has run on a phone."
+
+[[area]]
+id = "configuration"
+status = "host-verified"
+components = ["SoftwareAES", "AppleKeyStoreState"]
+paths = ["board.toml", "feeds.toml", "unixnu.lock", "local.toml.example", "configs/**", "os-profiles/**", "patches/**", "LICENSE", ".github/**", ".gitignore", ".gitattributes", "tools/check.py", "tools/setup.py", "tools/build.py", "tests/sequence.py", "tests/test_roadmap.py"]
+inputs = ["UniXNU 1fdfbc52d9d3aa72e29ac7ff686a02887d22c1eb, the SoC kits at the commit in feeds.toml, clang and LLVM 19 or later, dtc and Python 3.11."]
+configuration = ["board.toml selects SM8975, pages of 16 KiB and the profile in os-profiles/ios-27.0.1-24A446-v57ap. configs/madrid_defconfig leaves the UFS and GPU drivers of other boards off. tools/setup.py checks out the pinned sources."]
+procedure = ["Run python3 tools/setup.py, then python3 tools/check.py. Run ./unixnu status -D ../UniXNU-madrid in the UniXNU checkout to see the resolved layers."]
+findings = ["The portable code builds into two archives. The runtime of the vendor's charging modules needs -fno-ptrauth-calls because Linux code does not sign function pointers, so it cannot share the flags of the board code.", "UniXNU has the iPadOS profile of build 24A446 only. The profile here adds the identity and the archive of V57AP.", "The archive build excludes IOKit. Peripherals.cpp calls five functions declared in Digitizer.h, so the kernel link requires the digitizer implementation even while the touch nodes are disabled. The roadmap test checks that prerequisites precede their dependents and that suggested tasks are ready."]
+completion = ["tools/check.py passes on a clean checkout, and ./unixnu status resolves every layer and component."]
+limits = ["No kernel was built from this repository yet. SoftwareAES and AppleKeyStoreState are selected but not linked."]
+next_action = ["Compile the IOKit objects on macOS (K2.1) and implement the digitizer (K3.2), then use ./unixnu to link the kernel with libmdr.a and libmdr-charging.a (K2)."]
+evidence = [
+  { kind = "host", reference = "docs/testing.md", result = "All checks passed on Linux with clang 19.1.7 and Python 3.13. The 20 tests of the charging emulator, the seven of the firmware and the comparison with mkbootimg were skipped without their inputs.", command = "python3 tools/check.py", revision = "b92a69bedc519fdee829ef66fb6eb7bb04ba49d7" },
+  { kind = "host", reference = "docs/testing.md", result = "All checks passed on Windows with clang 19.1.5. The 20 tests of the charging emulator are part of them and need the vendor modules, which were present.", command = "python3 tools/check.py", revision = "9c6316e5d2933686c5f87cfa28cf4a84efc39e10" },
+  { kind = "host", reference = ".github/workflows/check.yml", result = "All checks passed on Linux with clang 19.1.7 and Python 3.13. The 20 tests of the charging emulator were skipped without the vendor modules. mkbootimg was installed, as it is in the workflow.", command = "python3 tools/check.py", revision = "0fac2abe2a48b74685e33ab7c63dc0cd303d76fc" },
+]
+
+[[area]]
+id = "firmware"
+status = "implemented"
+components = ["DarwinBoot"]
+paths = ["proprietary-files.txt", "package/uefi/**", "tools/preflight.*", "tests/test_preflight.py", "tools/firmware.py", "tools/qemu.py", "tests/test_firmware.py"]
+inputs = ["The framebuffer and memory map that the boot loader of OS4.0.37.0.XEOCNXM leaves, and a UEFI platform for SM8975.", "For QEMU: EDK II at the commit in tools/firmware.py, clang, lld and LLVM 19, mtools and qemu-system-aarch64."]
+configuration = ["DarwinBoot is selected in board.toml. There is no [firmware] table yet.", "package/uefi/MadridPkg/MadridQemu.dsc is the platform for QEMU. It is started like the phone: a Linux image header, the device tree in x0 and a FAT volume as the initrd."]
+procedure = ["Run python3 tools/firmware.py --setup --twice, then python3 tools/check.py firmware with MDR_FIRMWARE set to the image. See docs/testing.md.", "Follow tasks B1 to B3 in docs/roadmap.md."]
+findings = ["The Mu_Basecore that UniXNU pins has no platform for QEMU, so this one uses EDK II of the same release. UniXNU and DarwinBoot are unchanged.", "UniXNURamDiskDxe reads a fixed mailbox at 0xa70ff000 before it looks at /chosen and does not check that the address is memory. A virtual machine with 1 GiB stops there with an exception, so it gets 2 GiB. A memory map for the phone has to keep that page readable.", "UniXNURamDiskDxe takes the range of the initrd as it is. HandoffLib checks and reserves it first and hides the device tree from that driver if the range is not in free memory.", "If the default entry does not exist, UniXNU counts down and starts the first entry. The first entry of a payload has to be harmless.", "An image is the same from any folder once __FILE__, the names of the .pdb files and their identifiers are fixed and SOURCE_DATE_EPOCH is the commit time of UniXNU.", "A test on a phone starts from a record that tools/preflight.py accepts. It has to name the phone, the release, the slot, a tried backup, tried keys for fastboot and for a restart, the stock firmware and the one fastboot boot command that the owner allowed."]
+completion = ["The firmware builds, shows its menu in QEMU and hands the kernel a memory map that keeps every reserved region."]
+limits = ["The firmware runs in QEMU only. It has no driver for SM8975, keeps no framebuffer of a boot loader and did not start a kernel. The check of the record cannot tell whether an answer is true. Whether the boot loader of the phone accepts fastboot boot is not known."]
+next_action = ["Hand the memory map and the framebuffer to a test program for ARM64 in QEMU (B1).", "Describe the reserved memory in the device tree and build a UEFI that keeps the framebuffer of the boot loader."]
+evidence = [
+  { kind = "host", reference = "tests/test_firmware.py", result = "QEMU showed the menu of UniXNU on a screen of 1208 x 2624 and in a plain framebuffer, and took keys. Without a kernel or with a damaged one DarwinBoot refused and the menu came back without a countdown. Without a valid payload the firmware switched the machine off. An initrd outside of free memory was not used. All 17 deliberate faults in the platform were found.", command = "python3 tools/check.py firmware", revision = "b92a69bedc519fdee829ef66fb6eb7bb04ba49d7" },
+  { kind = "host", reference = ".github/workflows/firmware.yml", result = "Builds in folders of different length gave the same image with Debian clang 19.1.7, SHA-256 a301fc44c858c5a8a5bcd9c6110ffc325aa1a6a04405949a2a3676bafcdb238b. No module names a folder of the build machine.", command = "python3 tools/firmware.py --twice", revision = "b92a69bedc519fdee829ef66fb6eb7bb04ba49d7" },
+  { kind = "host", reference = "tests/test_preflight.py", result = "A complete made-up record passes. It is refused without any single one of its 22 fields, with a wrong answer, a wrong file or any other command.", command = "python3 tools/check.py preflight", revision = "0fac2abe2a48b74685e33ab7c63dc0cd303d76fc" },
+]
+
+[[area]]
+id = "cpu"
+status = "implemented"
+components = ["ArmDTPlatform", "ArmCpu"]
+paths = ["package/cpu/**"]
+inputs = ["Eight CPUs, GICv3 and the 19.2 MHz timer, described in dts/sm8975.dtsi of the SoC repository."]
+configuration = ["dts/madrid.dts includes the shared description. CONFIG_XNU_ARM_DT_PLATFORM and CONFIG_XNU_ARMCPU are set."]
+procedure = ["Run python3 tools/check.py in the SoC repository, which compiles the description and checks CPUs, interrupt controller and timer."]
+findings = ["IPCC signals arrive on an extended SPI, which ArmCpu does not support. The links to other processors poll.", "The pinned ArmCpu 3c8744f and its main branch at eac4e92 of 2026-12-28 dispatch INTID 32 to 1023 only. Task H5 waits for a version with the extended range from 4096."]
+completion = ["Every CPU starts, and timer and IPI work on each of them."]
+limits = ["Only the description exists. No CPU was started."]
+next_action = ["Boot the kernel of task K2 in QEMU with the description of this board."]
+evidence = [
+  { kind = "source", reference = "dts/madrid.dts", result = "The board uses the CPU, interrupt and timer description of the SoC repository." },
+]
+
+[[area]]
+id = "memory"
+status = "host-verified"
+components = ["ArmSmmu4K"]
+paths = ["package/power/SmmuOwner.*", "tests/smmu.cpp", "tests/SmmuModel.h", "tests/test_smmu.py"]
+inputs = ["APPS SMMU at 0x2e00000 and the stream numbers of UFS, display, touch, PCIe, cameras and USB from the stock device tree."]
+configuration = ["package/power/SmmuOwner.c owns the APPS SMMU. Touch, PCIe and cameras get tables of their own. UFS and display keep the route of the boot firmware."]
+procedure = ["Run python3 tools/check.py smmu."]
+findings = ["The route that the firmware left for UFS must not be replaced. Another SM8975 phone lost its storage after such a change, so the code only reads and checks that route.", "The USB driver of V57AP hands over physical addresses, so its table maps all of DRAM to itself and nothing else."]
+completion = ["Each engine reaches its own buffers and nothing else, and faults are reported."]
+limits = ["Tested on a model of the SMMU. Its state after the boot firmware is not known. The DRAM map for a boot image is not described yet."]
+next_action = ["Add the reserved regions and the DRAM map for task B2, and read the state of the SMMU on a phone."]
+evidence = [
+  { kind = "host", reference = "tests/smmu.cpp", result = "Routes are kept, created and removed in order on the simulated SMMU, with every access damaged once.", command = "python3 tools/check.py smmu", revision = "9c6316e5d2933686c5f87cfa28cf4a84efc39e10" },
+]
+
+[[area]]
+id = "storage"
+status = "host-verified"
+components = []
+paths = ["package/links/Storage*", "tests/storage_queue.cpp", "tests/test_storage_queue.py"]
+inputs = ["UFS host at 0x1d84000, its PHY at 0x1d80000, stream 0x60 and two pages of 16 KiB."]
+configuration = ["The node stays disabled and nothing calls the port yet. board.toml has no [userdata] table because the partition differs between models."]
+procedure = ["Run python3 tools/check.py storage_queue links."]
+findings = ["The first start takes over the link of the boot firmware and only wakes the device. After a failure the host and the device are reset and linked again from the highest gear down.", "Each logical unit answers its first command after a reset with a unit attention. Requests are repeated for that reason and for no other error.", "There is no request that writes to the media."]
+completion = ["Capacity and GPT of a phone match the values that Android reports, the system volume mounts, and writes are tested on disposable media first."]
+limits = ["Tested on simulated hardware. There is no block device for iOS, no mounted volume and no write support."]
+next_action = ["Publish a read-only block device for iOS (task S2)."]
+evidence = [
+  { kind = "host", reference = "tests/storage_queue.cpp", result = "Requests match the formats of UFS and SCSI byte by byte, and no damaged answer passes as data.", command = "python3 tools/check.py storage_queue", revision = "9c6316e5d2933686c5f87cfa28cf4a84efc39e10" },
+  { kind = "host", reference = "tests/links.cpp", result = "Takeover, cold start, gear selection and stop recover from a fault at every step.", command = "python3 tools/check.py links", revision = "9c6316e5d2933686c5f87cfa28cf4a84efc39e10" },
+]
+
+[[area]]
+id = "display"
+status = "planned"
+components = ["GopFramebuffer"]
+paths = ["package/display/**"]
+inputs = ["A main screen with 1208 by 2624 pixels and a rear screen with 596 by 976 pixels, both on DSI, and the framebuffer of the boot loader."]
+configuration = ["GopFramebuffer is selected. The supplies of both panels are blocks of package/power/Supply.c."]
+procedure = ["Follow tasks D1 to D4 in docs/roadmap.md."]
+findings = ["The supply table ends with both panels in reset. Their start sequence and DSI are missing.", "The vendor's display driver also sets GPIO 9 of PMIC 3, which supplies the rear touch controller. Both must not change it against each other."]
+completion = ["The framebuffer of the boot loader shows the kernel log, then both panels start without it at every refresh rate."]
+limits = ["Only the supplies exist."]
+next_action = ["Keep the framebuffer of the boot loader for the first boot, then write the DSI host in the SoC repository."]
+evidence = []
+
+[[area]]
+id = "input"
+status = "host-verified"
+components = ["QcomGeniSpi"]
+paths = ["package/touch/**", "package/iokit/Digitizer*", "package/iokit/abi/**", "tests/PowerBoard.h", "tests/touch_*", "tests/test_touch*", "tests/fixtures/**", "tests/test_hid_bindings.py", "tools/touch_*.py", "tools/hid_*.py"]
+inputs = ["Goodix GT9926 on the main screen and GT9615 on the rear screen, each on a serial engine with SPI firmware."]
+configuration = ["The peripherals node is disabled. Each touch node also needs xiaomi,confirmed-capture with the mailbox address, the rotation and the sensor number read on a phone."]
+procedure = ["Run python3 tools/check.py touch touch_protocol touch_replay touch_capture hid_bindings."]
+findings = ["The hypervisor of the stock release does not allow FIFO on both SPI engines. The driver then uses the DMA of the serial engine with a table that maps four pages.", "SPI has to be ready before the reset is released, so that chip select stays idle while the controller starts."]
+completion = ["Ten fingers on both screens reach iOS with the right position, and a restart of a controller goes unnoticed."]
+limits = ["Tested on a simulated board. The class for IOHIDFamily is planned, and its table of 51 addresses is valid for 24A446 of V57AP only. Contacts are polled."]
+next_action = ["Write the digitizer class (task K3)."]
+evidence = [
+  { kind = "host", reference = "tests/touch_power.cpp", result = "Start, reports and stop of both screens hold their order with every register access damaged once.", command = "python3 tools/check.py touch", revision = "9c6316e5d2933686c5f87cfa28cf4a84efc39e10" },
+]
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = []
+paths = ["package/gpu/**"]
+inputs = ["Adreno 850 v2. The SoC repository has the start of its power processor, its setup and command submission."]
+configuration = ["No GPU component is selected. The supply table has the block that starts the GMU."]
+procedure = ["Follow task G1 in docs/roadmap.md."]
+findings = ["The GPU drivers in the component catalog support other generations. Adreno 850 needs its own backend below NativeMetal."]
+completion = ["Command buffers of Metal finish and appear on the screen."]
+limits = ["The kit for the GPU is not used here yet."]
+next_action = ["Connect kits/ArtGpu to the supply table and to NativeMetal."]
+evidence = []
+
+[[area]]
+id = "network"
+status = "implemented"
+components = []
+paths = ["package/links/RadioPort.*"]
+inputs = ["The radio chip 17cb:1111 behind PCIe root port 0, streams 0x1000 and 0x1001."]
+configuration = ["The node stays disabled and nothing calls the port yet."]
+procedure = ["Run python3 tools/check.py links."]
+findings = ["The chip may use memory only after mdr_radio_dma, which comes after its route in the SMMU was checked."]
+completion = ["Firmware starts, a network is found and packets pass."]
+limits = ["Supplies, PCIe link and register window only. There is no firmware loader, no Wi-Fi and no Bluetooth."]
+next_action = ["Load the firmware of the chip (task N1)."]
+evidence = [
+  { kind = "source", reference = "package/links/RadioPort.c", result = "Powers the chip, trains the link, checks its identity and maps its registers." },
+]
+
+[[area]]
+id = "baseband"
+status = "planned"
+components = []
+paths = ["package/baseband/**"]
+inputs = ["The modem processor, its firmware partitions, and QRTR over GLINK."]
+configuration = ["The supply table has the votes that the modem needs before its firmware runs."]
+procedure = ["Follow tasks A1 and R1 in docs/roadmap.md."]
+findings = ["The SoC repository starts the ADSP and opens GLINK channels. QRTR and the memory assignment for the modem are missing."]
+completion = ["Registration, messages, calls and data each have a record of their own."]
+limits = ["Nothing is implemented here. The EFS partitions of the phone must never be written."]
+next_action = ["Write QRTR in the SoC repository."]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "implemented"
+components = []
+paths = ["package/links/ChipBus.*", "tests/chip_bus.cpp", "tests/test_chip_bus.py"]
+inputs = ["Three amplifiers on one I2C bus and the driver of the haptic motor on another."]
+configuration = ["The nodes stay disabled and nothing calls the bus yet."]
+procedure = ["Run python3 tools/check.py chip_bus."]
+findings = ["The supply of the amplifiers also feeds the USB repeater. Their pins are pulled down before the supply goes off, because it may stay on for USB."]
+completion = ["Speakers, microphones and the motor work with the protection of the vendor."]
+limits = ["The chips are powered and identified on simulated hardware. Their setup and the path through the ADSP are missing."]
+next_action = ["Write QRTR and the AudioReach client in the SoC repository."]
+evidence = [
+  { kind = "host", reference = "tests/chip_bus.cpp", result = "All orders of both buses and both touch screens keep the shared supplies right, with every access damaged once.", command = "python3 tools/check.py chip_bus", revision = "9c6316e5d2933686c5f87cfa28cf4a84efc39e10" },
+]
+
+[[area]]
+id = "power"
+status = "host-verified"
+components = []
+paths = ["package/board/**", "package/power/**", "package/iokit/Peripherals.*", "dts/**", "tools/board.py", "tools/tree.py", "tools/import_stock.py", "tools/stock.toml", "tests/supply_kit.c", "tests/test_supply.py", "tests/test_board.py"]
+inputs = ["The regulators, clocks, power domains, resets and pins of the stock device tree of OS4.0.37.0.XEOCNXM."]
+configuration = ["package/power/Supply.c holds the steps of 39 blocks. package/board/BoardData.inc is generated from dts/madrid.dts and limits every voltage."]
+procedure = ["Run python3 tools/board.py and python3 tools/check.py supply board."]
+findings = ["The hardware keeps only the last vote of the kernel for a resource, so one owner sends all votes.", "Until mdr_supply_release shared levels stay at their highest vote, because nobody here knows what the firmware and the CPU depend on.", "Every supply, clock, reset, domain, path and pin of a used node has a step or a written reason."]
+completion = ["Each block turns on and off on a phone, and sleep lowers the votes."]
+limits = ["No vote has been sent to hardware. Peripherals.cpp needs the headers of XNU and is not compiled here. Sleep and frequency changes are missing."]
+next_action = ["Link the owner into the kernel (tasks K2 and K5)."]
+evidence = [
+  { kind = "host", reference = "tests/test_supply.py", result = "The steps agree with the device tree, and every order and every fault ends with the recorded state.", command = "python3 tools/check.py supply board", revision = "9c6316e5d2933686c5f87cfa28cf4a84efc39e10" },
+]
+
+[[area]]
+id = "charging"
+status = "host-verified"
+components = []
+paths = ["package/charging/**", "package/iokit/Battery.cpp", "data/charging.json", "tests/charging/**", "tests/charging_host.c", "tests/charger.c", "tests/battery.cpp", "tests/BatteryFixture.h", "tests/test_battery.py", "tests/test_charg*.py", "tests/test_soccp.py", "tools/install_modules.py", "tools/linux_modules.py", "tools/charging_tree.py"]
+inputs = ["The gauge BQ27Z561, the charge pump SC8585, eight temperature sensors, the SoCCP firmware, and optionally the 40 charging modules from the user's own phone."]
+configuration = ["The charger node is disabled. The charge pump also needs xiaomi,allow-charge-pump."]
+procedure = ["Run python3 tools/check.py battery charger charging_service soccp. With MDR_MODULES and MDR_TREE also run python3 tools/check.py charging."]
+findings = ["The fast charging policy of the vendor runs unchanged on a small Linux runtime. Its writes pass a list of allowed registers.", "The thermal service of Android is not part of the modules and was written anew. The guard reads the gauge by itself and stops the pump.", "The watchdog of the pump, which the vendor mostly leaves off, is started and read back before the pump."]
+completion = ["Gauge and temperatures agree with Android, then normal charging, then the watchdog at low power, and only then full power, all with a log."]
+limits = ["Emulator and stand-ins only. Battery.cpp was not compiled with XNU in this repository. The private protocol of the vendor and wireless charging are not supported."]
+next_action = ["Link Battery.cpp and the runtime into the kernel and read the gauge on a phone (task P1)."]
+evidence = [
+  { kind = "host", reference = "tests/test_charging_service.py", result = "Limits, guard and restart of the charging services hold for failing sensors, gauges and pumps.", command = "python3 tools/check.py battery charger charging_service soccp", revision = "9c6316e5d2933686c5f87cfa28cf4a84efc39e10" },
+]
+
+[[area]]
+id = "usb"
+status = "implemented"
+components = []
+paths = ["package/links/UsbPort.*"]
+inputs = ["The controller at 0xa600000, its two PHYs and the repeater in the PMIC, stream 0x40."]
+configuration = ["The node stays disabled and nothing calls the port yet."]
+procedure = ["Run python3 tools/check.py links."]
+findings = ["The embedded debugger can own the high speed PHY. The port then leaves it and its supply alone and refuses to start."]
+completion = ["A computer recognizes the phone, and the plug works on both sides."]
+limits = ["The device role is prepared on simulated hardware. Endpoints and the driver of iOS are missing."]
+next_action = ["Find out whether the USB driver of V57AP can take over the controller (task U1)."]
+evidence = [
+  { kind = "source", reference = "package/links/UsbPort.c", result = "Starts and stops the controller and both PHYs in the order of the vendor." },
+]
+
+[[area]]
+id = "camera"
+status = "host-verified"
+components = []
+paths = ["package/links/CameraCapture.*", "data/camera-power.json", "tools/camera_power.py", "tests/test_camera_power.py", "tests/links.cpp", "tests/test_links.py"]
+inputs = ["Four cameras, the vendor's sensor module files for their power sequences, CSID-lite 0, IFE-lite 0 and stream 0x1800."]
+configuration = ["The nodes stay disabled and nothing calls the capture yet."]
+procedure = ["Run python3 tools/check.py camera_power links."]
+findings = ["The tele camera releases its reset before its clock, the other three the other way round.", "The test generator uses the same path to memory, so supplies, SMMU and capture can be checked before any sensor runs."]
+completion = ["The test pattern, then RAW images of each camera arrive in memory."]
+limits = ["Simulated hardware only. Sensor settings are data of the vendor and not included. There is no image processing."]
+next_action = ["Capture the test pattern on a phone (task C1)."]
+evidence = [
+  { kind = "host", reference = "data/camera-power.json", result = "The power steps of all four cameras agree with the sequences read from the vendor's files.", command = "python3 tools/check.py camera_power supply links", revision = "9c6316e5d2933686c5f87cfa28cf4a84efc39e10" },
+]
+
+[[area]]
+id = "packaging"
+status = "planned"
+components = ["XnuPrelink"]
+paths = ["scripts/**", "package/image/**", "tools/boot_image.py", "tests/boot_fixture.py", "tests/test_boot_image.py"]
+inputs = ["The kernelcache of 24A446 for V57AP, which every user downloads from Apple, and the limits of the boot partitions."]
+configuration = ["The archive and its hashes are in os-profiles/ios-27.0.1-24A446-v57ap/profile.toml. There is no [payload] and no [bootimg] table yet."]
+procedure = ["Follow tasks K4 and B3 in docs/roadmap.md."]
+findings = ["No image was assembled from this repository.", "The size in the ARM64 header of BootShim has to cover BootShim and the whole firmware, and the address in the same header is the base of the firmware. An image without a device tree does not say which phone it is for and is refused."]
+completion = ["An image that fits the boot partition is built from a clean checkout and can be started without writing to the phone."]
+limits = ["Only the check of a finished image is implemented. It was used on made-up images. Which header version and which size the boot loader of the phone accepts is not known."]
+next_action = ["Link the kernel first (task K2), then collect the components for the prelink step."]
+evidence = [
+  { kind = "host", reference = "tests/test_boot_image.py", result = "Made-up images with the headers 0 to 4 are read back. Cut images, repeated fields, sizes that disagree, overlapping addresses, damaged firmware and other phones are refused. The images are the same, byte for byte, as those of mkbootimg 34.0.5 from Debian and 34.0.4 from Ubuntu.", command = "python3 tools/check.py boot_image", revision = "0fac2abe2a48b74685e33ab7c63dc0cd303d76fc" },
+]
+
+[[area]]
+id = "diagnostics"
+status = "planned"
+components = []
+paths = ["package/diagnostics/**", "tools/boot_log.py", "tests/test_boot_log.py"]
+inputs = ["The screen of the boot loader and the reserved memory for logs."]
+configuration = ["CONFIG_XNU_DT_PANIC_REGION is set. The region is not described in the device tree yet."]
+procedure = ["Follow task B5 in docs/roadmap.md."]
+findings = ["The drivers report the result of each step to their caller, and the supply table can tell which block may still be on.", "Firmware cannot print after it was left, so an earlier stage after the handoff starts a new boot in a log. Before the handoff DarwinBoot can return to the menu of the same boot."]
+completion = ["A failed boot leaves a log that can be read after the restart."]
+limits = ["No log of a real boot exists. The stages are found in made-up logs with the lines of the pinned UniXNU and DarwinBoot sources. Nothing writes a log that survives a restart."]
+next_action = ["Reserve memory for the panic log together with the memory map (task B2)."]
+evidence = [
+  { kind = "host", reference = "tests/test_boot_log.py", result = "Boots that stop at each stage, repeat or are damaged are kept apart. Made-up identifiers in 17 forms do not reach the exported log or the summary.", command = "python3 tools/check.py boot_log", revision = "0fac2abe2a48b74685e33ab7c63dc0cd303d76fc" },
+]

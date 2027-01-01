@@ -11,6 +11,7 @@ Browse device documentation and porting records from each repository.
 | [hannana-26/unixnu-fuxi](https://github.com/hannana-26/unixnu-fuxi) | [Xiaomi 13 \(hannana-26\)](/devices/fuxi-hannana-26) | Record pending | SM8550 |
 | [hanzi123-bilp/unixnu-fuxi](https://github.com/hanzi123-bilp/unixnu-fuxi) | [Xiaomi 13 \(hanzi123-bilp\)](/devices/fuxi-hanzi123-bilp) | Porting record | SM8550 |
 | [kashewaro/UniXNU-fuxi](https://github.com/kashewaro/UniXNU-fuxi) | [Xiaomi 13 \(kashewaro\)](/devices/fuxi-kashewaro) | Porting record | SM8550 |
+| [Kerfand-0721/UniXNU-fuxi](https://github.com/Kerfand-0721/UniXNU-fuxi) | [Xiaomi 13 \(fuxi\) SM8550 \(Kerfand-0721\)](/devices/fuxi-kerfand-0721) | Porting record | SM8550 |
 | [Kerfand/UniXNU-fuxi](https://github.com/Kerfand/UniXNU-fuxi) | [Xiaomi 13 \(Kerfand\)](/devices/fuxi-kerfand) | Porting record | SM8550 |
 | [kkkpc/UniXNU-fuxi](https://github.com/kkkpc/UniXNU-fuxi) | [Xiaomi 13 \(kkkpc\)](/devices/fuxi-kkkpc) | Porting record | SM8550 |
 | [ljhhkx529/unixnu-fuxi](https://github.com/ljhhkx529/unixnu-fuxi) | [Xiaomi 13 \(ljhhkx529\)](/devices/fuxi-ljhhkx529) | Porting record | SM8550 |

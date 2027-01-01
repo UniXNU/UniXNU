@@ -1,0 +1,262 @@
+schema_version = 1
+
+[device]
+name = "nx769j"
+soc = "SM8650"
+os_profile = "ios-27.0.1-24A446"
+summary = "D94AP 24A446, 16 KiB XNU and 4 KiB GPU pages. Acceptance starts again after the format 2 migration."
+
+[[area]]
+id = "configuration"
+status = "implemented"
+components = ["ArmDTPlatform", "XnuPrelink"]
+paths = ["board.toml", "feeds.toml", "unixnu.lock", "local.toml.example", "build.env.example", "configs/**", "os-profiles/**", "dts/**", ".git*", ".github/**", "scripts/nx769j_soc.py", "scripts/check-device-layout.py"]
+inputs = ["board.toml"]
+configuration = ["The official fetch and tree stages resolved the external SM8650 feed."]
+procedure = ["Check the SoC and GPU kit revisions in a clean public fetch."]
+findings = ["The official fetch and tree stages resolved the external SM8650 feed. Missing evidence file paths were removed from porting.toml."]
+completion = ["Check the SoC and GPU kit revisions in a clean public fetch."]
+limits = ["The current configuration path has no device acceptance on the 16 KiB D94AP build."]
+next_action = ["Check the SoC and GPU kit revisions in a clean public fetch."]
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "The official fetch and tree stages resolved the external SM8650 feed."
+
+[[area]]
+id = "firmware"
+status = "planned"
+components = ["DarwinBoot"]
+paths = ["firmware/**", "proprietary-files.txt", "scripts/*firmware*", "scripts/extract*", "scripts/stage*"]
+inputs = ["proprietary-files.txt"]
+configuration = ["The firmware boundary retains the NX769J stock provider inventory."]
+procedure = ["Build a fresh FD and verify the InPlace entry and menu."]
+findings = ["The firmware boundary retains the NX769J stock provider inventory."]
+completion = ["Build a fresh FD and verify the InPlace entry and menu."]
+limits = ["The current firmware path has no device acceptance on the 16 KiB D94AP build."]
+next_action = ["Build a fresh FD and verify the InPlace entry and menu."]
+[[area.evidence]]
+kind = "source"
+reference = "proprietary-files.txt"
+result = "The firmware boundary retains the NX769J stock provider inventory."
+
+[[area]]
+id = "cpu"
+status = "planned"
+components = ["ArmCpu"]
+paths = ["package/cpu/**", "scripts/*cpu*", "patches/xnu/*smp*"]
+inputs = ["dts/nx769j.dts"]
+configuration = ["The D94AP CPU mask leaves CPU1 for early observation."]
+procedure = ["Confirm the secondary CPU map and IPI delivery."]
+findings = ["The D94AP CPU mask leaves CPU1 for early observation."]
+completion = ["Confirm the secondary CPU map and IPI delivery."]
+limits = ["The current cpu path has no device acceptance on the 16 KiB D94AP build."]
+next_action = ["Confirm the secondary CPU map and IPI delivery."]
+[[area.evidence]]
+kind = "source"
+reference = "dts/nx769j.dts"
+result = "The D94AP CPU mask leaves CPU1 for early observation."
+
+[[area]]
+id = "memory"
+status = "planned"
+components = []
+paths = ["scripts/*memory*", "patches/xnu/*memory*"]
+inputs = ["configs/nx769j_defconfig"]
+configuration = ["The selected CPU page size is 16384 bytes."]
+procedure = ["Verify low DDR reservations and GPU mappings under load."]
+findings = ["The selected CPU page size is 16384 bytes."]
+completion = ["Verify low DDR reservations and GPU mappings under load."]
+limits = ["The current memory path has no device acceptance on the 16 KiB D94AP build."]
+next_action = ["Verify low DDR reservations and GPU mappings under load."]
+[[area.evidence]]
+kind = "source"
+reference = "configs/nx769j_defconfig"
+result = "The selected CPU page size is 16384 bytes."
+
+[[area]]
+id = "storage"
+status = "planned"
+components = ["ShengUfs", "VirtioMmioBlock", "RamBlock", "VerifiedRoot", "AppleKeyStoreState"]
+paths = ["package/storage/**", "scripts/*ufs*", "scripts/*root*", "scripts/*apfs*", "scripts/*hfs*", "scripts/*keystore*", "patches/drivers/AppleKeyStoreState/**"]
+inputs = ["board.toml"]
+configuration = ["The board keeps persistent writes disabled during bring-up."]
+procedure = ["Verify authenticated root and disposable Data startup without changing physical Data."]
+findings = ["The board keeps persistent writes disabled during bring-up."]
+completion = ["Verify authenticated root and disposable Data startup without changing physical Data."]
+limits = ["The isolated test owner authenticates the D94AP byte stream. Physical media and image readback require separate verification."]
+next_action = ["Verify authenticated root and disposable Data startup without changing physical Data."]
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "The board keeps persistent writes disabled during bring-up."
+
+[[area]]
+id = "display"
+status = "implemented"
+components = ["GopFramebuffer"]
+paths = ["package/tests/Nx769jDpuSmmu.cpp", "drivers/GopFramebuffer", "package/display/**", "scripts/*display*", "scripts/*dpu*", "scripts/*panel*"]
+inputs = ["scripts/legacy-display-24A446-d94ap.json"]
+configuration = ["D94AP has its own display bindings. The Fuxi parameters request UBWC."]
+procedure = ["Compare hardware presentation timestamps and panel output with a matched workload."]
+findings = ["D94AP has its own display bindings. The Fuxi parameters request UBWC."]
+completion = ["Compare hardware presentation timestamps and panel output with a matched workload."]
+limits = ["The 220 D94AP bindings, paired DPU10 and DSI0 backlight link. Hardware latches and brightness response need handset evidence."]
+next_action = ["Compare hardware presentation timestamps and panel output with a matched workload."]
+[[area.evidence]]
+kind = "source"
+reference = "scripts/legacy-display-24A446-d94ap.json"
+result = "D94AP has its own display bindings. The Fuxi parameters request UBWC."
+
+[[area]]
+id = "input"
+status = "planned"
+components = []
+paths = ["package/hid/**", "package/touch/**", "package/keys/**", "scripts/*keys*", "scripts/*hid*"]
+inputs = ["board.toml"]
+configuration = ["The board selects NX769J keys and touch."]
+procedure = ["Verify touch reports at the lock screen and buttons in the boot menu."]
+findings = ["The board selects NX769J keys and touch."]
+completion = ["Verify touch reports at the lock screen and buttons in the boot menu."]
+limits = ["The current input path has no device acceptance on the 16 KiB D94AP build."]
+next_action = ["Verify touch reports at the lock screen and buttons in the boot menu."]
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "The board selects NX769J keys and touch."
+
+[[area]]
+id = "gpu"
+status = "implemented"
+components = ["Adreno740", "NativeMetal", "AdrenoFirmware", "AdrenoPM4", "ArmSmmu4K", "Sm8550Platform"]
+paths = ["drivers/NativeMetal", "drivers/Adreno740", "package/gpu/**", "package/GpuDcvsPolicy.h", "package/tests/gpu_dcvs_policy_host.cpp", "scripts/*adreno*", "scripts/*gpu*", "scripts/data/*adreno*", "scripts/build-nx769j-runtime.py"]
+inputs = ["scripts/build-nx769j-runtime.py"]
+configuration = ["scripts/build-nx769j-runtime.py defines the D94AP graphics stage producing the 16 KiB plugin and NGPUADD2 archive. Sm8550Platform is the catalog slot for the pinned SM8650 implementation."]
+procedure = ["Verify D94AP accelerator registration, A750 command completion, scanout and Metal client activity."]
+findings = ["scripts/build-nx769j-runtime.py defines the D94AP graphics stage producing the 16 KiB plugin and NGPUADD2 archive. Sm8550Platform is the catalog slot for the pinned SM8650 implementation."]
+completion = ["Verify D94AP accelerator registration, A750 command completion, scanout and Metal client activity."]
+limits = ["The native arm64e kernel links. GPU power sequencing, DCVS and Metal discovery require a complete candidate and device test."]
+next_action = ["Verify D94AP accelerator registration, A750 command completion, scanout and Metal client activity."]
+[[area.evidence]]
+kind = "source"
+reference = "scripts/build-nx769j-runtime.py"
+result = "Defines the D94AP graphics stage and NGPUADD2 addon handling; Sm8550Platform is the catalog slot for the pinned SM8650 implementation."
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["drivers/Ath12kWifi/**", "drivers/QcaBluetooth/**", "package/Wifi*", "scripts/*wifi*", "scripts/*bluetooth*", "package/baseband/**"]
+inputs = ["board.toml"]
+configuration = ["Radio code is outside the current kernel selection."]
+procedure = ["Review the NX769J radio firmware and power prerequisites before enabling a transport."]
+findings = ["Radio code is outside the current kernel selection."]
+completion = ["Review the NX769J radio firmware and power prerequisites before enabling a transport."]
+limits = ["The current network path has no device acceptance on the 16 KiB D94AP build."]
+next_action = ["Review the NX769J radio firmware and power prerequisites before enabling a transport."]
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "Radio code is outside the current kernel selection."
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["package/audio/**"]
+inputs = ["board.toml"]
+configuration = ["No audio runtime is enabled by this release configuration."]
+procedure = ["Validate ADSP startup and the board codec route."]
+findings = ["No audio runtime is enabled by this release configuration."]
+completion = ["Validate ADSP startup and the board codec route."]
+limits = ["The current audio path has no device acceptance on the 16 KiB D94AP build."]
+next_action = ["Validate ADSP startup and the board codec route."]
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "No audio runtime is enabled by this release configuration."
+
+[[area]]
+id = "power"
+status = "planned"
+components = []
+paths = ["package/battery/**", "package/power/**", "scripts/*battery*"]
+inputs = ["board.toml"]
+configuration = ["The initial command line omits optional battery and ADSP diagnostics."]
+procedure = ["Confirm thermal supervision before any performance run."]
+findings = ["The initial command line omits optional battery and ADSP diagnostics."]
+completion = ["Confirm thermal supervision before any performance run."]
+limits = ["The current power path has no device acceptance on the 16 KiB D94AP build."]
+next_action = ["Confirm thermal supervision before any performance run."]
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "The initial command line omits optional battery and ADSP diagnostics."
+
+[[area]]
+id = "packaging"
+status = "implemented"
+components = []
+paths = ["scripts/package.sh", "scripts/*image*", "scripts/*payload*", "scripts/*prelink*", "scripts/patch-linux-ptrauth.py", "scripts/patch-macho-kernel-subtype.py", "scripts/data/**", "patches/xnu/**", "patches/xnuprelink/**", "patches/unixnu/**"]
+inputs = ["scripts/package.sh"]
+configuration = ["scripts/package.sh --check --os ios-27.0.1-24A446 resolved 206 patches. The v4 budget is 96 MiB."]
+procedure = ["Verify the full InPlace output after the official 206-patch preflight."]
+findings = ["scripts/package.sh --check --os ios-27.0.1-24A446 resolved 206 patches. The v4 budget is 96 MiB."]
+completion = ["Verify the full InPlace output after the official 206-patch preflight."]
+limits = ["No runtime acceptance. Linux Clang lacks the Apple null authentication qualifier. Root policies and installation Data must match the device."]
+next_action = ["Verify the full InPlace output after the official 206-patch preflight."]
+[[area.evidence]]
+kind = "source"
+reference = "scripts/package.sh"
+result = "scripts/package.sh --check --os ios-27.0.1-24A446 resolved 206 patches. The v4 budget is 96 MiB."
+
+[[area]]
+id = "diagnostics"
+status = "planned"
+components = []
+paths = ["scripts/*cdc*", "package/usb/**", "package/drivers/**", "scripts/*driver*", "drivers/QcomDwc3/**"]
+inputs = ["board.toml"]
+configuration = ["Early CDC and EDL recovery remain enabled."]
+procedure = ["Verify fresh CDC enumeration and same-path 9008 re-entry on a supervised run."]
+findings = ["Early CDC and EDL recovery remain enabled."]
+completion = ["Verify fresh CDC enumeration and same-path 9008 re-entry on a supervised run."]
+limits = ["The current diagnostics path has no device acceptance on the 16 KiB D94AP build."]
+next_action = ["Verify fresh CDC enumeration and same-path 9008 re-entry on a supervised run."]
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "Early CDC and EDL recovery remain enabled."
+
+[[area]]
+id = "camera"
+status = "planned"
+components = []
+paths = ["package/camera/**", "scripts/*camera*"]
+inputs = ["board.toml"]
+configuration = ["Camera hardware is outside the initial runtime selection."]
+procedure = ["Verify the sensor inventory before enabling camera power."]
+findings = ["Camera hardware is outside the initial runtime selection."]
+completion = ["Verify the sensor inventory before enabling camera power."]
+limits = ["The current camera path has no device acceptance on the 16 KiB D94AP build."]
+next_action = ["Verify the sensor inventory before enabling camera power."]
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "Camera hardware is outside the initial runtime selection."
+
+[[area]]
+id = "sensors"
+status = "planned"
+components = []
+paths = ["package/sensors/**"]
+inputs = ["board.toml"]
+configuration = ["The first release does not select an SLPI runtime."]
+procedure = ["Verify the sensor transport and stock firmware requirements."]
+findings = ["The first release does not select an SLPI runtime."]
+completion = ["Verify the sensor transport and stock firmware requirements."]
+limits = ["The current sensors path has no device acceptance on the 16 KiB D94AP build."]
+next_action = ["Verify the sensor transport and stock firmware requirements."]
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "The first release does not select an SLPI runtime."

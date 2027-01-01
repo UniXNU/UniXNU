@@ -1,0 +1,391 @@
+schema_version = 1
+
+[device]
+name = "mibooks124"
+soc = "SC8180X"
+os_profile = "macos-27.3-26C5035r"
+summary = "Xiaomi Book S 12.4 (Snapdragon 8cx Gen 2 / SC8180XP, ARMv8.2-A, stock ARM64 UEFI) USB-only single-OS macOS 27.3 bring-up repository."
+
+[[area]]
+id = "configuration"
+status = "implemented"
+components = ["SoftwareAES", "AppleKeyStoreState"]
+paths = ["board.toml", "feeds.toml", "configs/**", ".github/**", ".gitignore"]
+inputs = [
+  "Qualcomm SC8180XP (Snapdragon 8cx Gen 2, ARMv8.2-A without hardware PAC, 8 GiB LPDDR4X).",
+  "Target OS profile macos-27.3-26C5035r (Mac17,11 identity, chip_id = 6050) with 4 KiB CPU page tables.",
+  "Hardware baseline extracted from bigsaltyfishes/linux-mibooks12.4 (sc8180x-xiaomi-book-12.4.dts & sc8180x.dtsi).",
+]
+configuration = [
+  "board.toml (schema_version = 2) targets macos-27.3-26C5035r with [arch] page_size = 4096 and configs/mibooks124_macos_4k_defconfig.",
+  "kernel_args enable -v, vc-text=1, timebase-hz=24000000, timebase-user=1, -no_slto_panic, aks=1, aks-sls=3, aks-data-identity=2, acm_fastsim=1.",
+]
+procedure = [
+  "Run ./unixnu defconfig mibooks124_macos_4k_defconfig -D ../UniXNU-mibooks124 --os macos-27 in Linux/macOS/WSL2.",
+  "Run ./unixnu fetch --os macos-27, ./unixnu status --json --os macos-27, and ./unixnu tree --os macos-27.",
+]
+findings = [
+  "SC8180X lacks ARMv8.3 hardware PAC, LRCPC2, FJCVTZS, FRINTTS, and SHA512 (per poipu device-verified record); 4 KiB pages and offline arm64e-to-arm64 lowering / EL0 emulation are required for macOS 27.3.",
+  "Upstream UniXNU has no shared UniXNU-sc8180x-common repo yet; SC8180X nodes are staged in dts/mibooks124.dts.",
+]
+completion = [
+  "unixnu defconfig, fetch, status --json, and porting-record check pass cleanly.",
+  "SC8180X ARMv8.2-A PAC-lowering and SMP patch series are integrated and verified.",
+]
+limits = [
+  "Host validation of ./unixnu CLI requires Python 3 + Linux/macOS/WSL2 (macOS 27.3 full build requires macOS + Xcode or GitHub Actions macos-26 runner).",
+]
+next_action = [
+  "Install Python 3 / WSL2 or run GitHub Actions CI to validate ./unixnu status --json and porting-record.py check.",
+]
+evidence = [
+  { kind = "source", reference = "board.toml", result = "Format 2 board configuration targeting macos-27.3-26C5035r with local soc_source sc8180x and 4 KiB page size." },
+]
+
+[[area]]
+id = "firmware"
+status = "planned"
+components = ["DarwinBoot"]
+paths = ["proprietary-files.txt", "scripts/**"]
+inputs = [
+  "Stock Xiaomi Book S 12.4 ARM64 UEFI firmware (Secure Boot disabled; do not flash stock BIOS/UEFI).",
+  "USB FAT32 ESP hosting EFI/BOOT/BOOTAA64.EFI and EFI/UniXNU/ (DarwinBoot + QR/FAT log exporter).",
+  "Stock firmware blobs from drivers.7z and real-device C:\\Windows\\System32\\DriverStore.",
+]
+configuration = [
+  "payload.loader = payload for direct stock UEFI ESP loading without Mu-Silicium UEFI replacement.",
+  "payload.adt.owned_memory_excluded_ranges = 128 to preserve SC8180X TZ/PIL/MPSS/ADSP/CDSP/GOP carveouts.",
+]
+procedure = [
+  "In M1 before wiping Windows: capture acpidump and back up diff firmware from DriverStore to USB.",
+  "Disable Secure Boot in UEFI setup, boot USB FAT32 ESP, verify UniXNU menu and QR/FAT log export.",
+]
+findings = [
+  "Populated 11 core Qualcomm firmware SHA-256 hashes in proprietary-files.txt from SunsetMkt/xiaomi-book-s-12-4-drivers-china (qcdxkmsuc8180.mbn, qcvss8180.mbn, qcadsp8180.mbn, qccdsp8180.mbn, qcmpss8180_nm.mbn, qcslpi8180.mbn, qcwdsp8180.mbn, wlanmdsp.mbn, bdwlan.bin, crbtfw21.tlv, crnv21.bin).",
+]
+completion = [
+  "Stock UEFI boots UniXNU menu from USB, exports QR or FAT logs, and hands off GOP + ADT cleanly to XNU.",
+]
+limits = [
+  "Real-device acpidump and DriverStore diff verification are pending physical access to Xiaomi Book S 12.4.",
+]
+next_action = [
+  "Capture real-device acpidump and verify DriverStore diff before wiping Windows (M1).",
+]
+evidence = []
+
+[[area]]
+id = "cpu"
+status = "planned"
+components = ["ArmDTPlatform", "ArmCpu"]
+paths = ["dts/mibooks124.dts", "patches/**"]
+inputs = [
+  "8-core SC8180X Kryo 495 (4x E-core 0x0..0x300 + 4x P-core 0x400..0x700), PSCI SMC.",
+  "GICv3 GICD 0x17a00000 (0x10000), GICR 0x17a60000 (0x100000, stride 0x20000).",
+  "ARMv8 generic timer at 19.2 MHz (scaled via timebase-hz=24000000, timebase-user=1).",
+]
+configuration = [
+  "dts/mibooks124.dts defines all 8 Kryo cores, PSCI SMC, GICv3 (unixnu,adt-name = intc), and armv8-timer.",
+]
+procedure = [
+  "Verify single-core boot first (M2), then enable SMP with SC8180X MPIDR masking and secondary EL2-to-EL1 drop patches.",
+]
+findings = [
+  "Register addresses verified against bigsaltyfishes/linux-mibooks12.4 sc8180x.dtsi.",
+]
+completion = [
+  "All 8 CPU cores online with GICv3 interrupts, IPIs, and stable 24 MHz scaled Mach timebase.",
+]
+limits = [
+  "SC8180X ARMv8.2-A ISA emulation / PAC-lowering patches not yet imported.",
+]
+next_action = [
+  "Verify live CurrentEL and MADT/GTDT tables from M1 acpidump and import SC8180X SMP/ISA patches.",
+]
+evidence = []
+
+[[area]]
+id = "memory"
+status = "planned"
+components = ["ArmSmmu4K"]
+paths = ["dts/mibooks124.dts"]
+inputs = [
+  "8 GiB LPDDR4X DRAM starting at 0x80000000.",
+  "Reserved carveouts from linux-mibooks12.4: GOP 0x80600000, RMTFS 0x85500000/0x85d00000, CAMERA 0x8b700000, WLAN 0x8bc00000, MPSS 0x8d800000, ADSP 0x90800000, CDSP 0x92400000, SPSS 0x92c00000, GPU 0x94000000, QSM 0x9a500000.",
+  "MMU-500 apps_smmu at 0x15000000 (0x100000) and adreno_smmu at 0x02ca0000 (0x10000).",
+]
+configuration = [
+  "4 KiB XNU page tables with 128 excluded memory slots and ArmSmmu4K.",
+]
+procedure = [
+  "Cross-check UEFI GetMemoryMap() against dts/mibooks124.dts reserved-memory in M1/M2.",
+]
+findings = [
+  "All 10 reserved-memory regions extracted from linux-mibooks12.4 Windows Memory Map notes.",
+]
+completion = [
+  "All firmware carveouts excluded from XNU DRAM ownership; zero SMMU faults during storage/USB/GPU DMA.",
+]
+limits = [
+  "Exact live UEFI memory map pending M1 dump.",
+]
+next_action = [
+  "Compare M1 UEFI memory map with dts/mibooks124.dts and adjust reserved-memory spans if needed.",
+]
+evidence = []
+
+[[area]]
+id = "storage"
+status = "planned"
+components = ["RamBlock", "VerifiedRoot"]
+paths = ["board.toml"]
+inputs = [
+  "Internal storage (PCIe2/PCIe3 detected in linux-mibooks12.4 DTS; verify exact internal SSD/UFS controller in M1).",
+  "Target single-OS GPT layout: 1-2 GB FAT32 ESP + remaining APFS macOS root/Data volume.",
+]
+configuration = [
+  "RamBlock and VerifiedRoot selected for M1/M2 USB boot; internal storage + USB xHCI enabled in M3.",
+]
+procedure = [
+  "Boot from USB in M1/M2; after storage driver bring-up in M3, wipe Windows and flash GPT ESP + APFS root/Data.",
+]
+findings = [
+  "linux-mibooks12.4 enables pcie2 (2-lane, PERST GPIO 102, WAKE GPIO 104, CLKREQ GPIO 176) and notes pcie3.",
+]
+completion = [
+  "Cold-boots macOS 27.3 directly from internal storage without USB drive attached.",
+]
+limits = [
+  "Exact internal storage controller and SMMU stream IDs pending M1 acpidump.",
+]
+next_action = [
+  "Confirm internal storage controller (NVMe vs UFS) and USB xHCI topology from M1 acpidump.",
+]
+evidence = []
+
+[[area]]
+id = "display"
+status = "planned"
+components = ["GopFramebuffer"]
+paths = ["dts/mibooks124.dts"]
+inputs = [
+  "CSOT PNC357DB1-4 MIPI DSI0 panel (1600x2560 portrait native, 4 lanes, no eDP; reset GPIO 190).",
+  "UEFI GOP framebuffer at 0x80600000 size 0x02400000 (1600x2560, stride 6400, a8r8g8b8).",
+  "PMIC WLED backlight (pmc8180c_wled, 2 strings, 1920 kHz).",
+]
+configuration = [
+  "GopFramebuffer with -v and vc-text=1 for early M2 kernel console output.",
+]
+procedure = [
+  "Verify live GOP framebuffer geometry and kernel text output on screen in M2.",
+]
+findings = [
+  "Panel is native portrait 1600x2560 over DSI0 (edp_phy disabled); check rotation/stride in M2.",
+]
+completion = [
+  "Clean kernel console and macOS desktop scanout with working backlight control.",
+]
+limits = [
+  "Direct DPU scanout and PMIC WLED backlight control deferred to M4.",
+]
+next_action = [
+  "Verify live UEFI GOP base/stride in M1/M2 boot log.",
+]
+evidence = []
+
+[[area]]
+id = "input"
+status = "planned"
+components = []
+paths = ["dts/mibooks124.dts"]
+inputs = [
+  "I2C1 HID touchscreen at 0x4f (hid-over-i2c, descr 0x1, IRQ GPIO 122, reset GPIO 54).",
+  "Hall lid switch on GPIO 121; magnetic keyboard cover / external USB HID.",
+]
+configuration = [
+  "Planned for M4 after USB xHCI and I2C1 HID bring-up.",
+]
+procedure = [
+  "Bring up USB HID first in M3, then I2C1 touchscreen and magnetic keyboard cover in M4.",
+]
+findings = [
+  "Touchscreen is standard hid-over-i2c on QUPv3 I2C1 (0x4f).",
+]
+completion = [
+  "Magnetic keyboard cover, touchscreen, and USB HID work in macOS desktop.",
+]
+limits = [
+  "Deferred to M3/M4.",
+]
+next_action = [
+  "Verify keyboard cover bus (USB vs I2C/UART) from M1 Windows Device Manager / acpidump.",
+]
+evidence = []
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = []
+paths = ["dts/mibooks124.dts", "proprietary-files.txt"]
+inputs = [
+  "Adreno 680 GPU (SC8180X, adreno_smmu at 0x02ca0000) with ZAP shader qcdxkmsuc8180.mbn.",
+]
+configuration = [
+  "Disabled during M1/M2; planned for M4 using SC8180X Adreno 680 / NativeMetal-A680 path.",
+]
+procedure = [
+  "Enable adreno_smmu and stage ZAP shader after M3 internal storage boot is stable.",
+]
+findings = [
+  "poipu demonstrates device-verified NativeMetal-A680 acceleration on SC8180X.",
+]
+completion = [
+  "Hardware-accelerated Metal desktop presentation on Adreno 680.",
+]
+limits = [
+  "Deferred to M4.",
+]
+next_action = [
+  "Stage qcdxkmsuc8180.mbn hash from drivers.7z.",
+]
+evidence = []
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["dts/mibooks124.dts", "proprietary-files.txt"]
+inputs = [
+  "Onboard Qualcomm WCN3990 SNOC Wi-Fi (wlan_mem 0x8bc00000) and WCN3998 Bluetooth on UART13 (3.2 Mbps).",
+]
+configuration = [
+  "Planned for M4 (same WCN3990/WCN3998 chipset family as poipu).",
+]
+procedure = [
+  "Adapt SNOC WCN3990 Wi-Fi and UART13 WCN3998 BT after M3.",
+]
+findings = [
+  "Matches poipu onboard WCN3990 Wi-Fi + WCN3998 Bluetooth stack.",
+]
+completion = [
+  "Wi-Fi association and Bluetooth discovery working on macOS 27.3.",
+]
+limits = [
+  "Deferred to M4.",
+]
+next_action = [
+  "Collect WLAN/BT firmware files from drivers.7z and DriverStore.",
+]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["proprietary-files.txt"]
+inputs = [
+  "ADSP remoteproc (qcadsp8180.mbn) and onboard audio codec (to be confirmed in M1 acpidump).",
+]
+configuration = [
+  "Deferred to M4.",
+]
+procedure = [
+  "Identify audio codec and ADSP topology from M1 acpidump.",
+]
+findings = [
+  "Core ADSP firmware (qcadsp8180.mbn) and WDSP firmware (qcwdsp8180.mbn) hashes have been extracted from drivers.7z.",
+]
+completion = [
+  "Built-in speaker output working on macOS 27.3.",
+]
+limits = [
+  "Deferred to M4.",
+]
+next_action = [
+  "Inspect audio devices in M1 Windows Device Manager / acpidump.",
+]
+evidence = []
+
+[[area]]
+id = "power"
+status = "planned"
+components = []
+paths = ["dts/mibooks124.dts"]
+inputs = [
+  "PMC8180 / PMC8180C RPMh regulators, PMIC GLINK dual USB-C connectors, Wingtech TXRA9530 charger on I2C7 (0x3b).",
+]
+configuration = [
+  "sleep-disabled=1 set during M1-M3 bring-up.",
+]
+procedure = [
+  "Verify battery telemetry and thermal sensors in M4.",
+]
+findings = [
+  "linux-mibooks12.4 identifies dual USB-C with Pericom PI3USB102 SBU muxes and I2C7 charger txra9530@3b.",
+]
+completion = [
+  "Accurate battery readout, USB-C PD charging, and thermal management.",
+]
+limits = [
+  "Deferred to M4.",
+]
+next_action = [
+  "Verify battery/PMIC ACPI nodes in M1 acpidump.",
+]
+evidence = []
+
+[[area]]
+id = "packaging"
+status = "planned"
+components = ["XnuPrelink"]
+paths = ["board.toml", "scripts/**"]
+inputs = [
+  "macOS 27.3 (26C5035r) IPSW, Xcode macOS SDK, Data seed, and USB FAT32 ESP layout.",
+]
+configuration = [
+  "Single-OS internal GPT layout (1-2 GB FAT32 ESP + APFS macOS) staged via USB maintenance environment.",
+]
+procedure = [
+  "Build UEFI/DarwinBoot + kernel + payload on macOS / GitHub Actions macos-26 runner, copy to FAT32 USB.",
+]
+findings = [
+  "macOS 27.3 kernel build and hdiutil-based Data seed/skip-setup require macOS + Xcode (local Mac or GitHub Actions macos-26 runner).",
+]
+completion = [
+  "Reproducible FAT32 USB debug bundle and internal-disk deployment image.",
+]
+limits = [
+  "macOS 27.3 kernel/payload build requires macOS + Xcode (local Mac or GitHub Actions macos-26).",
+]
+next_action = [
+  "Set up GitHub Actions workflow or macOS/WSL2 host to run ./unixnu status --json and first M1/M2 build.",
+]
+evidence = []
+
+[[area]]
+id = "diagnostics"
+status = "planned"
+components = []
+paths = ["board.toml"]
+inputs = [
+  "USB-only workflow (no UART cable, no iPXE): UEFI QR log exporter + FAT32 persistent log + GopFramebuffer -v vc-text=1.",
+]
+configuration = [
+  "Verbose framebuffer console enabled by default for photo/QR-based debugging.",
+]
+procedure = [
+  "Verify UEFI QR/FAT log export in M1 and framebuffer kernel log in M2.",
+]
+findings = [
+  "No UART header or iPXE dependency planned; rely on UEFI QR/FAT log exporter and GopFramebuffer verbose output.",
+]
+completion = [
+  "Every boot failure produces a readable QR code, FAT log file, or framebuffer panic trace.",
+]
+limits = [
+  "Pending M1 real-device test.",
+]
+next_action = [
+  "Integrate UniXNU firmware log exporter when building the first M1 USB ESP bundle.",
+]
+evidence = []

@@ -42,6 +42,7 @@ findings = [
   "NezhaMiniAcm resolves LocalAuthentication ACMContextCreate -5 so nehelper can save and start third-party VPN profiles.",
   "BootWatchdogPolicy disables idle background churn from com.apple.lskdd and com.apple.prngseedd by default (overridable via nezha-idle-job-trim=0).",
   "Apple ID / App Store / FairPlay account-login source code is intentionally omitted from this public repository.",
+  "patches/framework/EXACT_BASE_REVISIONS.txt pins the exact UniXNU@88604d01 base commit, submodule gitlinks, and Apple OSS reference tags for patches/framework/.",
 ]
 completion = [
   "Format 2 configuration resolves cleanly and passes porting-record validation.",
@@ -193,6 +194,8 @@ next_action = [
 ]
 evidence = [
   { kind = "source", reference = "tools/pinfile/pinfile.c", result = "Extent-verified pinned-file reader/writer for non-destructive dual-boot storage." },
+  { kind = "source", reference = "tools/vroot/make_ios27_vroot_bundle.py", result = "Linux standalone RSA-3072 VROOT01/VROOTB01 root policy generator for iOS 27 (iPhone14,4 / 24A446)." },
+  { kind = "source", reference = "tools/trustcache/build_trustcache.py", result = "Standalone Mach-O CDHash scanner and DarwinBoot-validated TrustCache v2 module merger." },
   { kind = "device", reference = "docs/HARDWARE-VERIFICATION.md", command = "fastboot boot boot-final.img (ios27-main-widgets27-005)", revision = "f46b890c4d3e1d8d62fa38606030d900b834d6b2", result = "Read-only UFS root and 128 GiB persistent APFS Data mounted and cleanly unmounted back to Android." },
 ]
 

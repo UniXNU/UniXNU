@@ -1,0 +1,511 @@
+schema_version = 1
+
+[device]
+name = "g0245d"
+soc = "msm8996"
+os_profile = "ios-16.5-20F66"
+summary = "Gree G0245D (格力手机·色界) iOS 16.5 (20F66) XNU bring-up on MSM8996 via the stock LK/aboot BootShim contract. The stage-1 kernel builds, flashes and boots on the real device: the root volume fsck passes since v1195, launchd is reached, and mount-phase-1 stops with exit(77) because mount(2) of bindfs returns EPERM at the com.apple.private.bindfs-allow entitlement gate (AMFI query fails); v1202 moves the allow into the AMFI query-failure branch and awaits its build. The UEFI line (uefi-g0245d) does not build yet; BootShim is the working path."
+
+[[area]]
+id = "configuration"
+status = "implemented"
+components = ["ArmDTPlatform", "XnuPrelink", "SoftwareAES"]
+paths = [
+  "board.toml",
+  "feeds.toml",
+  "local.toml.example",
+  "AGENTS.md",
+  "README.md",
+  ".gitignore",
+  ".gitattributes",
+  "LICENSE",
+  ".github/**",
+  "configs/**",
+  "patches/**",
+  "dts/**",
+  "os-profiles/**",
+]
+inputs = [
+  "UniXNU format 2 device template (board.toml schema_version 2) and the upstream example reviewed; board identity transcribed from the stock QFIL package (board.dtb, gpt_main*.bin).",
+  "OS profile ios-16.5-20F66: XNU 8796.121.2 @ c54f35ca767986246321eb901baf8f5ff7923f6a, kernelcache sha256 e6fa75598f47b5a9460a60913e2ac8e4cd6cd60eb475bb31da65b68ffbcfdad5, prelink slide -0x1000000, iPhone10,3 16.5 20F66 restore image, chip-id 32789 / board-id 6, 4 KiB pages.",
+  "SoC feed midopix/UniXNU-msm8996-common @ 67058088e69118ac3282b196c69c786aac542a22: soc.toml schema 2, dts/msm8996.dtsi from mainline v6.12 (adc218676eef25575469234709c2d87185ca223a), configs/msm8996.config, empty xnu patch series.",
+]
+configuration = [
+  "board.toml [board]: name=g0245d, soc=msm8996, soc_source=msm8996, os_profile=ios-16.5-20F66, example=false; [arch] page_size=4096.",
+  "board.toml [components].include = ArmDTPlatform, ArmCpu, SoftwareAES, XnuPrelink, DarwinBoot, Msm8996Platform.",
+  "board.toml [kernel]: defconfig=g0245d_defconfig; archives include build-corecrypto-14.py (+ --namespace), component:ArmDTPlatform / component:ArmCpu / component:SoftwareAES, build-arm-driver.py Msm8996Platform (also [kernel.embedded_components]), build-software-aes-bindings.py, build-mockfs-fixture.py, build-libpthread-kernel.py; patch_series soc:/os:/device:.",
+  "board.toml [payload] volume=G0245D 192 MiB, runtime ios16 build 20F66 data_gib=64, kernel_args = -v serial=3 console=ttyHSL0,115200,n8; [payload.adt] chip_id=32789, unique_chip_id=required.",
+  "board.toml [bootimg.image] header_version=4, embed_ramdisk_in_kernel=true, ramdisk_compression=uefi-chunks; [firmware] config=g0245d; [device_tree] device:dts/g0245d.dts + soc include dir.",
+  "local.toml keeps only machine paths: a [[source]] local override for the msm8996 SoC checkout (../UniXNU-msm8996-common); the published feed and commit are pinned in feeds.toml. unixnu.lock pins the eight resolved sources (AvailabilityVersions, IOStorageFamily, corecrypto-2023, edk2, libdispatch, libplatform, libpthread, xnu @ c54f35ca).",
+]
+procedure = [
+  "./unixnu defconfig g0245d_defconfig -D ../UniXNU-g0245d; ./unixnu fetch writes unixnu.lock; ./unixnu tree resolves the soc/os/device layers.",
+  "os-profiles/ios-16.5-20F66 carries profile.toml, twelve xnu-8796 patches + series, ios.config and the prelink emitter package/prelink/emit_prelink_ios16_5.py.",
+]
+findings = [
+  "The device is an LK/aboot chain, not UEFI: the bring-up line boots through BootShim inside a v0-fastboot-flashed boot.img (see packaging), while the UEFI platform package (uefi-g0245d) does not build yet. DarwinBoot stays in [components].include for the UEFI line but is not exercised by the working boot chain.",
+  "Msm8996Platform is supplied by the midopix msm8996 SoC feed and is not yet in the upstream UniXNU components.toml catalog, so the strict upstream record check fails on 'unknown component Msm8996Platform'. ci/ pins the unchanged official checker plus a catalog that adds this single entry; the include list cannot drop it because the build fetches and archives the kit (build-arm-driver.py Msm8996Platform). Registering Msm8996Platform upstream is the follow-up.",
+  "configs/example_4k_defconfig (template leftover) was removed: board.toml only references g0245d_defconfig.",
+  ".github/workflows/package.yml (template copy referencing REPLACE/uefi-example and example_* defconfigs, with an OS choice list that has no ios-16.5 entry) was removed; the packaging workflow returns when the UEFI line builds (docs/porting/packaging.md).",
+]
+completion = [
+  "All source pins resolve through feeds.toml + unixnu.lock; ./unixnu status --json reports the arch/soc/os/device layers; the porting record check passes with the pinned catalog.",
+]
+limits = [
+  "The UEFI line (uefi-g0245d: vendor DXE binaries, MemoryMapLib, placeholder uefi_fd) is not buildable yet; only the BootShim line boots.",
+  "The runtime uses the board's own kernel_args instead of the stock cmdline.",
+]
+next_action = [
+  "Register Msm8996Platform in UniXNU components.toml so the stock upstream workflow turns green; keep ci/ pins refreshed when the upstream checker changes.",
+]
+evidence = [
+  { kind = "source", reference = "board.toml", result = "identity, components.include, kernel archives, payload/bootimg/firmware sections as listed (schema_version 2)." },
+  { kind = "source", reference = "feeds.toml", result = "msm8996 SoC feed pinned to midopix/UniXNU-msm8996-common @ 67058088e69118ac3282b196c69c786aac542a22." },
+  { kind = "source", reference = "os-profiles/ios-16.5-20F66/profile.toml", result = "profile pinned to XNU 8796.121.2 / kernelcache e6fa7559 / slide -0x1000000." },
+  { kind = "source", reference = "unixnu.lock", result = "eight resolved sources, xnu at c54f35ca767986246321eb901baf8f5ff7923f6a." },
+]
+
+[[area]]
+id = "firmware"
+status = "device-verified"
+components = ["DarwinBoot"]
+paths = [
+  "proprietary-files.txt",
+  "scripts/extract-files.py",
+  "scripts/extract-qfil.sh",
+]
+inputs = [
+  "Stock QFIL package G0245D_Gree_user_QFIL_images extracted (573 files): xbl.elf, emmc_appsboot.mbn, M8996AAAAAAAAQ1234.elf, RPM_AAAAANAAR.elf, prog_ufs_firehose_8996_ddr.elf, NON-HLOS.bin 83 MB, adspso.bin 16 MB, BTFM.bin, splash.img, boot.img, board.dtb, rawprogram/gpt XMLs, qca_cld_wlan.ko. Hashes live in proprietary-files.txt.",
+  "Stock boot.img is Android v0: kernel_addr 0x80008000, ramdisk_addr 0x81000000, tags_addr 0x80000100, page_size 4096, kernel slot = gzip(ARM64 Image, text_offset 0x80000) followed by an appended FDT byte-identical to board.dtb.",
+  "Board identity: msm-id 0xf6/0x30000 (MSM 8996 v3.0), pmic-id 0x20009/0x2000a, board-id 0x03/0x00.",
+]
+configuration = [
+  "BootShim contract on this LK/aboot: aboot gunzips the kernel slot to kernel_addr 0x80008000, matches an appended FDT by msm-id/board-id/pmic-id, patches chosen/bootargs, requires the ARMd magic at header +0x38, then issues the SCM handoff with x0=DTB; boot_verifier failures are printed but non-fatal on the retail unit (unlocked skips verification).",
+  "Boot chain: PBL -> xbl.elf -> emmc_appsboot.mbn (aboot) -> boot.img (BootShim stage-1).",
+]
+procedure = [
+  "scripts/extract-files.py classifies the QFIL package and writes proprietary-files.txt (sha256, size, kind, name); scripts/extract-qfil.sh decodes splash.img.",
+  "Ghidra raw-binary load of emmc_appsboot.mbn (base 0x91600000, image file[0x8000:]) established the BootShim five-question contract (gunzip target, appended-DTB copy, ARMd header check, SCM jump, non-fatal boot_verifier).",
+]
+findings = [
+  "The BootShim chain boots the stage-1 kernel end to end on the device every version of the v1048-v1201 series (xbl.elf -> aboot -> BootShim -> kernel), observed on two independent channels: the serial=3 console and the on-panel progress telemetry (see display).",
+  "xbl.elf XBL/UEFI memory map (32-entry string table, QcomPkg/XBLCore/UefiPlatCfg.c): HLOS0 0x80100000-0x80200000, XBL FD 0x80200000-0x80300000, Display Reserved 0x80400000-0x80C00000 (8 MB), HLOS2 0x84000000-0x85800000, HYP 0x85800000-0x85E00000, SMEM 0x86000000-0x86200000, TZ 0x86400000-0x86600000, Stargate 0x87400000-0x88800000, PIL_REGION 0x88800000-0x90F00000 (135 MB). No fixed GPU carveout: GPU memory is carved at runtime via KGSL/PIL inside PIL_REGION.",
+  "splash.img: 1536-byte 'SPLASH!!' header (w=1080 h=1920 at +8/+12) + 3 RGB888 frames of 6220800 B; the ABL renders one frame into cont_splash_mem@0x83401000.",
+  "UEFI line status: uefi-g0245d exists but does not build; the BootShim line is the working path, so DarwinBoot/DXE work is deferred.",
+]
+completion = [
+  "Firmware inputs captured with hashes (done); BootShim contract implemented and exercised on-device (done: stage-1 kernel boots). A genuine UEFI firmware volume would replace the BootShim line later.",
+]
+limits = [
+  "No Mu-Silicium/UEFI firmware volume exists for this board yet (uefi-g0245d needs vendor DXE binaries from the stock package, MemoryMapLib and uefi_fd calibration).",
+  "No ACPI tables; only the aboot BootShim path is exercised.",
+]
+next_action = [
+  "When the UEFI line builds: ./unixnu build firmware --uefi ../uefi-g0245d, ./unixnu build payload, ./unixnu bootimg --uefi ../uefi-g0245d; check boot/boot.json has ramdisk_bytes != 0.",
+]
+evidence = [
+  { kind = "source", reference = "proprietary-files.txt", result = "43 stock QFIL files with sha256 / size / kind (xbl.elf, emmc_appsboot.mbn, NON-HLOS.bin, adspso.bin, board.dtb, gpt_main*.bin, ...)." },
+  { kind = "source", reference = "scripts/extract-qfil.sh", result = "splash.img header decoded: 'SPLASH!!' magic, w=1080, h=1920, 3 frames x RGB888 = 18663936 B total." },
+  { kind = "device", reference = "docs/handoff-2027-01-01.md", command = "flash-guard-NNNN.sh (single fastboot instance, EXPECT-md5) -> fastboot flash boot vNNNN-boot.img -> reboot; observe serial=3 console and on-panel progress", revision = "2efa93efdb83f158a1a827ac06e20b33a3ddf145", result = "stage-1 kernel boots on-device for the v1048-v1201 series; the latest flashed line state and the v1202 (unbuilt) follow-up are described in the handoff." },
+]
+
+[[area]]
+id = "cpu"
+status = "device-verified"
+components = ["ArmCpu"]
+paths = [
+  "dts/g0245d.dts",
+  "configs/g0245d_defconfig",
+]
+inputs = [
+  "4x Kryo 280 (Cortex-A72 class), MPIDR 0x0/0x1/0x100/0x101, PSCI smc, GICv3 with #interrupt-cells = <3>, 19.2 MHz timebase.",
+  "Stage-1 runs cpu0 only; cpu1..cpu3 stay disabled.",
+]
+configuration = [
+  "ArmCpu supplies GIC + generic timer; board.toml [components].include and [kernel].archives carry component:ArmCpu.",
+]
+procedure = [
+  "Stage-1 boots single core; secondary bring-up is deferred until the 3-cell GIC path is verified.",
+]
+findings = [
+  "The kernel executes on-device: pmap/TLBI switching passed (v366 evidence) and every probe version v1048-v1201 reached launchd-side code; the generic timer tick drives the progress ring. CPU, timer and GIC on cpu0 work.",
+  "MSM8996 GICv3 uses 3-cell interrupt specifiers (SM8550 uses 4); the ArmCpu 3-cell path is unverified for secondary CPUs.",
+]
+completion = [
+  "Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU (single-core: met).",
+]
+limits = [
+  "Only cpu0 is exercised; secondaries and IPI delivery are unverified.",
+]
+next_action = [
+  "Verify the 3-cell GIC path and enable cpu1..cpu3 one at a time.",
+]
+evidence = [
+  { kind = "source", reference = "dts/g0245d.dts", result = "cpu nodes: arm,cortex-a72 qcom,kryo, MPIDR regs, qcom,psci enable-method." },
+  { kind = "device", reference = "docs/handoff-2027-01-01.md", command = "flash-guard-NNNN.sh -> fastboot flash boot -> reboot; serial=3 console and on-panel progress", revision = "2efa93efdb83f158a1a827ac06e20b33a3ddf145", result = "stage-1 kernel executes to launchd-side paths on-device across the v1048-v1201 series." },
+]
+
+[[area]]
+id = "memory"
+status = "device-verified"
+components = ["ArmSmmu4K", "Msm8996Platform"]
+paths = [
+  "dts/g0245d.dts",
+  "docs/handoff-2027-01-01.md",
+]
+inputs = [
+  "4 GB DRAM at 0x80000000; stock carveouts from board.dtb: removed_regions@85800000 48 MB, modem_region@88800000 98 MB, peripheral_region@8ea00000 43 MB (slpi), cont_splash_mem@83401000 0x23ff000 (36 MB), cont_splash_mem_hdmi@b1c00000 0x23ff000; smmu-v2 at 0xb40000 (adreno).",
+  "aboot resident at 0x91600000-0x916c4478; XBL/TZ 0x85e00000-0x85ec9a08; PIL_REGION ends 0x90F00000 (see firmware).",
+  "EDL-readable state windows (64 KB each): WINVA 0x07b08600, win2 0x07b58000; EDL addresses 0xa3108600, 0xa30c4878, 0xa317e871, 0xa2001000; probe symbols must stay within offset 0..65000 of a window.",
+]
+configuration = [
+  "4 KiB pages ([arch] page_size=4096); XNU linked at 0xfffffff007004000 (PLK segment 0xfffffff004004000).",
+  "Stage-1 debug state (probe rings) is placed inside the EDL-readable 64 KB windows so it can be harvested over the 900E USB path; ring arrays are kept inside the read window (v1202 moved fsc/ent back inside it).",
+]
+procedure = [
+  "Compare firmware RAM map, carveouts, framebuffer and payload allocations; record SMMU context ownership per DMA device.",
+]
+findings = [
+  "pmap/TLBI switching passed on-device (v366 evidence) and held through v1048-v1201; the XNU pmap COW fix restored the fsck/launchd path (v1193+): forcing a true copy-on-write on the write-to-RO-page path let fsck complete.",
+  "Free-window reconciliation against the XBL map: PIL_REGION ends 0x90F00000, aboot 0x91600000-0x916c4478, hdmi splash starts 0xb1c00000 — the gap plus 0x916c4478-0xb1c00000 is free at BootShim entry.",
+  "cont_splash_mem@0x83401000 (36 MB, the OS framebuffer handed over by the ABL) sits in the XBL-free band 0x80C00000-0x84000000; it is owned by the ABL/Linux, not XBL.",
+]
+completion = [
+  "Handoff regions accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy (stage-1 kernel runs on this map).",
+]
+limits = [
+  "GPU SMMU contexts untested (GPU planned); dynamic pool layout beyond the stock carve not tuned.",
+]
+next_action = [
+  "Record SMMU context ownership when GPU/display driver work starts.",
+]
+evidence = [
+  { kind = "source", reference = "dts/g0245d.dts", result = "4 GB memory node and reserved-memory carveouts transcribed from board.dtb." },
+  { kind = "source", reference = "artifacts/bringup/kernel-state/xnu-work-tracked-v1202.patch", result = "merged bring-up kernel state (154 tracked files): pmap/COW fixes, fsck path, mount phases, bindfs probe, probe windows." },
+  { kind = "device", reference = "docs/handoff-2027-01-01.md", command = "flash-guard-NNNN.sh -> fastboot flash boot -> reboot; serial=3 console and ring reads", revision = "2efa93efdb83f158a1a827ac06e20b33a3ddf145", result = "pmap live on-device; fsck passes since v1195; v1199 mount-phase-1 exit(77)." },
+]
+
+[[area]]
+id = "storage"
+status = "device-verified"
+components = ["NativeUfs8996"]
+paths = [
+  "docs/handoff-2027-01-01.md",
+  "docs/bringup-status.md",
+]
+inputs = [
+  "UFS 2.0 controller ufshc@624000, PHY ufsphy@627000, SPI 265; 64 GB part; multi-LUN GPT from the QFIL rawprogram XML (4096 B sectors).",
+  "Partition geometry: userdata LBA 74312..14526452 (55.13 GiB), system 56074..842457, boot 39690..56073 (64 MiB), persist 8..1180, cache 8200..40986.",
+]
+configuration = [
+  "NativeUfs8996 is board-local source, not an upstream catalog component: it lives in the bring-up kernel tree (tree/drivers/NativeUfs8996) and is built there; board.toml does not list it in [components].include. The repo carries the record and the kernel-state diff.",
+]
+procedure = [
+  "UFS 2.0 init (clocks, UIC DME link start, UTRL/UTRD transfers), GPT parse against the rawprogram extents, then read the root volume, fsck it, and walk mount-phase-1..2 toward launchd.",
+]
+findings = [
+  "2027-01-01: UFS 2.0 works on-device: the kernel reads the root volume, fsck passes since v1195, and the crash point moved forward to mount-phase-1 (v1199 exit 77).",
+  "BindFS gate (v1199-v1201): mount(2) SYS_mount sc=167 returns EPERM from bind_vfsops.c:146 — the com.apple.private.bindfs-allow entitlement check goes through AMFI, whose query fails at that call although the AMFI root exists. v1202 moves the allow into the AMFI query-failure branch and moves the fsc/ent rings back inside the 64 KB readable window; it is patched into the tree and unbuilt.",
+  "fsc probe ring (v1199-v1201): dumpfsc over the 900E window shows 29 non-zero slots; fsc/fscp/fsc_n at offsets 63696/64464/65744 of the window state block.",
+  "The earlier mockfs/synthetic-launchd detour is historical; the current line uses the real root volume.",
+]
+completion = [
+  "GPT/capacity/known blocks read correctly (done); root volume mounted and launchd started on the real root (blocked at the bindfs entitlement gate).",
+]
+limits = [
+  "Root does not reach launchd yet: mount-phase-1 exits 77 at the bindfs entitlement gate; v1202's allow awaits build+flash. No UFS concurrency or tuning work.",
+]
+next_action = [
+  "Build v1202 (the tree is already patched — do not re-run patch1202.py), flash, parse1202.py: expect the ent ring to carry com.apple.private.bindfs-allow and mount-phase-1 to advance to mount-phase-2.",
+]
+evidence = [
+  { kind = "source", reference = "artifacts/bringup/v1202/patch1202.py", result = "v1202 tree edit: allow on the AMFI query-failure branch; fsc/ent arrays back inside the 64 KB read window." },
+  { kind = "source", reference = "artifacts/bringup/v1201/patch1201.py", result = "dumpfsc + ent ring relocation; 29 non-zero fsc slots recorded." },
+  { kind = "source", reference = "artifacts/bringup/kernel-state/xnu-work-tracked-v1202.patch", result = "consolidated tree state (154 tracked files) incl. the NativeUfs8996 wiring and pmap/COW fixes." },
+  { kind = "device", reference = "docs/handoff-2027-01-01.md", command = "flash-guard-NNNN.sh -> fastboot flash boot -> reboot; ring harvest via parseNNNN.py / dumpfsc.py over the 900E window", revision = "2efa93efdb83f158a1a827ac06e20b33a3ddf145", result = "UFS 2.0 root volume: fsck passes since v1195; v1199 mount-phase-1 exit(77) at bindfs EPERM." },
+]
+
+[[area]]
+id = "display"
+status = "implemented"
+components = []
+paths = [
+  "dts/g0245d.dts",
+  "docs/handoff-2027-01-01.md",
+]
+inputs = [
+  "MDP5 mdss@900000, mdp@901000, DSI0 dsi@994000 + 28nm PHY; panel FocalTech ft8716 1080p video mode, 4 lanes (panel data 1080x1920 splash, panel reports 2160 tall in one path).",
+  "ABL leaves cont_splash_mem@0x83401000 (36 MB, 1080x1920 RGB888) as the OS framebuffer.",
+]
+configuration = [
+  "No MDP5/DSI driver: the stage-1 kernel draws progress directly into the ABL splash framebuffer; the panel stays lit from the stock splash and backlight is untouched.",
+]
+procedure = [
+  "The kernel writes progress text rows and a block matrix into the framebuffer every tick; the host harvests it with a camera + cv2 (minAreaRect on the white frame anchor, then bright-run resampling).",
+]
+findings = [
+  "On-panel telemetry geometry (v753-v761): 10 text rows (y32-640), a 152 px black guard band (y640-792, never drawn), a 4 px white frame anchor redrawn per tick, then a 12x21 block matrix (cell 88x48, x=20, y800-1808), 6 blocks per tick, CRC-16 over the 31-byte payload (v757+).",
+  "The framebuffer is strongly ordered, per-pixel device writes with no caching: a full-screen redraw is interrupted by the 0.3 s tick, so draw in slices and resume; the scrolling trace region is muted during repaint and the boot-time row wipe is disabled because it punches holes in the block matrix.",
+  "Decode: locate the white frame with cv2 minAreaRect (approxPolyDP corner detection fails here), rescale from the in-frame bright bars, and accept a read only when magic + 24-bit header fully match; CRC-8 had no discriminative power in this scene, hence CRC-16.",
+]
+completion = [
+  "A known frame appears with correct geometry and colors (stage telemetry achieved); backlight and userland presentation pending.",
+]
+limits = [
+  "No MDP5/DSI0 driver and no backlight control; the panel is whatever the ABL left on.",
+  "1080x1920 (splash) vs 1080x2160 (panel) mismatch unresolved; geometry comes from the white anchor instead.",
+]
+next_action = [
+  "Locate the backlight node (qcom,mdss-dsi-bl-pmic-control-type) in board.dts; plan the Mdp5 + DSI0 stage after XNU userland starts.",
+]
+evidence = [
+  { kind = "source", reference = "docs/handoff-2027-01-01.md", result = "panel telemetry geometry, slice-draw rule and camera decode procedure (v760/v761)." },
+  { kind = "source", reference = "artifacts/bringup/kernel-state/xnu-work-tracked-v1202.patch", result = "stage-1 framebuffer progress writer incl. tick, CRC-16 and slice logic." },
+  { kind = "device", reference = "docs/handoff-2027-01-01.md", command = "camera photo per tick + cv2 minAreaRect decode", revision = "2efa93efdb83f158a1a827ac06e20b33a3ddf145", result = "text rows + block matrix read back correctly from the panel across the v1048-v1201 runs." },
+]
+
+[[area]]
+id = "input"
+status = "planned"
+components = ["Blsp8996"]
+paths = [
+  "dts/g0245d.dts",
+  "docs/bringup-status.md",
+]
+inputs = [
+  "Touch: Synaptics DSX (compatible synaptics,dsx) at I2C 0x20 on i2c@75ba000 (BLSP2 I2C, SPI 106, 400 kHz), irq GPIO 125, reset GPIO 89; display coords 0..1599 x 0..2559, panel coords 0..1599 x 0..2703.",
+  "Fingerprint: Goodix GF on SPI (10 MHz), irq GPIO 121, reset GPIO 51. Buttons: hold/voldown/volup.",
+]
+configuration = [
+  "Button HID mapping will mirror the upstream sheng reference (home-button-type = 2); nothing configured yet.",
+]
+procedure = [
+  "Implement Blsp8996 (BLSP QUP v2 I2C/SPI/UART), then a Synaptics DSX driver; verify coordinate scaling.",
+]
+findings = [
+  "Nothing probed yet: the touch controller has never been talked to under UniXNU (input is not part of the bring-up line).",
+]
+completion = [
+  "Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, buttons produce HID reports.",
+]
+limits = [
+  "No BLSP I2C driver; Synaptics firmware/PR product id not extracted; the 1600x2560 vs 1080x1920 coordinate mismatch needs the DSX config blob.",
+]
+next_action = [
+  "Extract the Synaptics config blob from persist; then implement Blsp8996 + the DSX driver.",
+]
+evidence = []
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = ["Adreno530"]
+paths = [
+  "dts/g0245d.dts",
+  "docs/bringup-status.md",
+]
+inputs = [
+  "Adreno 530 (qcom,adreno-530.2) gpu@b00000, SPI 300, smmu-v2 at 0xb40000.",
+  "GPU memory is carved at runtime via KGSL/PIL inside PIL_REGION 0x88800000-0x90F00000 (no fixed carveout in the XBL map).",
+]
+configuration = [
+  "GPU disabled in stage-1; no GPU power/clock work.",
+]
+procedure = [
+  "Port an A5xx driver (MMCC/GCC power, smmu-v2, KGSL register set) and a Metal path later.",
+]
+findings = [
+  "Adreno740/NativeMetal are A7xx-only; A5xx (Adreno530) is new work with no catalog component. GPU memory is dynamic (KGSL carve inside PIL_REGION).",
+]
+completion = [
+  "GPU submissions complete, fence handling is correct, a known image renders and the Metal client presents it.",
+]
+limits = [
+  "No A5xx driver; KGSL/ZAP firmware blobs sit in the stock package.",
+]
+next_action = [
+  "Inventory the KGSL/ZAP firmware in NON-HLOS.bin before writing the A5xx driver.",
+]
+evidence = []
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = [
+  "dts/g0245d.dts",
+  "docs/bringup-status.md",
+]
+inputs = [
+  "QCA6174 Wi-Fi/BT: CNSS PCIe node (qcom,cnss, wlan-en-gpio, bootstrap gpio 46, 4 regulators) + bt_qca6174 node (reset gpio, 4 regulators) + qca_cld_wlan.ko in the QFIL package; PCIe controllers at 0x600000/0x608000/0x610000.",
+  "BTFM.bin present in the package.",
+]
+configuration = [
+  "Deferred; CNSS regulators/GPIOs recorded here for the driver.",
+]
+procedure = [
+  "PCIe root complex first, then a CNSS/QCA6174 host driver; BT over UART with BTFM.bin.",
+]
+findings = [
+  "Firmware blobs are present in the package; the host driver port (CNSS probe / PCIe power sequencing) has not started.",
+]
+completion = [
+  "Scan, association, address configuration and sustained traffic pass with the chosen firmware.",
+]
+limits = [
+  "PCIe is not up; no network driver exists.",
+]
+next_action = [
+  "Map CNSS register accesses from qca_cld_wlan.ko when network work starts.",
+]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = [
+  "dts/g0245d.dts",
+  "docs/bringup-status.md",
+]
+inputs = [
+  "ADSP/slpi region 0x8ea00000/43 MB (pas-id 0x0c, edge dsps, smem-id 0x1a8); adspso.bin 16 MB in the package; glink/smp2p peers.",
+]
+configuration = [
+  "Deferred until a DSP transport exists.",
+]
+procedure = [
+  "Adopt Q6 firmware, bring up glink/smp2p, then an audio route.",
+]
+findings = [
+  "The DSP has never been booted under UniXNU.",
+]
+completion = [
+  "Each declared route carries audio through playback or capture and handles start/stop correctly.",
+]
+limits = [
+  "DSP firmware and glink channel layout unverified.",
+]
+next_action = [
+  "Extract slpi/adsp firmware layout from the stock package before any audio work.",
+]
+evidence = []
+
+[[area]]
+id = "power"
+status = "planned"
+components = []
+paths = [
+  "dts/g0245d.dts",
+  "docs/bringup-status.md",
+]
+inputs = [
+  "RPM glink (rpm-msg-ram@68000), tcsr_mutex@740000, SPMI bus@400f000, PMI8994 regulators; battery itech_3000mah (4.26 V max, 3.30 V cutoff); tsens@4ad000 (8 sensors).",
+]
+configuration = [
+  "The bring-up line never sleeps (lpm_levels.sleep_disabled=1); charging happens on the stock system only.",
+]
+procedure = [
+  "RPM/SMEM bring-up first, then battery monitoring and CPU frequency policy.",
+]
+findings = [
+  "No RPM/SPMI drivers: the kernel runs on whatever power state the bootloader leaves. A full flash + boot + harvest loop takes about 12 minutes per attempt.",
+]
+completion = [
+  "Power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals.",
+]
+limits = [
+  "RPM protocol unverified; no suspend.",
+]
+next_action = [
+  "Confirm the RPM message RAM layout from the stock xbl.elf.",
+]
+evidence = []
+
+[[area]]
+id = "packaging"
+status = "device-verified"
+components = []
+paths = [
+  "package/**",
+  "scripts/package.sh",
+]
+inputs = [
+  "aboot parses the Android boot image header; the bring-up line packs the stage-1 kernel with the board's [bootimg.image] settings. boot partition 64 MiB (LBA 39690..56073).",
+  "Payload volume G0245D 192 MiB in userdata; runtime target ios16 / build 20F66 / data_gib 64.",
+  "Stock boot.img (47,218,688 B) kept aside for restore: md5 e54a55f308d9ed9849edd64e77c2319b.",
+]
+configuration = [
+  "board.toml [bootimg.image] header_version=4, embed_ramdisk_in_kernel=true, ramdisk_compression=uefi-chunks; [payload] G0245D 192 MiB with the board kernel_args.",
+]
+procedure = [
+  "Build the stage-1 kernel -> pack boot.img -> verify md5 -> flash-guard.sh (EXPECT=md5, one fastboot instance) -> fastboot flash boot -> reboot; flash-guard-stock.sh restores the stock image.",
+  "Delivery: the deploy script runs from Windows git-bash (from WSL it produces MD5_MISMATCH); pnp900e.ps1 needs -ExecutionPolicy Bypass -File; output is piped through tr -d '\\000'.",
+]
+findings = [
+  "Flash loop discipline: exactly one fastboot process at a time — two pollers kill the bootloader session (devices still lists the serial but getvar times out); recover by replug or a 10 s power hold. The user must enter fastboot manually; everything after is automatic.",
+  "flash-guard.sh verifies the EXPECT md5 before flashing, writes autoflash/flashed-vNNNN.done on success and reboots. Build entry per version is allNNNNb.sh (VERSION=N ./build.sh -> pack.sh -> deliver.sh, IPSW from the assets dir).",
+  "boot.img sizes in the v1093-v1201 line: 41,807,872 B (v1093-v1192) and 41,832,448 B (v1193+); stock is 47,218,688 B.",
+]
+completion = [
+  "Stage-1 boot image packs end-to-end and boots from fastboot on the device (achieved for the BootShim line; md5 round-trip and kernel-in-image verified per version).",
+]
+limits = [
+  "UEFI FD packaging (build firmware/payload/bootimg --uefi) belongs to the unimplemented UEFI line; image assembly is per-version local tooling (no CI packaging yet).",
+]
+next_action = [
+  "Keep the single-instance flash-guard discipline for every build; rebuild packaging workflow once the UEFI line builds.",
+]
+evidence = [
+  { kind = "source", reference = "artifacts/bringup/tooling/all1202b.sh", result = "one-command build entry for v1202 (tree already patched, no embedded patch step)." },
+  { kind = "source", reference = "artifacts/bringup/tooling/flash-guard-1201.sh", result = "EXPECT-md5 guard and single fastboot instance used for the v1195-v1201 flashes." },
+  { kind = "device", reference = "artifacts/bringup/tooling/deploy1201.sh", command = "deploy1201.sh (Windows git-bash) -> flash-guard-1201.sh -> manual fastboot -> flash -> reboot", revision = "2efa93efdb83f158a1a827ac06e20b33a3ddf145", result = "boot.img delivered, md5-matched, flashed OKAY; device reboots into the stage-1 line." },
+]
+
+[[area]]
+id = "diagnostics"
+status = "device-verified"
+components = []
+paths = [
+  "artifacts/**",
+  "scripts/desensitize.py",
+  "scripts/linux/**",
+  "scripts/check-repository.py",
+  "ci/**",
+  "unixnu.lock",
+  "docs/bringup-status.md",
+]
+inputs = [
+  "Serial console on BLSP2 UART2 @0x75b0000, SPI 114 (cmdline console=ttyHSL0,115200,n8, serial=3).",
+  "USB EDL 900E path (pnp900e.ps1) exposing 64 KB read/write windows: WINVA 0x07b08600, win2 0x07b58000; EDL addresses 0xa3108600, 0xa30c4878, 0xa317e871, 0xa2001000.",
+  "On-panel progress telemetry (see display) decoded on the host with a camera + cv2.",
+]
+configuration = [
+  "Probe rings: magic + 24-bit header + 32-bit slots + CRC-16; ring arrays live inside the 64 KB readable windows and probe symbols must keep offsets 0..65000 of a window (new symbols outside the window are invisible — v1202 was about moving fsc/ent back inside).",
+]
+procedure = [
+  "Per version: patchNNNN.py -> build (allNNNNb.sh) -> pack -> deploy (git-bash) -> flash-guard -> manual fastboot -> watch/read the 900E window -> parseNNNN.py -> record the finding. Scripts stay in artifacts/bringup/vNNNN/.",
+]
+findings = [
+  "v1048-v1202 is a probe-driven bring-up: 152 version scripts, 36 forensics scripts under artifacts/bringup/forensics/ and 10 tooling scripts are published here; every claim in the firmware/memory/storage areas traces to a probe read over the 900E window or the panel telemetry.",
+  "Crash chain settled: v1193 fsck passes; v1195 fsck stable + mount-phase-1; v1199 syscall trace shows sc=167 (SYS_mount) returning EPERM from bind_vfsops.c:146 (com.apple.private.bindfs-allow via AMFI, query fails although amfi != NULL); v1201 dumpfsc 29 non-zero slots; v1202 patched the AMFI query-failure branch and moved fsc/ent back inside the 64 KB window — awaits its build.",
+  "Probe harness rules: the build script must not embed the patch step (patch scripts run once — anchors are consumed); verify the real compiled source (llvm-nm -u on the archive) because the tree driver dir may be a symlink to a board-local checkout.",
+  "Record validation is self-contained: ci/upstream holds the unchanged official porting-record.py and components.toml at schema commit 1d7dcc7b23c58ea0f9d7c0cff2c211b3d9e99767; ci/fork adds the single Msm8996Platform catalog entry; ci/pins.toml hashes everything (incl. scripts/package.sh); scripts/check-repository.py runs the official checker against that pinned root, so upstream drift cannot change the verdict. The stock upstream reusable workflow stays red on 'unknown component Msm8996Platform' until upstream registers it.",
+  "Windows-side inline bash -c eats quotes and $(...); every multi-step command is written to a .sh file and run via wsl.exe -- bash <path>. The deploy step must run from Windows git-bash, not WSL.",
+  "Publish gates: scripts/desensitize.py (pattern-only, idempotent) and scripts/linux/check-public-safety.py; the gate does not look for Windows-style paths or bare user names, so an extra grep is part of the release checklist (docs/PUBLISHING.md).",
+]
+completion = [
+  "Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result (satisfied for the firmware/memory/storage claims above).",
+]
+limits = [
+  "The device must be put into fastboot manually for every flash (the 900E EDL path is automatic); the read window is only 64 KB (state outside is invisible); the camera telemetry needs the panel lit by the stock splash.",
+]
+next_action = [
+  "Build v1202 with all1202b.sh (do not re-run patch1202.py), flash, run parse1202.py: expect the ent ring to carry com.apple.private.bindfs-allow and mount-phase-1 to advance to mount-phase-2.",
+]
+evidence = [
+  { kind = "source", reference = "artifacts/bringup/INDEX.md", result = "index of the 152 version scripts, 36 forensics probes and 10 tooling scripts." },
+  { kind = "source", reference = "artifacts/bringup/tooling/pnp900e.ps1", result = "900E USB read/write helper used for the 64 KB window reads." },
+  { kind = "source", reference = "artifacts/bringup/tooling/parse1201.py", result = "ring decoder for the v1201 readout (fsc/ent arrays)." },
+  { kind = "device", reference = "artifacts/bringup/tooling/read1201.ps1", command = "read1201.ps1 (900E window read) after flash-guard flash", revision = "2efa93efdb83f158a1a827ac06e20b33a3ddf145", result = "ring windows decoded: v1201 dumpfsc 29 non-zero slots; v1199 sc=167 EPERM at bindfs." },
+]

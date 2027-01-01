@@ -6,7 +6,7 @@
 
 Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS 18.6.2 \(22G100, iPhone14,3 D64AP\), with iOS 27.0.1 \(24A446, iPhone17,2 D94AP\) retained through OS overrides and its historical source tag. Historical per-area hardware evidence remains scoped to its recorded OS and revision; it does not verify the current 22G100 zero-stub candidate.
 
-源记录: [porting.toml](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/porting.toml), `3a0cf34687821c8dbb1b542b8dab5b051eea9c7d`.
+源记录: [porting.toml](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/porting.toml), `fea00919ce65778330e3c8eb3bda49855e189383`.
 
 本页按设备记录自动生成。
 
@@ -48,6 +48,8 @@ Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS
 
 ### 开发经验 {#configuration-findings}
 
+- 2027-01-01 Added docs/guides/nuwa-512gb-4k-ai-guide.md, a 512GB adaptation task book for an executing AI. Documentation only: a-track-ios18 still verifies the 256GB layout; no 512GB code, build, partition or flash validation is claimed. The guide requires read-only GPT probing and device-owner authorization before any write.
+- 2027-01-01 Added docs/guides/nuwa-gpt-backup.md: Recovery read-only GPT backup for the 256GB reference layout \(dual-system-gpt.py capture/verify\) and a capacity-agnostic manual method for 512GB. Documentation only; no device write, no 512GB code or validation claimed.
 - 2026-12-30 AGPL relicense follow-up: .github/CODEOWNERS header changed to AGPL-3.0-or-later \(comment only, no ownership change\); fixed unterminated SPDX comment in package/NuwaSensorSleepPolicy.h that broke host gates.
 - 2026-12-30 Relicense pubglite55 original files to AGPL-3.0-or-later \(documentation/license headers only; no code logic, board.toml, or firmware changes\): 225 original files listed in docs/AGPL-FILES.md now carry AGPL-3.0-or-later SPDX headers \(JSON data files declared by the list\), full text in docs/LICENSE-AGPL.txt, README Attribution &amp; Licensing rewritten as dual-license declaration with thanks to upstream UniXNU/sm8550-common and upstream authors bluseliu50, rponeawa, rpone, Jelly10086, wh1stl3 BC1.2 CDP work, and OddlyLabs; project maintained solely by pubglite55. Root BSD-2-Clause-Patent and all third-party code/licenses/attribution notices unchanged.
 - 2026-12-29 App Store FairPlay launch crash fix, iCloud/Native iOS ADI v0.1.6/Self-2FA/CoreDAV parity, and Wave 57 MiniMAC banking parity \(host-verified only; Bitrise CI and device \[待实机验证\]\): \(1\) rebased patches/apple-auth-store-v1-md.patch onto apple-auth v0.1.6 \(e8d4002c6eb51944d5aa05b0f45d035205939e0b\) preserving Store v1 positive-DSID provisioning; \(2\) patches/xnu-11417/nuwa-appleid-compat-inject.patch \(+ synced nuwa-fairplay-compat-inject.patch hunks\) adds /icloudmailagent and /mstreamd; \(3\) patches/xnu-11417/added/bsd/kern/MiniSandboxPolicyCore.h, kern\_minimac.c, nuwa-minimac-01-policy-core.patch \(byte-exact parity\), and nuwa-minimac-04-stock-parity.patch add nm\_is\_jb\_leaf\_name\(\)/nm\_is\_jb\_mobile\_library\_path\(\) \(preserving GPU caches\), hide non-root bindfs mounts in getfsstat\(\), expand top-level readdir denials and hidden JB/relay paths, block 0.0.0.0/:: loopback probes, return EACCES from vnode\_check\_access, honor nuwa\_hide\_jb\_apps kill-switch in nuwa\_minimac\_proc\_is\_app\_store\(\), and spoof 64-bit user64\_statfs in munge\_statfs\(\) alongside vfs\_get\_statfs64\(\). All 137 XNU patches apply cleanly with --whitespace=error; check-nuwa-minimac-host.py 922 checks PASS.
@@ -187,10 +189,10 @@ Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Format 2 board defaults to ios-18.6.2-22G100 and retains explicit ios-27.0.1-24A446 overrides](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/board.toml)
-- `source`: [Pinned SM8550 SoC feed](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/feeds.toml)
-- `source`: [iOS 27.0.1 \(24A446, iPhone17,2 D94AP\) OS profile definition](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/unixnu-patches/0001-ios-27.0.1-24A446-iphone17-2.patch)
-- `host`: [2026-12-05: all commands passed with Python 3.14.8 on Windows against isolated UniXNU 137740473de6ce9026484f69eb3c5d1703cf77ee plus all five unixnu-patches, after correcting this record header. Explicit profiles resolve to arm64e, nuwa\_ios27/102 ordered patches and nuwa\_ios18/106 ordered patches; 13 structured areas checked. Host-only configuration validation, not a kernel build or device test; logs retained in workspace work/UniXNU-validate-5ac4cc8/validation-logs.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/board.toml)
+- `source`: [Format 2 board defaults to ios-18.6.2-22G100 and retains explicit ios-27.0.1-24A446 overrides](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/board.toml)
+- `source`: [Pinned SM8550 SoC feed](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/feeds.toml)
+- `source`: [iOS 27.0.1 \(24A446, iPhone17,2 D94AP\) OS profile definition](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/unixnu-patches/0001-ios-27.0.1-24A446-iphone17-2.patch)
+- `host`: [2026-12-05: all commands passed with Python 3.14.8 on Windows against isolated UniXNU 137740473de6ce9026484f69eb3c5d1703cf77ee plus all five unixnu-patches, after correcting this record header. Explicit profiles resolve to arm64e, nuwa\_ios27/102 ordered patches and nuwa\_ios18/106 ordered patches; 13 structured areas checked. Host-only configuration validation, not a kernel build or device test; logs retained in workspace work/UniXNU-validate-5ac4cc8/validation-logs.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/board.toml)
   Command: <code>python -B unixnu defconfig nuwa_ios27_defconfig -D ../UniXNU-nuwa --os ios-27.0.1-24A446; python -B unixnu status --json -D ../UniXNU-nuwa --os ios-27.0.1-24A446; python -B unixnu defconfig nuwa_ios18_defconfig -D ../UniXNU-nuwa --os ios-18.6.2-22G100; python -B unixnu status --json -D ../UniXNU-nuwa --os ios-18.6.2-22G100; python -B scripts/porting-record.py check --device ../UniXNU-nuwa</code>. Revision: `5ac4cc89a8346bc958163b8292cbc8df729f4c76`.
 
 ## 固件与启动 {#firmware}
@@ -232,7 +234,7 @@ Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [Stages and validates uefi-nuwa stock ABL DTB for bootimg](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/prepare-nuwa-firmware-dtb.py)
+- `source`: [Stages and validates uefi-nuwa stock ABL DTB for bootimg](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/prepare-nuwa-firmware-dtb.py)
 
 ## CPU 与中断 {#cpu}
 
@@ -460,7 +462,7 @@ Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS
 
 - `device`: [Rendered iOS 27.0.1 Lock Screen at 1440x3200 via CPU GOP path \(7621 validated/retired swaps, 0 failures\)](https://github.com/pubglite55/UniXNU-nuwa/actions/runs/46107285654)
   Command: <code>Boot cea9aa7 with data-reset=1 and inspect SHLOG001 slot 142 on 3705933</code>. Revision: `cea9aa76d2b45778899328924c2f83a5857910c8`.
-- `device`: [Confirmed black screen caused by validateSwap r=3 \(REJ2 rect0=0,0,1125,2436 rect1=0,0,1440,3200, rej=34249\) and iPad17,3 QuartzCore offsets \(6e2b\)](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/board.toml)
+- `device`: [Confirmed black screen caused by validateSwap r=3 \(REJ2 rect0=0,0,1125,2436 rect1=0,0,1440,3200, rej=34249\) and iPad17,3 QuartzCore offsets \(6e2b\)](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/board.toml)
   Command: <code>Boot 953aaf6 + payload-coherent.img on 3705933 and decode SHLOG001 slot 164</code>. Revision: `953aaf685d63509feea2b0283c71a7763ae7c2bd`.
 
 ## 输入 {#input}
@@ -532,12 +534,12 @@ Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS
 
 ### 证据 {#input-evidence}
 
-- `source`: [SSC/ADSP sensor architecture, boot args, diagnostics, vendor/device blockers and six-state adaptation record](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/docs/hardware/sensors-ssc.md)
-- `host`: [PASS nuwa sensors host: 1139 checks at 1e42cd2; hardening follow-up extends to 1262 checks \(protocol, float, axes, hid, pack, rpc, orientation, core, qrtr, ring\); full pre-push steps 1-7 PASS with kernel\_args 976/1000 B](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/check-nuwa-sensors-host.py)
+- `source`: [SSC/ADSP sensor architecture, boot args, diagnostics, vendor/device blockers and six-state adaptation record](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/docs/hardware/sensors-ssc.md)
+- `host`: [PASS nuwa sensors host: 1139 checks at 1e42cd2; hardening follow-up extends to 1262 checks \(protocol, float, axes, hid, pack, rpc, orientation, core, qrtr, ring\); full pre-push steps 1-7 PASS with kernel\_args 976/1000 B](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/check-nuwa-sensors-host.py)
   Command: <code>python scripts/check-nuwa-sensors-host.py --cc gcc --no-sanitize</code>. Revision: `1e42cd2e4bf0d30049830737e108318baa5b4503`.
 - `device`: [ButtonProbe verified: st=3 irq=11 rep=11 apid=560/583 err=0 spur=0](https://github.com/pubglite55/UniXNU-nuwa/actions/runs/46107285654)
   Command: <code>Press hardware keys during cea9aa7 Lock Screen boot and inspect SHLOG001 [ext] B row</code>. Revision: `cea9aa76d2b45778899328924c2f83a5857910c8`.
-- `source`: [Implemented ST FTM5 SPI4 touch driver for Format 2 NativeHidInput](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/package/NuwaFtm5Touch.cpp)
+- `source`: [Implemented ST FTM5 SPI4 touch driver for Format 2 NativeHidInput](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/package/NuwaFtm5Touch.cpp)
 - `device`: [ST FTM5 touch unlocked iOS 27.0.1 Lock Screen and interacted with desktop icons](https://github.com/pubglite55/UniXNU-nuwa/actions/runs/46116260120)
   Command: <code>Boot ff754ba on 3705933 and swipe up from iOS 27.0.1 Lock Screen to Home Screen</code>. Revision: `ff754baa5e7c63b9a7d8e472438248c29230e5b5`.
 
@@ -628,12 +630,12 @@ Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [Batch 17 Photos PXG YCbCr restore patch: PXGMetalRenderer \_setupConstantBuffers lazy swizzle calls original then \_setupYCbCrMatrices \(exact v16@0:8 check, once log, thread\_local reentry guard; newCommandQueue/newSampler/newDepthStencil triggers\), P2 FC declared-type validation, Batch13 500..505 rejection retained, updated mock and PXG hook/reentry tests; pinned apply and migration checks PASS, macOS ObjC/device tint pending.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/patches/nativemetal/0004-ios18-camera-photos-xr10-and-compressed-fixes.patch)
+- `source`: [Batch 17 Photos PXG YCbCr restore patch: PXGMetalRenderer \_setupConstantBuffers lazy swizzle calls original then \_setupYCbCrMatrices \(exact v16@0:8 check, once log, thread\_local reentry guard; newCommandQueue/newSampler/newDepthStencil triggers\), P2 FC declared-type validation, Batch13 500..505 rejection retained, updated mock and PXG hook/reentry tests; pinned apply and migration checks PASS, macOS ObjC/device tint pending.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/patches/nativemetal/0004-ios18-camera-photos-xr10-and-compressed-fixes.patch)
 - `device`: [CI 50479598764 success; verified\_offline=true; boot\_b 2fbe7e61... and cust dfac63a1... flashed OKAY; usbmux enumerated iPhone14,3/18.6.2/22G100 at \~47s and user confirmed screen works \(这次可以了\)](https://github.com/pubglite55/UniXNU-nuwa/actions/runs/50479598764)
   Command: <code>fastboot -s 3705933 flash boot_b + cust -S 256M (recovery_a/b restored official; unixnu untouched), set_active b, reboot</code>. Revision: `93e8950af044d87a9dc3f04546a79631e471a79d`.
-- `source`: [Shader-side blend for BGR10\_XR/BGRA10\_XR/RGB10A8\_2P\_XR10 attachments \(synthesized fetch read, factor/op evaluation, raw encode; link disables ColorAttachmentBlend usage\); cargo check passed for metal2vulkan \(+serde\) and metal2vulkan-runtime.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/unixnu-patches/0011-nuwa-ios18-extended-range-blend.patch)
-- `source`: [Verified 168-slot D94AP IOAcceleratorES base class ABI \(instance\_bytes=136, metadata overrides \[0, 1, 7\] only\)](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/data/ioaccelerator-base-abi-24A446.json)
-- `device`: [Adreno 740 + Turnip + metal2vulkan executed 35661 GPU jobs at 475 MHz \(36% busy, IO-coherence on, W0 R P4 e0\)](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/board.toml)
+- `source`: [Shader-side blend for BGR10\_XR/BGRA10\_XR/RGB10A8\_2P\_XR10 attachments \(synthesized fetch read, factor/op evaluation, raw encode; link disables ColorAttachmentBlend usage\); cargo check passed for metal2vulkan \(+serde\) and metal2vulkan-runtime.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/unixnu-patches/0011-nuwa-ios18-extended-range-blend.patch)
+- `source`: [Verified 168-slot D94AP IOAcceleratorES base class ABI \(instance\_bytes=136, metadata overrides \[0, 1, 7\] only\)](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/data/ioaccelerator-base-abi-24A446.json)
+- `device`: [Adreno 740 + Turnip + metal2vulkan executed 35661 GPU jobs at 475 MHz \(36% busy, IO-coherence on, W0 R P4 e0\)](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/board.toml)
   Command: <code>Boot 953aaf6 + payload-coherent.img with gpu-owned-coherent=1 vsync=120 vsync-fixed=1 no-lc=1 on 3705933 and inspect SHLOG001 slot 164</code>. Revision: `953aaf685d63509feea2b0283c71a7763ae7c2bd`.
 
 ## 网络 {#network}
@@ -701,14 +703,14 @@ Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS
 
 ### 证据 {#network-evidence}
 
-- `source`: [Duplicate power-ON guard, auth metadata retention, interrupted-join completion, and nonpending failure suppression; hardware verification pending](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/package/WifiNet.cpp)
-- `source`: [Fixed-offset fixtures exercise 592/656/900, WPA2 key formats, optional BSSID, invalid fields and masked logging.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/check-wifi-association.py)
-- `source`: [52 dispatcher cases passed in C++17 and gnu++2b on Windows with GCC 16.2 without sanitizers. Covers both buffer paths, 32-bit auth, event 9 and type 21 success and bad-key results with a substituted station.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/check-wifi-request-dispatch.py)
+- `source`: [Duplicate power-ON guard, auth metadata retention, interrupted-join completion, and nonpending failure suppression; hardware verification pending](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/package/WifiNet.cpp)
+- `source`: [Fixed-offset fixtures exercise 592/656/900, WPA2 key formats, optional BSSID, invalid fields and masked logging.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/check-wifi-association.py)
+- `source`: [52 dispatcher cases passed in C++17 and gnu++2b on Windows with GCC 16.2 without sanitizers. Covers both buffer paths, 32-bit auth, event 9 and type 21 success and bad-key results with a substituted station.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/check-wifi-request-dispatch.py)
 - `host`: [Controller and packed QCA firmware checks passed on macOS. No device session.](https://github.com/pubglite55/UniXNU-nuwa/actions/runs/49266916291)
   Command: <code>python3 scripts/check-nuwa-bluetooth.py --work-dir $RUNNER_TEMP/nuwa-bt --unixnu ../UniXNU/out/nuwa/ios-18.6.2-22G100/nuwa_ios18/tree --runtime ../UniXNU/out/nuwa/ios-18.6.2-22G100/nuwa_ios18/runtime</code>. Revision: `9816ccb34878a028b4f113d79919aff866222689`.
-- `source`: [The 22G100 probe stops the UART before attaching a dedicated 32 KiB DMA window. C++17 and gnu++2b host tests exercise controller startup, power release, mapping conflicts, timeouts and retries. CI also checks the final addon against the firmware manifest. The stock 22G100 services remain unmodified.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/check-nuwa-bluetooth.py)
-- `source`: [SM8550 UART14 clock rates, DFS handoff, bounded clock/TLB timeout, isolated QUP DMA tables, and ASID allocation passed with GCC 16.2 C11 -Werror alongside HCI trace ring and WCN shared-power C++17/gnu++2b host checks; hardware verification pending.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/package/tests/bluetooth_platform.c)
-- `source`: [Verified pinned hmtbtfw20.tlv and hmtnv20.bin SHA-256 and firmware\_tools report.json contract; hardware verification pending.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/stage-bluetooth-firmware.py)
+- `source`: [The 22G100 probe stops the UART before attaching a dedicated 32 KiB DMA window. C++17 and gnu++2b host tests exercise controller startup, power release, mapping conflicts, timeouts and retries. CI also checks the final addon against the firmware manifest. The stock 22G100 services remain unmodified.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/check-nuwa-bluetooth.py)
+- `source`: [SM8550 UART14 clock rates, DFS handoff, bounded clock/TLB timeout, isolated QUP DMA tables, and ASID allocation passed with GCC 16.2 C11 -Werror alongside HCI trace ring and WCN shared-power C++17/gnu++2b host checks; hardware verification pending.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/package/tests/bluetooth_platform.c)
+- `source`: [Verified pinned hmtbtfw20.tlv and hmtnv20.bin SHA-256 and firmware\_tools report.json contract; hardware verification pending.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/stage-bluetooth-firmware.py)
 
 ## 音频 {#audio}
 
@@ -776,19 +778,19 @@ Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS
 
 ### 证据 {#audio-evidence}
 
-- `device`: [2026-12-15 user confirmed balanced stereo speakers normal and 2800 mV haptics strength good on 3705933](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/package/NuwaHapticsCore.h)
+- `device`: [2026-12-15 user confirmed balanced stereo speakers normal and 2800 mV haptics strength good on 3705933](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/package/NuwaHapticsCore.h)
   Command: <code>Dual-slot flash local hot-patch local-fix-haptics-2800mv (1241e0c + APFS 1B + CS35L41 slot swap + /product/haptics ADT + PM8550B 2800mV VMAX matching 586c204) on 3705933 and verify stereo speakers + haptics</code>. Revision: `586c2046010d8b2dc6148c128c38be0175813332`.
 - `device`: [2026-12-14 user hardware test confirmed audio output is normal on 3705933](https://github.com/pubglite55/UniXNU-nuwa/actions/runs/49220661189)
   Command: <code>Dual-slot flash 4ec6f68 packaged from CI 49220661189 to 3705933 and verify speaker audio playback</code>. Revision: `4ec6f684b7b9b1d0ee25bbefb0e7d8c003ea7873`.
-- `source`: [Runs HAL output and routing helpers with synthetic PCM and substitutes for OS callbacks. Exercises both new SHLOG row formats.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/check-audio-mix.py)
-- `source`: [Exercises production playback and input ownership under overlapping opens, stops and closes in both C++ standards.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/check-nuwa-audio-pd.py)
-- `source`: [nuwa 16 mA reset candidate and failure-only GENI/TLMM snapshots; no device verification](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/package/AudioProbe.cpp)
-- `source`: [Read-only snapshot regression cases using the real GENI failure state machine](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/package/AudioI2cDiagTests.c)
-- `source`: [Pure-integer Q30 48 kHz speaker DSP: 95 Hz HPF, voiced EQ, split compressor, width and -1 dBFS limiter with exact mode 0 bypass; host-tested by audio\_dsp\_host.c.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/package/NuwaAudioDsp.h)
-- `source`: [Dual CS35L41 EINT1 hard/TEMP\_WARN fault policy with 2 dB step-down, 8 dB floor, stop and 8-clean-poll recovery; gain RMW in NuwaCs35l41.c; host-tested and production readAmpStatus extracted in C++17/gnu++2b.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/package/NuwaCs35l41.h)
-- `source`: [Runs C11 and C++17/C-linkage DSP/fault host tests plus extracted production AudioProbe readAmpStatus; wired into pre-push-check.py step 5.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/check-audio-dsp-host.py)
-- `source`: [183 checks including non-zero READ\_DONE timestamp offset=0 and null ar\_parse rejection; supports --cc/--work-dir.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/check-audioreach-host.py)
-- `source`: [225 checks for legacy CS35L43 ABI/program regression coverage; supports --cc/--work-dir.](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/check-cs35l43-host.py)
+- `source`: [Runs HAL output and routing helpers with synthetic PCM and substitutes for OS callbacks. Exercises both new SHLOG row formats.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/check-audio-mix.py)
+- `source`: [Exercises production playback and input ownership under overlapping opens, stops and closes in both C++ standards.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/check-nuwa-audio-pd.py)
+- `source`: [nuwa 16 mA reset candidate and failure-only GENI/TLMM snapshots; no device verification](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/package/AudioProbe.cpp)
+- `source`: [Read-only snapshot regression cases using the real GENI failure state machine](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/package/AudioI2cDiagTests.c)
+- `source`: [Pure-integer Q30 48 kHz speaker DSP: 95 Hz HPF, voiced EQ, split compressor, width and -1 dBFS limiter with exact mode 0 bypass; host-tested by audio\_dsp\_host.c.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/package/NuwaAudioDsp.h)
+- `source`: [Dual CS35L41 EINT1 hard/TEMP\_WARN fault policy with 2 dB step-down, 8 dB floor, stop and 8-clean-poll recovery; gain RMW in NuwaCs35l41.c; host-tested and production readAmpStatus extracted in C++17/gnu++2b.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/package/NuwaCs35l41.h)
+- `source`: [Runs C11 and C++17/C-linkage DSP/fault host tests plus extracted production AudioProbe readAmpStatus; wired into pre-push-check.py step 5.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/check-audio-dsp-host.py)
+- `source`: [183 checks including non-zero READ\_DONE timestamp offset=0 and null ar\_parse rejection; supports --cc/--work-dir.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/check-audioreach-host.py)
+- `source`: [225 checks for legacy CS35L43 ABI/program regression coverage; supports --cc/--work-dir.](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/check-cs35l43-host.py)
 
 ## 电源 {#power}
 
@@ -857,7 +859,7 @@ Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS
 
 ### 证据 {#power-evidence}
 
-- `device`: [SPMI SDAM48 reboot cell ok=1 and watchdog armed=1 inherited=1 verified](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/package/BootResetCore.h)
+- `device`: [SPMI SDAM48 reboot cell ok=1 and watchdog armed=1 inherited=1 verified](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/package/BootResetCore.h)
   Command: <code>Inspect SHLOG001 [reset] row on 3705933 after cea9aa7 boot</code>. Revision: `cea9aa76d2b45778899328924c2f83a5857910c8`.
 - `device`: [Phase 1 CPUFreq + TSENS thermal + ST FTM5 touch booted cleanly to iOS 27.0.1 desktop](https://github.com/pubglite55/UniXNU-nuwa/actions/runs/46116260120)
   Command: <code>Flash and boot ff754ba with cpufreq=4 thermal=1 thermal-ms=100 on 3705933</code>. Revision: `ff754baa5e7c63b9a7d8e472438248c29230e5b5`.
@@ -984,7 +986,7 @@ Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [Legacy display + KeyStore + HID + button + FTM5 touch + CPUFreq + Thermal + GpuPowerProbe archive recipe for D94AP](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/build-nuwa-legacy-display-27.py)
+- `source`: [Legacy display + KeyStore + HID + button + FTM5 touch + CPUFreq + Thermal + GpuPowerProbe archive recipe for D94AP](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/build-nuwa-legacy-display-27.py)
 - `device`: [Phase 1 boot.img + payload.img resumed SHNGDATA and unlocked iOS 27.0.1 via touch](https://github.com/pubglite55/UniXNU-nuwa/actions/runs/46116260120)
   Command: <code>Flash package.yml run 46116260120 boot.img + payload.img to 3705933 and boot iOS 27.0.1</code>. Revision: `ff754baa5e7c63b9a7d8e472438248c29230e5b5`.
 
@@ -1077,7 +1079,7 @@ Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS
 
 ### 证据 {#diagnostics-evidence}
 
-- `device`: [SHLOG001 v5 captured 143 slots + 128 KiB msgbuf with zero write errors](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/configs/nuwa_ios27_defconfig)
+- `device`: [SHLOG001 v5 captured 143 slots + 128 KiB msgbuf with zero write errors](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/configs/nuwa_ios27_defconfig)
   Command: <code>Dump final 8192 blocks of userdata in TWRP after booting cea9aa7 with log-display=1 log-sys=1 log-input=1</code>. Revision: `cea9aa76d2b45778899328924c2f83a5857910c8`.
 
 ## ir {#ir}
@@ -1126,8 +1128,8 @@ Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS
 
 ### 证据 {#ir-evidence}
 
-- `source`: [Hardware facts \(DTS/gcc-sm8550/pinctrl-sm8550\), encoding/register map, sysctls, and six-state IR/NFC adaptation record](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/docs/hardware/ir-and-nfc.md)
-- `host`: [PASS nuwa\_ir\_host 33605 checks at 9771cbc; verifier-hardening commit extends suite to 52253 checks; PASS GeniSpi 20 PIO lengths; full pre-push steps 1-7 PASS \(kernel\_args 976/1000 B\)](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/check-nuwa-ir-host.py)
+- `source`: [Hardware facts \(DTS/gcc-sm8550/pinctrl-sm8550\), encoding/register map, sysctls, and six-state IR/NFC adaptation record](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/docs/hardware/ir-and-nfc.md)
+- `host`: [PASS nuwa\_ir\_host 33605 checks at 9771cbc; verifier-hardening commit extends suite to 52253 checks; PASS GeniSpi 20 PIO lengths; full pre-push steps 1-7 PASS \(kernel\_args 976/1000 B\)](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/check-nuwa-ir-host.py)
   Command: <code>python scripts/check-nuwa-ir-host.py &amp;&amp; python scripts/check-geni-spi-host.py</code>. Revision: `9771cbce79758ebdaba18feafc8fd96b69db747c`.
 
 ## cellular {#cellular}
@@ -1176,6 +1178,6 @@ Xiaomi 13 Pro \(nuwa, SM8550\) Format 2 port maintained on a-track-ios18 for iOS
 
 ### 证据 {#cellular-evidence}
 
-- `source`: [PASS stage1 5 groups \(gate/CommCenter/chip-id, IPA 0x4a0+0x4a2+denylist, 4K walk, GpuMemoryPool non-overlap, UIM 0x2fe2\), C11 12 groups, C++17 13 groups, Sm8550Gcc.c sole lock owner and NuwaStage1Stubs strong-stub check](https://github.com/pubglite55/UniXNU-nuwa/blob/3a0cf34687821c8dbb1b542b8dab5b051eea9c7d/scripts/check-nuwa-baseband-host.py)
+- `source`: [PASS stage1 5 groups \(gate/CommCenter/chip-id, IPA 0x4a0+0x4a2+denylist, 4K walk, GpuMemoryPool non-overlap, UIM 0x2fe2\), C11 12 groups, C++17 13 groups, Sm8550Gcc.c sole lock owner and NuwaStage1Stubs strong-stub check](https://github.com/pubglite55/UniXNU-nuwa/blob/fea00919ce65778330e3c8eb3bda49855e189383/scripts/check-nuwa-baseband-host.py)
 
 </div>
