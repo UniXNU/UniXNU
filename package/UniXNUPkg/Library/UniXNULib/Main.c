@@ -76,15 +76,23 @@ UniXNURun (
     );
 
   //
-  // Storage may not be connected yet, whichever way UniXNU was entered. Started
-  // from BDS it is because nothing has connected the controllers; started as a
-  // DXE driver it is because the ramdisk BlockIo is dispatched before
-  // UniXNURamDiskDxe installs it, so without this the initrd volume never gets a
-  // SimpleFileSystem and payload discovery reports that no payload exists.
+  // When started as a firmware boot option / DXE driver, storage controllers
+  // may not be connected yet. When started as a normal UEFI application from
+  // BDS, firmware has already connected the boot storage, and unconditionally
+  // calling ConnectController() across every handle can activate unrelated OEM
+  // DXE controllers that stall chainloaded operating systems (e.g. Windows 11
+  // ARM64 on Qualcomm SC8280XP). Try loading config first and fall back to
+  // ConnectAll() only if no config volume was discovered yet.
   //
-  UniXNUConnectAll ();
+  if (Host == UniXNUHostFirmware) {
+    UniXNUConnectAll ();
+  }
 
   UniXNUConfigLoad (ImageHandle, &Config);
+  if ((Host != UniXNUHostFirmware) && (Config.Volume == NULL) && (Config.Error[0] == '\0')) {
+    UniXNUConnectAll ();
+    UniXNUConfigLoad (ImageHandle, &Config);
+  }
   UniXNULog (
     "config: %u entries, %u drivers, %u dt patches, %u acpi tables, %u slices, %u kits loaded, %u skipped",
     (UINT32)Config.EntryCount,

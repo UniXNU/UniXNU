@@ -114,6 +114,7 @@ UniXNUBootEntry (
   UINTN                      ExitDataSize;
   CHAR16                     *ExitData;
   VOID                       *FirmwareFdt;
+  BOOLEAN                    VariablesSet;
 
   UniXNULog ("boot: entry '%a' (%s)", (Entry->Id != NULL) ? Entry->Id : "?", Entry->Title);
 
@@ -131,8 +132,7 @@ UniXNUBootEntry (
   Initrd       = NULL;
   InitrdSize   = 0;
   InitrdHandle = NULL;
-
-  UniXNUSetEntryVariables (Entry);
+  VariablesSet = FALSE;
 
   if (EFI_ERROR (EfiGetSystemConfigurationTable (&gFdtTableGuid, &FirmwareFdt))) {
     FirmwareFdt = NULL;
@@ -162,7 +162,9 @@ UniXNUBootEntry (
   }
 
   if (Entry->Type == UniXNUEntryXnu) {
-    Status = RunXnu (Config, Entry, Fdt, FdtSize, Initrd, InitrdSize);
+    UniXNUSetEntryVariables (Entry);
+    VariablesSet = TRUE;
+    Status       = RunXnu (Config, Entry, Fdt, FdtSize, Initrd, InitrdSize);
     goto Done;
   }
 
@@ -196,6 +198,9 @@ UniXNUBootEntry (
     Loaded->LoadOptionsSize = (UINT32)StrSize (Entry->Args);
   }
 
+  UniXNUSetEntryVariables (Entry);
+  VariablesSet = TRUE;
+
   UniXNULog ("boot: starting %s", Entry->Path);
   ExitData     = NULL;
   ExitDataSize = 0;
@@ -207,9 +212,13 @@ UniXNUBootEntry (
 
 Done:
   //
-  // The payload came back: put the firmware's own tree back so the next
-  // entry starts from the same state.
+  // The payload came back: put the firmware's own tree back and clear any
+  // volatile entry variables so the next entry starts from the same state.
   //
+  if (VariablesSet) {
+    UniXNUClearVolatileEntryVariables (Entry);
+  }
+
   if (Fdt != NULL) {
     gBS->InstallConfigurationTable (&gFdtTableGuid, FirmwareFdt);
   }

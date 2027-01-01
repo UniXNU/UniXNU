@@ -462,6 +462,11 @@ UniXNUSetEntryVariables (
   IN UNIXNU_ENTRY  *Entry
   );
 
+VOID
+UniXNUClearVolatileEntryVariables (
+  IN UNIXNU_ENTRY  *Entry
+  );
+
 /**
   Return the root "compatible" list of the firmware's DTB table, or NULL.
 **/
