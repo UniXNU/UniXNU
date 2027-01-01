@@ -513,6 +513,38 @@ def build_power_bridge_runtime(addon, work, out, target='macos27', pagesize=None
     return staged, report
 
 
+def stage_addon_tools(request, addon, work, out):
+    """Stage device-provided runtime addon directories through generic device tools."""
+    for index, tool in enumerate(request.get('addon_tools', [])):
+        if addon is None:
+            raise ValueError(f'addon tool {tool} requires a runtime addon')
+        stem = f'{index}-{Path(tool).stem}'
+        stage = work / ('addon-' + stem)
+        stage.mkdir()
+        run(sys.executable, Path(request['device']) / tool, stage)
+        report_path = stage / 'report.json'
+        if not report_path.is_file():
+            raise ValueError(f'{tool}: missing report.json')
+        addon_report = json.loads(report_path.read_text())
+        directories = addon_report.get('directories')
+        if not isinstance(directories, dict) or not directories:
+            raise ValueError(f'{tool}: report.json needs a non-empty directories map')
+        addon_dirs = []
+        for prefix, relative in directories.items():
+            if (not isinstance(prefix, str) or not isinstance(relative, str) or not prefix or not relative or
+                    Path(prefix).is_absolute() or '..' in Path(prefix).parts or
+                    Path(relative).is_absolute() or '..' in Path(relative).parts or
+                    not (stage / relative).is_dir()):
+                raise ValueError(f'invalid addon directory from {tool}')
+            addon_dirs += [prefix, stage / relative]
+        candidate = work / ('addon-' + stem + '-addon.bin')
+        script('addon-add-dir.py', addon, candidate, *addon_dirs)
+        addon = out / ('addon-' + stem + '-addon.bin')
+        candidate.replace(addon)
+        (out / ('addon-' + stem + '.json')).write_bytes(report_path.read_bytes())
+    return addon
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--request', type=Path, required=True)
@@ -691,6 +723,7 @@ def main():
             addon = out / ('firmware-' + stem + '-addon.bin')
             candidate.replace(addon)
             (out / ('firmware-' + stem + '.json')).write_bytes((stage / 'report.json').read_bytes())
+        addon = stage_addon_tools(request, addon, work, out)
         appsync_report = None
         if request.get('appsync'):
             if (request.get('target'), request.get('build')) != ('ios27', '24A446'):
