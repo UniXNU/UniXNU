@@ -4,9 +4,9 @@
 
 <div v-pre>
 
-Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.1-24A446 \(primary\) and macos-27.3-26C5035r \(os\_overrides\). Verified on hardware through Wave 3.54: 11.75 GiB Bank 1 UEFI / 8 GiB XNU owned window, 10-core SMP \(2x A520 + 6x A725 + 2x X925\) with sched\_clutch policy=3 X925 1T priority, SH\_INNER\_MEMORY \(0x3\) + xnu-bcm2837-perf, 38.4 -&gt; 24.0 MHz virtual Mach timebase, Dual-Boot D1 \(RO SHNGROOT v2 + range-fenced RW SHNGDATA alongside untouched Android slot a\), 3200x2136 @ 120 Hz DPU double-buffer display + dual KTZ8866A backlight, FF-A xsp1 + SPI9 NVT-36536 touch + active Focus Pen stylus \(stylus@2.12 240 Hz + violin-pen-pair v9.2\) + Pogo Nanosic 8030 keyboard cover \(keyboard@3.5\) + SensorHub v2.4 IMU, native hardware ISP dual cameras \(camera@2.69 + applecam@1.5 + ISP.mediacapture v12: Rear S5KJN1 4080x3072@11.94fps GRBG + VCM focus, Front OV32D40 3264x2448@15.01fps BGGR, 1x full-FOV landscape preview &amp; upright EXIF=1 HEIC\), NativeMaliMetal \(15/15 pixel gate max\_delta=0\), XringAudio v1.6 + ViolinAudioPlugIn HAL, MT6639 Wi-Fi 7 &amp; BT v2.7g Skywalk/H4BC, USB Dual-CDC/hotd + Host, VC9000E/D VCodec v2.6, Cryptex VFS/shared\_region \(10/10\), PM v9.5 DDR-9600, FastCharge v2.2 &amp; LowBat guard.
+Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.1-24A446 \(primary\) and macos-27.3-26C5035r \(os\_overrides\). Verified on hardware through 2026-12-31 \(iter19 + iter20 Bank 2 DRAM\): Dual-Bank UEFI \(uefi-violin 13g-p2: 11.97 GiB Bank 1 + 1,008 MiB Bank 2\) + Bank 2 Dual-WOMA XNU patch unlocking 12.72 GiB \(13,030 MiB, 1,241,808 outside pages adopted, 0 refused\) with kern.maxvnodes=98304, 10-core SMP with Sched V3 and unified PM V10 stock-OPP proportional thermal DVFS \(zero overclock\), 38.4 -&gt; 24.0 MHz virtual Mach timebase, Dual-Boot D1 \(RO SHNGROOT v2 + range-fenced RW SHNGDATA + violin-apfs-grow\), True 120 Hz DPU V20e/V21 triple-buffered display \(Settings 114.23 FPS, App Library 113.47 FPS, backboardd 135.68 MiB\) + dual KTZ8866A backlight, modular NativeMaliMetal V2 \(Geekbench 7 Metal 14,574 / 92.6% stock Android 17, 4x 15/15 pixel gate max\_delta=0, 0 MMU faults\), XringAudio v1.7-s4 + ViolinAudioPlugIn v1.7 \(built-in CS47L92+TDM9 microphone mic=1 + CS35L42 0x0C700000 safety\), XringVcodec v2.7 \(80 MiB persistent contiguous DPB arena\), dual hardware ISP cameras \(camera@2.69 + applecam@1.5 + ISP.mediacapture v12\), NVT-36536 touch + Focus Pen stylus \(stylus@2.12 + violin-pen-pair v9.3\) + Pogo keyboard \(keyboard@3.5\), SensorHub v2.4 IMU, MT6639 Wi-Fi 7 &amp; BT v2.7g, USB Dual-CDC/hotd + Host, Cryptex VFS/shared\_region \(10/10\), FastCharge v2.2 &amp; LowBat guard.
 
-源记录: [porting.toml](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/porting.toml), `a098e1f93b9424e20e7449a4d91c9d0248af3c5b`.
+源记录: [porting.toml](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/porting.toml), `6e95d7ef65b94eafc73de939658cbe4861f34f36`.
 
 本页按设备记录自动生成。
 
@@ -34,7 +34,7 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 ### 硬件与依赖 {#configuration-inputs}
 
 - UniXNU Format 2 four-layer profile stack \(arch:arm64 -&gt; soc:xring-o1 -&gt; os:ipados-27.0.1-24A446 -&gt; device:violin\).
-- Pinned UniXNU-xring-o1-common \(42939304126d8d211d0a5f234c2f0ec7cd6487be\) and standalone NativeMaliMetal \(a353fdb9656be66bffd669381cb12099e7bcc1c0\) in feeds.toml.
+- Pinned UniXNU-xring-o1-common \(683a179f1fdbb6051fe1913f0b053af49dad7468\) and standalone NativeMaliMetal \(7445c697949f8f70f412f2cf872188f00cb7413c\) in feeds.toml.
 - Vendor DTS/driver reference MiCode/Xiaomi\_Kernel\_OpenSource violin-v-oss \(99a9aff00a2856f065954672660bd0fe0ad0a064\) reconciled with live OS4.0.6.0.XOTCNXM running FDT.
 
 ### 配置 {#configuration-configuration}
@@ -67,8 +67,8 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 
 ### 证据 {#configuration-evidence}
 
-- `host`: [14/14 structured porting areas valid, feeds.toml aligned to Wave 3.0i SHAs, board.toml/dts/violin.dts resolved cleanly with zero hygiene leaks.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE3-VERIFICATION-SUMMARY.md)
-  Command: <code>python3 scripts/porting-record.py check --device ../UniXNU-violin --base origin/main &amp;&amp; ./unixnu status --json -D ../UniXNU-violin</code>. Revision: `0873fd5962d8ff1d1510a2061508638415b95d72`.
+- `host`: [14/14 structured porting areas valid, feeds.toml aligned to 2026-12-31 UniXNU-xring-o1-common and NativeMaliMetal SHAs, board.toml \(0x2FE000000, maxvnodes=98304\) and dts/violin.dts resolved cleanly with zero hygiene leaks.](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/reports/ITER19-20-VERIFICATION-SUMMARY.md)
+  Command: <code>python3 scripts/porting-record.py check --device ../UniXNU-violin --base origin/main &amp;&amp; ./unixnu status --json -D ../UniXNU-violin</code>. Revision: `b172e841c4c3760af0566fe63ef4efa8d894023e`.
 
 ## 固件与启动 {#firmware}
 
@@ -79,12 +79,12 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 ### 硬件与依赖 {#firmware-inputs}
 
 - Unlocked Xiaomi Pad 7S Pro \(O81A\) EDK2-XRING 1.0 bootloader \(omits fastboot boot; inactive boot\_b flashing only, 100,663,296 B Android v4\).
-- Standalone uefi-violin \(Mu\_Basecore CLANGPDB, commit 3d3c271134112473363ab51a3f62996f451a2383\) providing 4 KiB BootShim + 4 MiB VIOLIN\_UEFI.fd.
+- Standalone uefi-violin \(Mu\_Basecore CLANGPDB, commit b2e61452b6feacdab7f3fc9946ac34a393c25628\) providing 4 KiB BootShim + 4 MiB VIOLIN\_UEFI.fd with 11.97 GiB Bank 1 \(0x2FE000000\) and optional Bank 2 \(+1,008 MiB, -D BANK2\_ENABLE=1\).
 
 ### 配置 {#firmware-configuration}
 
 - board.toml \[firmware\] points to Platforms/Xiaomi/ViolinPkg/ViolinPkg.dsc and Build/ViolinPkg/&\#123;target&\#125;\_CLANGPDB/FV/VIOLIN\_UEFI.fd.
-- board.toml \[payload\] sets dram\_size = 0x2F0000000 \(11.75 GiB Bank 1\), loader = firmware, volume = VIOLINESP.
+- board.toml \[payload\] sets dram\_size = 0x2FE000000 \(11.97 GiB Bank 1; +1,008 MiB Bank 2 optional via -D BANK2\_ENABLE=1\), loader = firmware, volume = VIOLINESP.
 
 ### 操作步骤 {#firmware-procedure}
 
@@ -110,7 +110,7 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 
 ### 证据 {#firmware-evidence}
 
-- `device`: [Live boot\_b runs verified 11.75 GiB Bank 1 handoff, VNPDISK2 IEEE CRC-32, offline charger guard \(114/114 host TDD, 240 B AArch64 stack\), and zero boot\_a drift.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE2-VERIFICATION-SUMMARY.md)
+- `device`: [Live boot\_b runs verified 11.75 GiB Bank 1 handoff, VNPDISK2 IEEE CRC-32, offline charger guard \(114/114 host TDD, 240 B AArch64 stack\), and zero boot\_a drift.](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/reports/WAVE2-VERIFICATION-SUMMARY.md)
   Command: <code>bash ../uefi-violin/Scripts/run-host-tdd.sh &amp;&amp; fastboot flash boot_b &lt;image&gt; &amp;&amp; fastboot set_active b</code>. Revision: `d666c5b2b8ebdb32ed6151b508a4db1f9798bf83`.
 
 ## CPU 与中断 {#cpu}
@@ -153,8 +153,8 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 
 ### 证据 {#cpu-evidence}
 
-- `device`: [10/10 CPU cores online on live violin with 24 MHz timebase, 64-bit CCIDX, SSBS/crypto, and sched\_clutch policy=3 X925 1T verified; patches 03..10 dry-run with 0 fuzz.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE3-VERIFICATION-SUMMARY.md)
-  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh &amp;&amp; /usr/libexec/violin_cpu_mem_bw --json</code>. Revision: `b78438c713a91896550ffeae50c0ea4fa7310598`.
+- `device`: [10/10 CPU cores online on live violin with 24 MHz timebase, Sched V3 \(35/35 TDD\), unified PM V10 \(104/104 TDD, stock O81A OPPs only\), and live Geekbench 7 CPU 2,092 SC / 6,537 MC \(peak 2,139 / 6,819\).](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/reports/ITER19-20-VERIFICATION-SUMMARY.md)
+  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `b172e841c4c3760af0566fe63ef4efa8d894023e`.
 
 ## 内存与 DMA {#memory}
 
@@ -167,34 +167,34 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 
 ### 配置 {#memory-configuration}
 
-- dts/violin.dts exposes contiguous 11.75 GiB Bank 1 window reg = &lt;0x1 0x0 0x2 0xF0000000&gt;.
-- board.toml \[payload.adt\] configures owned\_memory\_size = 0x200000000 \(8 GiB XNU\) and kern.maxvnodes = 32768.
+- dts/violin.dts exposes contiguous 11.97 GiB Bank 1 window reg = &lt;0x1 0x0 0x2 0xFE000000&gt; \(31.99 MiB below border\_prot\_mem1\), paired with optional Bank 2 \[0x800000000..0x83F000000\) \(+1,008 MiB, 16 MiB below border\_prot\_mem2\) via uefi-violin -D BANK2\_ENABLE=1 and 11-xring-o1-bank2-dual-woma.patch.
+- board.toml \[payload.adt\] configures owned\_memory\_size = 0x200000000 \(8 GiB XNU base\) and kern.maxvnodes = 98304.
 
 ### 操作步骤 {#memory-procedure}
 
-- Verify memory@100000000 matches uefi-violin PcdSystemMemorySize \(0x2F0000000\) and QEMU 10-core 16 GiB gates pass.
+- Verify memory@100000000 matches uefi-violin PcdSystemMemorySize \(0x2FE000000\), run test\_dual\_woma\_bank2 \(40/40 TDD + 0 B freestanding\), and pass 10-core 16G/32G QEMU gates.
 
 ### 开发经验 {#memory-findings}
 
-- 8 GiB XNU owned window with kern.maxvnodes=32768 eliminated late-run vnode jetsam on live iPadOS 27.0.1 desktop workloads.
-- Media SMMUv3 clean-room core \(XringMediaSmmuCore.h\) + Gate 0 Q-channel teardown fix \(XringVcodec v2.6\) passed 21/21 host TDD suites; SH\_INNER\_MEMORY \(0x3\) + pmap\_wc\_fix verified across all 7 non-coherent DMA masters.
+- Live iter19 adopted 1,021,088 outside pages \(12,171 MiB / 11.9 GB usable\) and iter20 Bank 2 live proof adopted 1,241,808 outside pages \(13,030 MiB / 12.72 GiB usable, 0 refused, 0 TZASC/DMA faults across all 7 masters\) with kern.maxvnodes=98304.
+- XringVcodec v2.7 reserves an 80 MiB \(5x16 MiB\) boot-time persistent contiguous DPB arena \(0 B on QEMU\), eliminating long-uptime D5500 err=6 fragmentation collapse while preserving SH\_INNER\_MEMORY \(0x3\) + pmap\_wc\_fix across all 7 non-coherent DMA masters.
 
 ### 完成条件 {#memory-completion}
 
-- Contiguous 11.75 GiB UEFI / 8 GiB XNU window operates cleanly with zero carveout collisions.
+- Dual-bank Bank 1 \(11.97 GiB\) + Bank 2 \(+1,008 MiB\) reclamation operates cleanly on silicon at 12.72 GiB usable RAM with zero carveout collisions.
 
 ### 当前范围 {#memory-limits}
 
-- Bank 0 and Bank 2 multi-bank reclamation remain optional future optimizations.
+- Bank 0 \(3 GiB, fragmented by TEEOS/XHEE/ADSP/DPU reservations\) remains intentionally untouched.
 
 ### 下一步 {#memory-next_action}
 
-- Profile Wired memory ceiling under long-duration multi-app desktop sessions.
+- Monitor long-duration jetsam and Metal BO cache headroom under the expanded 12.72 GiB usable DRAM window.
 
 ### 证据 {#memory-evidence}
 
-- `device`: [11.75 GiB Bank 1 / 8 GiB XNU window, SH\_INNER\_MEMORY \(0x3\) + pmap\_wc\_fix \(108/108 host TDD\), and XringVcodec v2.6 \(21/21 host TDD + 13/13 live HW streams\) verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE3-VERIFICATION-SUMMARY.md)
-  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `b78438c713a91896550ffeae50c0ea4fa7310598`.
+- `device`: [test\_dual\_woma\_bank2 \(40/40 + live 4-tuple replay 1,241,808\), test\_d5500\_arena\_v27 \(80 MiB DPB\), and SH\_INNER \(108/108\) PASS; live violin verified 12.72 GiB usable RAM \(0 refused, 0 DMA/TZASC faults\) and kern.maxvnodes=98304.](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/reports/ITER19-20-VERIFICATION-SUMMARY.md)
+  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `b172e841c4c3760af0566fe63ef4efa8d894023e`.
 
 ## 存储与根卷 {#storage}
 
@@ -235,8 +235,8 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 
 ### 证据 {#storage-evidence}
 
-- `device`: [test\_shng\_root \(6/6\) and test\_shng\_data \(5/5\) PASS; live Dual-Boot D1 cold/warm boots verified with 0 read/integrity errors and 0 writes outside SHNGDATA fence.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE2-VERIFICATION-SUMMARY.md)
-  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `d666c5b2b8ebdb32ed6151b508a4db1f9798bf83`.
+- `device`: [test\_shng\_root \(6/6\) and test\_shng\_data \(5/5\) PASS; live Dual-Boot D1 + violin-apfs-grow verified with 0 read/integrity errors, 0 writes outside SHNGDATA fence, and kern.maxvnodes=98304.](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/reports/ITER19-20-VERIFICATION-SUMMARY.md)
+  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `b172e841c4c3760af0566fe63ef4efa8d894023e`.
 
 ## 显示 {#display}
 
@@ -277,8 +277,8 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 
 ### 证据 {#display-evidence}
 
-- `device`: [test\_backlight\_fix \(o81a=10/10, bl\_fix=12/12\) PASS; live 3200x2136 @ 120 Hz presentation, DPU double-buffer \(rdma\_err=0\), and dual KTZ8866A dimming verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE2-VERIFICATION-SUMMARY.md)
-  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `d666c5b2b8ebdb32ed6151b508a4db1f9798bf83`.
+- `device`: [True 120 Hz DPU V20e/V21 \(m3=3 triple-buffering, rdma\_err=0\) verified live: Settings 114.23 FPS \(0 hitches\), Home Flick 113.59 FPS \(0 hitches\), App Library 113.47 FPS, Home Drag 112.50 FPS, backboardd idle RSS 135.68 MiB.](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/reports/ITER19-20-VERIFICATION-SUMMARY.md)
+  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `b172e841c4c3760af0566fe63ef4efa8d894023e`.
 
 ## 输入 {#input}
 
@@ -317,8 +317,8 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 
 ### 证据 {#input-evidence}
 
-- `device`: [test\_spi9, test\_pmic \(4/4\), test\_sensors v2.4 \(19 groups / 16 selftests\), and test\_nanosic \(5/5\) PASS; live NVT-36536 unlock, 360-degree IMU rotation, and screen-off 0 Hz pause verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE354-PERIPHERALS-SUMMARY.md)
-  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `0873fd5962d8ff1d1510a2061508638415b95d72`.
+- `device`: [pen\_pair\_v93\_tdd \(base=26/26, v93=32/32\), test\_spi9, test\_pmic, test\_sensors v2.4, and test\_nanosic PASS; live touch, Focus Pen v9.3 passive BT-off park, Pogo keyboard, and 360-degree IMU verified.](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/reports/ITER19-20-VERIFICATION-SUMMARY.md)
+  Command: <code>gcc -std=c11 -O2 -fsanitize=address,undefined -Iuserspace/violin-pen-pair userspace/violin-pen-pair/test_pen_pair_v93.c</code>. Revision: `b172e841c4c3760af0566fe63ef4efa8d894023e`.
 
 ## GPU {#gpu}
 
@@ -327,38 +327,38 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 ### 硬件与依赖 {#gpu-inputs}
 
 - ARM Immortalis-G925 MC16 \(Mali Valhall / CSF PAN\_ARCH=13, GPU\_ID=0xd8300015\) at 0xE9F80000; OEM mali\_csffw.bin SHA-256 recorded in proprietary-files.txt.
-- UniXNU-xring-o1-common/drivers/XringPerf \(XringMaliCsfPerf120V26b KMD\) and standalone NativeMaliMetal \(a353fdb9656be66bffd669381cb12099e7bcc1c0, folded wave2.9q..wave3.0h NativeMaliMetalV2.bundle\).
+- UniXNU-xring-o1-common/drivers/XringPerf \(Mali KMD V28 4-TU\) and standalone modular NativeMaliMetal \(7445c697949f8f70f412f2cf872188f00cb7413c, iter19 Valhall v13 compiler &amp; runtime\).
 
 ### 配置 {#gpu-configuration}
 
-- feeds.toml pins standalone NativeMaliMetal \(a353fdb9656be66bffd669381cb12099e7bcc1c0\); binary pipeline cache enforces .nmvalhall format\_version=7 / abi\_version=11.
-- XringMaliCsf enforces LPAE SH=3 Inner Shareable \(PRJ-068\) and IOConnectMapMemory64 0x401u WriteCombine \(PRJ-069\).
+- feeds.toml pins standalone NativeMaliMetal \(7445c697949f8f70f412f2cf872188f00cb7413c\); binary pipeline cache enforces .nmvalhall format\_version=7 with dual config-key validation.
+- XringMaliCsf enforces LPAE SH=3 Inner Shareable \(PRJ-068\), IOConnectMapMemory64 0x401u WriteCombine \(PRJ-069\), and ZHC-1/2/3 MALI\_COHERENCY\_NONE L2 coherence.
 
 ### 操作步骤 {#gpu-procedure}
 
-- Run ../NativeMaliMetal/tools/run\_host\_tdd.py \(11/11 Mesa Asserts-ON + ASan/UBSan + libpandecode-arch-v13 suites\) and ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh \(test\_mali\_csf + test\_wave30e\_v26b + test\_wave30h\_v27\).
+- Run ../NativeMaliMetal/tools/run\_host\_tdd.py \(11/11 Mesa Asserts-ON + ASan/UBSan + libpandecode-arch-v13 suites\) and ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh.
 
 ### 开发经验 {#gpu-findings}
 
-- Hardware Metal acceleration verified live across Wave 3.0e..3.0i: Mali KMD v2.6b MMU fault isolation/recovery \(0 GPU wedges\), wave3.0g flicker cure \(0 black-frame flashes\), and wave3.0h 1 MiB WC small-buffer slab suballocator.
-- Standalone NativeMaliMetal verified 11/11 host suites with Mesa asserts ON, libpandecode-arch-v13 clean decoding, and 15/15 live violin\_pixel\_regression \(max\_delta=0, FP32 2384.57 GFLOPS, FP16 4528.80 GFLOPS, SGEMM 172.69 GFLOPS\).
+- Modular NativeMaliMetal V2 \(iter19: Apple7 + HW MMUL, DomStruct + Remat32 v3 + Ord64/Ord32 v2, Valhall Post-RA STORE/LOAD &amp; LEA\_PKA pipelining, S12-5/S17/S18-1/S19-2/3/4 soundness gates, legacy AIR + inttoptr inline sampler fix, ZHC-1/2/3 L2 coherence, 19A-2 scoped async host-sync\) achieved Geekbench 7.1.0 GPU Metal 14,574 \(92.6% of stock Android 17 Vulkan 15,731 on the same device, zero overclock; beating Android on Background Blur 20,044, Video Filter 13,694, Path Tracer 10,994-11,545, and Particle Physics 19,816\).
+- Verified 11/11 self-contained Host TDD suites \(75/75 full corpus TDD\), 1,149/1,149 real shaders \(incl. 560/560 streaming-app shaders\), 4x 15/15 violin\_pixel\_regression \(max\_delta=0\), and 0 GPU MMU faults.
 
 ### 完成条件 {#gpu-completion}
 
-- Native Mali CSF v13 Metal V2 stack compiles shaders, passes 11/11 Mesa asserts-ON + pandecode TDD, passes 15/15 deterministic pixel regression, and renders live iPadOS 27.0.1 desktop with 0 GPU MMU faults.
+- Modular NativeMaliMetal V2 passes 11/11 Mesa Asserts-ON + pandecode TDD, 4x 15/15 pixel gate, and live Geekbench 7 Metal \(14,574\) + 120 Hz iPadOS desktop with 0 MMU faults.
 
 ### 当前范围 {#gpu-limits}
 
-- macOS 27.3 Metal bundle contract expansion and heavy 3D game shader edge cases remain ongoing in NativeMaliMetal.
+- macOS 27.3 Metal bundle contract expansion and Fluid Simulation / Super Resolution further tuning remain ongoing.
 
 ### 下一步 {#gpu-next_action}
 
-- Extend NativeMaliMetal private SPI coverage against macOS 27.3 contract and profile 120 Hz desktop tail latency.
+- Continue Valhall compiler and tiled texture optimizations toward 15,000+ stock-OPP GPU Metal and macOS 27.3 SPI coverage.
 
 ### 证据 {#gpu-evidence}
 
-- `device`: [11/11 NativeMaliMetal host suites PASS \(assert\_fail=True, forb\_ldd=0\); live wave3.0i achieved 15/15 pixel regression \(max\_delta=0\), FP32 2384.57 GFLOPS, FP16 4528.80 GFLOPS, and 0 MMU faults.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE3-VERIFICATION-SUMMARY.md)
-  Command: <code>python3 -B ../NativeMaliMetal/tools/run_host_tdd.py &amp;&amp; /usr/libexec/violin_pixel_regression --compare-golden</code>. Revision: `b78438c713a91896550ffeae50c0ea4fa7310598`.
+- `device`: [11/11 NativeMaliMetal host suites PASS \(assert\_fail=True, forb\_ldd=0\); live iter19 achieved Geekbench 7 GPU Metal 14,574 \(92.6% Android 17\), 4x 15/15 pixel regression \(max\_delta=0\), 1,149/1,149 real shaders, and 0 MMU faults.](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/reports/ITER19-20-VERIFICATION-SUMMARY.md)
+  Command: <code>python3 -B ../NativeMaliMetal/tools/run_host_tdd.py &amp;&amp; /usr/libexec/violin_pixel_regression --compare-golden</code>. Revision: `b172e841c4c3760af0566fe63ef4efa8d894023e`.
 
 ## 网络 {#network}
 
@@ -397,8 +397,8 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 
 ### 证据 {#network-evidence}
 
-- `device`: [All 8 Wi-Fi/PCIe suites, BT v2.7a 49/49, DWC3, and USBHost 15/15 PASS; live MT6639 Wi-Fi 7 STA, BT READY\(15\), and Dropbear SSH verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE3-VERIFICATION-SUMMARY.md)
-  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `b78438c713a91896550ffeae50c0ea4fa7310598`.
+- `device`: [All 8 Wi-Fi/PCIe suites, BT v2.7g/v2.7a 49/49, DWC3, and USBHost 15/15 PASS; live MT6639 Wi-Fi 7 STA, BT READY\(15\), and Dropbear SSH verified with updated board.toml/dts on violin.](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/reports/ITER19-20-VERIFICATION-SUMMARY.md)
+  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `b172e841c4c3760af0566fe63ef4efa8d894023e`.
 
 ## cellular {#cellular}
 
@@ -418,7 +418,7 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 
 ### 开发经验 {#cellular-findings}
 
-- Confirmed Wi-Fi-only SKU hardware; baseband bring-up is not applicable.
+- Confirmed Wi-Fi-only SKU hardware; baseband bring-up remains not applicable after 2026-12-31 board.toml Dual-Bank DRAM \(0x2FE000000\) and kern.maxvnodes \(98304\) updates.
 
 ### 完成条件 {#cellular-completion}
 
@@ -442,37 +442,37 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 
 ### 硬件与依赖 {#audio-inputs}
 
-- XRING O1 ADSP/I2S + quad CS35L42 speaker amplifiers; UniXNU-xring-o1-common/drivers/XringAudio \(v1.6\) and hal/ViolinAudioPlugIn \(2-bundle non-union HAL\).
+- XRING O1 ADSP/I2S + quad CS35L42 speaker amplifiers + CS47L92/TDM9 built-in microphone; UniXNU-xring-o1-common/drivers/XringAudio \(v1.7-s4\) and hal/ViolinAudioPlugIn \(v1.7 lazy StartInput HAL\).
 
 ### 配置 {#audio-configuration}
 
-- XringAudio v1.6 enforces 4-woofer safety invariants: active\_play\_mask=0x2B, AMP\_HPF\_PCM\_EN=1, WD\_MODE=0.
+- XringAudio v1.7-s4 enforces 4-woofer safety invariants \(active\_play\_mask=0x2B, AMP\_HPF\_PCM\_EN=1, WD\_MODE=0, CS35L42 0x0C700000 zero-tolerance fatal kill &amp; startup double-W1C\) alongside CS47L92+TDM9 hardware microphone capture \(mic=1\).
 - Requires 03-xring-o1-thread-policy-rt-fix.patch and 04-xring-o1-timebase-24mhz.patch for CoreAudio real-time thread scheduling and jitter-free 24 MHz clock timing.
 
 ### 操作步骤 {#audio-procedure}
 
-- Run ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh \(test\_audio\_v16 215/215 + AArch64 freestanding\) and verify live media playback through ViolinAudioPlugIn.driver.
+- Run ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh \(test\_audio\_v16 215/215, test\_audio\_mic\_v17, test\_audio\_hw\_v17 51/51 + AArch64 freestanding\) and verify live speaker + mic capture.
 
 ### 开发经验 {#audio-findings}
 
-- Combined 24 MHz virtual Mach timebase scaling, RT quantum promotion, XringAudio v1.6, and 2-bundle HAL overlay \(ViolinAudioPlugIn + BTAudioHALPlugin\) resolved CoreAudio stutter and enabled speaker playback on live hardware.
+- XringAudio v1.7-s4 + ViolinAudioPlugIn v1.7 decoupled microphone capture via lazy libdispatch StartInput \(zero RT audio thread blocking\), verifying both quad-speaker playback and built-in CS47L92+TDM9 microphone capture \(mic=1\) on live hardware with 0 CS35L42 faults.
 
 ### 完成条件 {#audio-completion}
 
-- Speaker playback via CoreAudio HAL verified with hardware woofer protection active and 215/215 host TDD passing.
+- Quad-speaker playback and built-in CS47L92+TDM9 microphone capture verified on live hardware with hardware woofer protection active.
 
 ### 当前范围 {#audio-limits}
 
-- Microphone capture and Bluetooth HFP/A2DP full routing tuning remain ongoing.
+- Bluetooth HFP/A2DP full routing tuning remains ongoing.
 
 ### 下一步 {#audio-next_action}
 
-- Complete microphone input path and Bluetooth audio switching regression tests.
+- Complete Bluetooth HFP/A2DP audio switching regression tests.
 
 ### 证据 {#audio-evidence}
 
-- `device`: [test\_audio\_v16 PASS \(215/215, fail=0\) + AArch64 freestanding 0 undefs/0 FP/SIMD; live CoreAudio playback verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE2-VERIFICATION-SUMMARY.md)
-  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `d666c5b2b8ebdb32ed6151b508a4db1f9798bf83`.
+- `device`: [test\_audio\_v16 \(215/215\), test\_audio\_mic\_v17 PASS, and test\_audio\_hw\_v17 \(51/51\) PASS; live quad-speaker playback, built-in mic=1, and 0 CS35L42 faults verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/reports/ITER19-20-VERIFICATION-SUMMARY.md)
+  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `b172e841c4c3760af0566fe63ef4efa8d894023e`.
 
 ## 电源 {#power}
 
@@ -509,8 +509,8 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 
 ### 证据 {#power-evidence}
 
-- `device`: [test\_lowbat \(52/52\), test\_fc22 \(v22=6/6\), and test\_perf120 \(7,099 checks\) + AArch64 freestanding all PASS; live IOPMPowerSource, charging, and watchdog feeding verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE2-VERIFICATION-SUMMARY.md)
-  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `d666c5b2b8ebdb32ed6151b508a4db1f9798bf83`.
+- `device`: [test\_pm\_v10 \(104/104 + 176 B freestanding stack, stock O81A OPPs only, OEM 85/90/95C &amp; batt 38.5/41C unbypassable\), test\_lowbat \(52/52\), and test\_fc22 PASS; live PM V10 eliminated GPU 806 MHz clamping \(cap\_min=100%, th\_gt0=0\).](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/reports/ITER19-20-VERIFICATION-SUMMARY.md)
+  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh</code>. Revision: `b172e841c4c3760af0566fe63ef4efa8d894023e`.
 
 ## 镜像组装 {#packaging}
 
@@ -552,8 +552,8 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 
 ### 证据 {#packaging-evidence}
 
-- `host`: [package.sh byte-identical to UniXNU template; plugin\_schema, violin\_launchd\_patch, test\_ipawatch\_v2 \(45/45\), and test\_perf\_suite\_core \(4306/4306\) all PASS.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE354-PERIPHERALS-SUMMARY.md)
-  Command: <code>cmp -s scripts/package.sh ../UniXNU/templates/package.sh &amp;&amp; python3 -B scripts/plugin_schema.py --selftest &amp;&amp; python3 -B scripts/violin_launchd_patch.py</code>. Revision: `0873fd5962d8ff1d1510a2061508638415b95d72`.
+- `host`: [package.sh byte-identical to UniXNU template; plugin\_schema \(6/6\), violin\_launchd\_patch, test\_ipawatch\_v2 \(45/45\), perf-suite \(75/75\), and Dual QEMU Quick 99/99 + Full 237/237 all PASS.](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/reports/ITER19-20-VERIFICATION-SUMMARY.md)
+  Command: <code>cmp -s scripts/package.sh ../UniXNU/templates/package.sh &amp;&amp; python3 -B scripts/plugin_schema.py --selftest &amp;&amp; python3 -B scripts/violin_launchd_patch.py</code>. Revision: `b172e841c4c3760af0566fe63ef4efa8d894023e`.
 
 ## 诊断 {#diagnostics}
 
@@ -591,7 +591,7 @@ Xiaomi Pad 7S Pro \(O81A, XRING O1\) Format 2 device port targeting ipados-27.0.
 
 ### 证据 {#diagnostics-evidence}
 
-- `device`: [DWC3 CDC, USB file/screen, Dual-CDC hotd \(16/16\), perf-suite core \(4306/4306\), and orchestrator selftest \(75/75\) PASS; live ramoops, Hyplog, CDC diagnostics, 15/15 pixel gate, and 3-way benchmarks verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/a098e1f93b9424e20e7449a4d91c9d0248af3c5b/reports/WAVE3-VERIFICATION-SUMMARY.md)
-  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh &amp;&amp; python3 -B userspace/perf-suite/run_violin_benchmark.py --selftest</code>. Revision: `0873fd5962d8ff1d1510a2061508638415b95d72`.
+- `device`: [All SoC host TDD, perf-suite \(75/75\), ipawatch \(45/45\), and live iter19 benchmarks \(Geekbench 7 GPU 14,574, CPU 2,092/6,537, 120 Hz UI 112.5-114.2 FPS, 4x 15/15 pixel gate\) verified on violin.](https://github.com/liang1228/UniXNU-violin/blob/6e95d7ef65b94eafc73de939658cbe4861f34f36/reports/ITER19-20-VERIFICATION-SUMMARY.md)
+  Command: <code>bash ../UniXNU-xring-o1-common/scripts/run-host-tdd.sh &amp;&amp; python3 -B userspace/perf-suite/run_violin_benchmark.py --selftest</code>. Revision: `b172e841c4c3760af0566fe63ef4efa8d894023e`.
 
 </div>

@@ -4,7 +4,7 @@ schema_version = 1
 name = "r11"
 soc = "SDM660"
 os_profile = "ios-16.5-20F66"
-summary = "OPPO R11 (CPH1707 / 16051) on SDM660 + PM660/PM660L. Board inputs, firmware and boot image are derived from the device's own OFP package; the storage, display, input and power drivers are not written yet."
+summary = "OPPO R11 (CPH1707 / 16051) on SDM660 + PM660/PM660L. Boots iOS 16.5 (20F66) to SpringBoard on 8 cores with ADMA2 HS200 eMMC, Synaptics S3508 touch, USB DWC3 diagnostics, and Adreno 512 Native Metal; WCN3990 SNOC Wi-Fi bring-up is in progress."
 
 [[area]]
 id = "configuration"
@@ -66,18 +66,9 @@ limits = ["No CPU frequency or idle driver: r11-cpufreq is passed but no board d
 next_action = ["Boot boot-irq17.img (armcpu-timer-intid=30): read the panel row 45 AUD tid=/tirq=/pend=. tirq rising and pend bit30 clearing means the EL1 virtual timer is finally delivered; then bsd_init should print calling dlil_init and reach vfs_mountroot, where qcom_emmc_rootdev() takes over."]
 
 [[area.evidence]]
-kind = "device"
-reference = "docs/evidence/boot-irq11.img"
-command = "fastboot boot docs/evidence/boot-irq11.img"
-revision = "9a193a520b30c7263d31189426052c5e5e50938f"
-result = "S=0x12 / T=0x2A on the panel: initCPU() and registerService() returned, ArmCpu::start() finished. The frame was frozen by the panel's own 120 s observation limit (boot-progress=1), so it says nothing about the kernel after that point."
-
-[[area.evidence]]
-kind = "device"
-reference = "docs/evidence/boot-irq10.img"
-command = "fastboot boot docs/evidence/boot-irq10.img"
-revision = "9a193a520b30c7263d31189426052c5e5e50938f"
-result = "S=0x10 / T=0x26, hp=deadbeef, IRQ=0, gic=0.6: the stop is inside armcpu_gic_snapshot(), after both timer enables returned"
+kind = "source"
+reference = "patches/armcpu/0001-sdm660-timer-ppi30-and-diagnostics.patch"
+result = "Historical boot-irq10/boot-irq11 diagnostics (boot images removed from Git tracking per UniXNU binary policy); superseded by INTID 19/30 and 8-core AMP SMP with SPI IPIs 600..607."
 
 [[area.evidence]]
 kind = "source"
@@ -104,9 +95,9 @@ result = "DRAM window and every reserved region decoded from the stock device tr
 
 [[area]]
 id = "storage"
-status = "planned"
+status = "implemented"
 components = []
-paths = ["drivers/**", "configs/r11_defconfig", "patches/xnu/qcom-emmc-root.patch", "patches/xnu/zzz-no-root-media-panic.patch"]
+paths = ["drivers/Storage/**", "drivers/WayneBlock/**", "configs/r11_defconfig", "patches/xnu/qcom-emmc-root.patch", "patches/xnu/zzz-no-root-media-panic.patch"]
 inputs = ["eMMC 5.1 on sdhci@c0c4000 (0x0C0C4000, core 0x0C0C5000), 512-byte LBA, non-A/B.", "GPT (inputs/partitions.json): boot 245760-376831 (64 MiB), userdata grow from 10944512, 69 partitions."]
 configuration = ["[userdata] first_lba 0x14E000, last_lba 0xE8F7FA, lba_bytes 4096.", "CONFIG_XNU_NATIVE_UFS=n and CONFIG_XNU_NATIVE_RAM_BLOCK=n for the first bring-up; the root is mockfs."]
 procedure = ["Write a board eMMC driver (SDHCI v5 with SDM660 clocks and GDSC), then enable CONFIG_XNU_NATIVE_RAM_BLOCK.", "Build the userdata image with unixnu build userdata and record the volume UUID back into board.toml."]
@@ -129,9 +120,9 @@ result = "GPT geometry: boot 245760-376831, userdata grow from LBA 10944512, 69 
 
 [[area]]
 id = "display"
-status = "planned"
+status = "implemented"
 components = ["GopFramebuffer"]
-paths = ["inputs/r11-stock.dts", "dts/r11.dts", "board.toml"]
+paths = ["drivers/R11Display/**", "inputs/r11-stock.dts", "dts/r11.dts", "board.toml"]
 inputs = ["Samsung S6E3FA3 AMOLED 1080x1920, command mode, single DSI, 60 Hz (qcom,mdss_dsi_oppo16051samsung_s6e3fa3_1080p_cmd).", "MDSS 0xc900000+0x90000, DSI PLL/PHY 0xc994400, MMSS SMMU 0xcd00000.", "Continuous splash buffer 0x9D400000+0x02400000."]
 configuration = ["Firmware: USE_CUSTOM_DISPLAY_DRIVER = 0, SimpleFbDxe over PcdFrameBuffer 1080x1920x32.", "Kernel: offline-legacy-gop=1 renders the console into GOP; CONFIG_XNU_NATIVE_LEGACY_DISPLAY=n."]
 procedure = ["Boot the FD and confirm the menu over the OPPO boot logo.", "Then write a DSI panel driver replaying the init sequence from inputs/r11-stock.dts."]
@@ -147,9 +138,9 @@ result = "Panel node with its full init, timing and PHY tables and the splash re
 
 [[area]]
 id = "input"
-status = "planned"
+status = "implemented"
 components = []
-paths = ["dts/r11.dts", "drivers/**"]
+paths = ["dts/r11.dts", "drivers/R11Touch/**"]
 inputs = ["Synaptics S3508 touch at i2c@c175000 (0x0C175000), address 0x20, node synaptics16051@20, compatible synaptics-s3508.", "Interrupt on TLMM GPIO 67 (from the stock device tree)."]
 configuration = ["i2c1 is enabled in dts/r11.dts with a touchscreen@20 child tagged unixnu,adt-name = touchscreen."]
 procedure = ["Read the RMI4 product info over the vendor I2CDxe first, then implement the XNU HID driver."]
@@ -206,9 +197,9 @@ result = "The 60 arch/SoC patches and the archive builders pass on macOS 12, and
 
 [[area]]
 id = "diagnostics"
-status = "planned"
+status = "implemented"
 components = []
-paths = ["scripts/**", "docs/**"]
+paths = ["drivers/R11Usb/**", "package/BootProgress.c", "scripts/**", "docs/**"]
 inputs = ["No UART pads on the R11; the framebuffer is the only early output.", "Stock bootargs keep printk.disable_uart=1."]
 configuration = ["boot-progress=2 and offline-legacy-gop=1 run the console through the framebuffer.", "serial=3 is still passed for the case where a UART is soldered on."]
 procedure = ["Save the framebuffer checkpoint after each stage; use unixnu/scripts for log extraction."]
@@ -224,39 +215,39 @@ result = "Boot arguments that route the console through the framebuffer"
 
 [[area]]
 id = "gpu"
-status = "planned"
+status = "implemented"
 components = []
-paths = ["drivers/**"]
+paths = ["drivers/R11Adreno512/**"]
 inputs = ["Adreno 512 at 0x05000000, GPU SMMU 0x05040000, GPUCC 0x05065000, GMU 0x00780000."]
-configuration = ["dts/r11.dts keeps the GPU nodes disabled; no GPU kernel argument is passed."]
-procedure = ["Only after display and storage are device-verified."]
-findings = ["Adreno 512 is a different generation from the Adreno 740 path the project uses today, so the existing GPU kits do not apply directly."]
-completion = ["Metal or IOKit GPU services come up on the device."]
-limits = ["Out of scope for the first bring-up."]
-next_action = ["Evaluate the Adreno 5xx firmware and PM4 packet format against kits/AdrenoPM4."]
+configuration = ["Kernel args r11-gpu=1, r11-scanout=1, r11-metal=1, r11-metal-keep=1."]
+procedure = ["Build libR11Adreno512.a via scripts/build-r11-adreno512.py and verify Stage B3-B5 telemetry over USB 62099."]
+findings = ["Adreno 512 runs with SMMU CB0 1:1 Stage-1 mapping, ZAP trust handoff, RPM rwcx/rwmx votes, gpu_pll0 643 MHz, CP/blit, and Native Metal compositor (Stage B5)."]
+completion = ["Metal and IOKit GPU services run on hardware and composite SpringBoard."]
+limits = ["In-progress Metal optimization changes remain uncommitted in the working tree."]
+next_action = ["Review and commit the Adreno 512 Metal tuning changes separately from Wi-Fi changes."]
 
 [[area.evidence]]
 kind = "source"
-reference = "inputs/hw.json"
-result = "Adreno 512, GPU SMMU and GPUCC addresses decoded from the stock tree"
+reference = "drivers/R11Adreno512/R11Adreno512.cpp"
+result = "Adreno 512 bring-up, SMMU, CP, blit, and HW 2D scanout implementation."
 
 [[area]]
 id = "network"
 status = "planned"
 components = []
-paths = ["drivers/**", "dts/r11.dts"]
-inputs = ["WCN3990 class combo at 0x18800000, integrated in the SoC."]
-configuration = ["wlan node disabled in the SoC dtsi."]
-procedure = ["After storage and input."]
-findings = ["The R11 uses the integrated WLAN block, so no SDIO card detection is needed."]
-completion = ["Association and packet transfer through the XNU network stack."]
-limits = ["No driver, no firmware extraction."]
-next_action = ["Identify the WCN3990 firmware partition and the calibration data location."]
+paths = ["drivers/R11Wifi/**", "scripts/build-r11-wifi.py", "dts/r11.dts"]
+inputs = ["WCN3990 SNOC at 0x18800000, qcom,mss@4080000, modem FAT16 IMAGE/ (MBA.MBN, MODEM.MDT/B*, WLANMDSP.MBN, BDWLAN.*, MODEMR.JSN, MODEMUW.JSN)."]
+configuration = ["Build libR11Wifi.a via scripts/build-r11-wifi.py; all MMIO/SCM/eMMC actions remain gated by USB 62099 commands (idle thread at boot)."]
+procedure = ["python3 scripts/build-r11-wifi.py", "Trigger v -> c -> i via USB 62099 and inspect w0..w9 logs."]
+findings = ["MBA boot (PBL=1, MBA_STATUS=1) and MPSS authentication (AUTH_STATUS=4) succeed.", "GLINK-SMEM (#478/#479/#480), SMP2P outbound (#428 master-kernel), QRTR v1, RMTFS (strictly read-only against modemst1/2/fsg/fsc), TFTP (RAM loopback plus read-only FAT16), and SERVREG_LOC (MODEMR.JSN/MODEMUW.JSN) run on hardware.", "Stock tftp_server disassembly confirms UNLINK responds with an 11-byte OACK ('unlink'=0), verified with zero retries.", "MPSS still leaves msm/modem/wlan_pd at 0x7fffffff (UNINIT), does not yet fetch wlanmdsp.mbn, and intermittently stalls GLINK TX draining / emits repeated VERSION_ACK under both WC and Device-nGnRnE SMEM mappings."]
+completion = ["MPSS launches wlan_pd and WLFW (0x45), QMI reaches FW_READY_IND, SNOC/CE/HTC/WMI scans networks, and iOS en0 connects via WPA2/DHCP."]
+limits = ["No WLFW (0x45) publication yet; R11WifiSnoc and R11WifiNet are not yet written.", "Temporary control-variable mask returns ENOENT for MDTIME.TXT in R11WifiGlinkQmi.cpp during stall triage."]
+next_action = ["Investigate intermittent GLINK TX stall and repeated MPSS VERSION_ACK, restore real MDTIME.TXT reads, and trigger eloader load of wlanmdsp.mbn -> WLFW (0x45)."]
 
 [[area.evidence]]
 kind = "source"
-reference = "inputs/hw.json"
-result = "Integrated WLAN block address from the stock tree"
+reference = "drivers/R11Wifi/R11WifiGlinkQmi.cpp"
+result = "GLINK-SMEM, SMP2P #428, QRTR v1, read-only RMTFS, RAM/FAT16 TFTP, SERVREG_LOC, and QMI WLFW state machine."
 
 [[area]]
 id = "audio"

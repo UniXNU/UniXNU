@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | [3214791900-del/unixnu-nabu-build](https://github.com/3214791900-del/unixnu-nabu-build) | [Xiaomi Pad 5 \(3214791900-del\)](/zh/devices/nabu-3214791900-del) | 仓库链接 | SM8150 |
 | [4545189wj/unixnu-nabu](https://github.com/4545189wj/unixnu-nabu) | [Xiaomi Pad 5 \(4545189wj\)](/zh/devices/nabu-4545189wj) | 仓库链接 | SM8150 |
+| [bmbmm-114514/UniXNU-nabu-macos](https://github.com/bmbmm-114514/UniXNU-nabu-macos) | [Xiaomi Pad 5 \(bmbmm-114514\)](/zh/devices/nabu-bmbmm-114514) | 适配记录 | SM8150 |
 | [hanqioopp-lab/unixnu-nabu](https://github.com/hanqioopp-lab/unixnu-nabu) | [Xiaomi Pad 5 \(nabu\) \(hanqioopp-lab\)](/zh/devices/nabu-hanqioopp-lab) | 仓库链接 | SM8150 |
 | [lee-kenneth/unixnu-nabu](https://github.com/lee-kenneth/unixnu-nabu) | [Xiaomi Pad 5 \(lee-kenneth\)](/zh/devices/nabu-lee-kenneth) | 仓库链接 | SM8150 |
 | [Lux12138/unixnu-nabu](https://github.com/Lux12138/unixnu-nabu) | [小米平板 5（nabu）](/zh/devices/nabu) | 记录待补齐 | SM8150 |

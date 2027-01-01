@@ -1,0 +1,250 @@
+schema_version = 1
+
+[device]
+name = "pbam00"
+soc = "SDM450"
+os_profile = "ios-16.3-20D47"
+summary = "OPPO A5 (PBAM00 / SDM450) v369 reached iOS 16.3 (20D47) SpringBoard Lock Screen with 8 cores and USB CDC-ACM. Injected input and IPC counters were observed; physical gestures, visible response, VSync and full watchdog-window stability remain unverified. v370 passed offline audit only."
+
+[[area]]
+id = "configuration"
+status = "device-verified"
+components = ["SoftwareAES", "AppleKeyStoreState"]
+paths = ["board.toml", "feeds.toml", "configs/**", "local.toml.example", "proprietary-files.txt", ".github/**", ".gitignore"]
+inputs = ["Qualcomm SDM450 (soc_id=338), OPPO A5 PBAM00, 4 GiB RAM, 4 KiB CPU page tables", "Apple XNU 8792.81.2 (19c3b8c28c31cb8130e034cfb5df6bf9ba342d90) and iOS 16.3 (20D47) userland"]
+configuration = ["board.toml schema_version=2, [arch] page_size=4096, [board] os_profile=ios-16.3-20D47", "configs/pbam00_defconfig and MASTER.arm64.pbam00 (DEVELOPMENT_ARM64_PBAM00)"]
+procedure = ["Restore XNU 8792.81.2 with scripts/restore_xnu_v369.sh and verify zero diff against live v369 tree", "Run scripts/package.sh --dry-run to validate metadata, patch/ADT hashes, and Python scripts"]
+findings = ["SoftwareAES and AppleKeyStoreState compatibility shims (PbamSoftwareAES.cpp, PbamKeyStore.cpp, NativeKeyStore*.h/.cpp) enable iOS 16.3 (20D47) SpringBoard Lock Screen boot on hardware.", "Clean base XNU 8792.81.2 + patches/xnu/0001-pbam00-xnu-8792-v369.patch restores the live v369 source tree byte-for-byte with zero diff."]
+completion = ["Patch applies cleanly with zero diff vs live v369 tree and board boots into iOS 16.3 Lock Screen without panic."]
+limits = ["iOS 16.3 profile is maintained directly in this board repo because upstream UniXNU currently ships profiles for iPadOS 17/26/27 and macOS 27."]
+next_action = ["Keep board.toml and patches/xnu/series synchronized when landing v370 fixes."]
+
+[[area.evidence]]
+kind = "device"
+reference = "UniXNU-pbam00/reports/evidence/v369-hardware-summary.json"
+command = "python3 scripts/pbam00/single_boot_v369_win.py out/test-logs/phone-stream-probe-candidate-*/sec-uefi-boot.img v369"
+revision = "c3a43652e6ffe1b8e0de57688f6d450244c7eda0"
+result = "v369 booted on b658f72c (post_boot_id=833963a7-dc3e-4d38-b670-99d0c8ed09c8, elapsed=303.89s to Recovery, no panic observed, COM29 RX 16777B)."
+
+[[area]]
+id = "firmware"
+status = "device-verified"
+components = ["DarwinBoot"]
+paths = ["uefi-pbam00/**", "UniXNU-pbam00/scripts/stage_phone_stream_loader.py"]
+inputs = ["OPPO A5 PBAM00 A35 stock boot chain and Mu-Silicium-style uefi-pbam00 firmware"]
+configuration = ["UEFI arena 64 MiB DEBUG candidate, sparse-packed UNXNFAT1 carrier, Android boot v0 container"]
+procedure = ["Build carrier image chain via scripts/pbam00/build_pkg_v10.sh and verify layout audit with scripts/pbam00/sync_audit_package.py"]
+findings = ["Carrier boots XNU 8792.81.2 reliably on PBAM00 hardware and returns cleanly to Recovery via APSS WDT0 reset.", "Early test splash ('U' + RGB color blocks) in the UEFI carrier is still visible before framebuffer takeover."]
+completion = ["Boot image passes offline byte-identity audit and enters XNU/iOS 16.3 on b658f72c without modifying stock trust chain."]
+limits = ["Test 'U' + RGB blocks splash cleanup (Req 113) is not yet implemented."]
+next_action = ["Replace early UEFI 'U' + RGB splash with clean black transition screen in uefi-pbam00."]
+
+[[area.evidence]]
+kind = "device"
+reference = "UniXNU-pbam00/reports/evidence/v369-hardware-summary.json"
+command = "bash scripts/package.sh --dry-run"
+revision = "c3a43652e6ffe1b8e0de57688f6d450244c7eda0"
+result = "Verified live handoff on b658f72c in v369. Only slot 0 was present before and after. Slots 1..6 match between v357-after and v358-before host archives."
+
+[[area]]
+id = "cpu"
+status = "device-verified"
+components = ["ArmDTPlatform", "ArmCpu"]
+paths = ["drivers/pbam00/pexpert/**", "drivers/pbam00/config/MASTER.arm64.pbam00", "scripts/pbam00/patch_a53_843419.py"]
+inputs = ["SDM450 8x Cortex-A53 (Cluster 0 cpu0..3, Cluster 1 cpu4..7), GICv2 (0x0b000000/0x0b002000), ARM generic timer"]
+configuration = ["4 KiB pages, SMP max 8 cores, Cortex-A53 erratum 843419 ADRP veneer patching (leftover=0)"]
+procedure = ["Apply patches/xnu/0001-pbam00-xnu-8792-v369.patch and run scripts/pbam00/patch_a53_843419.py during prelink"]
+findings = ["All 8 Cortex-A53 cores (cpu0..cpu7) online; ~600s APSS window configured, full duration not demonstrated by v369.", "Cortex-A53 erratum 843419 requires ADRP@0xff8/0xffc veneer patching across __TEXT_EXEC and __PLK_TEXT_EXEC."]
+completion = ["8/8 cores online with zero panics and working timer/IPI delivery on b658f72c."]
+limits = ["Frequency scaling (DVFS/CPR) and deep idle power states are not yet tuned."]
+next_action = ["Evaluate big/little-style cluster scheduling and thermal limits after Lock Screen unlock is verified."]
+
+[[area.evidence]]
+kind = "device"
+reference = "UniXNU-pbam00/reports/evidence/v369-hardware-summary.json"
+command = "python3 scripts/pbam00/v369_step1_all.py"
+revision = "c3a43652e6ffe1b8e0de57688f6d450244c7eda0"
+result = "v369: explicit COM29 REBOOT, last serial uptime 279947ms, fresh Recovery detected 303.89s after initial reboot request."
+
+[[area]]
+id = "memory"
+status = "device-verified"
+components = []
+paths = ["dts/**"]
+inputs = ["4 GiB LPDDR3 DRAM map and PBAM00 reserved regions from A35 stock boot and runtime FDT"]
+configuration = ["[arch] page_size = 4096; bootstrap TTBR0 pstore mapping retained for crash diagnostics"]
+procedure = ["Audit RAM banks and reservations via UniXNU-pbam00/scripts/memory.py and sync_audit_package.py"]
+findings = ["v369 runs full iOS 16.3 SpringBoard, backboardd, and core daemons stably on 4 KiB page tables without memory corruption."]
+completion = ["Kernel boots with verified DRAM reservations and zero memory faults across 300s+ runs."]
+limits = ["Full 4 GiB DRAM exposure and IOMMU/SMMU context tables for Adreno 506 DMA are not yet finalized."]
+next_action = ["Audit available DRAM ceiling reported to iOS userland and prepare SMMU policy if needed for Adreno 506."]
+
+[[area.evidence]]
+kind = "device"
+reference = "UniXNU-pbam00/reports/evidence/v369-hardware-summary.json"
+command = "python3 scripts/pbam00/sync_audit_package.py v369"
+revision = "c3a43652e6ffe1b8e0de57688f6d450244c7eda0"
+result = "65 resident spans verified; no panic observed in v369. No protected slots present for live comparison."
+
+[[area]]
+id = "storage"
+status = "device-verified"
+components = []
+paths = ["drivers/pbam00/iokit/Kernel/PbamEmmcBlockDevice.cpp", "drivers/pbam00/iokit/Kernel/PbamEmmcBlockDeviceBindings.s", "drivers/pbam00/iokit/Kernel/OriginalBlockStorageABI.h", "drivers/pbam00/bsd/kern/pbam_sdhci_probe.h"]
+inputs = ["SDM450 eMMC controller (sdhci@7824900) and PBAM00 userdata partition hosting iOS 16.3 OS/SystemOS images"]
+configuration = ["190-slot PbamEmmcBlockDevice vtable verified against iOS 16.3 (20D47) IOStorageFamily"]
+procedure = ["Verify 190 EMMC vtable slots during scripts/pbam00/v369_step1_all.py"]
+findings = ["PbamEmmcBlockDevice mounts iOS 16.3 root and launches launchd, backboardd, and SpringBoard reliably on b658f72c."]
+completion = ["All 190 vtable slots match 20D47 ABI and live device boots iOS 16.3 userland from eMMC."]
+limits = ["Performance tuning (HS400/DMA throughput) has not been prioritized during bring-up."]
+next_action = ["Measure persistent Data write reliability across reboots after touch unlock works."]
+
+[[area.evidence]]
+kind = "device"
+reference = "UniXNU-pbam00/reports/evidence/v369-hardware-summary.json"
+command = "python3 scripts/pbam00/v369_step1_all.py"
+revision = "c3a43652e6ffe1b8e0de57688f6d450244c7eda0"
+result = "ALL_190_EMMC_VTABLE_SLOTS_MATCH_20D47_OK; live SpringBoard booted from eMMC in v369."
+
+[[area]]
+id = "display"
+status = "device-verified"
+components = ["GopFramebuffer"]
+paths = ["drivers/pbam00/iokit/Kernel/PbamMobileFramebuffer.cpp"]
+inputs = ["MDSS/GOP 720x1520 framebuffer handoff and iOS 16.3 QuartzCore / IOMobileFramebufferLegacy ABI"]
+configuration = ["PbamMobileFramebuffer publishes IOMFBDisplayRefresh dictionary and logs [MFBCALL] selectors + [VBL] state"]
+procedure = ["Use counter-only fb on the audited v370 candidate; do not issue fb on v369 (pixel readback)."]
+findings = ["iOS 16.3 Lock Screen renders and ticks the clock (swaps=18->19, blits=16->17).", "v369 [MFBCALL] + stock.arm64 disassembly found two concrete bugs blocking QuartzCore VSync setup: (1) sel 28 (dot-pitch) returns 0 causing IOMobileFramebufferLegacy to return kIOReturnNotReady instead of 326 PPI; (2) sel 78/79/57 return kIOReturnSuccess with zeroed buffers instead of kIOReturnUnsupported (0xe00002c7; sel 57 should set *mode=6 then return 0xe00002c7)."]
+completion = ["QuartzCore registers notification port and calls sel 72, driving smooth VSync updates and Lock Screen swipe response."]
+limits = ["v369: [VBL] reg=0x0 en=0x0 s72=0 sent=0. Swap counts alone cannot demonstrate a gesture response."]
+next_action = ["v370 implements sel 28=326 and Unsupported for 78/79/57 (57 also writes mode 6). Check registration, VBL delivery, swaps and user-observed response on hardware."]
+
+[[area.evidence]]
+kind = "device"
+reference = "UniXNU-pbam00/reports/evidence/v369-hardware-summary.json"
+command = "python3 scripts/pbam00/usb_cmd_win.py v369 fb"
+revision = "c3a43652e6ffe1b8e0de57688f6d450244c7eda0"
+result = "swaps=18->19 (clock tick), [VBL] reg=0x0 en=0x0 s72=0 sent=0, [MFBCALL] captured 16 calls exposing sel 28/57/74/78/79 sequence."
+
+[[area]]
+id = "input"
+status = "implemented"
+components = []
+paths = ["drivers/pbam00/iokit/Kernel/PbamTouchHidDevice.cpp", "drivers/pbam00/iokit/Kernel/PbamTouchI2c.cpp", "drivers/pbam00/iokit/Kernel/PbamTouchHidBindings.s", "drivers/pbam00/iokit/Kernel/OriginalHidDeviceABI.h"]
+inputs = ["BLSP1 QUP3 I2C controller (i2c@78b7000), sec-s6d7at0@48 touchscreen, iOS 16.3 IOHIDFamily + IOHIDEventDriver + IOHIDEventDriverSafeBoot"]
+configuration = ["207-slot PbamTouchHidDevice vtable verified against 20D47; iPhone X ADT (dts/pbam_iphonex.adt) with home-button-type=2"]
+procedure = ["Record physical taps and upward swipes first. Compare I2C coordinates, HID children and visible response. Keep optional injected controls separate."]
+findings = ["v369 injected swipe: 21 reports, bb2sb 293->338; injected tap: 5 reports, bb2sb 350->361. TPD ev stayed 0. IPC deltas do not establish UI response.", "Frame 0 showed a second child [CH1] idx=0 id=0 tch=0 rng=0 sharing index 0 with CH0. Cause not confirmed."]
+completion = ["Single/multi-touch swipes and taps unlock Lock Screen and physical buttons (vol+/vol-/power) emit expected HID events."]
+limits = ["Physical gesture response unverified. Physical buttons are not yet wired."]
+next_action = ["v370 shares a 61-byte report with IDs 1..10 and a trailing Contact Count. Verify actual IOHID count ownership, down/move/lift transitions, indices and coordinates on hardware."]
+
+[[area.evidence]]
+kind = "device"
+reference = "UniXNU-pbam00/reports/evidence/v369-hardware-summary.json"
+command = "python3 scripts/pbam00/usb_cmd_win.py v369 \"swipe 360 1500 360 400\""
+revision = "c3a43652e6ffe1b8e0de57688f6d450244c7eda0"
+result = "rpt:0->21 disp:0->21 edge:0->22 err:0x0 bb2sb:293->338 bbu:5044->5113; phantom [CH1] idx=0 id=0 noted on frame 0."
+
+[[area]]
+id = "gpu"
+status = "planned"
+components = []
+paths = ["drivers/pbam00/iokit/Kernel/PbamMobileFramebuffer.cpp"]
+inputs = ["Qualcomm Adreno 506 (A5xx family) MMIO/firmware/SMMU and Apple Metal AGX userland ABI boundary"]
+configuration = ["Currently using software composition via PbamMobileFramebuffer (no Adreno 506 3D acceleration)"]
+procedure = ["Defer Adreno 506 bring-up until Lock Screen touch unlock is verified"]
+findings = ["Software composition renders iOS 16.3 Lock Screen; hardware 3D/Metal acceleration for Adreno 506 is a separate multi-stage engineering effort (A5xx PM4/firmware/SMMU + shader compiler/Metal frontend)."]
+completion = ["Phase 1: Adreno 506 power/clock/MMIO probe and command processor heartbeat; later phases: rendering and Metal frontend."]
+limits = ["No Adreno 506 kernel driver or Metal frontend exists yet."]
+next_action = ["Start Adreno 506 Phase 1 register/clock probe only after v370 touch unlock, buttons, and splash cleanup."]
+evidence = []
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["drivers/pbam00/iokit/Kernel/PbamUsbSerial.cpp"]
+inputs = ["Qualcomm WCN36xx/Pronto Wi-Fi subsystem and/or short-term USB CDC-ECM/NCM networking"]
+configuration = ["USB DWC3 currently runs CDC-ACM serial (VID_0525&PID_A4A7) only"]
+procedure = ["Evaluate USB virtual Ethernet first if fast networking is needed; plan WCN36xx firmware loader and IO80211 bridge separately"]
+findings = ["USB DWC3 PHY/controller already enumerates reliably on Windows (COM29), making USB networking a lower-risk near-term option than WCN36xx Wi-Fi."]
+completion = ["Network interface associates and passes sustained IP traffic."]
+limits = ["No Wi-Fi or USB Ethernet interface is implemented yet."]
+next_action = ["Keep USB CDC-ACM active for bring-up; plan networking after UI unlock."]
+evidence = []
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["drivers/pbam00/README.md"]
+inputs = ["SDM450 ADSP/codec hardware routing and iOS 16.3 audio interface"]
+configuration = ["No audio driver configured"]
+procedure = ["Defer until core UI, input, buttons, and display/GPU Phase 1 are complete"]
+findings = ["Audio bring-up has not started yet."]
+completion = ["Playback/capture route passes sustained PCM audio without panic."]
+limits = ["Not yet implemented."]
+next_action = ["Inventory SDM450 codec/ADSP clocks and routes after UI and connectivity milestones."]
+evidence = []
+
+[[area]]
+id = "power"
+status = "planned"
+components = []
+paths = ["drivers/pbam00/pexpert/**"]
+inputs = ["PM8953 / PMI8950 PMIC, APSS watchdog, battery fuel gauge, thermal sensors"]
+configuration = ["APSS WDT0 provides ~10 minute safety window and clean COM29 REBOOT trigger"]
+procedure = ["Monitor uptime and clean WDT0 reset across runs via COM29"]
+findings = ["v369 returned to Recovery after explicit REBOOT; this does not verify unattended timeout or preservation of absent slots."]
+completion = ["Battery/thermal telemetry and safe sleep/wake transitions work on device."]
+limits = ["Only watchdog window and clean reset are used today; no battery, charging, or sleep driver exists."]
+next_action = ["Wire PM8953 power/volume button input first, then evaluate battery gauge readout."]
+evidence = []
+
+[[area]]
+id = "packaging"
+status = "device-verified"
+components = ["XnuPrelink"]
+paths = ["scripts/**", "patches/**", "dts/pbam_iphonex.adt"]
+inputs = ["XnuPrelink (c9082c97af3e5445dbce5e1739d24dfa225c0042), TianoCompress, stock.arm64 (20D47, external)"]
+configuration = ["Prelink slide 0x4000000 with 12 Apple kext roots (incl. IOHIDFamily, IOHIDEventDriver, IOHIDEventDriverSafeBoot); 64 MiB FAT32 sparse UNXNFAT1 carrier"]
+procedure = ["Run bash scripts/reproduce_v369.sh (or bash scripts/package.sh --dry-run) to rebuild, prelink, audit 190 EMMC + 207 HID vtable slots, package, and verify byte identity"]
+findings = ["Prelink strips AMFI dependency from IOHIDFamily in a temp copy without modifying stock.arm64, preserving exact file size and offsets.", "scripts/restore_xnu_v369.sh restores the live v369 tree from clean XNU 8792.81.2 with zero diff."]
+completion = ["Offline build, prelink, vtable audit, chunk budget (<=65), and final candidate byte-identity audit all pass."]
+limits = ["External copyrighted inputs (stock.arm64, iOS 16.3 IPSW, iPhoneOS16.5.xnu.sdk) must be supplied locally."]
+next_action = ["Extend scripts/package.sh when introducing v370 patch increments."]
+
+[[area.evidence]]
+kind = "host"
+reference = "patches/xnu/README.md"
+command = "bash scripts/restore_xnu_v369.sh /root/pbam00-build/.tmp/verify-restore-v369 && diff -rq --exclude=BUILD --exclude=.git --exclude=kalloc.c.orig /root/pbam00-build/.tmp/verify-restore-v369 /root/pbam00-build/ios16-board-live-v1"
+revision = "c3a43652e6ffe1b8e0de57688f6d450244c7eda0"
+result = "ZERO_DIFF_100PCT_BYTE_IDENTICAL_PASS across 102 modified and 32 added files."
+
+[[area.evidence]]
+kind = "device"
+reference = "UniXNU-pbam00/reports/evidence/v369-hardware-summary.json"
+command = "python3 scripts/pbam00/single_boot_v369_win.py out/test-logs/phone-stream-probe-candidate-*/sec-uefi-boot.img v369"
+revision = "c3a43652e6ffe1b8e0de57688f6d450244c7eda0"
+result = "Packaged v369 boot image (boot_sha256=12e164febb5d3c08a8facbe93708efe22a9d031f785d898dbe757c8253229b9b) booted cleanly on b658f72c."
+
+[[area]]
+id = "diagnostics"
+status = "device-verified"
+components = []
+paths = ["drivers/pbam00/iokit/Kernel/PbamUsbSerial.cpp", "scripts/pbam00/usb_serial_monitor_win.py", "scripts/pbam00/usb_cmd_win.py", "UniXNU-pbam00/reports/evidence/v369-hardware-summary.json"]
+inputs = ["DWC3 (ssusb@7000000) + QUSB (qusb@79000) USB CDC-ACM (VID_0525&PID_A4A7, COM29), pstore ramoops slots 0..6"]
+configuration = ["Identify the live b658f72c USB instance, not a fixed COM number. Check historical archives separately from live pstore inventories."]
+procedure = ["Use the attended boot runner with a single USB watcher. Reconnect in receive-only mode."]
+findings = ["v369: 16777 COM29 RX bytes + 190 bytes of host command markers = 16967 log bytes."]
+completion = ["Verify live console, Recovery return and protection of all present slots. List absent slots explicitly."]
+limits = ["USB CDC-ACM requires host COM port driver enumeration (~60s into boot)."]
+next_action = ["Keep USB telemetry enabled during v370 IOMFB VSync and touch verification."]
+
+[[area.evidence]]
+kind = "device"
+reference = "UniXNU-pbam00/reports/evidence/v369-hardware-summary.json"
+command = "python3 scripts/pbam00/single_boot_v369_win.py out/test-logs/phone-stream-probe-candidate-*/sec-uefi-boot.img v369"
+revision = "c3a43652e6ffe1b8e0de57688f6d450244c7eda0"
+result = "COM29 RX 16777 bytes; ReadFile ended with 995 after REBOOT, post_boot_id=833963a7-dc3e-4d38-b670-99d0c8ed09c8."

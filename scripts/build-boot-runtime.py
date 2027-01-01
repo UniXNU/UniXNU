@@ -50,12 +50,23 @@ def os_mount(image, work):
     mount = work / 'os-mount'
     mount.mkdir()
     attached = plistlib.loads(subprocess.check_output(['hdiutil', 'attach', '-readonly', '-nobrowse',
-                                                       '-mountpoint', str(mount), '-plist', str(image)]))
+                                                       '-noverify', '-nomount', '-plist', str(image)]))
+    volume = next((item.get('dev-entry') for item in attached.get('system-entities', [])
+                   if item.get('potentially-mountable') and item.get('dev-entry')), None)
     device = attached['system-entities'][0]['dev-entry']
+    if not volume:
+        subprocess.run(['hdiutil', 'detach', device, '-force'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        raise SystemExit(f'{image}: no mountable APFS volume in OS image')
     try:
+        subprocess.run(['diskutil', 'mount', 'readOnly', '-mountPoint', str(mount), str(volume)],
+                       check=True, stdout=subprocess.DEVNULL)
         yield mount
     finally:
-        run('hdiutil', 'detach', device)
+        subprocess.run(['diskutil', 'unmount', str(mount), 'force'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(['hdiutil', 'detach', device, '-force'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def checkout(path, pin):
@@ -352,6 +363,36 @@ def spotlight_off_job():
     return dict(Label='org.unixnu.spotlight-off', RunAtLoad=True, ProgramArguments=['/bin/sh', '-c', command])
 
 
+def powerlog_after_unlock_job():
+    """Restart PerfPowerServices once the console login has unlocked the keybag.
+
+    On automatic login PerfPowerServices starts before loginwindow unlocks the
+    keybag, sees KEYBAG: Locked and stays in lite mode without opening the
+    PowerLog database.  Wait for the console session, then restart it if it
+    does not hold the database open so PowerLogCore records battery and
+    screen-on history again.
+    """
+    command = (
+        'while :; do\n'
+        '    /usr/bin/who 2>/dev/null | /usr/bin/grep -q " console" && break\n'
+        '    /bin/sleep 2\n'
+        'done\n'
+        'for attempt in 1 2 3; do\n'
+        '    /bin/sleep 3\n'
+        '    pid=$(/usr/bin/pgrep -x PerfPowerServices)\n'
+        '    if [ -n "$pid" ] && /usr/sbin/lsof -p "$pid" 2>/dev/null | '
+        '/usr/bin/grep -q "CurrentPowerlog.PLSQL"; then\n'
+        '        exit 0\n'
+        '    fi\n'
+        '    [ -n "$pid" ] && /bin/kill "$pid"\n'
+        '    /bin/sleep 5\n'
+        'done\n'
+        'exit 0'
+    )
+    return dict(Label='org.unixnu.powerlog-after-unlock', RunAtLoad=True,
+                ProgramArguments=['/bin/sh', '-c', command])
+
+
 def securetoken_disable_job():
     """Disable SecureToken on existing local macOS users (uid >= 500) via opendirectoryd/dscl.
 
@@ -437,15 +478,19 @@ def build_fingerprint_runtime(request, addon, work, out):
     firmware = work / 'fingerprint-firmware'
     run(sys.executable, Path(request['device']) / 'scripts/stage-fingerprint-firmware.py', firmware)
     run(sys.executable, builder, fingerprint)
-    jobs = work / 'fingerprint-jobs'
-    jobs.mkdir()
-    plist_candidates = sorted(fingerprint.glob('org.unixnu.*fingerprint*.plist'))
-    if not plist_candidates:
-        raise ValueError('fingerprint runtime builder produced no LaunchDaemon plist')
-    shutil.copy2(plist_candidates[0], jobs)
+    # sheng Touch ID only: keep the BiometricKit daemon and its /usr/libexec
+    # union-mount copy plus the FPC TA firmware. The legacy Finger ID/Xiaomi
+    # Fingerprint app, helper, PAM/SecurityAgent plugins and the
+    # org.unixnu.sheng-fingerprint LaunchDaemon bootstrap stay out of boot.
+    touchid = work / 'fingerprint-touchid'
+    touchid.mkdir()
+    shutil.copy2(fingerprint / 'sheng-biometricd', touchid / 'sheng-biometricd')
+    libexec = work / 'fingerprint-libexec'
+    libexec.mkdir()
+    shutil.copy2(fingerprint / 'sheng-biometricd', libexec / 'biometrickitd')
     candidate = work / 'fingerprint-addon.bin'
-    script('addon-add-dir.py', addon, candidate, 'fingerprint', fingerprint,
-           'Library/LaunchDaemons', jobs, 'firmware', firmware / 'firmware')
+    script('addon-add-dir.py', addon, candidate, 'fingerprint', touchid,
+           'libexec', libexec, 'firmware', firmware / 'firmware')
     addon = out / 'fingerprint-addon.bin'
     candidate.replace(addon)
     return addon
@@ -773,6 +818,8 @@ def main():
             if request.get('spotlight_off', True):
                 (jobs / 'org.unixnu.spotlight-off.plist').write_bytes(
                     plistlib.dumps(spotlight_off_job(), fmt=plistlib.FMT_XML))
+            (jobs / 'org.unixnu.powerlog-after-unlock.plist').write_bytes(
+                plistlib.dumps(powerlog_after_unlock_job(), fmt=plistlib.FMT_XML))
             directories = ['Library/LaunchDaemons', jobs]
             manual = work / 'desktop-share'
             manual.mkdir()

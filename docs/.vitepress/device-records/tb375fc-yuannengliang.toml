@@ -1,0 +1,248 @@
+schema_version = 1
+
+[device]
+name = "tb375fc"
+soc = "MT6897"
+os_profile = "ipados-27.0.1-24A446"
+summary = "Lenovo Xiaoxin Pad Pro 12.7 (2025), BOE NT36532 panel. Community port. Lock screen documented, 4 GiB memory window and 60 Hz CPU blit. Wi-Fi validation pending."
+
+# Source references describe the public tree and maintainer reports at df2fda8.
+# Promote status only with reproducible, revision-linked test evidence.
+
+[[area]]
+id = "configuration"
+status = "implemented"
+components = ["ArmDTPlatform"]
+paths = ["board.toml","feeds.toml","unixnu.lock","configs/*","dts/*","soc/mt6897/*"]
+inputs = ["MT6897 与 BOE NT36532"]
+configuration = ["tb375fc / 24A446"]
+procedure = ["比对板名、设备树和系统版本"]
+findings = ["设备树入口为 dts/tb375fc.dts"]
+completion = ["设备身份与组件一致"]
+limits = ["仅覆盖 BOE 版本"]
+next_action = ["跟踪上游锁定版本"]
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "设备树入口为 dts/tb375fc.dts"
+
+[[area]]
+id = "firmware"
+status = "implemented"
+components = ["DarwinBoot"]
+paths = ["uefi/*"]
+inputs = ["UEFI 与 XnuLz.efi"]
+configuration = ["boot-uefi-menu-v7"]
+procedure = ["记录菜单到 XNU 的各启动阶段"]
+findings = ["项目记录了进入苹果启动画面的过程"]
+completion = ["重复冷启动均能交接内核"]
+limits = ["缺少逐次启动统计"]
+next_action = ["保存带版本的启动日志"]
+[[area.evidence]]
+kind = "source"
+reference = "README.md"
+result = "项目记录了进入苹果启动画面的过程"
+
+[[area]]
+id = "cpu"
+status = "implemented"
+components = ["ArmCpu"]
+paths = ["patches/xnu-12377/*","soc/mt6897/*cpu*"]
+inputs = ["4×A510 与 4×A715"]
+configuration = ["八核 SMP"]
+procedure = ["核对各核上线顺序和中断计数"]
+findings = ["开发记录描述了 SIGPdisabled 竞态修复"]
+completion = ["八核负载下无断言"]
+limits = ["缺长时间压力测试数据"]
+next_action = ["记录多轮启动与负载结果"]
+[[area.evidence]]
+kind = "source"
+reference = "docs/PROGRESS-AND-ROADMAP.md"
+result = "开发记录描述了 SIGPdisabled 竞态修复"
+
+[[area]]
+id = "memory"
+status = "implemented"
+components = []
+paths = ["uefi/*MemoryMap*","patches/*vm*"]
+inputs = ["8 GiB DRAM 与显示 DMA"]
+configuration = ["高地址 4 GiB 窗口"]
+procedure = ["比对可用区、固件保留区与 DMA 范围"]
+findings = ["当前窗口高于显示控制器的直接寻址范围"]
+completion = ["内存压力测试通过且显示缓冲区可寻址"]
+limits = ["7.03 GiB 为目标"]
+next_action = ["核对低地址保留区"]
+[[area.evidence]]
+kind = "source"
+reference = "docs/PROGRESS-AND-ROADMAP.md"
+result = "当前窗口高于显示控制器的直接寻址范围"
+
+[[area]]
+id = "storage"
+status = "implemented"
+components = ["VerifiedRoot","RamBlock"]
+paths = ["package/*"]
+inputs = ["UFS 与 APFS"]
+configuration = ["VerifiedRoot 与持久化 Data"]
+procedure = ["检查根卷挂载和重启后的数据一致性"]
+findings = ["开发记录描述了 Data 卷配置与根卷挂载"]
+completion = ["多次启动均能挂载预期卷"]
+limits = ["分区布局依设备而异"]
+next_action = ["保存脱敏挂载日志"]
+[[area.evidence]]
+kind = "source"
+reference = "docs/PROGRESS-AND-ROADMAP.md"
+result = "开发记录描述了 Data 卷配置与根卷挂载"
+
+[[area]]
+id = "display"
+status = "implemented"
+components = ["GopFramebuffer"]
+paths = ["nativemali/*display*","docs/images/*"]
+inputs = ["BOE 2944×1840"]
+configuration = ["mtk-zerocopy=0, vsync=60"]
+procedure = ["检查锁屏画面并测量帧间隔"]
+findings = ["README 收录了该面板的锁屏照片"]
+completion = ["显示稳定且帧间隔可复测"]
+limits = ["当前使用 CPU 拷贝，未验证 120 Hz"]
+next_action = ["记录帧时间和丢帧率"]
+[[area.evidence]]
+kind = "source"
+reference = "README.md"
+result = "README 收录了该面板的锁屏照片"
+
+[[area]]
+id = "input"
+status = "implemented"
+components = []
+paths = ["nativemali/*touch*","nativemali/*hid*"]
+inputs = ["NT36532 与实体按键"]
+configuration = ["EINT9 与 BOE 触控固件"]
+procedure = ["测试边缘触摸、多点跟踪及旋转"]
+findings = ["维护者报告触控和按键可用"]
+completion = ["旋转后触点坐标保持一致"]
+limits = ["其他面板未验证"]
+next_action = ["补录触点与按键事件"]
+[[area.evidence]]
+kind = "source"
+reference = "README.md"
+result = "维护者报告触控和按键可用"
+
+[[area]]
+id = "gpu"
+status = "implemented"
+components = []
+paths = ["nativemali/*"]
+inputs = ["Mali-G615 与本地固件"]
+configuration = ["NativeMetal v11"]
+procedure = ["核对命令提交与完成计数"]
+findings = ["项目采用 AIR 到 Valhall 的编译路径"]
+completion = ["测试场景渲染正确且无超时"]
+limits = ["锁屏照片无法证明完整 Metal 兼容性"]
+next_action = ["记录渲染结果及错误计数"]
+[[area.evidence]]
+kind = "source"
+reference = "README.md"
+result = "项目采用 AIR 到 Valhall 的编译路径"
+
+[[area]]
+id = "network"
+status = "implemented"
+components = []
+paths = ["nativemali/*wifi-m6/*"]
+inputs = ["MT6897 Wi-Fi"]
+configuration = ["Tb375fcConnSys.cpp"]
+procedure = ["分别记录扫描、关联和数据传输结果"]
+findings = ["df2fda8 修改了 io_copy_to 对齐处理"]
+completion = ["可重复联网且无对齐异常"]
+limits = ["完整重编和连接验收待完成"]
+next_action = ["对照热修版和重编版日志"]
+[[area.evidence]]
+kind = "source"
+reference = "docs/PROGRESS-AND-ROADMAP.md"
+result = "df2fda8 修改了 io_copy_to 对齐处理"
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["nativemali/*audio*"]
+inputs = ["板载音频通路"]
+configuration = ["待确认设备路由"]
+procedure = ["先检查设备枚举与音频时钟"]
+findings = ["路线图将音频列入第三阶段"]
+completion = ["左右声道稳定播放"]
+limits = ["无播放验收记录"]
+next_action = ["确认输出设备与编解码器"]
+[[area.evidence]]
+kind = "source"
+reference = "docs/PROGRESS-AND-ROADMAP.md"
+result = "路线图将音频列入第三阶段"
+
+[[area]]
+id = "power"
+status = "implemented"
+components = []
+paths = ["uefi/*Power*","nativemali/*sleep*"]
+inputs = ["BOE 面板与电源管理"]
+configuration = ["sleep-disabled = 1"]
+procedure = ["区分背光关闭与系统休眠"]
+findings = ["板级默认配置禁用系统休眠"]
+completion = ["可重复唤醒并记录待机功耗"]
+limits = ["尚未验收深度休眠"]
+next_action = ["建立亮屏及熄屏功耗基线"]
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "板级默认配置禁用系统休眠"
+
+[[area]]
+id = "packaging"
+status = "implemented"
+components = ["XnuPrelink"]
+paths = ["scripts/v20at/*","ci/*",".github/workflows/*"]
+inputs = ["macOS 内核构建与 Linux 打包"]
+configuration = ["build_v20at_boe_kernel.py 和 pack_boe_linux.py"]
+procedure = ["检查镜像大小和 FAT 结构"]
+findings = ["构建与本地固件回填分开进行"]
+completion = ["同一版本的打包检查全部通过"]
+limits = ["闭源固件需自行准备"]
+next_action = ["归档可公开的构建日志"]
+[[area.evidence]]
+kind = "source"
+reference = "README.md"
+result = "构建与本地固件回填分开进行"
+
+[[area]]
+id = "diagnostics"
+status = "implemented"
+components = []
+paths = ["scripts/v20at/patch_boe_diag_probe.py"]
+inputs = ["启动控制台与异常屏"]
+configuration = ["--panic-screen-only"]
+procedure = ["关联异常码、调用栈和构建版本"]
+findings = ["记录了 Wi-Fi 路径的 ESR 0x96000061"]
+completion = ["异常可定位且正常启动无调试滚屏"]
+limits = ["长期重启率未确认"]
+next_action = ["收集重复启动统计"]
+[[area.evidence]]
+kind = "source"
+reference = "docs/PROGRESS-AND-ROADMAP.md"
+result = "记录了 Wi-Fi 路径的 ESR 0x96000061"
+
+[[area]]
+id = "bluetooth"
+status = "planned"
+components = []
+paths = ["nativemali/*bluetooth*"]
+inputs = ["蓝牙控制器"]
+configuration = ["传输接口待确认"]
+procedure = ["先检查控制器枚举"]
+findings = ["蓝牙列入外设开发计划"]
+completion = ["可扫描、配对并重连"]
+limits = ["无配对验收记录"]
+next_action = ["确认控制器与固件需求"]
+[[area.evidence]]
+kind = "source"
+reference = "docs/PROGRESS-AND-ROADMAP.md"
+result = "蓝牙列入外设开发计划"

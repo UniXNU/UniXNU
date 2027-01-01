@@ -1,5 +1,5 @@
-# Redmi Note 12 Turbo \(FoXLinne\)
+# Redmi Note 12 Turbo \(FoXLinne\) \(UniXNU\)
 
-[FoXLinne/UniXNU_marble](https://github.com/FoXLinne/UniXNU_marble)
+[UniXNU/UniXNU-marble](https://github.com/UniXNU/UniXNU-marble)
 
 Complete and validate [porting.toml](/porting/records) in the device repository to publish its subsystem record.

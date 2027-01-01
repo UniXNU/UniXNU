@@ -6,7 +6,7 @@
 
 Samsung Galaxy Tab S7+ Wi-Fi \(SM-T970\). iPadOS 17.7.11 desktop with 8 cores in 4+3+1 clusters and DVFS, native UFS root and Data, GPU-composited UI \(Adreno 650\), touch, brightness, USB debug console and battery; Wi-Fi at PCIe stage 4.
 
-Source record: [porting.toml](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/porting.toml), `88b34f97100a01aab4ea6b86dc9c748b2114c382`.
+Source record: [porting.toml](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/porting.toml), `c7e2944c15122790c0bf8bcef392e2e7f3686793`.
 
 This page is generated from the device record.
 
@@ -72,7 +72,7 @@ Components: `ArmDTPlatform`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`.
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [Board configuration with component selection, patch order and payload ADT strings.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/board.toml)
+- `source`: [Board configuration with component selection, patch order and payload ADT strings.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/board.toml)
 
 ## Firmware and boot {#firmware}
 
@@ -110,7 +110,7 @@ Components: `ArmDTPlatform`, `SoftwareAES`, `XnuPrelink`, `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [Firmware inputs with sources and SHA-256.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/proprietary-files.txt)
+- `source`: [Firmware inputs with sources and SHA-256.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/proprietary-files.txt)
 
 ## CPU and interrupts {#cpu}
 
@@ -151,7 +151,7 @@ Components: `ArmCpu`.
 
 ### Evidence {#cpu-evidence}
 
-- `device`: [SMP c1..c7=step7; CPUFREQ d0 1804 MHz, d1 1958 MHz, d2 844 MHz idle with 601 level changes.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/periph15-bootlog.txt)
+- `device`: [SMP c1..c7=step7; CPUFREQ d0 1804 MHz, d1 1958 MHz, d2 844 MHz idle with 601 level changes.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/periph15-bootlog.txt)
   Command: <code>TWRP: python3 tools/read-boot-log.py --port &lt;adb serial&gt; --out logs (after booting the periph15 payload, docs/menu/unixnu.toml)</code>. Revision: `781e3528e2d5e0dc0c9c6fa1e409f5a4bc1cf0e2`.
 
 ## Memory and DMA {#memory}
@@ -191,7 +191,7 @@ Components: `ArmCpu`.
 
 ### Evidence {#memory-evidence}
 
-- `device`: [MEM totalMiB=5969.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/periph15-bootlog.txt)
+- `device`: [MEM totalMiB=5969.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/periph15-bootlog.txt)
   Command: <code>TWRP: python3 tools/read-boot-log.py --port &lt;adb serial&gt; --out logs (after booting the periph15 payload, docs/menu/unixnu.toml)</code>. Revision: `781e3528e2d5e0dc0c9c6fa1e409f5a4bc1cf0e2`.
 
 ## Storage and root {#storage}
@@ -232,7 +232,7 @@ Components: `ShengUfs`, `VirtioMmioBlock`, `VerifiedRoot`, `AppleKeyStoreState`.
 
 ### Evidence {#storage-evidence}
 
-- `device`: [UFS requests=321101 verified4K=1136628 failures=0 integrity=0.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/periph15-bootlog.txt)
+- `device`: [UFS requests=321101 verified4K=1136628 failures=0 integrity=0.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/periph15-bootlog.txt)
   Command: <code>TWRP: python3 tools/read-boot-log.py --port &lt;adb serial&gt; --out logs (after booting the periph15 payload, docs/menu/unixnu.toml)</code>. Revision: `781e3528e2d5e0dc0c9c6fa1e409f5a4bc1cf0e2`.
 
 ## Display {#display}
@@ -274,7 +274,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `device`: [DISPLAY stage=10; SWAP retired=1438 with 2 copies; \[text fixup\] applied=12.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/periph15-bootlog.txt)
+- `device`: [DISPLAY stage=10; SWAP retired=1438 with 2 copies; \[text fixup\] applied=12.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/periph15-bootlog.txt)
   Command: <code>TWRP: python3 tools/read-boot-log.py --port &lt;adb serial&gt; --out logs (after booting the periph15 payload, docs/menu/unixnu.toml)</code>. Revision: `781e3528e2d5e0dc0c9c6fa1e409f5a4bc1cf0e2`.
 
 ## Input {#input}
@@ -317,7 +317,7 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Evidence {#input-evidence}
 
-- `device`: [TOUCHSTAT frames and HID submissions on the live console.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/usb-console.txt)
+- `device`: [TOUCHSTAT frames and HID submissions on the live console.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/usb-console.txt)
   Command: <code>macOS: read /dev/cu.usbmodem* while the periph15 payload runs</code>. Revision: `781e3528e2d5e0dc0c9c6fa1e409f5a4bc1cf0e2`.
 
 ## GPU {#gpu}
@@ -356,7 +356,7 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Evidence {#gpu-evidence}
 
-- `device`: [gpu clients backboardd 1353M, SpringBoard 609M, CollectionsPoster 512M; BoAlloc/BoMap/Submit 0 failures.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/periph15-bootlog.txt)
+- `device`: [gpu clients backboardd 1353M, SpringBoard 609M, CollectionsPoster 512M; BoAlloc/BoMap/Submit 0 failures.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/periph15-bootlog.txt)
   Command: <code>TWRP: python3 tools/read-boot-log.py --port &lt;adb serial&gt; --out logs (after booting the periph15 payload, docs/menu/unixnu.toml)</code>. Revision: `781e3528e2d5e0dc0c9c6fa1e409f5a4bc1cf0e2`.
 
 ## Network {#network}
@@ -398,9 +398,9 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Evidence {#network-evidence}
 
-- `device`: [\[t970 wifi dom\] rc 1 bank 6 SMR 7 ASID 0xfc00, FSR 0x400; \[t970 wifi mhi\] BHI from IOVA 0xa0000000, failed in WaitReady after 3000 ms.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/periph17-wifi.txt)
+- `device`: [\[t970 wifi dom\] rc 1 bank 6 SMR 7 ASID 0xfc00, FSR 0x400; \[t970 wifi mhi\] BHI from IOVA 0xa0000000, failed in WaitReady after 3000 ms.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/periph17-wifi.txt)
   Command: <code>TWRP: python3 tools/read-boot-log.py --port &lt;adb serial&gt; (periph17 payload, t970-wifi=5)</code>. Revision: `cf6ed1702d3ddc2ace4cc988b982117e77f32c0b`.
-- `device`: [\[t970 wifi\] link in 13 ms, endpoint 17cb:1101 class 0x0280, BAR0 at 0x60300000.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/periph15-bootlog.txt)
+- `device`: [\[t970 wifi\] link in 13 ms, endpoint 17cb:1101 class 0x0280, BAR0 at 0x60300000.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/periph15-bootlog.txt)
   Command: <code>TWRP: python3 tools/read-boot-log.py --port &lt;adb serial&gt; --out logs (after booting the periph15 payload, docs/menu/unixnu.toml)</code>. Revision: `781e3528e2d5e0dc0c9c6fa1e409f5a4bc1cf0e2`.
 
 ## Audio {#audio}
@@ -440,9 +440,9 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Evidence {#audio-evidence}
 
-- `device`: [\[audio mic\] st=11/0 reads=1847/1847/0 frames=878880 peak=6941 ldo=0: microphone capture through the TX macro, recorded and played back in Voice Memos.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/main7-bootlog.txt)
+- `device`: [\[audio mic\] st=11/0 reads=1847/1847/0 frames=878880 peak=6941 ldo=0: microphone capture through the TX macro, recorded and played back in Voice Memos.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/main7-bootlog.txt)
   Command: <code>recovery root shell: python3 tools/read-boot-log.py --port &lt;adb serial&gt; --out logs (main7b payload, docs/menu/unixnu.toml)</code>. Revision: `b2cdb153b4f46a3bdaeb2326f326ce5c78adc58d`.
-- `source`: [AFE/ADM/ASM bring-up, CS35L41 setup \(SCLK\_INV, fsync errata, noise gate, VPBR\) and the shared output ring.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/package/T970Audio.cpp)
+- `source`: [AFE/ADM/ASM bring-up, CS35L41 setup \(SCLK\_INV, fsync errata, noise gate, VPBR\) and the shared output ring.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/package/T970Audio.cpp)
 
 ## bluetooth {#bluetooth}
 
@@ -482,9 +482,9 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Evidence {#bluetooth-evidence}
 
-- `device`: [\[t970 bt sk\] st 2 res 0 act 2/1/1/1: bluetoothd connected once and stayed up; Settings turned Bluetooth on.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/main7-bootlog.txt)
+- `device`: [\[t970 bt sk\] st 2 res 0 act 2/1/1/1: bluetoothd connected once and stayed up; Settings turned Bluetooth on.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/main7-bootlog.txt)
   Command: <code>recovery root shell: python3 tools/read-boot-log.py --port &lt;adb serial&gt; --out logs (main7b payload, docs/menu/unixnu.toml)</code>. Revision: `b2cdb153b4f46a3bdaeb2326f326ce5c78adc58d`.
-- `source`: [Power, clock, SMMU and GENI UART bring-up with a secure-pin guard.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/package/T970Bluetooth.cpp)
+- `source`: [Power, clock, SMMU and GENI UART bring-up with a secure-pin guard.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/package/T970Bluetooth.cpp)
 
 ## sensors {#sensors}
 
@@ -523,7 +523,7 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Evidence {#sensors-evidence}
 
-- `source`: [Fake accelerometer, gyro and orientation reports through NativeHidInput.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/package/T970Sensors.cpp)
+- `source`: [Fake accelerometer, gyro and orientation reports through NativeHidInput.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/package/T970Sensors.cpp)
 
 ## Power {#power}
 
@@ -563,7 +563,7 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Evidence {#power-evidence}
 
-- `device`: [\[t970 battery\] 100.0 %, 4306 mV, +66 mA, charging, 48 watchdog kicks.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/periph15-bootlog.txt)
+- `device`: [\[t970 battery\] 100.0 %, 4306 mV, +66 mA, charging, 48 watchdog kicks.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/periph15-bootlog.txt)
   Command: <code>TWRP: python3 tools/read-boot-log.py --port &lt;adb serial&gt; --out logs (after booting the periph15 payload, docs/menu/unixnu.toml)</code>. Revision: `781e3528e2d5e0dc0c9c6fa1e409f5a4bc1cf0e2`.
 
 ## haptics {#haptics}
@@ -600,7 +600,7 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Evidence {#haptics-evidence}
 
-- `source`: [LDO7C vote sequence and the T970Haptics service.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/package/T970Haptics.cpp)
+- `source`: [LDO7C vote sequence and the T970Haptics service.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/package/T970Haptics.cpp)
 
 ## camera {#camera}
 
@@ -642,7 +642,7 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Evidence {#camera-evidence}
 
-- `source`: [camcc GDSC/XO roots, CCI polled transfer, sensor power and chip-ID read.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/package/T970Camera.cpp)
+- `source`: [camcc GDSC/XO roots, CCI polled transfer, sensor power and chip-ID read.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/package/T970Camera.cpp)
 
 ## Image assembly {#packaging}
 
@@ -682,7 +682,7 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [Board patch order.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/patches/xnu/series)
+- `source`: [Board patch order.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/patches/xnu/series)
 
 ## Diagnostics {#diagnostics}
 
@@ -722,11 +722,11 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `device`: [Wi-Fi checkpoint row \[t970 wifi dom\] is composed live by the boot-log slot writer, so it survives a stalled monitor.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/periph17-wifi.txt)
+- `device`: [Wi-Fi checkpoint row \[t970 wifi dom\] is composed live by the boot-log slot writer, so it survives a stalled monitor.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/periph17-wifi.txt)
   Command: <code>TWRP: python3 tools/read-boot-log.py --port &lt;adb serial&gt; (periph17 payload)</code>. Revision: `cf6ed1702d3ddc2ace4cc988b982117e77f32c0b`.
-- `device`: [QCOM XNU USB CDC ACM v1 and live rows on /dev/cu.usbmodem1101.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/usb-console.txt)
+- `device`: [QCOM XNU USB CDC ACM v1 and live rows on /dev/cu.usbmodem1101.](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/usb-console.txt)
   Command: <code>macOS: read /dev/cu.usbmodem* while the periph15 payload runs</code>. Revision: `781e3528e2d5e0dc0c9c6fa1e409f5a4bc1cf0e2`.
-- `device`: [\[t970 muic\] CONTROL1 0x3f -&gt; 0x09; QCOM USB ACTIVE \(CDC-ACM up\).](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/88b34f97100a01aab4ea6b86dc9c748b2114c382/docs/evidence/periph15-bootlog.txt)
+- `device`: [\[t970 muic\] CONTROL1 0x3f -&gt; 0x09; QCOM USB ACTIVE \(CDC-ACM up\).](https://github.com/rui12366B/UniXNU-gts7xlwifi/blob/c7e2944c15122790c0bf8bcef392e2e7f3686793/docs/evidence/periph15-bootlog.txt)
   Command: <code>TWRP: python3 tools/read-boot-log.py --port &lt;adb serial&gt; --out logs (after booting the periph15 payload, docs/menu/unixnu.toml)</code>. Revision: `781e3528e2d5e0dc0c9c6fa1e409f5a4bc1cf0e2`.
 
 </div>

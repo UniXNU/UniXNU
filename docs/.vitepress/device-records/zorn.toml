@@ -123,7 +123,7 @@ result = "Exact historical record;all original evidence and limits retained. Int
 id = "storage"
 status = "implemented"
 components = ["VerifiedRoot", "RamBlock", "AppleKeyStoreState", "SoftwareAES"]
-paths = ["native/ufs-read/**","patches/storage/ios26-apfs-volume/**","patches/storage/**","scripts/*data*","scripts/*storage*","scripts/*ufs*","scripts/*aes*","scripts/*keystore*","scripts/*verified*","docs/evidence/data*","docs/evidence/ram-data*","scripts/zorn_unixnu64*","scripts/zorn_ios26_install_preflight.py","scripts/zorn_ios26_root_install.py","scripts/zorn_ios26_root_verify.py","scripts/zorn_ios26_installed_root_image.py","scripts/zorn_ios26_installed_root_trial.py","scripts/zorn_ios26_loader_bound_root_trial.py","scripts/zorn_enter_recovery.py","scripts/check-zorn-unixnu64*.py","docs/evidence/dual-system*","storage/**","docs/storage-unixnu64.md","scripts/zorn_ios26_EL0_root_trial.py","scripts/zorn_ios26_PID1_root_trial.py","scripts/zorn_ios26_current_root_trial.py","scripts/zorn_ios26_metal_root_delta.py","scripts/zorn_ios26_mounted_root_trial.py","scripts/zorn_ios26_root_delta.py","scripts/zorn_ios26_root_input_probe.py"]
+paths = ["native/ufs-read/**","patches/storage/ios26-apfs-volume/**","patches/storage/**","patches/ios26-from-scratch/**","scripts/*data*","scripts/*storage*","scripts/*ufs*","scripts/*aes*","scripts/*keystore*","scripts/*verified*","docs/evidence/data*","docs/evidence/ram-data*","scripts/zorn_unixnu64*","scripts/zorn_ios26_install_preflight.py","scripts/zorn_ios26_root_install.py","scripts/zorn_ios26_root_verify.py","scripts/zorn_ios26_installed_root_image.py","scripts/zorn_ios26_installed_root_trial.py","scripts/zorn_ios26_loader_bound_root_trial.py","scripts/zorn_enter_recovery.py","scripts/check-zorn-unixnu64*.py","docs/evidence/dual-system*","storage/**","docs/storage-unixnu64.md","scripts/zorn_ios26_EL0_root_trial.py","scripts/zorn_ios26_PID1_root_trial.py","scripts/zorn_ios26_current_root_trial.py","scripts/zorn_ios26_metal_root_delta.py","scripts/zorn_ios26_mounted_root_trial.py","scripts/zorn_ios26_root_delta.py","scripts/zorn_ios26_root_input_probe.py"]
 inputs = ["Actual UFS capacity/GPT evidence, SHNGROOT manifest and owner policy, original APFS/IOStorageFamily, immutable seed and retained Data marker."]
 configuration = ["OS/SystemOS read-only. After owner stock reflash:slotA/OrangeFox, dedicated64GiB unixnu, exact GUID b279731f-ccad-4ef5-a8b7-e7440cd08de3 andLBA47271680..64048895. New8GiB Data window:unixnu-relative16GiB/2097217 blocks; same seedUUID C7D77FF3-6437-4C4A-8E05-E8E239AC1641, fresh metadata cookie1535636492. Old192GiB/cookie2dde8229 evidence is historical."]
 procedure = ["Verify window/seed/marker and reject out-of-range access; preserve existing initialization and observe APFS mount and cross-boot retention."]
@@ -185,7 +185,7 @@ result = "Presenter wakes producers on terminal failure and retains unknown fram
 [[area.evidence]]
 kind = "source"
 reference = "docs/evidence/k80-gpu-v251-lazy-session-observed-2026-11-16.json"
-result = "Historical exact-input results,commands and limits preserved at linked artifact/archive;not current qualification."
+result = "Historical archive entry; not current qualification."
 
 [[area.evidence]]
 kind = "source"
@@ -253,7 +253,7 @@ paths = ["patches/gpu/**","scripts/prepare-ios26-physical-review.py","patches/gp
 inputs = ["Cached K80 Adreno750v2/gen7-9-1 profile, fixed stock AQE/SQE/GMU/ZAP and KGSL hashes; pinned OEM and Xiaomi14/OnePlusAce5 partial references."]
 configuration = ["CPU presentation remains selected. A default-off CPU-owned backing preflight is now integrated in main device sources; one canonical compatibility full build and bounded CPU-owned-memory device trial pass. The GPU frontend and hardware activation are not selected."]
 procedure = ["Verify stock provenance and firmware requirements, explicit stopped ownership, Gen7 rings and per-command startup semantics before platform power/security/memory integration."]
-findings = ["r286-r384: Route3 NativeMetal V2 (GMEM5_FB, ca-free-wakeup), scoped v1 imports, DPU SMMU zero-copy (zc=80000003), in-ring CP_SMMU_TABLE_UPDATE, 60Hz poster pacing; r384 scored 79.64 wall/82.81 fps (L 90.88, R 93.31, N 79.14, C 67.67), 0 GPUERR, <=70.9C GPU."]
+findings = ["r286-r384: Route3 NativeMetal V2 (GMEM5_FB, ca-free-wakeup), scoped v1 imports, DPU SMMU zero-copy (zc=80000003), in-ring CP_SMMU_TABLE_UPDATE; r384 79.64 wall/82.81 fps, 0 GPUERR, <=70.9C.", "M1-M5 from-scratch 23G90 build chain (docs/ios26-from-scratch-guide.md) adds open-source kernel/UEFI/root packaging and ZornHfsRoot26.inc."]
 completion = ["Firmware authentication, owned mappings, power/clock transitions, command submission, fences, recovery and actual rendering require matching K80 device evidence and native Darwin23 ABI/link audits."]
 limits = ["On r384, the two-surface swapchain waited 2.2-3.6ms on TE lease and full-size LINLS SYSMEM passes limited Control. The r395 plugin still needs device evidence."]
 next_action = ["Package the offline r395 plugin candidate and compare with the r394 SwapWait baseline."]
@@ -291,12 +291,12 @@ result = "305/309 owner confirmed scroll after reopening Settings; 309 saw blur/
 [[area.evidence]]
 kind = "source"
 reference = "docs/evidence/k80-gpu-v247-known-present-observed-2026-11-16.json"
-result = "Historical exact-input results,commands and limits preserved at linked artifact/archive;not current qualification."
+result = "Historical archive entry; not current qualification."
 
 [[area.evidence]]
 kind = "source"
 reference = "docs/evidence/k80-gpu-v251-lazy-session-observed-2026-11-16.json"
-result = "Historical exact-input results,commands and limits preserved at linked artifact/archive;not current qualification."
+result = "Historical archive entry; not current qualification."
 
 [[area.evidence]]
 kind = "source"

@@ -46,9 +46,11 @@ if [ ! -f "$EDK2/MdePkg/Library/BaseFdtLib/libfdt/libfdt/fdt.c" ] || [ ! -d "$ED
 fi
 
 # BaseTools host utilities (GenFw, GenFv, ...), built once from source.
-if [ ! -x "$EDK2/BaseTools/Source/C/bin/GenFw" ]; then
+if [ ! -x "$EDK2/BaseTools/Source/C/bin/GenFw" ] || [ ! -x "$EDK2/BaseTools/Source/C/bin/VfrCompile" ]; then
   echo "== building BaseTools C utilities"
-  make -C "$EDK2/BaseTools/Source/C" -j"$JOBS" >/dev/null
+  # EDK2's VfrCompile makefile uses grouped targets (&:) that GNU Make 3.81 on
+  # macOS executes concurrently, racing VfrLexer.cpp generation and compilation.
+  make -C "$EDK2/BaseTools/Source/C" -j1 >/dev/null
 fi
 
 export WORKSPACE=$BUILD_DIR

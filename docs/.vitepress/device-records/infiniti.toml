@@ -1,0 +1,245 @@
+schema_version = 1
+
+[device]
+name = "infiniti"
+soc = "SM8850"
+os_profile = "ios-27.0.1-24A446"
+summary = "OnePlus 15 PLK110 community hardware and xMetal source preview. Earlier integrated builds reached SpringBoard. Boot209 runtime tests remain pending."
+
+[[area]]
+id = "configuration"
+status = "implemented"
+components = ["ArmDTPlatform", "XnuPrelink", "AppleKeyStoreState"]
+paths = [".gitattributes", ".gitignore", ".github/workflows/porting-record.yml", "LICENSES/*", "local.toml.example", "board.toml", "configs/*", "feeds.toml", "unixnu.lock", "os-profiles/*", "package/Kit.toml", "scripts/check-source.py"]
+inputs = ["Use the framework revision in the README with Python 3.11 or later and Git."]
+configuration = ["The target is infiniti on SM8850 with the arm64e iPhone17,2 source profile for 24A446."]
+procedure = ["Run fetch, defconfig, status and tree with the full profile name. Compare the resolved paths and revisions with the source lock."]
+findings = ["The board provides its own OS metadata. The numeric 27 alias selects iPadOS. The SM8850 dependency is a public Git feed."]
+completion = ["Resolve all source layers on a fresh checkout with matching pins."]
+limits = ["The profile provides source selection and configuration. Full prelink and runtime inputs are outside this preview."]
+next_action = ["Repeat the source checks after each framework or feed update."]
+evidence = [{ kind = "source", reference = "board.toml", result = "The board provides its own OS metadata. The numeric 27 alias selects iPadOS. The SM8850 dependency is a public Git feed." }]
+
+[[area]]
+id = "firmware"
+status = "implemented"
+components = ["DarwinBoot"]
+paths = ["proprietary-files.txt", "firmware/*"]
+inputs = ["Use the pinned Mu-Silicium hardware reference and a separately verified loader."]
+configuration = ["The reference DSC is infinitiPkg. The observed phone used a direct Canoe boot entry."]
+procedure = ["Compare the DSC and display reservation with the board DTS and check local firmware hashes before separate integration."]
+findings = ["Earlier direct Canoe boots reached SpringBoard. The four Adreno files are identified by digest and size."]
+completion = ["Verify the exact loader build, console, display handoff and recovery path."]
+limits = ["The vendor OTA build and source partitions of the four files still need confirmation."]
+next_action = ["Identify the source OTA and repeat handoff testing for a newly built loader."]
+evidence = [{ kind = "source", reference = "proprietary-files.txt", result = "Earlier direct Canoe boots reached SpringBoard. The four Adreno files are identified by digest and size." }]
+
+[[area]]
+id = "cpu"
+status = "implemented"
+components = ["ArmCpu"]
+paths = ["package/InfinitiCpu*", "package/InfinitiScmi*", "package/InfinitiApss*", "package/InfinitiPerf*", "package/InfinitiPdp*", "package/InfinitiMini*", "scripts/hardware/test-cpu*", "patches/xnu-12377/infiniti-rt-*"]
+inputs = ["Use the 19.2 MHz counter and verify the six plus two CPU topology."]
+configuration = ["The common layer supplies CPU nodes and the board supplies frequency, bandwidth and residency policy."]
+procedure = ["Run the frequency selection and counter tests, then compare per-core state and interrupt delivery on a target."]
+findings = ["An earlier diagnostic observed eight CPUs and exchanged interrupts with seven secondaries. Host cases cover local policy decisions."]
+completion = ["Repeat cold start, idle and wake with every CPU registered once."]
+limits = ["Public upstream components differ from the experimental startup changes used on the phone."]
+next_action = ["Recheck full CPU affinities and per-core wake interrupts after integration."]
+evidence = [{ kind = "source", reference = "package/InfinitiCpuDvfs.h", result = "An earlier diagnostic observed eight CPUs and exchanged interrupts with seven secondaries. Host cases cover local policy decisions." }]
+
+[[area]]
+id = "memory"
+status = "implemented"
+components = []
+paths = ["dts/*", "package/board-support/InfinitiSocResources.h", "package/board-support/InfinitiScm*"]
+inputs = ["Use the SM8850 DTSI, measured DRAM map and reserved ranges."]
+configuration = ["The initial board DTS uses a 2 GiB test window and describes the display and GPU reservations."]
+procedure = ["Compile the DTS with the pinned SoC include path and inspect the memory ranges."]
+findings = ["The display reservation matches the pinned Mu-Silicium reference. A separate earlier loader diagnostic exercised high memory."]
+completion = ["Reconcile every region with the loader map and verify DMA ownership."]
+limits = ["The initial DTS window and the integrated loader memory allocation are different test configurations."]
+next_action = ["Record the final boot map and validate each DMA master independently."]
+evidence = [{ kind = "source", reference = "dts/infiniti.dts", result = "The display reservation matches the pinned Mu-Silicium reference. A separate earlier loader diagnostic exercised high memory." }]
+
+[[area]]
+id = "storage"
+status = "planned"
+components = ["VerifiedRoot", "RamBlock"]
+paths = ["package/InfinitiUfs*", "storage/*"]
+inputs = ["Check the actual device partition map and retain recovery media."]
+configuration = ["The layout describes the dedicated unixnu partition on the original test unit."]
+procedure = ["Compare partition names, sector size and bounds without writing."]
+findings = ["Earlier integrated boot files were checked after unmount. The public configuration contains no device volume identity."]
+completion = ["Verify storage startup, data persistence and clean shutdown with a separate installation."]
+limits = ["A different partition layout may use different bounds. Private storage integration is excluded."]
+next_action = ["Repeat read-only geometry and mount checks before any installation work."]
+evidence = [{ kind = "source", reference = "board.toml", result = "Earlier integrated boot files were checked after unmount. The public configuration contains no device volume identity." }]
+
+[[area]]
+id = "display"
+status = "implemented"
+components = ["GopFramebuffer"]
+paths = ["package/InfinitiDpu*", "package/InfinitiPanel*", "package/InfinitiGop*", "package/InfinitiFrame*", "package/InfinitiMdp*", "package/InfinitiRefresh*", "package/InfinitiBacklight*", "scripts/hardware/test-dpu*", "patches/xnu-12377/infiniti-work-*"]
+inputs = ["Use PLK110 panel timings, DPU and the firmware framebuffer."]
+configuration = ["Keep DCS, backlight and direct scanout policy board-local."]
+procedure = ["Run the panel recovery and scanout tests, then compare panel interrupts, latches and content changes."]
+findings = ["Boot206 scrolling showed 120.45 panel interrupts per second and 74.45 latches per second. The sampled region changed 66.82 times per second."]
+completion = ["Sustain 120 distinct frames per second during scrolling and app transitions with no ghosting."]
+limits = ["A region digest is a partial observation. Panel refresh alone cannot establish content rate."]
+next_action = ["Measure full-frame presentation intervals and visible response after wake."]
+evidence = [{ kind = "source", reference = "package/InfinitiDpuDirect.cpp", result = "Boot206 scrolling showed 120.45 panel interrupts per second and 74.45 latches per second. The sampled region changed 66.82 times per second." }]
+
+[[area]]
+id = "input"
+status = "implemented"
+components = []
+paths = ["package/InfinitiTouch*", "package/InfinitiHidInput*", "scripts/hardware/*touch*"]
+inputs = ["Use the board touch transport and known contact sequences."]
+configuration = ["Board code translates touch contacts into reports."]
+procedure = ["Replay synthetic contact sequences and check releases and slot reuse."]
+findings = ["Synthetic input tests exercise contact state without recording user gestures."]
+completion = ["Verify multi-touch, rotation and gesture cancellation on the panel."]
+limits = ["The source check uses simulated contact input."]
+next_action = ["Correlate touch events with visible frame changes on a running build."]
+evidence = [{ kind = "source", reference = "package/InfinitiTouchProbe.cpp", result = "Synthetic input tests exercise contact state without recording user gestures." }]
+
+[[area]]
+id = "gpu"
+status = "implemented"
+components = []
+paths = ["drivers/xMetal/*", "scripts/*Metal*", "scripts/test-metal*", "package/InfinitiGpu*", "package/board-support/InfinitiGpu*", "scripts/hardware/test-infiniti-gpu*"]
+inputs = ["Use the pinned Adreno 840 common layer, the framework client and an Xcode 27 toolchain."]
+configuration = ["Board tables supply the GMU operating points. The Metal client consumes the shared compiler and GPU command helpers."]
+procedure = ["Run the transport and SDK checks in the driver README. Test compiler fixtures and actual GPU work separately."]
+findings = ["The public client declares two surface mapping requirements. The host transport and six-class entry audit ran against the public framework."]
+completion = ["Execute graphics and compute workloads on A840 with correct readback and a complete GPU benchmark."]
+limits = ["A successful SDK audit does not measure full Metal support. The boot209 GPU run is outstanding."]
+next_action = ["Check device capability negotiation, texture import and MPS workloads."]
+evidence = [{ kind = "source", reference = "drivers/xMetal/README.md", result = "The public client declares two surface mapping requirements. The host transport and six-class entry audit ran against the public framework." }]
+
+[[area]]
+id = "video"
+status = "implemented"
+components = []
+paths = ["drivers/QcomIris/*"]
+inputs = ["Use the GPL Iris core, pinned Linux dependencies and ArmSmmu4K."]
+configuration = ["This snapshot contains the HFI, buffer, VPU and mapping code."]
+procedure = ["Run the nine host decoder tests, then compare decoded and presented frames on a complete integration."]
+findings = ["On boot208 the Safari and Douyin sessions decoded frames without reported drops while texture allocation errors persisted."]
+completion = ["Show continuous visible playback in both apps with correct colors and timing."]
+limits = ["The platform video service bridge and vendor firmware are outside this snapshot."]
+next_action = ["Verify IOSurface reuse and presentation on the installed candidate."]
+evidence = [{ kind = "source", reference = "drivers/QcomIris/README.md", result = "On boot208 the Safari and Douyin sessions decoded frames without reported drops while texture allocation errors persisted." }]
+
+[[area]]
+id = "sensors"
+status = "implemented"
+components = []
+paths = ["package/sensors/*", "package/InfinitiHidAccel*", "package/InfinitiHidGyro*", "package/InfinitiSee*", "scripts/hardware/*sensor*"]
+inputs = ["Use SSC packets, ambient-light events and the board HID report layouts."]
+configuration = ["Transport parsing is common and reporting policy is board-specific."]
+procedure = ["Run synthetic samples, then repeat cover, uncover and lift tests on the device."]
+findings = ["Boot206 recorded a raise event and changing lux while the visible brightness stayed unchanged."]
+completion = ["Observe consistent wake and visible brightness adjustment without a flash."]
+limits = ["The local calibration registry and sensor firmware are excluded."]
+next_action = ["Correlate sensor events, display requests and measured luminance."]
+evidence = [{ kind = "source", reference = "package/InfinitiHidAccelReport.h", result = "Boot206 recorded a raise event and changing lux while the visible brightness stayed unchanged." }]
+
+[[area]]
+id = "usb"
+status = "implemented"
+components = []
+paths = ["package/Usb*", "scripts/hardware/*usb*"]
+inputs = ["Check connector role and power negotiation."]
+configuration = ["USB policy lives in the board kit and register definitions in the common layer."]
+procedure = ["Run the power-policy tests and record reconnect behavior after boot."]
+findings = ["An earlier integrated boot restored USB access. The source tests exercise power state transitions."]
+completion = ["Validate attach, detach, role change and resume."]
+limits = ["Physical transport qualification requires the complete runtime."]
+next_action = ["Repeat with controlled cables and power sources."]
+evidence = [{ kind = "source", reference = "package/UsbPowerPolicy.h", result = "An earlier integrated boot restored USB access. The source tests exercise power state transitions." }]
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["package/wifi/*", "drivers/QcaBluetooth/*"]
+inputs = ["Identify each radio, board power sequence and applicable firmware."]
+configuration = ["Wireless integration remains separate from this source preview."]
+procedure = ["Verify power-up, interface registration and reconnect after suspend."]
+findings = ["No complete wireless driver is selected by the public profile."]
+completion = ["Test association and Bluetooth connections after suspend."]
+limits = ["Board firmware and provisioning are outside the public tests."]
+next_action = ["Qualify the radio dependencies before enabling components."]
+evidence = [{ kind = "source", reference = "board.toml", result = "No complete wireless driver is selected by the public profile." }]
+
+[[area]]
+id = "cellular"
+status = "planned"
+components = []
+paths = ["package/modem/*"]
+inputs = ["Use the board modem topology and common message transport."]
+configuration = ["Only shared protocol helpers are published."]
+procedure = ["Test message parsing with synthetic inputs."]
+findings = ["A working transport is insufficient evidence of network registration."]
+completion = ["Verify registration and data service on the actual modem."]
+limits = ["No board modem or carrier provisioning is included."]
+next_action = ["Validate modem power and transport independently."]
+evidence = [{ kind = "source", reference = "docs/HARDWARE.md", result = "A working transport is insufficient evidence of network registration." }]
+
+[[area]]
+id = "audio"
+status = "implemented"
+components = []
+paths = ["package/board-support/InfinitiAudio*", "package/InfinitiAudio*"]
+inputs = ["Use board pin descriptions and the shared AudioReach GPR transport."]
+configuration = ["Keep routing defaults in the device repository."]
+procedure = ["Inspect the route configuration and run the common GPR host test."]
+findings = ["The public board adapters separate pin and route choices from the transport."]
+completion = ["Verify playback and capture on actual endpoints."]
+limits = ["Factory amplifier tuning and integrated audio services are excluded."]
+next_action = ["Confirm route selection on the target before enabling endpoints."]
+evidence = [{ kind = "source", reference = "package/board-support/InfinitiAudioReach.c", result = "The public board adapters separate pin and route choices from the transport." }]
+
+[[area]]
+id = "power"
+status = "implemented"
+components = []
+paths = ["package/InfinitiRtc.h", "package/Infiniti*Thermal*", "package/InfinitiTsens*", "package/InfinitiBattery*", "package/InfinitiSubboard*", "package/InfinitiRpmh*", "package/InfinitiLlcc*", "scripts/hardware/fixtures/*"]
+inputs = ["Use board thermistors, SoC sensors and validated thermal policy."]
+configuration = ["Portable tests use a synthetic policy fixture."]
+procedure = ["Run battery guard, thermal and SPMI tests without changing the device."]
+findings = ["Host tests cover sensor limits and state transitions."]
+completion = ["Compare heating and cooling transitions with a controlled device baseline."]
+limits = ["The host fixture carries no production thermal calibration."]
+next_action = ["Verify real sensor scaling and thermal response before deployment."]
+evidence = [{ kind = "source", reference = "package/README.md", result = "Host tests cover sensor limits and state transitions." }]
+
+[[area]]
+id = "packaging"
+status = "planned"
+components = []
+paths = [".github/workflows/package.yml", "scripts/package.sh", "patches/*/series"]
+inputs = ["Use the locked sources and original device package entry point."]
+configuration = ["The public workflow runs configuration and patch planning."]
+procedure = ["Run the documented release check in the same framework checkout."]
+findings = ["The integrated boot209 package had seven matching file readbacks. The public workflow publishes no images."]
+completion = ["Reproduce a bootable build from a separately qualified integration and verify recovery."]
+limits = ["Complete runtime and vendor inputs are not part of this preview."]
+next_action = ["Verify all deployment dependencies with explicit version pins before image qualification."]
+evidence = [{ kind = "source", reference = "scripts/package.sh", result = "The integrated boot209 package had seven matching file readbacks. The public workflow publishes no images." }]
+
+[[area]]
+id = "diagnostics"
+status = "implemented"
+components = []
+paths = ["scripts/hardware/*", "scripts/verify-*"]
+inputs = ["Use the host toolchain and synthetic fixtures."]
+configuration = ["The hardware runner groups board-only checks and cross-repository tests."]
+procedure = ["Pass the pinned SM8850 checkout to the hardware script."]
+findings = ["The complete board runner exercised 34 checks including five cross-repository cases."]
+completion = ["Retain reproducible commands and distinguish host, installation and device results."]
+limits = ["Raw diagnostics and phone identifiers stay outside the repository."]
+next_action = ["Update the relevant area when a source change affects the evidence."]
+evidence = [{ kind = "source", reference = "scripts/hardware/check.sh", result = "The complete board runner exercised 34 checks including five cross-repository cases." }]
