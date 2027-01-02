@@ -61,6 +61,7 @@ These repositories are maintained by their owners. They are linked from the devi
 | Adreno830 | OnePlus 13T (SM8750) | [Shad0w23333/Adreno830](https://github.com/Shad0w23333/Adreno830) | [Adreno830](/drivers/community-adreno830) |
 | MinimalAppleACM | Generic ARM64 (verified on Xiaomi Pad 7) | [TongHuaQWQ/MinimalAppleACM](https://github.com/TongHuaQWQ/MinimalAppleACM) | [MinimalAppleACM](/drivers/community-minimal-apple-acm) |
 | NativeIOA2Audio | Generic ARM64 / iOS 27.0.1 (verified on OnePlus Ace 2 Pro) | [breezeczz/NativeIOA2Audio](https://github.com/breezeczz/NativeIOA2Audio) | [NativeIOA2Audio](/drivers/community-native-ioa2-audio) |
+| UniXNU-Gunyah | Qualcomm SM7675 (verified on Xiaomi Pad 7) | [TongHuaQWQ/UniXNU-Gunyah](https://github.com/TongHuaQWQ/UniXNU-Gunyah) | [UniXNU-Gunyah](/drivers/community-unixnu-gunyah) |
 
 ## Device forks
 

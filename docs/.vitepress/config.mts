@@ -164,6 +164,7 @@ function taskSidebars(prefix: string, zh: boolean) {
       item('unixnu-nativemobiledisplay', 'unixnu-nativemobiledisplay', 'drivers/community-unixnu-nativemobiledisplay'),
       item('unixnu-nativeramblock', 'unixnu-nativeramblock', 'drivers/community-unixnu-nativeramblock'),
       item('unixnu-nativeufs', 'unixnu-nativeufs', 'drivers/community-unixnu-nativeufs'),
+      item('UniXNU-Gunyah', 'UniXNU-Gunyah', 'drivers/community-unixnu-gunyah'),
     ], true),
     group('XNU kernel', 'XNU 内核', [
       item('Source and patches', '源码与补丁', 'xnu/source-and-patches'),
