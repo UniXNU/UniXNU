@@ -1,0 +1,17 @@
+Map every uncached DRAM page as Normal non-cacheable. Device-GRE faults on an unaligned access on a Cortex core, Apple's cores allow it:
+CoreGraphics filling a write-combined IOSurface got SIGBUS. is_dram_addr() knows one bank, pa_valid() the managed pages of the others.
+
+--- a/osfmk/arm/pmap/pmap.c
++++ b/osfmk/arm/pmap/pmap.c
+@@ -6067,6 +6067,11 @@ MARK_AS_PMAP_TEXT static pt_entry_t
+ wimg_to_pte(unsigned int wimg, pmap_paddr_t pa)
+ {
+ 	pt_entry_t pte;
++	const unsigned int type = wimg & VM_WIMG_MASK;
++	if ((type == VM_WIMG_IO || type == VM_WIMG_RT || type == VM_WIMG_POSTED || type == VM_WIMG_POSTED_REORDERED ||
++	    type == VM_WIMG_POSTED_COMBINED_REORDERED || type == VM_WIMG_WCOMB) && (is_dram_addr(pa) || pa_valid(pa))) {
++		return ARM_PTE_ATTRINDX(CACHE_ATTRINDX_WRITECOMB) | ARM_PTE_NX | ARM_PTE_PNX;
++	}
+ 
+ 	switch (wimg & (VM_WIMG_MASK)) {
+ 	case VM_WIMG_IO:
