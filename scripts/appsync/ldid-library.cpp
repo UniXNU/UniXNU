@@ -89,6 +89,7 @@ int unixnu_ldid_sign_bundle(const char *path, char *message, size_t size) {
     password.clear();
     flag_H = false;
     flag_t = NULL;
+    flag_ensure_app_id = true;
     do_sha1 = true;
     do_sha256 = true;
     cleanup.clear();

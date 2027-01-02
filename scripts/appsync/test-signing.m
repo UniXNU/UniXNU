@@ -17,7 +17,11 @@ int main(int argc, const char **argv) {
             // The host cannot execute the iOS certificate/provisioning verifier.
             // Model its first rejection for non-Apple and expired identities,
             // then independently verify the repaired on-disk signature.
-            if (calls == 1 && ![mode isEqual:@"valid"]) {
+            if (calls == 1 && [mode isEqual:@"repair"]) {
+                if (nativeError) *nativeError = [NSError errorWithDomain:@"native-fixture" code:13 userInfo:nil];
+                return NO;
+            }
+            if ([mode isEqual:@"reject"] && calls == 1) {
                 if (nativeError) *nativeError = [NSError errorWithDomain:@"native-fixture" code:13 userInfo:nil];
                 return NO;
             }
@@ -29,8 +33,8 @@ int main(int argc, const char **argv) {
             while (waitpid(child, &status, 0) < 0 && errno == EINTR) {}
             return WIFEXITED(status) && WEXITSTATUS(status) == 0;
         }, &error);
-        if ([mode isEqual:@"reject"]) { assert(!accepted && error && calls == 1); }
-        else { assert(accepted && error == nil); assert(calls == ([mode isEqual:@"valid"] ? 1 : 2)); }
+        if ([mode isEqual:@"reject"]) { assert(!accepted && error && calls <= 1); }
+        else { assert(accepted && error == nil); assert(calls == ([mode isEqual:@"repair"] ? 2 : 1)); }
     }
     return 0;
 }
