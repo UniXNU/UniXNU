@@ -6,7 +6,7 @@
 
 Xiaomi Book S 12.4 \(Snapdragon 8cx Gen 2 / SC8180XP, ARMv8.2-A, stock ARM64 UEFI\) USB-only single-OS macOS 27.3 bring-up repository.
 
-源记录: [porting.toml](https://github.com/GKMQS/UniXNU-mibooks124/blob/b15d3b24183355c106bce0f4e57b8d565da8f055/porting.toml), `b15d3b24183355c106bce0f4e57b8d565da8f055`.
+源记录: [porting.toml](https://github.com/GKMQS/UniXNU-mibooks124/blob/7b3e30fef1f70ba182ee65551f8920c7d0307471/porting.toml), `7b3e30fef1f70ba182ee65551f8920c7d0307471`.
 
 本页按设备记录自动生成。
 
@@ -54,9 +54,22 @@ Xiaomi Book S 12.4 \(Snapdragon 8cx Gen 2 / SC8180XP, ARMv8.2-A, stock ARM64 UEF
 - Upstream UniXNU has no shared UniXNU-sc8180x-common repo yet; SC8180X nodes are staged in dts/mibooks124.dts.
 - Set \[payload.runtime\] gpu\_addon = false for M1/M2 early boot because SC8180X uses Adreno 680 \(NativeMetal-A680 in M4\), not Adreno 740; updated .github/workflows/package.yml accordingly.
 - Switched CI framework to poipu's device-verified SC8180X fork lhf1a/UniXNU \(dd88a442a79e53af0d7c37a8d3e757ba637365fa\) and lhf1a/NativeMetal-A680 \(6096ca901bd31a13b0809d507dd0636273c97fc8\), using 00-zzz-boot-progress-no-pmgr.patch to remove the SM8550 XNU\_SHENG\_PMGR hunk.
+- Added LC\_DYLD\_CHAINED\_FIXUPS import inspector on CI failure to diagnose XnuPrelink 'Chained fixup imports are not supported'.
 - Added CONFIG\_XNU\_OWNER\_DATA\_VOLUME\_UUID placeholder in configs/mibooks124\_macos\_4k\_defconfig for runtime.bind\_seed\(\).
 - Aligned configs/mibooks124\_macos\_4k\_defconfig and board.toml \[kernel\] archives with poipu's SC8180X corecrypto/pthread/owner-root link recipe and Stage M0/M1/M2 libMibooks124Glue.a weak stubs.
 - Enabled CONFIG\_XNU\_SOURCE\_STORAGE=y required by CONFIG\_XNU\_OWNER\_ROOT\_AUDIT=y in build-xnu-4k-baseline.sh.
+- Set CONFIG\_XNU\_NATIVE\_LEGACY\_DISPLAY=n for M0/M1/M2 link pass \(avoids missing libNativeLegacyDisplay.late.a\) and expanded Mibooks124PlatformGlue.c weak stubs to match poipu.
+- Switched CI kernel target to plain arm64 \(-DSPX\_NO\_HW\_PAC=1\) with poipu XnuPrelink-arm64-raw-fixups.patch, moved soc:patches/xnu/series after os:patches/xnu/series, and removed the temporary LC\_DYLD\_CHAINED\_FIXUPS diagnostic.
+- Updated CI Mach-O assertion to verify native XNU kernel is plain arm64 \(cpusubtype=0\); prelinked kernel.macho keeps reference KC subtype until pauth/lower\_kc27\_arm64.py runs.
+- Added CI steps to lower prelinked kernel.macho via poipu pauth/ + UniXNU-zeta \(eb489285\), build SC8180X-safe UniXNU.efi and dual-EL DarwinBoot.efi against Mu\_Basecore v2026080000.0.17, and pack usb-esp-macos-4k.img.
+- Native XNU cpusubtype=0 assertion passed in run 53278405120; added isolated venv installing capstone for pauth/prove\_kc27\_code.py and lower\_kc27\_arm64.py.
+- Run 53279545394 proved chained\_code\_pointer\_roots=52329 and needed Homebrew llvm-mc on PATH in the pauth step only.
+- Run 53281384062 succeeded end-to-end \(13m49s\): lowered 261,861 PAC ops \(83/83 fileset entries cpusubtype=0, 2 FIPS HMACs resealed\), built UniXNU.efi and dual-EL DarwinBoot.efi, and packed usb-esp-macos-4k.img.
+- Added packed\_data\_ramdisk = true and use\_contiguous\_hint=0 to board.toml after real-device M1/M2 boot testing.
+- Updated .github/workflows/package.yml for M3.1: patch-armcpu-vtimer.py \(PPI=19\), BaseTools cache, ADT invariant check, and 3-entry UP/SMP unixnu.toml menu.
+- Added M3.2 SC8180XP DWC3 xHCI host bring-up \(package/Mibooks124UsbXhci.cpp, scripts/build-mibooks124-usb.py, scripts/usb-xhci-26C5035r.json\) gated behind usb=1 with smp-usb menu entry.
+- Updated .github/workflows/package.yml menu order for portrait 3-row GOP visibility \(smp-usb-nosmmu default, smp-usb, smp fallback\) plus p0/p1 diagnostic entries.
+- Updated .github/workflows/package.yml M3.2c menu to focus on Xiaomi Book S 12.4's single physical Type-C port \(usb\_prim 0x0a600000\) with SMMU+pre-reset, no-SMMU+pre-reset, and no-IRQ entries.
 
 ### 完成条件 {#configuration-completion}
 
@@ -73,7 +86,7 @@ Xiaomi Book S 12.4 \(Snapdragon 8cx Gen 2 / SC8180XP, ARMv8.2-A, stock ARM64 UEF
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Format 2 board configuration targeting macos-27.3-26C5035r with local soc\_source sc8180x and 4 KiB page size.](https://github.com/GKMQS/UniXNU-mibooks124/blob/b15d3b24183355c106bce0f4e57b8d565da8f055/board.toml)
+- `source`: [Format 2 board configuration targeting macos-27.3-26C5035r with local soc\_source sc8180x and 4 KiB page size.](https://github.com/GKMQS/UniXNU-mibooks124/blob/7b3e30fef1f70ba182ee65551f8920c7d0307471/board.toml)
 
 ## 固件与启动 {#firmware}
 
@@ -100,6 +113,11 @@ Xiaomi Book S 12.4 \(Snapdragon 8cx Gen 2 / SC8180XP, ARMv8.2-A, stock ARM64 UEF
 ### 开发经验 {#firmware-findings}
 
 - Populated 11 core Qualcomm firmware SHA-256 hashes in proprietary-files.txt from SunsetMkt/xiaomi-book-s-12-4-drivers-china \(qcdxkmsuc8180.mbn, qcvss8180.mbn, qcadsp8180.mbn, qccdsp8180.mbn, qcmpss8180\_nm.mbn, qcslpi8180.mbn, qcwdsp8180.mbn, wlanmdsp.mbn, bdwlan.bin, crbtfw21.tlv, crnv21.bin\).
+- Added poipu-derived scripts/build-spx-native-unixnu.py \(no blocking SerialIo, skip ConnectAll in app mode\) and scripts/build-spx-native-darwinboot.py \(512 MiB window, dual EL1/EL2 handoff, EFI\\UniXNU\\spx-boot.log telemetry; updated Entry.S anchors and x16/x17 registers\).
+- Real-device M1 backup \(2027-01-02\) confirmed all 11/11 proprietary-files.txt Qualcomm firmware SHA-256 hashes match C:\\Windows\\System32\\DriverStore bit-for-bit; fixed PowerShell 5.1 empty $PSScriptRoot default parameter in scripts/m1-backup-windows.ps1.
+- Real-device stock ARM64 UEFI booted UniXNU.efi and DarwinBoot.efi from FAT32 USB cleanly at el=1 \(19.2 MHz\) with zero SerialIo/ConnectAll hang.
+- Added scripts/build-mibooks124-usb.py and scripts/usb-xhci-26C5035r.json for plain-arm64 SC8180XP xHCI host bring-up.
+- Switched usb-bindings.S function symbols in scripts/build-mibooks124-usb.py to position-independent movz/movk/br x16 stubs after XnuPrelink shifted N\_ABS bl/b targets by +0x4768000.
 
 ### 完成条件 {#firmware-completion}
 
@@ -141,6 +159,18 @@ Xiaomi Book S 12.4 \(Snapdragon 8cx Gen 2 / SC8180XP, ARMv8.2-A, stock ARM64 UEF
 
 - Register addresses verified against bigsaltyfishes/linux-mibooks12.4 sc8180x.dtsi.
 - Added poipu's 00-zzz-boot-progress-no-pmgr.patch under soc/sc8180x/patches/xnu/ to build without SM8550 XNU\_SHENG\_PMGR.
+- Staged poipu SC8180X bare-metal plain-arm64 patch series \(01..05, 07-spx-v83-sb, 08-spx-union-fileids, 07-spx-armv82-no-hw-pac, 14-spx-secondary-el2-drop, 15-spx-smp-cache-and-sr-race, 17-spx-smp-tlbi-errata\) and XnuPrelink-arm64-raw-fixups.patch under soc/sc8180x/patches/.
+- Deferred 08-spx-union-fileids.patch in series \(requires native\_union\_pack\_top from an older macos-union-one-volume.patch\) until M3 union root mount.
+- Trimmed duplicate Layer A/B and 02/03/v83-sb hunks from 07-spx-armv82-no-hw-pac.patch so it applies incrementally on top of lhf1a/UniXNU.
+- Fixed MakeInc.def hunk header line count \(-5,+7\) in 07-spx-armv82-no-hw-pac.patch.
+- Updated MakeInc.def SFLAGS\_GEN context \(after arm64-bcm2837-16k-option.patch\) and dropped already-applied sleh.c:550 hunk from 07-spx-armv82-no-hw-pac.patch.
+- Dropped 8 remaining Layer A/B duplicate sleh.c hunks \(boot\_progress, arm\_vm\_outside\_va, timebase traps, ml\_memory\_probe\) from 07-spx-armv82-no-hw-pac.patch.
+- Fixed sleh.c hunk splitter regex in 07-spx-armv82-no-hw-pac.patch \(kept 10 SPX\_NO\_HW\_PAC hunks, dropped 8 full duplicate hunks; all hunk counts validated\).
+- 07-spx-armv82-no-hw-pac.patch applied cleanly on CI run 53270356866; trimmed 14-spx-secondary-el2-drop.patch to its 2 incremental start.s hunks \(EL2 drop + Aff1 MPIDR mask\).
+- All SC8180X patches applied cleanly on CI run 53270958527 and compiled plain-arm64 XNU except missing osfmk/arm64/spx\_v83\_emu.h; added the 19-line header to 07-spx-armv82-no-hw-pac.patch.
+- Real-device spx-boot.log confirmed midr=0x51DF805E \(Kryo 495 Silver\), mpidr=0x81000000, isar0=0x100010211120, isar1=0x100001 \(no PAC/FJCVTZS/LRCPC2/FRINTTS\), mmfr0=0x101122 \(40-bit PA\), pfr0=0x11112222 \(GICv3, no RAS/SVE\), and live EL1 EOR3 software emulation.
+- All 8/8 CPU cores initialized in XNU with 16/16 corecrypto FIPS POST tests passing \(69 ms\); Boot \#4 reached Waiting on IOMedia root device with zero panic after adding use\_contiguous\_hint=0 and /chosen/kernel-ctrr-to-be-enabled=0.
+- Added scripts/patch-armcpu-vtimer.py \(reads virtual-timer-ppi from DT; SC8180X uses GIC PPI 19 per sc8180x.dtsi\) and AAPL,phandle=&lt;1&gt; on intc in dts/mibooks124.dts for M3.1 8-core SMP bring-up.
 
 ### 完成条件 {#cpu-completion}
 
@@ -181,6 +211,8 @@ Xiaomi Book S 12.4 \(Snapdragon 8cx Gen 2 / SC8180XP, ARMv8.2-A, stock ARM64 UEF
 ### 开发经验 {#memory-findings}
 
 - All 10 reserved-memory regions extracted from linux-mibooks12.4 Windows Memory Map notes.
+- Real-device DarwinBoot window-auto probed high DRAM 0x100000000..0x27BA00000 \(win=0x17C000000, usable=0x17A9FC000 / 5.92 GiB, excl=1 range 0x27ba00000..0x27c000000\); pmap\_startup\(\) initialized 1,491,036 pages.
+- M3.2b real-device test logged SMMU geometry rejected idr0=4c017a4f; expanded kSmmuSpan from 0xd0000 to SC8180X's full 0x100000 span \(sc8180x.dtsi:3569\).
 
 ### 完成条件 {#memory-completion}
 
@@ -221,6 +253,13 @@ Xiaomi Book S 12.4 \(Snapdragon 8cx Gen 2 / SC8180XP, ARMv8.2-A, stock ARM64 UEF
 
 - linux-mibooks12.4 enables pcie2 \(2-lane, PERST GPIO 102, WAKE GPIO 104, CLKREQ GPIO 176\) and notes pcie3.
 - board.toml \[kernel\] archives include RamBlock alongside CONFIG\_XNU\_SOURCE\_STORAGE=y for M0/M1/M2 builds.
+- board.toml now applies soc:patches/xnu/series after os:patches/xnu/series, including 01-source-storage-runtime.patch and 08-spx-union-fileids.patch.
+- Real-device M1 Windows backup confirmed internal SSD is NVMe \(SAMSUNG MZVLQ256HBJD-00B00, 256 GB, PCI\\VEN\_144D&amp;DEV\_A809, logical 512 / physical 16384, root complexes PNP0A08\\2 and \\3\), not UFS, and dual Synopsys DWC3 USB 3.0 controllers \(ACPI\\QCOM0497\\0 and \\1\).
+- Boot \#4 loaded APFS v3208.60.7 and ASP cleanly and stopped at Waiting on IOMedia UUID 84581E99-85BE-4957-AC53-2947E887B3E4.
+- M3.1 real-device test confirmed ArmCpu: GICv3 vtimer PPI=19 stride=0x20000 and live Mach timer timeout progression under smp=1 \(nvram boot-picker-bringup-reason write/sync\).
+- Added SC8180XP xHCI host-only AppleUSBXHCI subclass \(usb\_prim 0x0a600000 SPI 133 SID 0x140, usb\_sec 0x0a800000 SPI 138 SID 0x160\) with apps\_smmu coherent Stage-1 identity mapping.
+- M3.2 Boot \#1 hit Kernel instruction fetch abort at 0xfffffff00fbbc978 \(+0x4768000 shift on N\_ABS AppleUSBXHCI ctor/dtor\); hot-patched 8 bl/b sites caused immediate white-screen hard reset \~0.5s after Waiting on IOMedia.
+- M3.2b real-device verified usb-host1 \(usb\_sec 0x0a800000, sts=0x1\) AppleUSBXHCI::start=1 with GICv3 SPI 138 IRQs \(0-&gt;971-&gt;1942\); Xiaomi Book S 12.4 has a single physical Type-C port wired to usb\_prim \(0x0a600000, sts=0x1019 HCE=1, p1=0xe03 HS hub connected\). Added kSmmuSpan=0x100000, ERSTBA hi-first write64, usb-pre-reset=1, usb-no-irq=1, and usb-trace=1.
 
 ### 完成条件 {#storage-completion}
 
@@ -261,6 +300,7 @@ Xiaomi Book S 12.4 \(Snapdragon 8cx Gen 2 / SC8180XP, ARMv8.2-A, stock ARM64 UEF
 ### 开发经验 {#display-findings}
 
 - Panel is native portrait 1600x2560 over DSI0 \(edp\_phy disabled\); check rotation/stride in M2.
+- Real-device spx-boot.log and initialize\_screen confirmed GOP 0x80600000:1600x2560:row=6400:bpp=32; verbose XNU console renders cleanly.
 
 ### 完成条件 {#display-completion}
 
@@ -298,6 +338,7 @@ Xiaomi Book S 12.4 \(Snapdragon 8cx Gen 2 / SC8180XP, ARMv8.2-A, stock ARM64 UEF
 ### 开发经验 {#input-findings}
 
 - Touchscreen is standard hid-over-i2c on QUPv3 I2C1 \(0x4f\).
+- Real-device M1 PnP dump identified Himax I2C HID touchscreen + stylus as ACPI\\VEN\_HIMX&amp;DEV\_1234&amp;SUBSYS\_CLS08180&amp;REV\_0001.
 
 ### 完成条件 {#input-completion}
 
@@ -334,6 +375,7 @@ Xiaomi Book S 12.4 \(Snapdragon 8cx Gen 2 / SC8180XP, ARMv8.2-A, stock ARM64 UEF
 ### 开发经验 {#gpu-findings}
 
 - poipu demonstrates device-verified NativeMetal-A680 acceleration on SC8180X.
+- Real-device M1 PnP dump reports Qualcomm Adreno 685 GPU \(ACPI\\VEN\_QCOM&amp;DEV\_043A&amp;SUBSYS\_CLS08180&amp;REV\_0910\) with matching qcdxkmsuc8180.mbn plus newer qcdx8180-vk package in DriverStore.
 
 ### 完成条件 {#gpu-completion}
 
@@ -484,6 +526,18 @@ Xiaomi Book S 12.4 \(Snapdragon 8cx Gen 2 / SC8180XP, ARMv8.2-A, stock ARM64 UEF
 - Stock ARM64 UEFI skips Mu-Silicium firmware/boot.img: .github/workflows/package.yml runs unixnu build kernel payload directly.
 - Added scripts/m1-backup-windows.ps1 for pre-wipe ACPI, DriverStore firmware SHA-256, PnP, and UEFI boot-entry backup.
 - Added package/Mibooks124PlatformGlue.c and scripts/build-mibooks124-glue.py to supply weak Stage M0/M1/M2 link stubs.
+- Added weak stubs for verified-block, gpu-addon, and UFS-store symbols in Mibooks124PlatformGlue.c.
+- Added the 7 ArmCpu weak\_import power/display hook definitions to Mibooks124PlatformGlue.c to complete the XNU final link.
+- Added exported unixnu\_kernel\_stack\_shift = 15 for XnuPrelink fileset-26C5035r-symbols.json after full XNU link succeeded.
+- Made native\_exit\_trace, native\_ram\_block\_gpu\_addon, and sheng\_sched\_has\_active\_gpu\_render strong definitions in Mibooks124PlatformGlue.c to eliminate the 3 LC\_DYLD\_CHAINED\_FIXUPS imports.
+- Updated board.toml patch\_series ordering to apply soc:patches/xnu/series after os:patches/xnu/series for plain-arm64 SC8180XP builds.
+- Added native\_source\_storage\_start and sheng\_boot\_watchdog\_policy no-op definitions to Mibooks124PlatformGlue.c to satisfy the final plain-arm64 XNU link \(run 53273256194\).
+- Removed duplicate unixnu\_kernel\_stack\_shift from Mibooks124PlatformGlue.c \(now defined by stack.o via 02-spx-virt-darwin26-4k-bringup.patch; zero undefined symbols in run 53274603103\).
+- Added scripts/pauth/&\#123;audit\_armv82\_isa,pauth\_lr,prove\_kc27\_code,lower\_kc27\_arm64&\#125;.py from poipu plus UEFI builders to produce lowered plain-arm64 kernel.macho \(cpusubtype=0\) and usb-esp-macos-4k.img.
+- Updated board.toml with packed\_data\_ramdisk = true, use\_contiguous\_hint=0, and \[adt.chosen.u32\] kernel-ctrr-to-be-enabled=0 after real-device Boot \#1-\#4 verification \(commit 488a1da\).
+- Added M3.1 CI patch-armcpu-vtimer.py step, Mu\_Basecore BaseTools cache, ADT invariant verification \(PackedRAMDisk, CTRR=0, PPI=19, AAPL,phandle=1\), and 3-entry UP/SMP unixnu.toml menu.
+- Wired build-mibooks124-usb.py into board.toml \[kernel\] archives and libMibooks124Usb.a into mibooks124\_macos\_4k\_defconfig for M3.2 USB Host bring-up.
+- Updated libMibooks124Usb.a \(M3.2b/M3.2c\): PIC movz/movk/br x16 stubs, IOLog breadcrumbs, kSmmuSpan=0x100000, ERSTBA hi-first write64, usb-pre-reset=1, usb-no-irq=1, and usb-trace=1 for single Type-C port usb\_prim \(0x0a600000\).
 
 ### 完成条件 {#packaging-completion}
 
@@ -522,6 +576,11 @@ Xiaomi Book S 12.4 \(Snapdragon 8cx Gen 2 / SC8180XP, ARMv8.2-A, stock ARM64 UEF
 - No UART header or iPXE dependency planned; rely on UEFI QR/FAT log exporter and GopFramebuffer verbose output.
 - board.toml keeps -v vc-text=1 verbose console enabled while disabling Adreno740 gpu\_addon for M1/M2 bring-up.
 - board.toml \[kernel\] archives now build corecrypto, libpthread, owner-root helpers, and libMibooks124Glue.a.
+- First green CI run 53264202897 produced arm64e kernel.macho \(142.7 MB\) and payload.img \(256 MB\); transitioning CI to plain arm64 \(subtype=0\) for real SC8180XP boot.
+- Real-device Boot \#1 wrote spx-boot.log \(refused el=1 0x8000000000000009, HEAD 0x2d0a9d4000 due to RAMDisk instead of PackedRAMDisk\); Boot \#2 with PackedRAMDisk wrote full handoff telemetry and hit arm\_vm\_init.c:1370 ARM\_PTE\_HINT; Boot \#3 with use\_contiguous\_hint=0 hit machine\_routines.c:3606 missing /chosen/kernel-ctrr-to-be-enabled; Boot \#4 with /chosen/kernel-ctrr-to-be-enabled=0 reached Waiting on IOMedia with zero panic.
+- M3.1 confirmed ArmCpu: GICv3 vtimer PPI=19 stride=0x20000; M3.2 adds MIBOOKS-USB console diagnostics \(live HCSPARAMS1, USBCMD, USBSTS, PORTSC, SMMU slot/bank, enumerated VID:PID\).
+- Switched Mibooks124UsbXhci.cpp breadcrumbs to IOLog + kprintf with usb-step=N and 300ms stage pacing so live register and SMMU diagnostics appear on the GOP console before any hardware reset.
+- Added usb-trace=1 MMIO/IRQ logging and post-reset status output in Mibooks124UsbXhci.cpp to capture the exact trigger on usb\_prim \(0x0a600000\).
 
 ### 完成条件 {#diagnostics-completion}
 

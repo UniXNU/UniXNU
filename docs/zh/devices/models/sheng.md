@@ -62,6 +62,7 @@
 | [vanzhang13/UniXNU-sheng](https://github.com/vanzhang13/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(vanzhang13\)](/zh/devices/sheng-vanzhang13) | 适配记录 | SM8550 |
 | [vanzhang329/UniXNU-sheng](https://github.com/vanzhang329/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(vanzhang329\)](/zh/devices/sheng-vanzhang329) | 适配记录 | SM8550 |
 | [wzc35418/UniXNU-sheng](https://github.com/wzc35418/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(wzc35418\)](/zh/devices/sheng-wzc35418) | 适配记录 | SM8550 |
+| [xuliji/xiaomipad-6spro-macos](https://github.com/xuliji/xiaomipad-6spro-macos) | [Xiaomi Pad 6S Pro \(xuliji\)](/zh/devices/sheng-xuliji) | 适配记录 | SM8550 |
 | [yeyingjun-codes/UniXNU-sheng](https://github.com/yeyingjun-codes/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(yeyingjun-codes\)](/zh/devices/sheng-yeyingjun-codes) | 适配记录 | SM8550 |
 | [yuchengl326-ship-it/UniXNU-sheng](https://github.com/yuchengl326-ship-it/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(yuchengl326-ship-it\)](/zh/devices/sheng-yuchengl326-ship-it) | 适配记录 | SM8550 |
 | [yuyaukong/UniXNU-sheng](https://github.com/yuyaukong/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(yuyaukong\)](/zh/devices/sheng-yuyaukong) | 仓库链接 | SM8550 |

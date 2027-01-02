@@ -1,0 +1,291 @@
+schema_version = 1
+
+[device]
+name = "y2q"
+soc = "SM8250"
+os_profile = "ipados-17.7.11-21H461"
+summary = "Samsung Galaxy S20+ 5G (SM-G9860, y2q, SM8250) UniXNU Format 2 port running iPadOS 17.7.11 (21H461) with lossless Android dual-boot, Adreno 650 GPU + DPU direct scanout, stereo CS35L41 audio, touchscreen, battery/charging, and Stage 11b USB + backlight."
+
+[[area]]
+id = "configuration"
+status = "implemented"
+components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot", "AppleKeyStoreState"]
+paths = ["board.toml", "feeds.toml", "configs/**", ".gitignore"]
+inputs = [
+  "Stock SM-G9860 (TGY, G9860ZHSCHYA1) boot.img (Android boot header v2, page_size=4096, 64 MiB partition).",
+  "Live TWRP dump: Machine model 'Samsung Y2Q PROJECT - PVR Rev05 (board-id,14)', qcom,msm-id=<0x164 0x20001>, qcom,board-id=<0x8 0xe>.",
+  "Reference ports: FFT-infra/UniXNU-sm8250-common, rui12366B/UniXNU-gts7xlwifi (Samsung SM8250), leh0726/G986N-iOS (y2qPkg UEFI)."
+]
+configuration = ["board.toml schema_version=2 targeting SM8250 and ipados-17.7.11-21H461; configs/y2q_defconfig; feeds.toml pinned to UniXNU-sm8250-common."]
+procedure = ["Configured WSL2 Ubuntu-24.04 Linux cross-build toolchain (clang-24, lld, iPhoneOS17.5.sdk, Rust aarch64-apple-ios, Meson 1.12.1, rcodesign 4K signing shim) and built kernel + payload + userspace GPU/Audio addons."]
+findings = [
+  "ABL requires Android boot v2 with BootShim text_offset=0x80000.",
+  "Rebooting from TWRP via `adb reboot` leaves PARAM_BOOT_RECOVERY_ENTER set; must use TWRP UI Reboot->System."
+]
+completion = ["All board configs, patches, and userspace cross-builds succeed reproducibly."]
+limits = ["External upstream diffs for UniXNU/AdrenoMetal/Mesa/metal2vulkan are stored in patches/external/."]
+next_action = ["Run porting-record.py check in CI."]
+evidence = [{kind = "source", reference = "board.toml", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "configs/y2q_defconfig", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "patches/xnu/series", result = "Tracked in UniXNU-y2q repository."}]
+
+[[area]]
+id = "firmware"
+status = "implemented"
+components = []
+paths = ["proprietary-files.txt", "scripts/gen-gpu-firmware-a650.py", "scripts/squash-mdt.py"]
+inputs = ["SM-G9860 /vendor/firmware (a650_gmu.bin, a650_sqe.fw), /dev/block/by-name/apnhlos (a650_zap.*, adsp.*), Mu-Silicium y2qPkg."]
+configuration = ["board.toml [firmware] points to Platforms/Samsung/y2qPkg/y2q.dsc; proprietary blobs excluded from git and indexed by SHA-256 in proprietary-files.txt."]
+procedure = ["Built SILICIUM_UEFI.fd, packed Samsung v2 boot.img, verified UEFI -> UniXNU Boot Manager -> DarwinBoot -> XNU handoff on real SM-G9860."]
+findings = [
+  "Stages 1-6 verified on real SM-G9860 hardware: Mu-Silicium UEFI, UniXNU menu, FAT32 payload, DarwinBoot handoff, XNU MMU/AMFI/PMGR init.",
+  "Samsung-signed a650_zap (PAS 13) and adsp.mbn (PAS 1) authenticate cleanly via QCOM SCM."
+]
+completion = ["UEFI boots cleanly, loads kernel payload from sda38 ESP, and all signed DSP/GPU firmwares authenticate."]
+limits = ["Broadcom BCM4375B1 Wi-Fi/BT firmware extraction pending Stage 12c."]
+next_action = ["Extract slpi.* for Stage 12a sensors and bcmdhd_* for Stage 12c Wi-Fi."]
+evidence = [{kind = "source", reference = "proprietary-files.txt", result = "Tracked in UniXNU-y2q repository."}]
+
+[[area]]
+id = "cpu"
+status = "device-verified"
+components = ["ArmCpu"]
+paths = ["dts/board.dts", "package/CpuFreqProbe.cpp", "drivers/ArmCpu/**"]
+inputs = ["SM8250 8-core MPIDR affinities (0..0x700), EPSS domains at 0x18591000/2000/3000."]
+configuration = ["smp=1 armcpu-spi-ipi=1 armcpu-spi-ipi-base=544 armcpu-self-ipi=1 cpufreq=3 cpufreq-cap=2000."]
+procedure = ["Relocated software-pended SPI IPI base to 544 (avoiding Samsung TZ Group 0 reservation 1008..1015) and enabled 3-cluster EPSS DVFS."]
+findings = ["All 8 cores reach step7 SMP cleanly; CPUFREQ votes 1804/1958/1977 MHz across clusters d0/d1/d2 at 44-48C."]
+completion = ["All 8 CPUs active with working IPIs, timer (19.2 MHz), and EPSS frequency scaling."]
+limits = ["None."]
+next_action = ["Maintain stability."]
+evidence = [{kind = "source", reference = "package/CpuFreqProbe.cpp", result = "Tracked in UniXNU-y2q repository."}, {kind = "device", reference = "board.toml", command = "Boot Stage 11 on SM-G9860 and verify SHLOG001 ring log via TWRP adb", revision = "f973643a155d56d4b8ad42858cf60aff067b6d8f", result = "cpu verified on real Samsung Galaxy S20+ 5G (SM-G9860, TGY)."}]
+
+[[area]]
+id = "memory"
+status = "device-verified"
+components = []
+paths = ["dts/board.dts", "patches/xnu/t970-dram-extend.patch", "patches/xnu/t970-dram-holes.patch"]
+inputs = ["SM-G9860 12 GiB DRAM map (3 banks), cont_splash_region@9c000000, pil_adsp_region@8a700000, pil_cvp_region@8de00000, GPU ZAP@9031a000."]
+configuration = ["t970-dram-end=0x280000000; 7,103 MiB available to XNU; reserved holes match live FDT."]
+procedure = ["Verified all reserved regions against SM-G9860 /proc/iomem and live_fdt.dts."]
+findings = ["XNU reports MEM totalMiB=7103 with zero DRAM conflicts across GPU, DPU, UFS, and ADSP."]
+completion = ["All handoff and peripheral carveouts mapped without conflict."]
+limits = ["None."]
+next_action = ["Maintain carveout map when adding SLPI/PCIe."]
+evidence = [{kind = "source", reference = "dts/board.dts", result = "Tracked in UniXNU-y2q repository."}, {kind = "device", reference = "board.toml", command = "Boot Stage 11 on SM-G9860 and verify SHLOG001 ring log via TWRP adb", revision = "f973643a155d56d4b8ad42858cf60aff067b6d8f", result = "memory verified on real Samsung Galaxy S20+ 5G (SM-G9860, TGY)."}]
+
+[[area]]
+id = "storage"
+status = "device-verified"
+components = ["ShengUfs", "VirtioMmioBlock", "VerifiedRoot"]
+paths = ["drivers/ShengUfs/**", "patches/xnu/t970-ufs-data-mount.patch", "patches/xnu/y2q-seed-os-var.patch", "patches/xnu/t970-migrate-once.patch", "patches/xnu/t970-union-statfs-fsid.patch"]
+inputs = ["SM-G9860 128 GiB UFS sda GPT resized losslessly: sda37 (82.6 GiB Android userdata untouched), sda38 (512 MiB FAT32 ESP), sda39 (24.484 GiB unixnu)."]
+configuration = ["native-ufs-root=1 native-ufs-stream=0xe0 native-ufs-stream2=0x4e0 t970-ufs-data=1 ufsrw=1 t970-fsid=1 log=1."]
+procedure = ["Locked ShengUfs to sda39 (0x17a6c00..0x1dc5ffa), verified SHNGROOT OS + SystemOS + 15 GiB RW APFS Data + 512 MiB SHLOG001 BootLog."]
+findings = [
+  "Over 300k UFS requests and 1.1M 4K verified blocks with 0 failures.",
+  "Preloaded iPadOS system apps (445 MiB, 4214 files) copied and migrated cleanly (fail=0 err=0)."
+]
+completion = ["Full verified root + SystemOS union + RW APFS Data + persistent SHLOG001 ring buffer on sda39 with Android sda37 untouched."]
+limits = ["None."]
+next_action = ["Keep ShengUfs locked to sda39."]
+evidence = [{kind = "source", reference = "board.toml", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "patches/xnu/t970-ufs-data-mount.patch", result = "Tracked in UniXNU-y2q repository."}, {kind = "device", reference = "board.toml", command = "Boot Stage 11 on SM-G9860 and verify SHLOG001 ring log via TWRP adb", revision = "f973643a155d56d4b8ad42858cf60aff067b6d8f", result = "storage verified on real Samsung Galaxy S20+ 5G (SM-G9860, TGY)."}]
+
+[[area]]
+id = "display"
+status = "implemented"
+components = ["GopFramebuffer"]
+paths = ["drivers/GopFramebuffer/**", "package/LegacyDisplayProbe.cpp", "package/BacklightProbe.cpp", "package/BacklightCore.h"]
+inputs = ["Samsung S6E3HAB_AMB677TY01 WQHD AMOLED panel (1440x3200, dsi_cmd_mode, bl_ctrl_dcs, single DSI0 @ 0xae94000, GOP @ 0x9c000000)."]
+configuration = ["offline-mobile-graphics-load=1 offline-legacy-gop=1 dpu-scanout=2 wallpaper-freeze=1 vsync=60 t970-fb-wc=1 t970-fb-src-wb=1."]
+procedure = ["Enabled GOP scanout, DPU direct scanout (dpu-scanout=2), and adapted BacklightProbe for S6E3HAB single-DSI0."]
+findings = [
+  "DPU direct scanout verified: [direct] st 1 flips 6501 mapfail 0 copy 0.",
+  "BacklightProbe published AppleARMBacklight (L st=3, 0 transfer errors); Stage 11b fixes sawtooth flicker by using monotonic 4..255 little-endian 0x51 + one-shot 0x53 0x28 smooth dimming."
+]
+completion = ["Smooth 60 Hz direct scanout and linear flicker-free panel brightness control."]
+limits = ["Stage 11b monotonic backlight fix deployed to sda38, awaiting reboot verification."]
+next_action = ["Verify Stage 11b brightness slider on real SM-G9860."]
+evidence = [{kind = "source", reference = "package/BacklightProbe.cpp", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "package/BacklightCore.h", result = "Tracked in UniXNU-y2q repository."}]
+
+[[area]]
+id = "gpu"
+status = "device-verified"
+components = ["Adreno650"]
+paths = ["drivers/Adreno650/**", "package/GpuProbe.cpp", "package/GpuPowerBoard.h", "package/T970GpuAddon.S", "patches/external/0097-y2q-optional-storage-8bit.patch", "patches/external/AdrenoMetal.diff", "patches/external/mesa_turnip.diff"]
+inputs = ["Adreno 650 (SM8250), Samsung a650_gmu.bin / a650_sqe.fw / a650_zap.*, Mesa Turnip (ios), metal2vulkan Rust bridge, NativeAdrenoMetal.bundle."]
+configuration = ["pipa-gpu=12 pipa-turnip-debug=noubwc,nocb gpu-addon=1 fb-gpu=1 + 21H461 BGRA8 text_fixups."]
+procedure = ["Brought up A650 kernel driver (GMU v20010008, HFI, GX 670 MHz, CP a6500c0d, ZAP PAS 13, SPI 300), cross-built Mesa Turnip + metal2vulkan on Linux with A650 8-bit lowering and XR10 (550..555/94/92..93) format remapping, 4K-signed and embedded in gpu.addon."]
+findings = [
+  "Hardware-verified in Stage 9h/10/11: 4,504/4,504 GPU frames (0 fail/abandon), 10,018 submissions, 17,141 IBs, backboardd + SpringBoard + Preferences + Widgets all GPU-accelerated with 0 crashes."
+]
+completion = ["Full Adreno 650 kernel + Turnip Vulkan + metal2vulkan Metal stack rendering iPadOS SpringBoard and apps cleanly."]
+limits = ["Some sandboxed apps (e.g. PosterBoard/mediaserverd) still report VK_ERROR_INITIALIZATION_FAILED; core UI and Settings work cleanly."]
+next_action = ["Optional: investigate remaining sandboxed app Vulkan init."]
+evidence = [{kind = "source", reference = "patches/external/0097-y2q-optional-storage-8bit.patch", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "patches/external/AdrenoMetal.diff", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "patches/external/mesa_turnip.diff", result = "Tracked in UniXNU-y2q repository."}, {kind = "device", reference = "board.toml", command = "Boot Stage 11 on SM-G9860 and verify SHLOG001 ring log via TWRP adb", revision = "f973643a155d56d4b8ad42858cf60aff067b6d8f", result = "gpu verified on real Samsung Galaxy S20+ 5G (SM-G9860, TGY)."}]
+
+[[area]]
+id = "input"
+status = "device-verified"
+components = ["ShengHidInput", "QcomGeniSpi", "ShengNovatekTouch"]
+paths = ["drivers/ShengHidInput/**", "package/Y2qSecTsTouch.cpp", "package/ButtonProbe.cpp", "package/ButtonsCore.h", "package/HidInputProbe.cpp"]
+inputs = ["Samsung sec_ts Y79A touchscreen (TLMM NORTH GPIO 12/13/15) + s2dos05 display PMIC (TLMM SOUTH GPIO 62/63); PM8150L PON/GPIO physical buttons."]
+configuration = ["offline-hid-input=1 offline-key-events=1 alioth-bt=3 native-touch=1 touch-hid=1 t970-touch-xform=0."]
+procedure = ["Implemented Y2qSecTsTouch.cpp for s2dos05 power + sec_ts Y79A polling and mapped Power / Vol+ / Vol- in ButtonProbe.cpp."]
+findings = ["Touchscreen ready=1@67ms with 0 errors and smooth multi-touch/edge gestures; Power, Vol+, Vol- all verified."]
+completion = ["Touchscreen and all 3 physical buttons working in iPadOS."]
+limits = ["None."]
+next_action = ["Maintain stability."]
+evidence = [{kind = "source", reference = "package/Y2qSecTsTouch.cpp", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "package/ButtonProbe.cpp", result = "Tracked in UniXNU-y2q repository."}, {kind = "device", reference = "board.toml", command = "Boot Stage 11 on SM-G9860 and verify SHLOG001 ring log via TWRP adb", revision = "f973643a155d56d4b8ad42858cf60aff067b6d8f", result = "input verified on real Samsung Galaxy S20+ 5G (SM-G9860, TGY)."}]
+
+[[area]]
+id = "power"
+status = "device-verified"
+components = ["ShengPlatformPower"]
+paths = ["package/Y2qSe0I2c.cpp", "package/T970Battery.cpp", "package/Y2qRpmh.cpp", "package/T970Rpmh.inc", "patches/xnu/t970-shutdown-failsafe.patch"]
+inputs = ["MAX77705 fuel gauge & charger on QUP SE0 I2C (0x36/0x66/0x69); SM8250 APPS RSC DRV2 RPMh (0x18220000)."]
+configuration = ["pmgr=2 t970-battery=1."]
+procedure = ["Implemented Y2qSe0I2c.cpp and shared Y2qRpmh.cpp (t970_rpmh_write/lock/unlock) for battery, USB, and ADSP rails."]
+findings = ["[t970 battery] st 2 soc 100.0% 4335mV 50mA 32.3C, charging and clean shutdown verified."]
+completion = ["Accurate battery %, charging detection, clean shutdown, and shared RPMh rail voting."]
+limits = ["None."]
+next_action = ["None."]
+evidence = [{kind = "source", reference = "package/Y2qSe0I2c.cpp", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "package/T970Battery.cpp", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "package/Y2qRpmh.cpp", result = "Tracked in UniXNU-y2q repository."}, {kind = "device", reference = "board.toml", command = "Boot Stage 11 on SM-G9860 and verify SHLOG001 ring log via TWRP adb", revision = "f973643a155d56d4b8ad42858cf60aff067b6d8f", result = "power verified on real Samsung Galaxy S20+ 5G (SM-G9860, TGY)."}]
+
+[[area]]
+id = "audio"
+status = "device-verified"
+components = []
+paths = ["package/T970Adsp.cpp", "package/T970Audio.cpp", "package/T970AudioService.cpp", "package/AdspFirmware.c", "hal/T970AudioPlugIn.c", "patches/xnu/t970-audio-addon-mount.patch"]
+inputs = ["SM-G9860 adsp.mdt+b00..b20 -> adsp.mbn (23 MB); pil_adsp_region@8a700000; pil_cvp_region@8de00000; dual CS35L41 stereo amps on QUP SE11 (GPIO 60/61) at 0x40 (bottom/R, reset GPIO 69) and 0x41 (earpiece/L, reset GPIO 75)."]
+configuration = ["t970-adsp=2 t970-audio=32 + T970Audio.driver HAL in gpu.addon mounted over /System/Library/Audio/Plug-Ins/HAL."]
+procedure = ["Squashed S20+ adsp.mbn, adapted T970Audio.cpp for dual stereo CS35L41 amps (GPIO 69 & 75), cross-compiled and 4K-signed T970Audio.driver on Linux."]
+findings = ["Hardware-verified in Stage 11: [adsp] st=13 rdy=132ms, both CS35L41 amps (35a40/b03a0) 0 I2C errors, 1 kHz test tone + 1.8M iOS CoreAudio frames played with 0 gaps and working volume control."]
+completion = ["Stereo speaker output and volume control working in iPadOS."]
+limits = ["Microphone capture not yet tuned."]
+next_action = ["Optional: test microphone capture path."]
+evidence = [{kind = "source", reference = "package/T970Adsp.cpp", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "package/T970Audio.cpp", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "hal/T970AudioPlugIn.c", result = "Tracked in UniXNU-y2q repository."}, {kind = "device", reference = "board.toml", command = "Boot Stage 11 on SM-G9860 and verify SHLOG001 ring log via TWRP adb", revision = "f973643a155d56d4b8ad42858cf60aff067b6d8f", result = "audio verified on real Samsung Galaxy S20+ 5G (SM-G9860, TGY)."}]
+
+[[area]]
+id = "usb"
+status = "implemented"
+components = ["QcomDwc3"]
+paths = ["drivers/QcomDwc3/**", "package/T970UsbProbe.cpp", "scripts/build-qcom-dwc3.py", "scripts/usb-abi-21H461.json"]
+inputs = ["SM8250 DWC3 @ 0xa600000, HS PHY @ 0x88e3000 (ldoa5/12/2), QMP SS PHY @ 0x88e8000 (ldoa18/9), MAX77705 MUIC @ 0x66 (COM_USB 0x09)."]
+configuration = ["t970-usb=39 t970-fsid=1 + AppleUSBXDCI & AppleUSBDeviceMux in [kernel.prelink] roots."]
+procedure = ["Adapted build-qcom-dwc3.py Mach-O symbol globalization for Linux, added MAX77705 MUIC COM_USB switch and CC status read in T970UsbProbe.cpp."]
+findings = ["Stage 11b verified real libQcomDwc3.a (QcomDwc3Sm8250.late.o + T970UsbProbe.o + usb-bindings.o) linked and deployed to sda38."]
+completion = ["Host PC (Finder/iTunes/usbmuxd) enumerates iPadOS over USB-C and completes pairing."]
+limits = ["Awaiting Stage 11b reboot test on real SM-G9860."]
+next_action = ["Boot Stage 11b and verify USB enumeration + [dwc3] log."]
+evidence = [{kind = "source", reference = "package/T970UsbProbe.cpp", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "scripts/build-qcom-dwc3.py", result = "Tracked in UniXNU-y2q repository."}]
+
+[[area]]
+id = "sensors"
+status = "planned"
+components = []
+paths = ["dts/board.dts", "proprietary-files.txt"]
+inputs = ["SM-G9860 slpi.mdt + slpi.b00..b20 available on /dev/block/by-name/apnhlos."]
+configuration = ["Pending Stage 12a."]
+procedure = ["Squash slpi.mbn, pack into gpu.addon, integrate T970Sensors.cpp."]
+findings = ["SLPI firmware files confirmed present on apnhlos partition."]
+completion = ["Accelerometer/gyroscope reporting and iPadOS auto-rotation working."]
+limits = ["Not yet started."]
+next_action = ["Stage 12a bring-up after Stage 11b USB/backlight verification."]
+evidence = []
+
+[[area]]
+id = "haptics"
+status = "planned"
+components = []
+paths = ["dts/board.dts", "proprietary-files.txt"]
+inputs = ["Cirrus Logic cs40l25a haptic driver on I2C (live_fdt.dts line 30080) + cs40l25a.wmfw in /vendor/firmware."]
+configuration = ["Pending Stage 12b."]
+procedure = ["Write I2C driver for cs40l25a or adapt T970Haptics."]
+findings = ["S20+ uses cs40l25a (I2C) instead of Tab S7+'s RPMh LRA."]
+completion = ["Haptic feedback working in iPadOS."]
+limits = ["Not yet started."]
+next_action = ["Stage 12b bring-up."]
+evidence = []
+
+[[area]]
+id = "wifi"
+status = "planned"
+components = []
+paths = ["dts/board.dts", "proprietary-files.txt"]
+inputs = ["Broadcom BCM4375B1 Wi-Fi on PCIe RC0 (firmware in /vendor/etc/wifi: bcmdhd_sta.bin_b1, bcmdhd_clm.blob, nvram.txt_CS01_semco_b1)."]
+configuration = ["Pending Stage 12c."]
+procedure = ["Bring up SM8250 PCIe RC0 enumeration for Broadcom BCM4375B1 and port bcmdhd/mac80211 interface."]
+findings = ["Verified from SM-G9860 EROFS /vendor partition: S20+ uses Broadcom BCM4375B1 (bcmdhd), NOT Qualcomm QCA6390 (ath11k)."]
+completion = ["Wi-Fi scanning, association, and IP connectivity working in iPadOS."]
+limits = ["Requires Broadcom driver (cannot reuse gts7xlwifi ath11k directly)."]
+next_action = ["Stage 12c PCIe RC0 + BCM4375B1 bring-up."]
+evidence = []
+
+[[area]]
+id = "bluetooth"
+status = "planned"
+components = []
+paths = ["dts/board.dts", "proprietary-files.txt"]
+inputs = ["Broadcom BCM4375B1 Bluetooth companion over QUP UART."]
+configuration = ["Pending Stage 12c."]
+procedure = ["Identify BT UART/GPIO pins in live_fdt.dts and bring up Broadcom HCI firmware download."]
+findings = ["Paired with Broadcom BCM4375B1 (not QCA6390)."]
+completion = ["Bluetooth scanning and pairing working in iPadOS."]
+limits = ["Not yet started."]
+next_action = ["Stage 12c alongside Wi-Fi."]
+evidence = []
+
+[[area]]
+id = "camera"
+status = "planned"
+components = []
+paths = ["dts/board.dts", "proprietary-files.txt"]
+inputs = ["SM-G9860 Qualcomm CCI camera sensors."]
+configuration = ["Pending Stage 13."]
+procedure = ["Identify sensor I2C/CCI IDs and power rails from live_fdt.dts."]
+findings = ["Pending."]
+completion = ["Front/rear camera preview working in iPadOS."]
+limits = ["Not yet started."]
+next_action = ["Stage 13 after sensors, haptics, and wireless."]
+evidence = []
+
+[[area]]
+id = "diagnostics"
+status = "device-verified"
+components = []
+paths = ["package/BootLog.c", "package/BootProgress.c", "package/BootProgressStubs.c", "package/BootFaultProbe.c", "package/BootDiagExport.c", "package/BootReset.c", "package/BootWatchdogPolicy.c"]
+inputs = ["Dedicated 512 MiB SHLOG001 ring buffer at the tail of sda39 (block 6410235), framebuffer panic screen (--panic-screen --no-reset)."]
+configuration = ["boot-progress=3 log=1 panic_on_crash_disabled=1."]
+procedure = ["Enabled persistent 2-second ring buffer logging to sda39 and on-screen panic output; verified binary pull via TWRP adb exec-out dd."]
+findings = ["SHLOG001 captures full kernel, UFS, GPU, DPU, Backlight, Battery, ADSP, Audio, and USB telemetry across reboots."]
+completion = ["Persistent boot logs and panic diagnostics readable offline from TWRP."]
+limits = ["None."]
+next_action = ["Maintain diagnostic rows as Stage 12/13 drivers are added."]
+evidence = [{kind = "source", reference = "package/BootLog.c", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "package/BootProgress.c", result = "Tracked in UniXNU-y2q repository."}, {kind = "device", reference = "board.toml", command = "Boot Stage 11 on SM-G9860 and verify SHLOG001 ring log via TWRP adb", revision = "f973643a155d56d4b8ad42858cf60aff067b6d8f", result = "diagnostics verified on real Samsung Galaxy S20+ 5G (SM-G9860, TGY)."}]
+
+[[area]]
+id = "network"
+status = "planned"
+components = []
+paths = ["dts/board.dts", "proprietary-files.txt"]
+inputs = ["Broadcom BCM4375B1 Wi-Fi (PCIe RC0) and Bluetooth (QUP UART); firmware extracted from /vendor/etc/wifi."]
+configuration = ["Pending Stage 12c."]
+procedure = ["Bring up SM8250 PCIe RC0 for Broadcom BCM4375B1 and integrate network interface with iPadOS."]
+findings = ["S20+ uses Broadcom BCM4375B1 (bcmdhd), distinct from Tab S7+ QCA6390 (ath11k)."]
+completion = ["Wi-Fi / network stack operational in iPadOS."]
+limits = ["Requires Broadcom bcmdhd driver bring-up."]
+next_action = ["Start Stage 12c PCIe RC0 enumeration."]
+evidence = []
+
+[[area]]
+id = "packaging"
+status = "implemented"
+components = ["XnuPrelink", "DarwinBoot"]
+paths = ["scripts/**", "hal/**", "patches/**", "README.md", "AGENTS.md", "local.toml.example"]
+inputs = ["UniXNU Format 2 board repository layout, Linux/WSL2 cross-build scripts, 4K codesign workflow."]
+configuration = ["board.toml [package] and [payload.adt]; clean .gitignore excluding all proprietary firmware blobs."]
+procedure = ["Packaged kernel.macho, kernel.macho.adt, kernel.macho.trustcache, unixnu.toml, and gpu.addon (GPU + ADSP + Audio HAL) for sda38 ESP deployment."]
+findings = ["End-to-end Linux cross-build and sda38 deployment verified through Stage 11b."]
+completion = ["Clean public board repository passing porting-record CI with reproducible patches and firmware manifest."]
+limits = ["Requires user-extracted SM-G9860 firmware per proprietary-files.txt."]
+next_action = ["Keep unixnu.lock and porting.toml updated on each milestone."]
+evidence = [{kind = "source", reference = "scripts/package.sh", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "proprietary-files.txt", result = "Tracked in UniXNU-y2q repository."}, {kind = "source", reference = "README.md", result = "Tracked in UniXNU-y2q repository."}]

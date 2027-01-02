@@ -6,7 +6,7 @@
 
 Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running macOS 27.3 \(26C5035r, arm64e, 16 KiB CPU pages\) via Project Silicium multi-boot UEFI and UniXNU \(Boot 140 baseline\).
 
-源记录: [porting.toml](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/porting.toml), `f5c4799888a295a3600f2db92df919d3f7992b1e`.
+源记录: [porting.toml](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/porting.toml), `8c6f56125775a46091ab610b1026157391cfaeb1`.
 
 本页按设备记录自动生成。
 
@@ -64,7 +64,7 @@ Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running ma
 
 ### 证据 {#configuration-evidence}
 
-- `device`: [Boot 140 booted macOS 27.3 \(26C5035r\) on XiaoMi,Xring\_o1-o80-pad with SoftwareAES, AppleKeyStoreState, and hvg\_sysctl active.](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/board.toml)
+- `device`: [Boot 140 booted macOS 27.3 \(26C5035r\) on XiaoMi,Xring\_o1-o80-pad with SoftwareAES, AppleKeyStoreState, and hvg\_sysctl active.](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/board.toml)
   Command: <code>ioreg -rd1 -c IOPlatformExpertDevice | grep compatible &amp;&amp; uname -v</code>. Revision: `8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46`.
 
 ## 固件与启动 {#firmware}
@@ -103,7 +103,7 @@ Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running ma
 
 ### 证据 {#firmware-evidence}
 
-- `device`: [UEFI v82 loaded Boot 140 kernel.macho \(148,504,576 B\), gpuaddon, and 36-hash trustcache directly from ESP.](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/configs/unixnu.toml.example)
+- `device`: [UEFI v82 loaded Boot 140 kernel.macho \(148,504,576 B\), gpuaddon, and 36-hash trustcache directly from ESP.](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/configs/unixnu.toml.example)
   Command: <code>Boot Mu-jinghu-v82-macos.img -&gt; DarwinBoot.efi -&gt; Payloads/kernel.macho</code>. Revision: `8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46`.
 
 ## CPU 与中断 {#cpu}
@@ -142,7 +142,7 @@ Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running ma
 
 ### 证据 {#cpu-evidence}
 
-- `device`: [Boot 140 verified hw.ncpu=10, hw.activecpu=10, and 6000 ms PSCI sleep-wake with cpu\_off\_fail=0.](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/drivers/JinghuPower/JinghuSleep.cpp)
+- `device`: [Boot 140 verified hw.ncpu=10, hw.activecpu=10, and 6000 ms PSCI sleep-wake with cpu\_off\_fail=0.](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/drivers/JinghuPower/JinghuSleep.cpp)
   Command: <code>sysctl hw.ncpu hw.activecpu kern.jinghu_sleep_status</code>. Revision: `8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46`.
 
 ## 内存与 DMA {#memory}
@@ -181,7 +181,7 @@ Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running ma
 
 ### 证据 {#memory-evidence}
 
-- `device`: [Boot 140 booted 9.35 GiB dual-bank RAM with pmap PR \#464/\#465 active and 0 Mali/DMA faults.](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/patches/xnu/10-jinghu-pmap-dualbank-wc-flushpoc.patch)
+- `device`: [Boot 140 booted 9.35 GiB dual-bank RAM with pmap PR \#464/\#465 active and 0 Mali/DMA faults.](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/patches/xnu/10-jinghu-pmap-dualbank-wc-flushpoc.patch)
   Command: <code>sysctl hw.memsize &amp;&amp; dmesg | grep JINGHU_HB</code>. Revision: `8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46`.
 
 ## 存储与根卷 {#storage}
@@ -220,7 +220,7 @@ Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running ma
 
 ### 证据 {#storage-evidence}
 
-- `device`: [Boot 140 OTA write and readback SHA-256 verification passed 100% across kernel.macho, gpuaddon, and trustcache.](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/tools/macos_ota_esp_fat32.pl)
+- `device`: [Boot 140 OTA write and readback SHA-256 verification passed 100% across kernel.macho, gpuaddon, and trustcache.](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/tools/macos_ota_esp_fat32.pl)
   Command: <code>sudo perl macos_ota_esp_fat32.pl --verify /dev/rdisk4 EFI/UniXNU/Payloads/kernel.macho /tmp/kernel.macho</code>. Revision: `8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46`.
 
 ## 显示 {#display}
@@ -259,7 +259,7 @@ Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running ma
 
 ### 证据 {#display-evidence}
 
-- `device`: [120Hz OLED scanout active \(dpu=4763\) and CoreBrightness ALS loop verified \(0 lux -&gt; 64.5 nits, 800 lux -&gt; 361.8 nits, 10 lux -&gt; 200.8 nits\).](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/drivers/JinghuPower/JinghuAls.cpp)
+- `device`: [120Hz OLED scanout active \(dpu=4763\) and CoreBrightness ALS loop verified \(0 lux -&gt; 64.5 nits, 800 lux -&gt; 361.8 nits, 10 lux -&gt; 200.8 nits\).](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/drivers/JinghuPower/JinghuAls.cpp)
   Command: <code>sysctl kern.jinghu_als_inject &amp;&amp; dmesg | grep JINGHU_HB</code>. Revision: `8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46`.
 
 ## 输入 {#input}
@@ -296,7 +296,7 @@ Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running ma
 
 ### 证据 {#input-evidence}
 
-- `device`: [Boot 140 verified /private/var/ngpu/libexec bindfs union mount and bioutil -c reported User 501: 2 biometric template\(s\).](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/drivers/MinimalAppleACM/MinimalAppleACMRegistry.c)
+- `device`: [Boot 140 verified /private/var/ngpu/libexec bindfs union mount and bioutil -c reported User 501: 2 biometric template\(s\).](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/drivers/MinimalAppleACM/MinimalAppleACMRegistry.c)
   Command: <code>mount | grep libexec &amp;&amp; bioutil -c</code>. Revision: `8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46`.
 
 ## GPU {#gpu}
@@ -333,7 +333,7 @@ Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running ma
 
 ### 证据 {#gpu-evidence}
 
-- `device`: [Boot 140 loaded NativeMaliMetalV2 \(11,789,940 B\) with mali sub=10027 flt=0 and 0 V2\_ERR in Weather foreground.](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/drivers/NativeMaliMetal/NativeMaliMetalV2_macos27.mm)
+- `device`: [Boot 140 loaded NativeMaliMetalV2 \(11,789,940 B\) with mali sub=10027 flt=0 and 0 V2\_ERR in Weather foreground.](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/drivers/NativeMaliMetal/NativeMaliMetalV2_macos27.mm)
   Command: <code>dmesg | grep JINGHU_HB</code>. Revision: `8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46`.
 
 ## 网络 {#network}
@@ -370,7 +370,7 @@ Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running ma
 
 ### 证据 {#network-evidence}
 
-- `device`: [en0 linked at 1201.0 Mbps \(5g157/80, 25 cached scan APs\), awdl0 UP/RUNNING, and locationd logged 0 guest-device bypasses.](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/drivers/JinghuWifi/JinghuAwdlGlue.cpp)
+- `device`: [en0 linked at 1201.0 Mbps \(5g157/80, 25 cached scan APs\), awdl0 UP/RUNNING, and locationd logged 0 guest-device bypasses.](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/drivers/JinghuWifi/JinghuAwdlGlue.cpp)
   Command: <code>sudo wdutil info &amp;&amp; ifconfig awdl0</code>. Revision: `8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46`.
 
 ## 音频 {#audio}
@@ -407,7 +407,7 @@ Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running ma
 
 ### 证据 {#audio-evidence}
 
-- `device`: [CS47L92 locked FLL1HJ \(fll1=1, irq2=0x0100, in\_sts=0x000f\), capturing 218/218 periods with balanced 4-mic peaks \[105,181,96,88\].](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/drivers/JinghuAudio/JinghuAudio.cpp)
+- `device`: [CS47L92 locked FLL1HJ \(fll1=1, irq2=0x0100, in\_sts=0x000f\), capturing 218/218 periods with balanced 4-mic peaks \[105,181,96,88\].](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/drivers/JinghuAudio/JinghuAudio.cpp)
   Command: <code>Verify CS47L92 TDM9 4-mic capture and 8-speaker Halo DSP playback (Boot 137d-140)</code>. Revision: `8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46`.
 
 ## 电源 {#power}
@@ -444,7 +444,7 @@ Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running ma
 
 ### 证据 {#power-evidence}
 
-- `device`: [Boot 140 verified entries=1, phase=5, asleep\_ms=6000, by=timer, intid=183, cpu\_off\_fail=0 with 10/10 CPUs resumed.](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/drivers/JinghuPower/JinghuSleep.cpp)
+- `device`: [Boot 140 verified entries=1, phase=5, asleep\_ms=6000, by=timer, intid=183, cpu\_off\_fail=0 with 10/10 CPUs resumed.](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/drivers/JinghuPower/JinghuSleep.cpp)
   Command: <code>sudo sysctl -w kern.jinghu_sleep_wake_after=6 &amp;&amp; sudo pmset sleepnow &amp;&amp; sysctl kern.jinghu_sleep_status</code>. Revision: `8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46`.
 
 ## 镜像组装 {#packaging}
@@ -481,7 +481,7 @@ Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running ma
 
 ### 证据 {#packaging-evidence}
 
-- `device`: [Built, sealed, merged 36 TrustCache CDHashes, and verified Boot 140 payloads live on jinghu.](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/tools/build_jinghu_mali_metal_bundle.py)
+- `device`: [Built, sealed, merged 36 TrustCache CDHashes, and verified Boot 140 payloads live on jinghu.](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/tools/build_jinghu_mali_metal_bundle.py)
   Command: <code>python3 tools/build_jinghu_mali_metal_bundle.py &amp;&amp; perl tools/macos_ota_esp_fat32.pl --verify ...</code>. Revision: `8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46`.
 
 ## 诊断 {#diagnostics}
@@ -518,7 +518,7 @@ Xiaomi Pad 7 Ultra \(jinghu / O80 / XRING O1 / Immortalis-G925 MC16\) running ma
 
 ### 证据 {#diagnostics-evidence}
 
-- `device`: [Boot 140 verified healthy RAMOOPS header \(sig=0x43474244\), live sysctl telemetry, and JinghuStatus.app menu-bar daemon.](https://github.com/ayyy7128/UniXNU-jinghu/blob/f5c4799888a295a3600f2db92df919d3f7992b1e/scripts/status/JinghuStatus.swift)
+- `device`: [Boot 140 verified healthy RAMOOPS header \(sig=0x43474244\), live sysctl telemetry, and JinghuStatus.app menu-bar daemon.](https://github.com/ayyy7128/UniXNU-jinghu/blob/8c6f56125775a46091ab610b1026157391cfaeb1/scripts/status/JinghuStatus.swift)
   Command: <code>sysctl kern.jinghu_ramoops_tail kern.jinghu_fp_status kern.jinghu_sleep_status</code>. Revision: `8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46`.
 
 </div>

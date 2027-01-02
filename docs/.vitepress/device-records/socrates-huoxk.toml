@@ -186,7 +186,9 @@ findings = ["E16M6 实机确认键盘地球键位置恢复正常。1440×3200 �
   "E16JD 实机确认屏幕旋转，E16JF 实机确认听筒通话遮挡熄屏、移开亮屏。SpringBoard 读取 SocAccelerometer 和 SocCallProximity。免提和蓝牙仅验证主机判断逻辑。",
   "E16JO 测试镜像在 SSC 确认 pickup 订阅后停止熄屏连续加速度采样。三次拿起均在 DSP 事件后通过姿态判断，静置时采样计数保持不变。当时开关同步返回 0xe00002e2。",
   "E16JQ-L10n 实机确认显示与亮度页面有抬起唤醒开关，中文显示恢复。关闭后的底层订阅、重启保持和待机功耗尚未实测。",
-  "SocratesUI.m 增加 InCallService 加载分支与 CallRoute.inc 切换听筒/免提，Proximity.h 联动免提状态避免遮挡误熄屏，ShengQrtr.c 为 ADSP 注册 QMI_SERVREG_NOTIF 0x42:b401。"]
+  "SocratesUI.m 增加 InCallService 加载分支与 CallRoute.inc 切换听筒/免提，Proximity.h 联动免提状态避免遮挡误熄屏，ShengQrtr.c 为 ADSP 注册 QMI_SERVREG_NOTIF 0x42:b401。",
+  "关闭自动亮度后，backboardd 缓存已提交的手动背光值。工作区实机重启后 SocBootBrightness 来源为 2，保存值与实际值均为 790。SocDualLight 分别记录前置、后置及融合照度。",
+  "实机验证：M11Panel.h 增加最多 9 ms 的 120 Hz DSI0 空闲窗口短轮询（50 us 步进）与 3 ms 非同频重试（writes 命中率由 12% 恢复至 875 次零错误）；Brightness.h/Driver.inc 将自动与大跨度手动调光改为 8 ms 步进的人眼感知 Gamma 2.0 曲线，并修复开机 bootAutoOff 持久化（关闭自动亮度后 enabled=0 彻底生效）。"]
 completion = ["主机检查亮度映射、自动调光、滑块回跳及息屏恢复。"]
 limits = ["仓库整合版尚未完整构建或刷机。冷启动首次打开应用瞬间变亮的问题尚未确认解决。"]
 next_action = ["从本仓库干净构建并复测开关、滑块、满亮度重启与应用首次启动。"]
@@ -236,28 +238,35 @@ result = "原版及已应用边缘手势补丁的 HID 源码均通过 arm64e 对
 
 [[area]]
 id = "gpu"
-status = "planned"
+status = "implemented"
 components = ["Adreno740", "NativeMetal"]
 paths = [
   "scripts/build-adreno740-kits.py",
   "package/GpuMemoryPool.cpp",
   "package/ShengDpu9Backend.cpp",
   "package/tests/sheng_dpu9_backend_host.cpp",
+  "development/performance/*",
 ]
 inputs = ["Redmi K60 Pro（socrates）板级配置。"]
-configuration = ["scripts/build-adreno740-kits.py"]
-procedure = ["按仓库 README 整理板级输入。"]
+configuration = ["scripts/build-adreno740-kits.py", "development/performance/README.md"]
+procedure = ["在 development/performance 目录运行宿主机单元测试，并在实机上通过 read-perf.py 验证 GPU DCVS、VBlank、WALT、L3、DDR/LLCC BCM 投票与 SMEM 603 SHUB 频表。"]
 findings = ["保留日常版 socrates-canvas=1、dpu-scanout=0 和 dpu-ubwc=2。参数不代表硬件直出已经启用。",
   "保存本机 GPU 构建配置改动。",
-  "GPU 内存池避开从 0xd0000000 起的 0x70000 字节，和 ADT 的音频、显示及 FastRPC 预留范围一致。"]
-completion = ["核对 NativeMetal 与显示版本。"]
-limits = ["本仓库整理后尚未重新构建或实测。"]
-next_action = ["核对 NativeMetal 与显示版本。"]
+  "GPU 内存池避开从 0xd0000000 起的 0x70000 字节，和 ADT 的音频、显示及 FastRPC 预留范围一致。",
+  "已移植 UniXNU-fuxi 的 GPU DCVS（msm_devfreq_active + simple_ondemand + IFPC 轻负载恢复 + gmuHealthy）、INTF1 TEAR RD_PTR VBlank 截止提频、CoreAnimation 应用帧主线程直跑超大核（WORK_INTERVAL_TYPE_CA_CLIENT = 0x3 << 28）、L3 随超大核同步抬频、SM8550 LLCC 5 MB CPU 切片（error=0, banks=4, slice 1 active）、以及 DDR/LLCC 独立 BCM 投票与 AOP/QMP/GCC 0xf7/SMEM 603（0x1a8）实频回读。"]
+completion = ["将 development/performance 的增量片段整理接入正式自动打包流程，并核对 NativeMetal 与显示版本。"]
+limits = ["GCC 0xf7 测点为 MEMNOC/SHUB 互连时钟，AOP 未分类记录无独立 LLCC 阵列驻留计数；正式自动打包集成尚未完成。"]
+next_action = ["将 development/performance 片段合入正式打包流程并核对 NativeMetal 与显示版本。"]
 
 [[area.evidence]]
 kind = "source"
 reference = "scripts/build-adreno740-kits.py"
 result = "保存本机 GPU 构建配置改动。"
+
+[[area.evidence]]
+kind = "source"
+reference = "development/performance/README.md"
+result = "实机验证 DDR 驻留（1555–4224 MHz）、GCC 0xf7（466.5–1066 MHz）与 SMEM 603 SHUB 频表 100% 命中、LLCC slice 1（5120 KB, 4 banks）激活、CA_CLIENT 帧首帧直上 X3、L3 快速抬频与 GPU 空闲唤醒提频均正常工作；宿主机单元测试全部通过。"
 
 [[area]]
 id = "network"
@@ -284,6 +293,7 @@ findings = ["对比 9622694，E16KY 的指南针修复未改动 USB、Wi-Fi、�
   "工作区实机已可正常开启 Wi-Fi 并扫描到周围网络；本仓库整理后尚未重新构建验证关联与吞吐。",
   "E16OC/E16OE/E16OF 实机验证：QcomDwc3.cpp 启动时由 /chosen/chip-id 与 unique-chip-id 动态生成 24 位十六进制 UDID 写入 IOPlatformSerialNumber 与 serialNumber，修复 Mac usbmuxd 信任配对 EINVAL；QcomUcsi.h 与 qcom_dwc3_vbus()/cableChanged() 修复单次 UCSI 命令超时锁死及小米墙充 ↔ Mac 电脑热插拔重枚举恢复。",
   "光感接入复用板级构建脚本。对比 41ffe3a，USB、Wi-Fi 和蓝牙的启动参数、驱动选择和版本均保持不变。",
+  "为 Apple80211 查询 106 返回有符号 RSSI 范围与 -80 dBm 门限，避免开机自动加入已知网络时误判信号过低。",
   "WifiNet.cpp 增加熄屏期间 30 秒 Wi-Fi 扫描节流（native_legacy_panel_off 非零时延后返回缓存扫描结果，避免每 5 秒射频扫描耗电）。"]
 completion = ["从本仓库干净构建并分别验证 Wi-Fi 连接与蓝牙。"]
 limits = ["本仓库整理后尚未重新构建或实测。"]
@@ -348,9 +358,23 @@ result = "E16G 历史实机已确认播放与录音。整理后的标准打包�
 
 [[area]]
 id = "power"
-status = "planned"
+status = "implemented"
 components = []
-paths = ["board.toml", "package/ShengBattery.cpp", "package/ShengSleep.cpp"]
+paths = [
+  "board.toml",
+  "package/ShengBattery.cpp",
+  "package/ShengBattmgr.c",
+  "package/ShengSleep.cpp",
+  "package/FuxiMmRails.h",
+  "package/FuxiMmRails.cpp",
+  "package/FuxiMonotonicClock.c",
+  "package/FuxiAdc5Therm.h",
+  "package/ThermalProbe.h",
+  "package/ThermalProbe.cpp",
+  "package/ThermalLevel.h",
+  "package/ThermalLevel.cpp",
+  "package/ThermalPolicy.h",
+]
 inputs = ["Redmi K60 Pro（socrates）板级配置。"]
 configuration = ["board.toml"]
 procedure = ["按仓库 README 整理板级输入。"]
@@ -361,7 +385,9 @@ findings = ["E16KY 沿用熄屏时的 10 Hz 磁力计配置和非唤醒投递策
   "保留已有板级配置，电源适配结果待重新归档。",
   "E16OD/E16OE 实机验证：ShengBattery.cpp 将默认 USB SDP 输入限流提升至 1500 mA（支持 Mac Type-C 6 W 边连边充），并在 socrates 上回退至 ADSP 真实电池温度与 JEITA 保护（解除 sheng ADC5 虚拟温度误锁 300 mA，MiPPS 墙充实测 35 W+ 正常激活）。",
   "自动亮度开启时，手动拖动后至少保持 30 秒，随后需环境光持续越过阈值。熄屏时停止面板调光，唤醒后优先恢复稳定亮度。",
-  "实机验证：ShengSleep.cpp 启用 iOS 27 S3 深度休眠（platform-sleep=1，副核 PSCI CPU_OFF，CPU0 PSCI 0x40000004）并接入 AdspProbe IPCC 唤醒过滤，实测 entries=18 total_ms=439925 last_ms=74737 fail=0 sp=0。"]
+  "实机验证：ShengSleep.cpp 启用 iOS 27 S3 深度休眠（platform-sleep=1，副核 PSCI CPU_OFF，CPU0 PSCI 0x40000004）并接入 AdspProbe IPCC 唤醒过滤，实测 entries=18 total_ms=439925 last_ms=74737 fail=0 sp=0。",
+  "实机验证：移植 UniXNU-fuxi 的 PMK8550 ADC5 10 通道板载热敏读取（socrates DTS pmk8550@0/vadc@9000 与 fuxi 通道完全一致：0x044、0x144..0x149、0x747、0x749、0x74d）与 xo-therm 78/80 C 迟滞温控策略，并将 BATT_CHG_CTRL_LIM 从 OSThermalPressureLevel 解耦；实测 probe_code=0、adc5_ready=1、xo_therm=38.01 C、skin_mc=37.25 C、gpu_tsens=58.50 C、mem_tsens=59.70 C、pressure=0。",
+  "实机验证：ShengSleep.cpp iOS 27 休眠路径对齐 fuxi dpm_suspend 顺序，启用 Wi-Fi 射频关闭 + MHI M3 挂起（wifi-sleep-off=2），并接入 FuxiMmRails 安全档显示电源轨降压（休眠时保持 disp_cc_pll0 325 MHz 锁定，仅将 mmcx.lvl 降至 Svs、mxc.lvl 降至 MinSvs，唤醒前在 WillPowerOn 恢复 Nominal，避免掉 Retention 引起花屏）；新增 FuxiMonotonicClock.c 导出 4 个 CTLFLAG_KERN kern.monotonicclock* sysctl（由常开 CNTVCT_EL0 驱动），修复 S3 休眠期间锁屏时钟停走；ShengBattmgr.c 改为单电芯 1S 逻辑（优先 ADSP BATT_CAPACITY、退化仅读 FG1），修复电量百分比减半问题；AdspProbe.cpp 记录 MPSS IPCC 唤醒信号分布。实测 entries=13 fail=0 mm_rc=0 mm_s=13 wifi_m3=13 ipcc_id=0x20000 ipcc_s=11/0/0/0，单次连续睡眠达 133 s，电量 31%（1223/4266 mAh）一致。"]
 completion = ["分别记录按键、电量和休眠实测。"]
 limits = ["本仓库整理后尚未重新构建或实测。"]
 next_action = ["分别记录按键、电量和休眠实测。"]
@@ -370,6 +396,11 @@ next_action = ["分别记录按键、电量和休眠实测。"]
 kind = "source"
 reference = "board.toml"
 result = "保留已有板级配置，电源适配结果待重新归档。"
+
+[[area.evidence]]
+kind = "source"
+reference = "package/ThermalProbe.cpp"
+result = "实机验证 PMK8550 ADC5 Gen3 探测成功（probe_code=0，adc5_ready=1），持续发布 xo_therm、skin_mc 及 xo-therm 78/80 C 迟滞温控等级。"
 
 [[area]]
 id = "packaging"
@@ -412,11 +443,18 @@ result = "手动预检使用 actions/checkout@v7 检出设备仓库，保留 per
 
 [[area]]
 id = "diagnostics"
-status = "planned"
+status = "implemented"
 components = ["QcomIris"]
-paths = ["package/BootLog.c", "package/BootWatchdogPolicy.c", "reports/*"]
+paths = [
+  "package/BootLog.c",
+  "package/BootWatchdogPolicy.c",
+  "package/VideoToolboxProbe.cpp",
+  "patches/xnu-12377/fuxi-vt-kobj-grant.patch",
+  "drivers/QcomIris",
+  "reports/*",
+]
 inputs = ["Redmi K60 Pro（socrates）板级配置。"]
-configuration = ["package/BootLog.c"]
+configuration = ["package/BootLog.c", "package/VideoToolboxProbe.cpp"]
 procedure = ["按仓库 README 整理板级输入。"]
 findings = ["移除继承的平板测试报告，设备日志留在 Git 之外。",
   "保留持久日志和诊断源码。",
@@ -424,7 +462,8 @@ findings = ["移除继承的平板测试报告，设备日志留在 Git 之外�
   "E16IA 的 [haptics] 增加探测次数、失败阶段、配置采样、轻触与长按计数，以及驱动码回读匹配次数。",
   "BootLog 增加 [brightness] 的手动亮度、自动模式与校验字段，并记录光感启动条件、传感器服务和 M11 刷新状态。",
   "E16JF 的 BootLog 增加 [sensors] prox1031 原始事件与各辅助传感器的启停、拒收和采样计数。可结合 SpringBoard 的 [SocProx] 区分距离变化和听筒路由判断。",
-  "BootWatchdogPolicy.c 启用 wifi-aspm=1 native-ufs-ah8=15 armcpu-psci-idle=2 armcpu-edge=1 platform-sleep=1 并禁用崩溃循环守护进程 com.apple.aonsensed。"]
+  "BootWatchdogPolicy.c 启用 wifi-aspm=1 native-ufs-ah8=15 armcpu-psci-idle=2 armcpu-edge=1 platform-sleep=1 并禁用崩溃循环守护进程 com.apple.aonsensed。",
+  "实机验证：同步 UniXNU-fuxi 的 QcomIris（9e49611c）、VideoToolboxProbe.cpp（为 AppleVideoToolboxParavirtualizationDriver 挂载 NativeSandboxGrantProcess = * 并导出 native_vt_connect_granted）与 fuxi-vt-kobj-grant.patch；Safari 网页视频连续出帧 451/452 帧零丢帧（avc1 HW decoder, dropped=0, cfq empty=0），WebKit.GPU 沙盒拒绝清零。"]
 completion = ["核对新镜像的启动号和日志字段。"]
 limits = ["本仓库整理后尚未重新构建或实测。"]
 next_action = ["核对新镜像的启动号和日志字段。"]
@@ -433,6 +472,11 @@ next_action = ["核对新镜像的启动号和日志字段。"]
 kind = "source"
 reference = "package/BootLog.c"
 result = "保留持久日志和诊断源码。"
+
+[[area.evidence]]
+kind = "source"
+reference = "package/VideoToolboxProbe.cpp"
+result = "实机验证 AppleVideoToolboxParavirtualizationDriver 挂载 NativeSandboxGrantProcess=*，Safari 网页 H.264 硬解连续出帧零丢帧且 WebKit.GPU 沙盒拒绝为 0。"
 
 [[area]]
 id = "cellular"
