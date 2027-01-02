@@ -18,7 +18,7 @@ The build driver supports macOS and Linux. On macOS, the kernel step uses Xcode 
 | git, make | fetch, firmware | Xcode command line tools or Homebrew |
 | cmake, ninja | kernel references | `brew install cmake ninja` |
 | unifdef | libdispatch headers | `brew install unifdef` |
-| LLVM with lld | kernel, firmware, boot image | `brew install llvm` |
+| LLVM with lld | kernel, firmware, boot image | `brew install llvm lld` |
 | Rust 1.98.0 with rust-src | Metal bridge | `rustup toolchain install 1.98.0 --profile minimal --component rust-src` |
 | mtools | payload volume | `brew install mtools` |
 | dtc | device tree properties | `brew install dtc` |
@@ -30,6 +30,21 @@ The driver finds the keg-only Homebrew LLVM at `/opt/homebrew/opt/llvm/bin` with
 Network access is required for `unixnu fetch`, which updates the module submodules and fetches Apple source references and a Mu_Basecore tree.
 
 Without a Mac, the `macOS build` workflow runs the Mac-only steps on a GitHub macOS runner. See [Build](/building#macos-runner).
+
+### sheng macOS 27 host tools {#sheng-macos-tools}
+
+For a local Xiaomi Pad 6S Pro (`sheng`) build, match the Homebrew packages in the [package](https://github.com/UniXNU/UniXNU-sheng/blob/main/.github/workflows/package.yml) and [macOS lab](https://github.com/UniXNU/UniXNU-sheng/blob/main/.github/workflows/macos-lab.yml) workflows. With Xcode and Python installed, run these commands in the shell you will use for the build.
+
+```sh
+brew install dtc llvm lld cmake mtools ninja bison pkgconf rustup unifdef openssl@3 zstd blacktop/tap/ipsw glslang
+export PATH="$(brew --prefix bison)/bin:$HOME/.cargo/bin:$PATH"
+command -v bison
+bison --version
+```
+
+The first path should point to Homebrew's Bison. The IR3 parser needs Bison 3.7 or newer. Keep Homebrew LLVM off the front of `PATH` so Xcode's Clang builds XNU. Follow the [macOS profile](/porting/macos#inputs) for the SDK and image inputs.
+
+For `scripts/gen-turnip-smoke-shaders.py`, also run `brew install shaderc spirv-tools`. The script compiles shaders with `glslc` and checks the output with `spirv-val`.
 
 ### Linux
 
