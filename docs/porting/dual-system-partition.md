@@ -19,6 +19,8 @@ It preserves userdata's start, type, GUID and attributes. The new block device i
 
 Unsupported layouts stop the script: Ext4, multi-device or zoned F2FS, multiple segments per section, encryption footers, stacked mappings and intervening partitions.
 
+A successful mount or filesystem check in recovery does not establish that the planner's own probe can recognize two consistent F2FS superblocks. A reported raw size matching the mapped filesystem size does not prove that the mapping is supported or safe to resize. The message `unsupported F2FS geometry or disagreeing superblocks` can also indicate an unrecognized superblock signature. This refusal alone does not establish filesystem corruption, unsupported geometry, or a supported storage topology. Keep the device and partition table unchanged. Report the tool revision, exact error, and sanitized existing read-only diagnostic evidence (omit device identifiers and private paths), and wait for maintainer guidance.
+
 ## Prepare recovery (optional partition backup)
 
 1. Enter compatible TWRP. If already installed:
