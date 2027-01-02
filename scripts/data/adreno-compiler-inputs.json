@@ -83,7 +83,12 @@
     "patches/mesa/turnip-darwin-fence-watcher-qos.patch",
     "patches/mesa/ir3-fuse-subgroup-reduce-clusters.patch",
     "patches/mesa/ir3-opt-hoist-simplify-imul.patch",
-    "patches/mesa/ir3-dedup-preamble-slots.patch"
+    "patches/mesa/ir3-dedup-preamble-slots.patch",
+    "patches/mesa/turnip-skip-dynamic-desc-copy-static-binds.patch",
+    "patches/mesa/turnip-lrz-disable-write-on-fs-input-attachments.patch",
+    "patches/mesa/turnip-check-null-variant-shader-create.patch",
+    "patches/mesa/turnip-unref-cached-shaders-on-compile-fail.patch",
+    "patches/mesa/turnip-check-null-nir-compute-pipeline.patch"
   ],
   "integer_fma_reference": {
     "repository": "https://github.com/ucb-bar/berkeley-softfloat-3",
