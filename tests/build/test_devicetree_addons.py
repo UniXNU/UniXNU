@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import stat
 import struct
@@ -73,6 +74,51 @@ def compile_dts(tmpdir: Path, name: str, memory_reg: str) -> Path:
 ''')
     subprocess.run(['dtc', '-q', '-I', 'dts', '-O', 'dtb', '-o', str(dtb), str(dts)], check=True)
     return dtb
+
+
+class StandaloneAdtTests(unittest.TestCase):
+    def config(self, profile):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            os_profile = root / 'profile.toml'
+            board = root / 'board.toml'
+            os_profile.write_text(profile)
+            board.write_text("""
+[board]
+os_profile = "other"
+[payload.adt]
+chip_id = "8142"
+unique_chip_id = "required"
+[os_overrides.target]
+remove = ["payload.adt.root_match_volume_uuid"]
+[os_overrides.target.payload.adt]
+chip_id = "6050"
+owned_memory_excluded_ranges = 64
+owned_memory_outside_ranges = 64
+[os_overrides.other.payload.adt]
+chip_id = "9999"
+""")
+            script = ROOT / 'scripts/make-adt.py'
+            args = [str(script), '--os-profile', str(os_profile), '--board', str(board),
+                    '--dtb', str(root / 'board.dtb'), '--output', str(root / 'out.adt')]
+            with patch.object(sys, 'argv', args), patch.object(devicetree, 'generate', return_value=b'') as gen:
+                runpy.run_path(str(script), run_name='__main__')
+            return gen.call_args.args[1]
+
+    def test_selected_os_overrides_and_removals(self):
+        cfg = self.config('[os]\nname = "target"\n[payload.adt]\nroot_match_volume_uuid = "unused"\n')
+        self.assertEqual(cfg['payload']['adt'], dict(chip_id='6050', unique_chip_id='required',
+                                                    owned_memory_excluded_ranges=64,
+                                                    owned_memory_outside_ranges=64))
+        self.assertNotIn('os_overrides', cfg)
+
+    def test_unmatched_os_keeps_defaults(self):
+        cfg = self.config('[os]\nname = "unknown"\n')
+        self.assertEqual(cfg['payload']['adt'], dict(chip_id='8142', unique_chip_id='required'))
+
+    def test_unnamed_input_does_not_guess_from_board(self):
+        cfg = self.config('')
+        self.assertEqual(cfg['payload']['adt']['chip_id'], '8142')
 
 
 class HardwarePropertyTests(unittest.TestCase):

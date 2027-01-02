@@ -5,7 +5,7 @@ from pathlib import Path
 import tomllib
 
 from unixnu.devicetree import generate
-from unixnu.profiles import merge
+from unixnu.profiles import apply_os_overrides, merge
 from unixnu.util import Error
 
 
@@ -20,7 +20,11 @@ parser.add_argument('--data-ramdisk', action='store_true')
 parser.add_argument('--trust-cache', action='store_true')
 parser.add_argument('--gpu-addon', action='store_true')
 args = parser.parse_args()
-config = merge(tomllib.loads(args.os_profile.read_text()), tomllib.loads(args.board.read_text()))
+profile = tomllib.loads(args.os_profile.read_text())
+config = merge(profile, tomllib.loads(args.board.read_text()))
+# Select the explicit OS input even when the board defaults to another profile.
+if os_name := profile.get('os', {}).get('name'):
+    config = apply_os_overrides(config, os_name)
 try:
     result = generate(args.dtb, config, unique_chip_id=args.unique_chip_id,
                       data=args.data_ramdisk, trust=args.trust_cache, addon=args.gpu_addon)
