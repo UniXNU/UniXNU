@@ -98,3 +98,4 @@
 ../../../../../patches/xnu-12377/shared-region-size.patch
 ../../../../../patches/xnu-12377/vm-apple-protect-decrypt-err.patch
 ../../../../../patches/xnu-12377/csops-entitlements-teamid.patch
+../../../../../patches/xnu-12377/arm64-lse-atomics-feature-guard.patch

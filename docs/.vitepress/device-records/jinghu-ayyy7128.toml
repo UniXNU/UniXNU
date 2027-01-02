@@ -1,0 +1,267 @@
+schema_version = 1
+
+[device]
+name = "jinghu"
+soc = "XRING O1"
+os_profile = "macos-27.3-26C5035r"
+summary = "Xiaomi Pad 7 Ultra (jinghu / O80 / XRING O1 / Immortalis-G925 MC16) running macOS 27.3 (26C5035r, arm64e, 16 KiB CPU pages) via Project Silicium multi-boot UEFI and UniXNU (Boot 140 baseline)."
+
+[[area]]
+id = "configuration"
+status = "device-verified"
+components = ["ArmDTPlatform", "XnuPrelink", "AppleKeyStoreState", "SoftwareAES"]
+paths = ["board.toml", "feeds.toml", "configs/**", "dts/**", "patches/**"]
+inputs = ["Xiaomi XRING O1 (O80), macOS 27.3 (26C5035r) arm64e 16 KiB profile, UniXNU-xring-o1-common, and NativeMaliMetal."]
+configuration = ["schema_version = 2; board.name = jinghu; board.soc = XRING O1; page_size = 16384; Mac17,11 identity with hvg_sysctl per-process vmm-present hiding."]
+procedure = ["Apply patches/upstream/*.patch and patches/xnu/*.patch.", "Select jinghu_macos_defconfig and build kernel, NativeMaliMetalV2 bundle, and trustcache."]
+findings = ["Prelink output requires inner Mach-O subtype @0x8008 patched from 0x80000002 to 0xC0000002 before arm64e POST sealing.", "Non-SEP macOS 27 requires vmm-present=1 for AMFI boot with hvg_sysctl hiding for Apple ID, App Store, AirDrop, locationd, Maps, and Weather."]
+completion = ["Board configuration, DTS, defconfig, and XNU patches build and boot to macOS 27.3 desktop."]
+limits = ["No hardware Apple SEP; BAA attestation is unavailable and some Apple ID keychain credentials require re-authentication."]
+next_action = ["Keep board pins aligned with upstream UniXNU and NativeMaliMetal."]
+
+[[area.evidence]]
+kind = "device"
+reference = "board.toml"
+command = "ioreg -rd1 -c IOPlatformExpertDevice | grep compatible && uname -v"
+revision = "8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46"
+result = "Boot 140 booted macOS 27.3 (26C5035r) on XiaoMi,Xring_o1-o80-pad with SoftwareAES, AppleKeyStoreState, and hvg_sysctl active."
+
+[[area]]
+id = "firmware"
+status = "device-verified"
+components = ["DarwinBoot"]
+paths = ["tools/build_jinghu_uefi_v82_macos.py", "configs/unixnu.toml.example"]
+inputs = ["Project Silicium multi-boot UEFI (Mu-XringO1 v82) embedding UniXNU.efi and DarwinBoot.efi."]
+configuration = ["Loads \\EFI\\UniXNU\\unixnu.toml and payloads directly from UFS ESP (sdc81, 512 MiB FAT32) while preserving Android, Windows 11, and Linux entries."]
+procedure = ["Build or flash Mu-jinghu-v82-macos.img to inactive boot slot and place Payloads + unixnu.toml on ESP."]
+findings = ["Loading kernel and payloads from ESP bypasses the 96 MiB Android boot_a/boot_b partition size limit."]
+completion = ["UEFI boots macOS 27.3 by default with 5s multi-boot menu and zero GPT modification."]
+limits = ["Requires unlocked bootloader and Project Silicium UEFI in Mu-XringO1."]
+next_action = ["Maintain compatibility with O1 multiboot deployer UEFI validation rules."]
+
+[[area.evidence]]
+kind = "device"
+reference = "configs/unixnu.toml.example"
+command = "Boot Mu-jinghu-v82-macos.img -> DarwinBoot.efi -> Payloads/kernel.macho"
+revision = "8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46"
+result = "UEFI v82 loaded Boot 140 kernel.macho (148,504,576 B), gpuaddon, and 36-hash trustcache directly from ESP."
+
+[[area]]
+id = "cpu"
+status = "device-verified"
+components = ["ArmCpu"]
+paths = ["patches/xnu/12-jinghu-platform-sleep.patch", "drivers/JinghuPower/JinghuSleep.cpp"]
+inputs = ["XRING O1 10-core 3-cluster ARMv9.2 AMP CPU (2x X925 + 4x A725 + 4x A520), GIC-700, 24 MHz timebase."]
+configuration = ["cpus=10 smp=1 armcpu-self-ipi=1 armcpu-edge=1 timebase-hz=24000000 timebase-user=1 platform-sleep=1."]
+procedure = ["Compile XNU objects with -D__ARM_AMP__=1 and boot with armcpu-edge=1 so all 10 CPUs complete ml_cpu_init_completed()."]
+findings = ["Enabling armcpu-edge=1 resolves the sched_prim.c:8105 sleep panic (pcs_init_completed=false) and allows PSCI CPU_OFF/CPU_ON across all 9 secondary cores."]
+completion = ["All 10 cores online, AMP Edge scheduling active, and PSCI CPU_OFF/ON sleep-wake verified."]
+limits = ["CPU DVFS relies on firmware/perf tiering rather than full Apple PMGR telemetry."]
+next_action = ["Tune AMP cluster thermal and frequency residency under sustained workloads."]
+
+[[area.evidence]]
+kind = "device"
+reference = "drivers/JinghuPower/JinghuSleep.cpp"
+command = "sysctl hw.ncpu hw.activecpu kern.jinghu_sleep_status"
+revision = "8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46"
+result = "Boot 140 verified hw.ncpu=10, hw.activecpu=10, and 6000 ms PSCI sleep-wake with cpu_off_fail=0."
+
+[[area]]
+id = "memory"
+status = "device-verified"
+components = ["RamBlock"]
+paths = ["dts/jinghu.dts", "patches/xnu/05-xring-o1-pmap-wc-and-sh-inner.patch", "patches/xnu/10-jinghu-pmap-dualbank-wc-flushpoc.patch", "drivers/JinghuRamOverlay/**"]
+inputs = ["12 GiB LPDDR5T dual-bank DRAM (Bank 0 + Bank 1, excluding [0xC0000000..0x100000000) MMIO hole)."]
+configuration = ["owned_memory_size=0x1F4000000 with Bank 0 outside-ranges adopting ~9.35 GiB usable RAM; Normal-NC WC and FlushPoC applied across both DRAM banks."]
+procedure = ["Build dual-bank ADT with tools/build_jinghu_adt.py and apply patches/xnu/10-jinghu-pmap-dualbank-wc-flushpoc.patch."]
+findings = ["UniXNU PR #465 extends Normal-NC write-combining to Bank 0 (is_dram_addr(pa) || pa_valid(pa)) and PR #464 flushes dirty CPU cache lines to PoC on cache-attribute transitions."]
+completion = ["9.35 GiB usable RAM verified stable under multi-app load and GPU/VDEC DMA."]
+limits = ["Memory reserved by TrustZone/firmware remains outside XNU ownership (~2.65 GiB)."]
+next_action = ["Audit Bank 0 DMA coherency with any newly enabled peripherals."]
+
+[[area.evidence]]
+kind = "device"
+reference = "patches/xnu/10-jinghu-pmap-dualbank-wc-flushpoc.patch"
+command = "sysctl hw.memsize && dmesg | grep JINGHU_HB"
+revision = "8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46"
+result = "Boot 140 booted 9.35 GiB dual-bank RAM with pmap PR #464/#465 active and 0 Mali/DMA faults."
+
+[[area]]
+id = "storage"
+status = "device-verified"
+components = ["VerifiedRoot"]
+paths = ["drivers/XringUfs/**", "package/JinghuSourceStorage.cpp", "package/SourceRootBinding.cpp", "tools/macos_ota_esp_fat32.pl"]
+inputs = ["UFS 4.1 LUN2 sdc83 (88.96 GiB) for SHNGROOT v2 + 64 GiB persistent APFS Data, and fenced sdc81 ESP."]
+configuration = ["xring-ufs-data=2 xring-ufs-esp=1 native-source-storage=1 apfs-boot-shim=1; zero GPT modification."]
+procedure = ["Write SHNGROOT v2 + Data seed to sdc83 and use tools/macos_ota_esp_fat32.pl for verified ESP OTA updates."]
+findings = ["Hardware-fenced ESP window enables safe in-OS Wi-Fi OTA flashing of kernel.macho, gpuaddon, and trustcache with 100% SHA-256 readback verification."]
+completion = ["Persistent APFS Data, VerifiedRoot mount, and in-OS ESP OTA updates verified."]
+limits = ["Shares the third-OS partition slot (sdc83) mutually exclusively with Linux."]
+next_action = ["Preserve SHNGROOT/SHNGDATA split compatibility for in-place macOS upgrades."]
+
+[[area.evidence]]
+kind = "device"
+reference = "tools/macos_ota_esp_fat32.pl"
+command = "sudo perl macos_ota_esp_fat32.pl --verify /dev/rdisk4 EFI/UniXNU/Payloads/kernel.macho /tmp/kernel.macho"
+revision = "8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46"
+result = "Boot 140 OTA write and readback SHA-256 verification passed 100% across kernel.macho, gpuaddon, and trustcache."
+
+[[area]]
+id = "display"
+status = "device-verified"
+components = ["GopFramebuffer"]
+paths = ["drivers/JinghuDisplay/**", "drivers/JinghuPower/JinghuAls.cpp", "package/JinghuSourceStorage.cpp"]
+inputs = ["3200x2136 120Hz Dual-DSI2 OLED panel, DPU TBU zero-copy scanout, 14-bit DBV backlight, SensorHub stk3bcx ALS."]
+configuration = ["vsync=120 vsync-fixed=1 als=1; RT pri=81 DPU TBU presenter with transient-failure last-frame hold; CoreBrightness ALS loop."]
+procedure = ["Build libNativeLegacyDisplay.late.a and libJinghuSourceStorage.a with JinghuDisplayPerf, JinghuAls, and ShengAlsHidService."]
+findings = ["SensorHub stk3bcx ALS drives native CoreBrightness smoothly across 0-800 lux; DPU TBU last-frame hold prevents transient black flashes under load."]
+completion = ["120Hz desktop scanout, native brightness slider, and ALS auto-brightness verified on hardware."]
+limits = ["First-boot pre-login screen can still show a black wallpaper and omit automatic on-screen keyboard popup; USB-C DP external output remains staged (jinghu-dp-auto=0)."]
+next_action = ["Investigate pre-login WindowServer wallpaper/accessibility keyboard initialization and test USB-C DP dual display."]
+
+[[area.evidence]]
+kind = "device"
+reference = "drivers/JinghuPower/JinghuAls.cpp"
+command = "sysctl kern.jinghu_als_inject && dmesg | grep JINGHU_HB"
+revision = "8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46"
+result = "120Hz OLED scanout active (dpu=4763) and CoreBrightness ALS loop verified (0 lux -> 64.5 nits, 800 lux -> 361.8 nits, 10 lux -> 200.8 nits)."
+
+[[area]]
+id = "input"
+status = "device-verified"
+components = []
+paths = ["drivers/JinghuTouch/**", "drivers/JinghuPower/JinghuButtons.cpp", "drivers/JinghuPower/JinghuPogo.cpp", "drivers/JinghuPower/JinghuFingerprint.cpp", "drivers/JinghuPower/JinghuSc9625Dock.cpp", "drivers/JinghuPower/NativeHidInput.cpp", "drivers/MinimalAppleACM/**", "scripts/fp/**", "scripts/pen/**"]
+inputs = ["Goodix 7997F SPI9 10-finger touch + Xiaomi Focus Pen M80P (TLV 0x5A), Nanosic WN8030 Pogo keyboard/trackpad, Goodix 3956 side Touch ID, Hall lid sensor, SPMI buttons."]
+configuration = ["touch-hid=1 touch=4 offline-hid-input=1 offline-key-events=1; /private/var/ngpu/libexec union mount for jinghu-biometricd."]
+procedure = ["Build touch/pen/Pogo/ACM drivers into kernel and deploy jinghu-biometricd + JinghuPenHud.swift."]
+findings = ["Restoring kern_exec.o union mount in Boot 139-140 restored native BiometricKit Policy 1 & Policy 2 (KofN type=7) with 2 enrolled fingerprints."]
+completion = ["Multi-touch, 4096-level stylus + magnetic dock HUD, Pogo keyboard/trackpad, Hall lid, buttons, and native Touch ID verified."]
+limits = ["Pre-login on-screen accessibility keyboard still fails to auto-pop on cold boot."]
+next_action = ["Debug pre-login Accessibility virtual keyboard launch before user login."]
+
+[[area.evidence]]
+kind = "device"
+reference = "drivers/MinimalAppleACM/MinimalAppleACMRegistry.c"
+command = "mount | grep libexec && bioutil -c"
+revision = "8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46"
+result = "Boot 140 verified /private/var/ngpu/libexec bindfs union mount and bioutil -c reported User 501: 2 biometric template(s)."
+
+[[area]]
+id = "gpu"
+status = "device-verified"
+components = []
+paths = ["drivers/XringMaliCsf/**", "drivers/NativeMaliMetal/**", "drivers/JinghuVdec/**", "patches/upstream/NativeMaliMetal-jinghu-macos27.patch", "tools/build_jinghu_mali_metal_bundle.py"]
+inputs = ["Immortalis-G925 MC16 (Mali CSF v13), Mesa Panfrost Valhall compiler, NativeMaliMetalV2, and VC9000D hardware video decoder."]
+configuration = ["xring-mali=1 gpu-addon=1 gpu-bundle-system=1 mali-native-v2=1; TILER_OOM 128 MiB growth, AFBC 16x16, hardware CSF reset recovery."]
+procedure = ["Apply patches/upstream/NativeMaliMetal-jinghu-macos27.patch and run tools/build_jinghu_mali_metal_bundle.py."]
+findings = ["Enabling VS/FS buffer VA table materialization at SRT slot 31 eliminated Weather VFX Cmp missing SSA operand shader compile errors, and VC9000D decoded 4K 10-bit HEVC at 71 FPS and 40/40 AVAssetReader frames with 0 timeouts."]
+completion = ["Hardware-accelerated WindowServer/desktop/apps and 4K 10-bit video decode verified with 0 Mali hardware faults."]
+limits = ["Weather app still exhibits block artifacts and Maps 3D VectorKit still renders black on device despite zero kernel Mali faults."]
+next_action = ["Trace Weather VFX and Maps VectorKit render passes in NativeMaliMetalV2 and Panfrost Valhall."]
+
+[[area.evidence]]
+kind = "device"
+reference = "drivers/NativeMaliMetal/NativeMaliMetalV2_macos27.mm"
+command = "dmesg | grep JINGHU_HB"
+revision = "8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46"
+result = "Boot 140 loaded NativeMaliMetalV2 (11,789,940 B) with mali sub=10027 flt=0 and 0 V2_ERR in Weather foreground."
+
+[[area]]
+id = "network"
+status = "device-verified"
+components = []
+paths = ["drivers/JinghuWifi/**", "drivers/JinghuBt/**", "patches/xnu/09-jinghu-hvg-sysctl-vmm-hide.patch"]
+inputs = ["PCIe1 MediaTek MT6639 Wi-Fi 7 (en0), software AWDL (awdl0), and UART3 4Mbps MT6639 Bluetooth (/dev/cu.BLTH)."]
+configuration = ["ethernet=1 xring-pcie=1 wifi-hw-csum=0 bluetooth=1 awdl=1 vmm-hide=wifip2pd,sharingd,rapportd."]
+procedure = ["Extract MT6639 firmware from device Android /vendor/firmware and deploy Type-0 bluetoothd + AirDrop/IDS compat dylibs."]
+findings = ["MT6639 sustains 1201 Mbps 5GHz/80MHz links, airportd scans 25-28 APs, awdl0 comes UP/RUNNING with rapportd hooks, and hvg_sysctl hides VM state from locationd/geod/wifip2pd."]
+completion = ["Wi-Fi 7, Bluetooth (audio + BLE stylus), and AWDL AirDrop stack verified on hardware."]
+limits = ["Wi-Fi geolocation requires real router BSSIDs (randomized mobile hotspots are absent from Apple's location database)."]
+next_action = ["Test multi-device AirDrop transfer throughput and real-router Wi-Fi geolocation."]
+
+[[area.evidence]]
+kind = "device"
+reference = "drivers/JinghuWifi/JinghuAwdlGlue.cpp"
+command = "sudo wdutil info && ifconfig awdl0"
+revision = "8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46"
+result = "en0 linked at 1201.0 Mbps (5g157/80, 25 cached scan APs), awdl0 UP/RUNNING, and locationd logged 0 guest-device bypasses."
+
+[[area]]
+id = "audio"
+status = "device-verified"
+components = []
+paths = ["drivers/JinghuAudio/**"]
+inputs = ["HiFi5 ADSP, 8x Halo DSP speakers (4x CS35L43 + 4x CS35L45), and CS47L92 codec on I2C2 0x1A with 4-mic TDM9 capture."]
+configuration = ["38 RevA silicon errata patches, FLL1HJ locked to AIF1 LRCLK 48kHz, TDM9 4x32-bit 128 BCPF, ShengAudio HAL plugin."]
+procedure = ["Build JinghuAudio.cpp + JinghuHaloDsp.c and install ShengAudio.driver in gpuaddon."]
+findings = ["POST_PMU IN_VU latch unmuting plus FLL1HJ lock enabled balanced full-duplex 4-mic capture concurrently with 8-speaker playback."]
+completion = ["Full-duplex 8-speaker output and 4-mic array input verified on hardware."]
+limits = ["Spatial audio head-tracking is not implemented."]
+next_action = ["Refine acoustic echo cancellation tuning for voice calls."]
+
+[[area.evidence]]
+kind = "device"
+reference = "drivers/JinghuAudio/JinghuAudio.cpp"
+command = "Verify CS47L92 TDM9 4-mic capture and 8-speaker Halo DSP playback (Boot 137d-140)"
+revision = "8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46"
+result = "CS47L92 locked FLL1HJ (fll1=1, irq2=0x0100, in_sts=0x000f), capturing 218/218 periods with balanced 4-mic peaks [105,181,96,88]."
+
+[[area]]
+id = "power"
+status = "device-verified"
+components = []
+paths = ["drivers/JinghuPower/JinghuBattery.cpp", "drivers/JinghuPower/JinghuSleep.cpp", "drivers/JinghuPower/JinghuButtons.cpp", "drivers/JinghuUsb/JinghuUsbXhci.cpp"]
+inputs = ["SC8577 2:1 charge pump (65W/120W Mi-PPS), fuel gauge, SPMI PMIC RTC & power button, GPIO0 Hall lid & FP wake IRQ."]
+configuration = ["platform-sleep=1 armcpu-edge=1; GPIO0 SPI 183 armed for Hall lid (GPIO_010) and FP/power touch (GPIO_005), SPMI power key bit 5 (0x20), WillPowerOn Full-Wake unblank."]
+procedure = ["Build JinghuBattery, JinghuSleep, and JinghuButtons; verify 6s sleep cycle via kern.jinghu_sleep_wake_after=6."]
+findings = ["65W Xiaomi Mi-PPS charger achieved 55.1W steady pumping (17.24V/3.20A, +5853mA @ 34.5C); fixing power-key mask (0x10->0x20) and WillPowerOn unblank completed true platform sleep."]
+completion = ["Battery telemetry, 65W charge-pump fast charging, PMIC RTC persistence, and 10-core true platform sleep verified."]
+limits = ["Deep SoC power-gating beyond PSCI CPU_OFF + WFI is not yet implemented."]
+next_action = ["Measure long-duration overnight idle drain in platform-sleep."]
+
+[[area.evidence]]
+kind = "device"
+reference = "drivers/JinghuPower/JinghuSleep.cpp"
+command = "sudo sysctl -w kern.jinghu_sleep_wake_after=6 && sudo pmset sleepnow && sysctl kern.jinghu_sleep_status"
+revision = "8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46"
+result = "Boot 140 verified entries=1, phase=5, asleep_ms=6000, by=timer, intid=183, cpu_off_fail=0 with 10/10 CPUs resumed."
+
+[[area]]
+id = "packaging"
+status = "device-verified"
+components = []
+paths = ["tools/build_jinghu_legacy_display.py", "tools/build_jinghu_source_storage.py", "tools/build_jinghu_mali_metal_bundle.py", "tools/update_jinghu_trustcache.py", "tools/make_macos27_data_seed_linux.py"]
+inputs = ["Cross-compiled XNU kernel.macho, dual-bank kernel.macho.adt, NGPUADD2 kernel.macho.gpuaddon, 4-module trustcache, and O1-macOSPack release spec."]
+configuration = ["o1_macospack_v1 compliant zip layout with SHA256SUMS.txt, dynamic LBA unixnu.toml template, zero Apple IPSW/OEM firmware blobs, and clean OOBE gate."]
+procedure = ["Assemble ESP payloads and validate with o1_multiboot_deployer scripts/make_pack.py --device jinghu."]
+findings = ["Merging all 36 engineering CDHashes into the 4-module trustcache preserves Touch ID, Bluetooth, audio HAL, Metal bundle, and Apple service compat dylibs together."]
+completion = ["Reproducible O1-macOSPack zip passes check_macospack() and boots on hardware."]
+limits = ["Users must supply their own official UniversalMac_27.3_26C5035r_Restore.ipsw and device Android firmware."]
+next_action = ["Publish O1-macOSPack-jinghu-27.3_26C5035r-v1.0.0.zip on GitHub Releases."]
+
+[[area.evidence]]
+kind = "device"
+reference = "tools/build_jinghu_mali_metal_bundle.py"
+command = "python3 tools/build_jinghu_mali_metal_bundle.py && perl tools/macos_ota_esp_fat32.pl --verify ..."
+revision = "8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46"
+result = "Built, sealed, merged 36 TrustCache CDHashes, and verified Boot 140 payloads live on jinghu."
+
+[[area]]
+id = "diagnostics"
+status = "device-verified"
+components = []
+paths = ["patches/xnu/01-violin-ramoops-console-psci.patch", "drivers/JinghuPower/JinghuFpSysctl.c", "drivers/JinghuPower/JinghuNpu.cpp", "scripts/status/JinghuStatus.swift", "scripts/od/**"]
+inputs = ["0xA0040000 persistent RAMOOPS console, sysctl telemetry (sleep/ALS/FP/NPU/DP), and JinghuStatus.app menu-bar companion."]
+configuration = ["violin_ramoops=1 with automatic DBGC header self-healing in JinghuSleep.cpp and live kern.jinghu_ramoops_tail readout."]
+procedure = ["Inspect kern.jinghu_ramoops_tail after panic/reboot and monitor hardware telemetry via JinghuStatus.app."]
+findings = ["RAMOOPS header self-healing reliably captures early kernel panics even after hard 0% battery cutoffs; VIP9000 NPU Stage 3 RO telemetry reports vring CRC=0x501bd0a6."]
+completion = ["Persistent RAMOOPS, live sysctl diagnostics, and JinghuStatus.app verified on hardware."]
+limits = ["VIP9000 NPU Stage 4/5 NNRT compute execution is still in progress."]
+next_action = ["Add NPU M3 firmware power-domain bringup for Stage 4/5 inference."]
+
+[[area.evidence]]
+kind = "device"
+reference = "scripts/status/JinghuStatus.swift"
+command = "sysctl kern.jinghu_ramoops_tail kern.jinghu_fp_status kern.jinghu_sleep_status"
+revision = "8dbf1fa9b58ef845ef46d8b6becab4a62fdb6a46"
+result = "Boot 140 verified healthy RAMOOPS header (sig=0x43474244), live sysctl telemetry, and JinghuStatus.app menu-bar daemon."

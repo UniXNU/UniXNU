@@ -248,12 +248,12 @@ typedef enum {
 } UNIXNU_LAYOUT;
 
 //
-// [ui] theme: default (upstream UniXNU boot menu) or oc-like (TUI card with
-// pixel wordmark and Silkscreen/Fusion Pixel/Spleen bitmap fonts).
+// [ui] theme: default, oc-like (TUI cards), or grub (monochrome text grid).
 //
 typedef enum {
   UniXNUThemeDefault,
-  UniXNUThemeOcLike
+  UniXNUThemeOcLike,
+  UniXNUThemeGrub
 } UNIXNU_THEME;
 
 #define UNIXNU_PORTRAIT_BELOW_DEFAULT  800   ///< width/height in thousandths.
@@ -543,6 +543,7 @@ typedef struct {
   UINTN                           ContentTop;       ///< Top of the plugin content region.
   UINTN                           ContentBottom;    ///< Bottom of the plugin content region.
   UINTN                           VisibleRows;
+  UINTN                           FirstVisible;     ///< First entry in a scrolling GRUB-style menu.
   UINTN                           TextColumns;      ///< Text mode only.
   UINTN                           TextRows;
   CHAR16                          Info[96];         ///< Injection summary line.

@@ -26,7 +26,7 @@ paths = [
   "configs/**",
   ".gitignore",
   ".github/**",
-]
+ "docs/abi/**", "docs/bootstrap-from-scratch.md",]
 inputs = [
   "Device identity: bootloader version (fastboot getvar version-bootloader), ro.product.device, ro.board.platform and the SoC revision reported by /proc/cpuinfo.",
   "The stock boot image (boot.img) and the device tree it carries, as the reference for the board's memory node and reserved regions.",
@@ -59,7 +59,7 @@ next_action = [
   "Take the three configuration inputs from the tablet and replace the REQUIRED_ values and zero ranges in board.toml and dts/tb9707f.dts.",
 ]
 evidence = [
-  { kind = "device", reference = "docs/b513-hardware-verification.md", command = "fastboot flash boot_b boot-y700-v0.6-b513.img && fastboot reboot", revision = "7cabd661686815a054491eb6dea0cc40cb29dffc", result = "Format 2 board.toml, defconfig, DTS, XnuPrelink, wildcard sandbox grant, and master_cpu sleep bind verified on TB-9707F through b515." },
+  { kind = "device", reference = "docs/b513-hardware-verification.md", command = "fastboot flash boot_b boot-y700-v0.6-b513.img && fastboot reboot", revision = "7cabd661686815a054491eb6dea0cc40cb29dffc", result = "Format 2 board.toml, defconfig (plus Stage-0 tb9707f_bringup_defconfig & docs/bootstrap-from-scratch.md), DTS, XnuPrelink, wildcard sandbox grant, master_cpu sleep bind, cpufreq=3, bluetooth=1, async motionWake, and zzyl/zzym/zzyn Darwin 23 compat XNU patches verified on TB-9707F through b754." },
 ]
 
 [[area]]

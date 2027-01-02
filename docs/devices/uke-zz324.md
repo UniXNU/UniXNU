@@ -6,7 +6,7 @@
 
 Xiaomi Pad 7 \(SM7675/cliffs\) port: format-2 repository migration verified by from-scratch kernel builds; the shared patch set is fully upstream-aligned \(73 patches, four-layer chain\); the bring-up runs through GPU mode 9, a real on-screen UI and touch scanning, with host-only migration verification on 2026-10-28. On 2026-11-11 the board moved to a fork-owned thin macOS 27.3 \(26C5035r\) profile, \`macos-27.3-uke\`; the areas below still describe measurements taken on the macOS 26.5.2 \(25F84\) profile unless an entry says otherwise.
 
-Source record: [porting.toml](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/porting.toml), `fe7bfe1e0c88c7974f98d33a9271acc6076c1531`.
+Source record: [porting.toml](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/porting.toml), `edde9a8454511cccba0e64cff1b72d5c912b8279`.
 
 This page is generated from the device record.
 
@@ -74,9 +74,9 @@ Components: `ArmDTPlatform`, `ArmCpu`, `SoftwareAES`, `XnuPrelink`.
 
 ### Evidence {#configuration-evidence}
 
-- `host`: [schema\_version 2 resolves with 23 component specs, 37 modules and a 68-entry patch order](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/board.toml)
+- `host`: [schema\_version 2 resolves with 23 component specs, 37 modules and a 68-entry patch order](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/board.toml)
   Command: <code>./unixnu status --json -D ../UniXNU-uke-format2</code>. Revision: `23c2926941405e7df8097a6bca6ee8348a39c787`.
-- `source`: [the validated patch set in application order, shared entries prefixed arch:](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/patches/xnu/series)
+- `source`: [the validated patch set in application order, shared entries prefixed arch:](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/patches/xnu/series)
 
 ## Firmware and boot {#firmware}
 
@@ -117,9 +117,9 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `device`: [the firmware menu and the uke boot entry run on hardware through the bring-up images](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/PROGRESS.md)
+- `device`: [the firmware menu and the uke boot entry run on hardware through the bring-up images](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/PROGRESS.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `c77d613dc91fb54479242aa5d5902c48662b80d7`.
-- `host`: [SILICIUM\_UEFI.fd builds 3,145,728 bytes with the board defines](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/board.toml)
+- `host`: [SILICIUM\_UEFI.fd builds 3,145,728 bytes with the board defines](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/board.toml)
   Command: <code>./unixnu build firmware --skip-preflight --uefi ../uefi-uke -D ../UniXNU-uke-format2</code>. Revision: `4f4bf7e1f4ad56743562777becd7ac7d6714216c`.
 
 ## CPU and interrupts {#cpu}
@@ -160,7 +160,7 @@ Components: `ArmCpu`, `ArmDTPlatform`, `ArmVirtPlatform`.
 
 ### Evidence {#cpu-evidence}
 
-- `device`: [SMP boots with the SPI-IPI path; single-CPU profile stable past t=877s](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/PROGRESS.md)
+- `device`: [SMP boots with the SPI-IPI path; single-CPU profile stable past t=877s](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/PROGRESS.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `c77d613dc91fb54479242aa5d5902c48662b80d7`.
 
 ## Memory and DMA {#memory}
@@ -202,9 +202,9 @@ Components: `RamBlock`.
 
 ### Evidence {#memory-evidence}
 
-- `device`: [UKE MEM \~1.11M 4K pages with free \~645 MiB; no jetsam past t=538s where earlier runs died at \~500s](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/PROGRESS.md)
+- `device`: [UKE MEM \~1.11M 4K pages with free \~645 MiB; no jetsam past t=538s where earlier runs died at \~500s](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/PROGRESS.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `c77d613dc91fb54479242aa5d5902c48662b80d7`.
-- `host`: [the generated ADT matches the make-uke-adt.py baseline: identical chosen, cpus, defaults, pram and gmu-memory](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/board.toml)
+- `host`: [the generated ADT matches the make-uke-adt.py baseline: identical chosen, cpus, defaults, pram and gmu-memory](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/board.toml)
   Command: <code>python3 scripts/make-uke-adt.py (baseline diff)</code>. Revision: `23c2926941405e7df8097a6bca6ee8348a39c787`.
 
 ## Storage and root {#storage}
@@ -257,7 +257,7 @@ Components: `ShengUfs`, `RamBlock`, `VirtioMmioBlock`, `VirtioMmioConsole`, `Ver
 
 ### Evidence {#storage-evidence}
 
-- `device`: [UFS root boots and the owner Data volume mounts on hardware](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/PROGRESS.md)
+- `device`: [UFS root boots and the owner Data volume mounts on hardware](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/PROGRESS.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `c77d613dc91fb54479242aa5d5902c48662b80d7`.
 
 ## Display {#display}
@@ -335,21 +335,21 @@ Components: `GopFramebuffer`, `NativeUfs`.
 
 ### Evidence {#display-evidence}
 
-- `device`: [real UI on screen: white lock screen, home indicator and the swipe prompt; then v3 presents only resolved overlay surfaces](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/GPU-PORT.md)
+- `device`: [real UI on screen: white lock screen, home indicator and the swipe prompt; then v3 presents only resolved overlay surfaces](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/GPU-PORT.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `c77d613dc91fb54479242aa5d5902c48662b80d7`.
-- `device`: [the verified gpu-framepresent v2/v3 argument set \(recorded from uke-port/releases/2026-10-24-gpu-framepresent-v3/README.md\), now restored in board.toml](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/GPU-PORT.md)
+- `device`: [the verified gpu-framepresent v2/v3 argument set \(recorded from uke-port/releases/2026-10-24-gpu-framepresent-v3/README.md\), now restored in board.toml](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/GPU-PORT.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `ad87339f293a0e55c4a5be25188bdfca8ecea700`.
-- `source`: [kernel\_args carry that set; the joined boot-args string is 881 bytes, under the 1000-byte limit](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/board.toml)
-- `source`: [A1/A2 register map: DTS block offsets, MDP-relative anchors, SSPP/CTL/INTF/PP/LM registers, dispcc/GCC clocks, GDSC, apps\_smmu SIDs, stock init sequence with source lines](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/dts-reference/mdss-cliffs-map.md)
-- `source`: [M1 gate: DTS anchors, stock register defines, NativeUfs window symbols and the built DpuProbe.o all pass \(source-only and archive checks\); a deliberately wrong kVig constant turns it red](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/scripts/check-dpu-probe-host.py)
-- `source`: [A3/C1/B2/C2/C3 implementation and the test ladder; boot identical to framepresent4](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/DPU-PORT.md)
-- `device`: [M1 PASS: UKE DPU probe=1 snapshot shows GOP e3940000 3200x2136, VIG0/VIG1 1600x2136, 120 Hz, display SMMU bank 2 CBAR type 1 / SCTLR 0xe0](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/DPU-PORT.md)
+- `source`: [kernel\_args carry that set; the joined boot-args string is 881 bytes, under the 1000-byte limit](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/board.toml)
+- `source`: [A1/A2 register map: DTS block offsets, MDP-relative anchors, SSPP/CTL/INTF/PP/LM registers, dispcc/GCC clocks, GDSC, apps\_smmu SIDs, stock init sequence with source lines](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/dts-reference/mdss-cliffs-map.md)
+- `source`: [M1 gate: DTS anchors, stock register defines, NativeUfs window symbols and the built DpuProbe.o all pass \(source-only and archive checks\); a deliberately wrong kVig constant turns it red](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/scripts/check-dpu-probe-host.py)
+- `source`: [A3/C1/B2/C2/C3 implementation and the test ladder; boot identical to framepresent4](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/DPU-PORT.md)
+- `device`: [M1 PASS: UKE DPU probe=1 snapshot shows GOP e3940000 3200x2136, VIG0/VIG1 1600x2136, 120 Hz, display SMMU bank 2 CBAR type 1 / SCTLR 0xe0](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/DPU-PORT.md)
   Command: <code>fastboot boot vendor_boot_uke_dpu_a3.img</code>. Revision: `3c65101d7ce614a3c2520c4fb5c2b5ac2dd42657`.
-- `device`: [M2/C3 PASS: redirecting VIG0/VIG1 to gop+0x800000 \(1600x1068, stride 0x3200\) drew red/green/blue/checker correctly for 2 s each, src0 readback e4140000, auto-restore; low-DRAM e5400000 shows gray \(outside the display-readable GOP range\)](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/DPU-PORT.md)
+- `device`: [M2/C3 PASS: redirecting VIG0/VIG1 to gop+0x800000 \(1600x1068, stride 0x3200\) drew red/green/blue/checker correctly for 2 s each, src0 readback e4140000, auto-restore; low-DRAM e5400000 shows gray \(outside the display-readable GOP range\)](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/DPU-PORT.md)
   Command: <code>fastboot boot vendor_boot_uke_dpu_c3c.img</code>. Revision: `3c65101d7ce614a3c2520c4fb5c2b5ac2dd42657`.
-- `device`: [B2 PASS: stage-1 window state=80000002 on bank 2; test=3 mapped a 27.3 MB BGRA buffer at IOVA 0x10000000 and the DPU scanned it \(latch 1196 us\); fix was Linux arm-smmu SCTLR 0x10e7 / TCR 0x803519 / TCR2 0x38015 with a 4xL2 2MB-block table; the S2CR bypass experiment b2v4 crashed and was reverted](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/DPU-PORT.md)
+- `device`: [B2 PASS: stage-1 window state=80000002 on bank 2; test=3 mapped a 27.3 MB BGRA buffer at IOVA 0x10000000 and the DPU scanned it \(latch 1196 us\); fix was Linux arm-smmu SCTLR 0x10e7 / TCR 0x803519 / TCR2 0x38015 with a 4xL2 2MB-block table; the S2CR bypass experiment b2v4 crashed and was reverted](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/DPU-PORT.md)
   Command: <code>fastboot boot vendor_boot_uke_dpu_b2v8.img</code>. Revision: `3c65101d7ce614a3c2520c4fb5c2b5ac2dd42657`.
-- `device`: [D1b PASS: presentBase maps each BGRA IOSurface into a stage-1 window slot and flips VIG0/VIG1 with no CPU copy; user reports clearly smoother \~10 fps and mostly correct output, with artifacts in some scenes \(suspect GPU in-flight surface reuse; next: fence or one-swap delay\)](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/DPU-PORT.md)
+- `device`: [D1b PASS: presentBase maps each BGRA IOSurface into a stage-1 window slot and flips VIG0/VIG1 with no CPU copy; user reports clearly smoother \~10 fps and mostly correct output, with artifacts in some scenes \(suspect GPU in-flight surface reuse; next: fence or one-swap delay\)](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/DPU-PORT.md)
   Command: <code>fastboot boot vendor_boot_uke_dpu_d1b.img</code>. Revision: `3c65101d7ce614a3c2520c4fb5c2b5ac2dd42657`.
 
 ## Input {#input}
@@ -391,7 +391,7 @@ Components: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### Evidence {#input-evidence}
 
-- `device`: [UKE TCH: scanning v11 pid5993 60x40 with hb/drv/rpt counters advancing](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/TOUCH-PORT.md)
+- `device`: [UKE TCH: scanning v11 pid5993 60x40 with hb/drv/rpt counters advancing](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/TOUCH-PORT.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `c77d613dc91fb54479242aa5d5902c48662b80d7`.
 
 ## GPU {#gpu}
@@ -433,9 +433,9 @@ Components: `Adreno740`, `AdrenoMetal`, `AdrenoFirmware`, `AdrenoPM4`, `ArmSmmu4
 
 ### Evidence {#gpu-evidence}
 
-- `device`: [mode 9 passes with the kernel Metal publish \(M ... s5/0 r1\) and the user stream heartbeat F0 r3b/3b G0 q3 u0](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/GPU-PORT.md)
+- `device`: [mode 9 passes with the kernel Metal publish \(M ... s5/0 r1\) and the user stream heartbeat F0 r3b/3b G0 q3 u0](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/GPU-PORT.md)
   Command: <code>fastboot boot vendor_boot_uke_gpu_m9l.img</code>. Revision: `c77d613dc91fb54479242aa5d5902c48662b80d7`.
-- `host`: [the gen71100 firmware triplet hashes match the board pins](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/proprietary-files.txt)
+- `host`: [the gen71100 firmware triplet hashes match the board pins](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/proprietary-files.txt)
   Command: <code>sha256sum .cache/firmware/uke-gpu/*</code>. Revision: `23c2926941405e7df8097a6bca6ee8348a39c787`.
 
 ## Network {#network}
@@ -474,7 +474,7 @@ Components: `Ath12kWifi`.
 
 ### Evidence {#network-evidence}
 
-- `device`: [WCN6750 Wi-Fi 6E connects and passes SSH/ICMP traffic on Xiaomi Pad 7 \(uke\) running macOS 27.3 native 16K](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/README.md)
+- `device`: [WCN6750 Wi-Fi 6E connects and passes SSH/ICMP traffic on Xiaomi Pad 7 \(uke\) running macOS 27.3 native 16K](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/README.md)
   Command: <code>ifconfig en0 &amp;&amp; ping -c 3 &lt;gateway&gt;</code>. Revision: `2863764854222f2e65e497041d5723b2fa4144a0`.
 
 ## Audio {#audio}
@@ -552,7 +552,7 @@ Components: `Adreno740`, `AppleKeyStoreState`.
 
 ### Evidence {#power-evidence}
 
-- `device`: [mode 8 passes: GX off/on with the perf vote and the H0.. heartbeat every 2 s](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/GPU-PORT.md)
+- `device`: [mode 8 passes: GX off/on with the perf vote and the H0.. heartbeat every 2 s](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/GPU-PORT.md)
   Command: <code>fastboot boot vendor_boot_uke_gpu_m8.img</code>. Revision: `c77d613dc91fb54479242aa5d5902c48662b80d7`.
 
 ## Image assembly {#packaging}
@@ -608,15 +608,15 @@ Components: `DarwinBoot`, `XnuPrelink`, `VerifiedRoot`.
 
 ### Evidence {#packaging-evidence}
 
-- `host`: [payload.img 80 MiB with the UKEESP volume and boot.img 1,515,520 bytes over the stock vendor\_boot DTB](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/board.toml)
+- `host`: [payload.img 80 MiB with the UKEESP volume and boot.img 1,515,520 bytes over the stock vendor\_boot DTB](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/board.toml)
   Command: <code>./unixnu build payload &amp;&amp; ./unixnu bootimg --uefi ../uefi-uke --dtb ../uke-port/data/vendor_boot.dtb --ramdisk none</code>. Revision: `4f4bf7e1f4ad56743562777becd7ac7d6714216c`.
-- `device`: [the fmt2 test image booted to userland on hardware with the recovered platform seed and the Data seed handoff](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/GPU-PORT.md)
+- `device`: [the fmt2 test image booted to userland on hardware with the recovered platform seed and the Data seed handoff](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/GPU-PORT.md)
   Command: <code>fastboot flash boot_a vendor_boot_a &amp;&amp; fastboot set_active a &amp;&amp; fastboot reboot</code>. Revision: `bdb1af9a7100367cde283ff5408681de8fbbcfe3`.
-- `host`: [PASS: deps, preflight and the patch series of macos-27.3-uke resolve; 144 patches, configuration uke-macos\_defconfig, exit 0](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/board.toml)
+- `host`: [PASS: deps, preflight and the patch series of macos-27.3-uke resolve; 144 patches, configuration uke-macos\_defconfig, exit 0](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/board.toml)
   Command: <code>./scripts/package.sh --check --os macos-27.3-uke</code>. Revision: `63b8618b4d95e2c7d2c8821eab174a234e2d260d`.
-- `host`: [PASS: deps, preflight and the patch series of macos-27.3-26C5035r resolve; 110 patches, configuration uke\_defconfig, exit 0](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/board.toml)
+- `host`: [PASS: deps, preflight and the patch series of macos-27.3-26C5035r resolve; 110 patches, configuration uke\_defconfig, exit 0](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/board.toml)
   Command: <code>./scripts/package.sh --check --os macos-27.3-26C5035r</code>. Revision: `63b8618b4d95e2c7d2c8821eab174a234e2d260d`.
-- `source`: [byte-identical to UniXNU templates/package.sh \(sha256 f7b8e3ea043058b9c61d5b45c32b8e7669a85737c89d55d404957c3b43ec4aab, 17 lines, mode 755\)](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/scripts/package.sh)
+- `source`: [byte-identical to UniXNU templates/package.sh \(sha256 f7b8e3ea043058b9c61d5b45c32b8e7669a85737c89d55d404957c3b43ec4aab, 17 lines, mode 755\)](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/scripts/package.sh)
 
 ## Diagnostics {#diagnostics}
 
@@ -657,9 +657,9 @@ Components: `AppleKeyStoreState`, `XnuPrelink`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `device`: [the panic screen and last-panic line read back from the reserved pram log on hardware](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/RECOVERY-LOG.md)
+- `device`: [the panic screen and last-panic line read back from the reserved pram log on hardware](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/RECOVERY-LOG.md)
   Command: <code>fastboot boot boot.img</code>. Revision: `c77d613dc91fb54479242aa5d5902c48662b80d7`.
-- `host`: [kernel, payload and boot images build end to end at the format-2 output path](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/board.toml)
+- `host`: [kernel, payload and boot images build end to end at the format-2 output path](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/board.toml)
   Command: <code>./unixnu build kernel &amp;&amp; ./unixnu build payload &amp;&amp; ./unixnu bootimg</code>. Revision: `4f4bf7e1f4ad56743562777becd7ac7d6714216c`.
 
 ## arm64e-capability {#arm64e-capability}
@@ -714,14 +714,14 @@ Components: `AppleKeyStoreState`, `XnuPrelink`.
 
 ### Evidence {#arm64e-capability-evidence}
 
-- `device`: [8/8 CPUs report paca and pacg \(3x Cortex-X4, 4x Cortex-A720, 1x Cortex-A520\); architected QARMA3 address and generic authentication; CONFIG\_ARM64\_PTR\_AUTH=y and CONFIG\_ARM64\_PTR\_AUTH\_KERNEL=y; Running under Gunyah hypervisor 51/v1](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/ARM64E-PORT.md)
+- `device`: [8/8 CPUs report paca and pacg \(3x Cortex-X4, 4x Cortex-A720, 1x Cortex-A520\); architected QARMA3 address and generic authentication; CONFIG\_ARM64\_PTR\_AUTH=y and CONFIG\_ARM64\_PTR\_AUTH\_KERNEL=y; Running under Gunyah hypervisor 51/v1](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/ARM64E-PORT.md)
   Command: <code>adb shell 'grep -m1 Features /proc/cpuinfo'</code>. Revision: `c2b06127ee439d8fbc9f59ced40061a373ff064a`.
-- `device`: [cores=8 pacia\_changed=8 autia\_restored=8; 0x20023c -&gt; 0x68fe000020023c -&gt; 0x20023c on every core](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/scripts/check-arm64e-pac.c)
+- `device`: [cores=8 pacia\_changed=8 autia\_restored=8; 0x20023c -&gt; 0x68fe000020023c -&gt; 0x20023c on every core](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/scripts/check-arm64e-pac.c)
   Command: <code>adb shell /data/local/tmp/pac_rt</code>. Revision: `c2b06127ee439d8fbc9f59ced40061a373ff064a`.
-- `host`: [the pinned kernelcache.release.mac17g \(sha256 697e01d6…\) decompresses to a Mach-O with cputype 0x0100000c, subtype 0xc0000002 - CPU\_SUBTYPE\_ARM64E with the PTRAUTH ABI flag - so board.toml can only resolve an arm64e profile](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/board.toml)
+- `host`: [the pinned kernelcache.release.mac17g \(sha256 697e01d6…\) decompresses to a Mach-O with cputype 0x0100000c, subtype 0xc0000002 - CPU\_SUBTYPE\_ARM64E with the PTRAUTH ABI flag - so board.toml can only resolve an arm64e profile](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/board.toml)
   Command: <code>python3 -c 'import struct; d=open(path, "rb").read(32); print(hex(struct.unpack_from("&lt;I", d, 8)[0]))'</code>. Revision: `c2b06127ee439d8fbc9f59ced40061a373ff064a`.
-- `device`: [requirement 3 at EL1, indirect only: the arm64e kernel executes at EL1 far enough to format and print a platform-error panic with its esr, far and pc \(b127: esr 0x96000010, pc 0xfffffff00c0321e4 = \_uke\_gic\_arm\_cpu+0x2c0\). This is not the requirement's acceptance test and is recorded as unverified for it](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/STATE.md)
+- `device`: [requirement 3 at EL1, indirect only: the arm64e kernel executes at EL1 far enough to format and print a platform-error panic with its esr, far and pc \(b127: esr 0x96000010, pc 0xfffffff00c0321e4 = \_uke\_gic\_arm\_cpu+0x2c0\). This is not the requirement's acceptance test and is recorded as unverified for it](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/STATE.md)
   Command: <code>fastboot boot work/flash/boot-round-b127-noufslog.img</code>. Revision: `63b8618b4d95e2c7d2c8821eab174a234e2d260d`.
-- `source`: [the per-requirement status this area states: rows 1-2 supply the EL1 execution evidence, row 10 the arm64e authenticated-pointer stub, and the missing APGAKey write plus the missing EL1 PACIA/AUTIA round trip are carried as unverified rather than as results](https://github.com/zz324/UniXNU-uke-clean-16k/blob/fe7bfe1e0c88c7974f98d33a9271acc6076c1531/docs/PROBLEMS.md)
+- `source`: [the per-requirement status this area states: rows 1-2 supply the EL1 execution evidence, row 10 the arm64e authenticated-pointer stub, and the missing APGAKey write plus the missing EL1 PACIA/AUTIA round trip are carried as unverified rather than as results](https://github.com/zz324/UniXNU-uke-clean-16k/blob/edde9a8454511cccba0e64cff1b72d5c912b8279/docs/PROBLEMS.md)
 
 </div>

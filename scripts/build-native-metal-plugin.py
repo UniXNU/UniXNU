@@ -18,6 +18,7 @@ import hashlib
 import io
 import json
 import os
+import shlex
 from pathlib import Path
 import plistlib
 import re
@@ -315,6 +316,9 @@ def compiler_flag_sets(sdk: str, debug: bool = False, target: str = DEFAULT_TARG
     """
     triple = TARGET_CONFIG[target]['triple']
     base = ['-target', triple, '-isysroot', sdk]
+    extra_arch = shlex.split(os.environ.get('NM_ARCH_FLAGS', ''))
+    if extra_arch:
+        base.extend(extra_arch)
     if debug:
         dbg = [*base, '-O2', '-g', '-fstack-protector-strong']
         return list(dbg), list(dbg), list(dbg)
@@ -631,12 +635,117 @@ def air_compiler_build_id(source: Path) -> str:
     return digest.hexdigest()[:16]
 
 
+def _is_u32(val: object) -> bool:
+    return isinstance(val, int) and not isinstance(val, bool) and 0 <= val <= 0xFFFFFFFF
+
+
+def _validate_fc_manifest_entry(entry: object, path: Path, idx: int) -> None:
+    require(isinstance(entry, dict) and bool(entry),
+            f'--fc-manifest {path}: entry {idx} must be a non-empty JSON object')
+    fn = ''
+    metallib_sha256 = ''
+    for key, val in entry.items():
+        if key == 'metallib_sha256':
+            require(isinstance(val, str), f'--fc-manifest {path}: entry {idx} "metallib_sha256" must be a string')
+            metallib_sha256 = val.lower()
+        elif key in ('fn', 'function_name'):
+            require(isinstance(val, str), f'--fc-manifest {path}: entry {idx} "{key}" must be a string')
+            fn = val
+        elif key == 'flags':
+            require(_is_u32(val), f'--fc-manifest {path}: entry {idx} "flags" must be a uint32')
+        elif key == 'local_size':
+            require(isinstance(val, list) and len(val) == 3 and all(_is_u32(x) for x in val),
+                    f'--fc-manifest {path}: entry {idx} "local_size" must be a list of 3 uint32 values')
+        elif key == 'fcs':
+            require(isinstance(val, list), f'--fc-manifest {path}: entry {idx} "fcs" must be a list')
+            for fc_idx, fc in enumerate(val):
+                require(
+                    isinstance(fc, list) and len(fc) == 3 and _is_u32(fc[0]) and _is_u32(fc[1])
+                    and isinstance(fc[2], str) and len(fc[2]) % 2 == 0 and len(fc[2]) <= 32
+                    and all(c in '0123456789abcdefABCDEF' for c in fc[2]),
+                    f'--fc-manifest {path}: entry {idx} fcs[{fc_idx}] must be [u32, u32, hex<=32]',
+                )
+    require(bool(fn), f'--fc-manifest {path}: entry {idx} missing non-empty "fn" or "function_name"')
+    require(metallib_sha256 == '*' or len(metallib_sha256) == 64,
+            f'--fc-manifest {path}: entry {idx} "metallib_sha256" must be "*" or 64 characters')
+
+
+def validate_fc_manifest(path: Path) -> bytes:
+    """Validate an --fc-manifest file (JSON array, {"entries":[...]}, or JSONL) and return its raw bytes."""
+    path = Path(path)
+    require(path.exists(), f'--fc-manifest file not found: {path}')
+    require(path.is_file(), f'--fc-manifest must be a regular file: {path}')
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        require(False, f'Cannot read --fc-manifest {path}: {exc}')
+    try:
+        text = raw.decode('utf-8')
+    except UnicodeDecodeError as exc:
+        require(False, f'--fc-manifest is not valid UTF-8 ({path}): {exc}')
+
+    decoder = json.JSONDecoder()
+    n = len(text)
+    pos = 0
+    while pos < n and text[pos] in ' \t\r\n':
+        pos += 1
+    if pos >= n:
+        return raw
+
+    first = text[pos]
+    if first == '[':
+        try:
+            arr, end = decoder.raw_decode(text, pos)
+        except json.JSONDecodeError as exc:
+            require(False, f'--fc-manifest {path}: invalid JSON array: {exc}')
+        require(not text[end:].strip(), f'--fc-manifest {path}: unexpected trailing content after JSON array')
+        require(isinstance(arr, list), f'--fc-manifest {path}: expected JSON array')
+        for idx, entry in enumerate(arr):
+            _validate_fc_manifest_entry(entry, path, idx)
+        return raw
+
+    if first == '{':
+        try:
+            first_obj, end = decoder.raw_decode(text, pos)
+        except json.JSONDecodeError as exc:
+            require(False, f'--fc-manifest {path}: invalid JSON object: {exc}')
+        if isinstance(first_obj, dict) and first_obj and next(iter(first_obj)) == 'entries':
+            require(not text[end:].strip(), f'--fc-manifest {path}: unexpected trailing content after wrapper object')
+            entries = first_obj['entries']
+            require(isinstance(entries, list), f'--fc-manifest {path}: "entries" must be a JSON array')
+            for idx, entry in enumerate(entries):
+                _validate_fc_manifest_entry(entry, path, idx)
+            return raw
+
+        _validate_fc_manifest_entry(first_obj, path, 0)
+        idx = 1
+        pos = end
+        while True:
+            while pos < n and text[pos] in ' \t\r\n':
+                pos += 1
+            if pos >= n:
+                break
+            require(text[pos] == '{', f'--fc-manifest {path}: entry {idx} must be a JSON object')
+            try:
+                obj, pos = decoder.raw_decode(text, pos)
+            except json.JSONDecodeError as exc:
+                require(False, f'--fc-manifest {path}: invalid JSONL object at entry {idx}: {exc}')
+            _validate_fc_manifest_entry(obj, path, idx)
+            idx += 1
+        return raw
+
+    require(False, f'--fc-manifest {path}: expected JSON array, {{"entries":[...]}}, or JSONL objects')
+    return raw
+
+
 def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: Path,
                                       tools: dict, explicit_os_root: Path | None,
                                       seed_cache_dir: Path = DEFAULT_SEED_CACHE_DIR,
                                       framework_relpaths: tuple[str, ...] = CORE_DESKTOP_FRAMEWORK_RELPATHS,
-                                      require_explicit_os_root: bool = False) -> Path | None:
+                                      require_explicit_os_root: bool = False,
+                                      fc_manifest: Path | None = None) -> Path | None:
     """Build or reuse a deterministic .nmir3 seed tar.gz for the configured OS frameworks."""
+    fc_manifest_bytes = validate_fc_manifest(fc_manifest) if fc_manifest is not None else None
     air_dir = source / 'cpp/air-to-nir'
     precomp_cpp = air_dir / 'tools/nm_air_precompile.cpp'
     air_srcs = sorted((air_dir / 'src').glob('*.cpp')) if (air_dir / 'src').is_dir() else []
@@ -691,6 +800,11 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
         seed_key_hasher.update('\n'.join(specialized).encode())
         for digest in sorted(slices_by_sha):
             seed_key_hasher.update(digest.encode())
+        fc_manifest_sha256 = None
+        if fc_manifest_bytes is not None:
+            fc_manifest_sha256 = hashlib.sha256(fc_manifest_bytes).hexdigest()
+            seed_key_hasher.update(b'\0fc-manifest\0')
+            seed_key_hasher.update(fc_manifest_bytes)
         seed_key = seed_key_hasher.hexdigest()
 
         seed_cache_dir.mkdir(parents=True, exist_ok=True)
@@ -748,11 +862,13 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
                 work_items += [(rel_path, sp, f'{k}/{shards}') for k in range(shards)]
 
             clean_env = clean_compiler_env()
+            clean_env.pop('NM_AIR_FC_MANIFEST', None)
+            fc_manifest_args = ['--fc-manifest', str(fc_manifest)] if fc_manifest is not None else []
 
             def _compile_slice(item):
                 rel_path, sp, shard = item
                 out = subprocess.check_output(
-                    [str(worker), str(sp), '--cache-dir', str(out_cache), '--fs-desc-set-1', '--shard', shard,
+                    [str(worker), str(sp), '--cache-dir', str(out_cache), '--fs-desc-set-1', '--shard', shard, *fc_manifest_args,
                      *[a for m in fc_manifests for a in ('--fc-manifest', str(m))]],
                     text=True, env=clean_env,
                 )
@@ -789,6 +905,8 @@ def ensure_desktop_seed_air_cache_tar(source: Path, mesa_src: Path, mesa_host: P
                 'tar_gz_bytes': tmp_tar.stat().st_size,
                 'libraries': [{'path': rel, **rep} for rel, rep in summaries],
             }
+            if fc_manifest_sha256 is not None:
+                summary_doc['fc_manifest_sha256'] = fc_manifest_sha256
             (seed_cache_dir / f'air-cache-{seed_key[:16]}.json').write_text(json.dumps(summary_doc, indent=2) + '\n')
             os.replace(tmp_tar, cached_tar)
             print(f'Built macOS 27 desktop .nmir3 seed archive ({len(nmir3_files)} entries, '
@@ -861,7 +979,7 @@ def check_env(mesa_arm64e: Path, mesa_src: Path, target: str = DEFAULT_TARGET):
     # 3. llvm-objcopy + codesign + rust-pac-rewrite.py
     objcopy = find_tool('llvm-objcopy', ('/opt/homebrew/opt/llvm/bin/llvm-objcopy', '/usr/local/opt/llvm/bin/llvm-objcopy'))
     record('llvm_objcopy', bool(objcopy), objcopy or 'missing')
-    codesign = find_tool('codesign', ('/usr/bin/codesign',))
+    codesign = shutil.which('codesign') or find_tool('codesign', ('/usr/bin/codesign',))
     record('codesign', bool(codesign), codesign or 'missing')
     pac_rewriter = ROOT / 'scripts/rust-pac-rewrite.py'
     record('rust_pac_rewrite', pac_rewriter.is_file(), str(pac_rewriter))
@@ -976,9 +1094,12 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
                  rust_crate: str, work: Path, dry_run: bool, air_cache_tar: Path | None = None,
                  debug: bool = False, os_root: Path | None = None, no_seed_cache: bool = False,
                  mesa_host: Path = DEFAULT_MESA_HOST, pagesize: int = DEFAULT_PAGESIZE,
-                 target: str = DEFAULT_TARGET, ios_air_cache: bool = False):
+                 target: str = DEFAULT_TARGET, ios_air_cache: bool = False,
+                 fc_manifest: Path | None = None):
     require(pagesize in (4096, 16384), f'pagesize must be 4096 or 16384, got {pagesize}')
     require(target in TARGET_CONFIG, f'target must be one of {sorted(TARGET_CONFIG)}, got {target}')
+    if fc_manifest is not None:
+        validate_fc_manifest(fc_manifest)
     tcfg = TARGET_CONFIG[target]
     rust_triple = tcfg['rust_triple']
     if not dry_run:
@@ -997,7 +1118,8 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
         rust_manifest = source / 'rust/Cargo.toml'
     pac_c = objc_dir / 'RustPacBoundary.c'
 
-    mm_files = sorted([*objc_dir.glob('*.mm'), *objc_dir.glob('*.cpp')]) if objc_dir.is_dir() else []
+    mm_files = sorted(objc_dir.glob('*.mm')) if objc_dir.is_dir() else []
+    objc_cpp_files = sorted(objc_dir.glob('*.cpp')) if objc_dir.is_dir() else []
     pm4_srcs = sorted((pm4_dir / 'src').glob('*.cpp')) if (pm4_dir / 'src').is_dir() else []
     shim_srcs = sorted(p for p in (shim_dir / 'src').glob('*') if p.suffix in ('.c', '.cpp')) if (shim_dir / 'src').is_dir() else []
 
@@ -1139,6 +1261,15 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
         air_lib.unlink(missing_ok=True)
         run([tools['ar'], 'rcs', air_lib, *air_objs])
 
+    objc_cpp_objs = []
+    for src in objc_cpp_files:
+        obj = obj_dir / f'objc_{src.stem}.o'
+        run([tools['clang++'], *cxx_flags, '-std=c++20', '-Wall', '-Wextra', '-Werror',
+             '-I', schema_inc, '-I', objc_dir,
+             *(['-I', air_dir / 'include'] if (air_dir / 'include').is_dir() else []),
+             '-c', src, '-o', obj])
+        objc_cpp_objs.append(obj)
+
     # 4. Link arm64e MH_BUNDLE
     if out_bundle.exists():
         shutil.rmtree(out_bundle)
@@ -1159,7 +1290,7 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
         *(['-I', air_dir / 'include'] if (air_dir / 'include').is_dir() else []),
         '-x', 'objective-c++', *mm_files,
         '-x', 'none',
-        pac_obj, rust_lib_pac, pm4_lib,
+        *objc_cpp_objs, pac_obj, rust_lib_pac, pm4_lib,
         *([shim_lib] if shim_lib else []),
         *([air_lib] if air_lib else []),
         *env_report['mesa_archives'],
@@ -1202,7 +1333,8 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
     if effective_air_tar is None and not no_seed_cache:
         if tcfg['macos']:
             effective_air_tar = ensure_desktop_seed_air_cache_tar(
-                source, mesa_src, mesa_host, tools, os_root)
+                source, mesa_src, mesa_host, tools, os_root,
+                fc_manifest=fc_manifest)
         elif ios_air_cache:
             host_tools = {
                 'sdk': capture(['xcrun', '--sdk', 'macosx', '--show-sdk-path']),
@@ -1213,7 +1345,8 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
                 source, mesa_src, mesa_host, host_tools, os_root,
                 seed_cache_dir=DEFAULT_IOS_SEED_CACHE_DIR,
                 framework_relpaths=CORE_IOS_FRAMEWORK_RELPATHS,
-                require_explicit_os_root=True)
+                require_explicit_os_root=True,
+                fc_manifest=fc_manifest)
 
     air_cache_entries = 0
     air_cache_tar_sha256 = None
@@ -1293,6 +1426,8 @@ def main():
                         help='Optional precompiled .nmir3 tar.gz to seed into bundle air-cache')
     parser.add_argument('--os-root', type=Path, default=None,
                         help='Optional mounted macOS 27 OS root for automatic desktop .nmir3 seed precompilation')
+    parser.add_argument('--fc-manifest', type=Path, default=None,
+                        help='Optional function-constant specialization manifest (JSON/JSONL) for nm_air_precompile')
     parser.add_argument('--no-seed-cache', action='store_true',
                         help='Skip automatic macOS 27 desktop .nmir3 seed cache generation')
     parser.add_argument('--ios-air-cache', action='store_true',
@@ -1349,6 +1484,7 @@ def main():
         pagesize=args.pagesize,
         target=args.target,
         ios_air_cache=args.ios_air_cache,
+        fc_manifest=args.fc_manifest.expanduser().resolve() if args.fc_manifest else None,
     )
 
 

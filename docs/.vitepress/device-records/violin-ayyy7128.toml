@@ -1,0 +1,260 @@
+schema_version = 1
+
+[device]
+name = "violin"
+soc = "XRING O1"
+os_profile = "macos-27.3-26C5035r"
+summary = "Xiaomi Pad 7S Pro 12.5 (violin / O81A / XRING O1 / Immortalis-G925 MC16 / Video-mode LCD) early macOS 27.3 (26C5035r, arm64e, 16 KiB pages) bring-up via Project Silicium multi-boot UEFI and UniXNU (Boot 1 collaborative baseline)."
+
+[[area]]
+id = "configuration"
+status = "host-verified"
+components = ["ArmDTPlatform", "XnuPrelink", "AppleKeyStoreState", "SoftwareAES"]
+paths = ["board.toml", "feeds.toml", "configs/**", "dts/**", "patches/**"]
+inputs = ["Xiaomi XRING O1 (O81A), macOS 27.3 (26C5035r) arm64e 16 KiB profile, UniXNU-xring-o1-common, and NativeMaliMetal."]
+configuration = ["schema_version = 2; board.name = violin; board.soc = XRING O1; page_size = 16384; Mac17,11 identity with dynamic RAM sizing (8/12/16 GiB SKUs)."]
+procedure = ["Apply patches/upstream/*.patch and patches/xnu/*.patch.", "Select violin_macos_defconfig and build via tools/build_violin_boot1.sh."]
+findings = ["Isolated violin XNU build links cleanly without any cross-board OLED/touch/audio contamination from jinghu or dijun."]
+completion = ["Board definition, DTS, defconfig, XNU patches, and Boot 1 kernel.macho + ADT build cleanly on Linux/WSL2."]
+limits = ["Initial Boot 1 baseline; touch, audio, and USB-C Host bring-up are under active collaborative hardware testing."]
+next_action = ["Integrate Novatek NT36536 touch HID driver and USB-C xHCI diagnostics from on-device testing."]
+
+[[area.evidence]]
+kind = "host"
+reference = "tools/build_violin_boot1.sh"
+command = "bash tools/build_violin_boot1.sh"
+revision = "6d9726670412b7c560d231e55202c4eb1aad7774"
+result = "Built and audited Boot 1 kernel.macho (147,816,448 B) and kernel.macho.adt (22,764 B) with zero cross-board markers."
+
+[[area]]
+id = "firmware"
+status = "host-verified"
+components = ["DarwinBoot"]
+paths = ["configs/unixnu.toml.example", "tools/build_violin_adt.py"]
+inputs = ["Project Silicium multi-boot UEFI (Mu-violin-v84-oled-macos.img) with O1DynamicRam and DarwinBoot."]
+configuration = ["Loads \\EFI\\UniXNU\\unixnu.toml, Payloads/kernel.macho, and Payloads/scratch-data.img directly from UFS ESP."]
+procedure = ["Flash Mu-violin-v84-oled-macos.img to inactive boot slot and stage Payloads + unixnu.toml on ESP."]
+findings = ["DarwinDynamicHighWindowSize automatically scales high-RAM window for 8 GiB / 12 GiB / 16 GiB violin SKUs."]
+completion = ["UEFI payload layout, unixnu.toml entries, and ADT generation verified."]
+limits = ["Requires unlocked bootloader and Project Silicium UEFI from Mu-XringO1."]
+next_action = ["Collect on-device boot logs and ramoops across 8/12/16 GiB violin SKUs."]
+
+[[area.evidence]]
+kind = "host"
+reference = "configs/unixnu.toml.example"
+command = "python3 tools/build_violin_adt.py"
+revision = "6d9726670412b7c560d231e55202c4eb1aad7774"
+result = "Generated violin kernel.macho.adt (22,764 B) and verified unixnu.toml args < 1000 B with initrd = Payloads/scratch-data.img."
+
+[[area]]
+id = "cpu"
+status = "host-verified"
+components = ["ArmCpu"]
+paths = ["board.toml", "dts/violin.dts"]
+inputs = ["XRING O1 10-core 3-cluster ARMv9.2 AMP CPU, GIC-700, 24 MHz timebase."]
+configuration = ["cpus=10 smp=1 armcpu-self-ipi=1 timebase-hz=24000000 timebase-user=1."]
+procedure = ["Configure 10-CPU topology in dts/violin.dts and link ArmCpu archive into Boot 1 kernel."]
+findings = ["Matches verified XRING O1 SMP configuration shared with UniXNU-jinghu and UniXNU-dijun."]
+completion = ["10-core SMP topology compiled into violin DTS and Boot 1 kernel."]
+limits = ["Awaiting on-device sysctl hw.activecpu capture on violin hardware."]
+next_action = ["Verify 10/10 CPUs online and port armcpu-edge + platform-sleep after Boot 1 bring-up."]
+
+[[area.evidence]]
+kind = "host"
+reference = "dts/violin.dts"
+command = "python3 tools/build_violin_adt.py"
+revision = "6d9726670412b7c560d231e55202c4eb1aad7774"
+result = "Compiled 10-CPU violin DTS into kernel.macho.adt cleanly."
+
+[[area]]
+id = "memory"
+status = "host-verified"
+components = ["RamBlock"]
+paths = ["dts/violin.dts", "board.toml", "patches/xnu/05-xring-o1-pmap-wc-and-sh-inner.patch"]
+inputs = ["LPDDR5T 8/12/16 GiB RAM SKUs on Xiaomi Pad 7S Pro with dynamic high-window sizing."]
+configuration = ["owned_memory_size=0x1F4000000 default fallback; dynamically resized by DarwinBoot for 8/12/16 GiB SKUs."]
+procedure = ["Generate ADT with tools/build_violin_adt.py and apply pmap Normal-NC write-combining patch."]
+findings = ["Dynamic RAM window avoids hardcoding a single SKU memory ceiling."]
+completion = ["Memory map, pmap WC patch, and dynamic RAM ADT verified on host."]
+limits = ["Awaiting live hw.memsize confirmation across 8/12/16 GiB SKUs."]
+next_action = ["Confirm Bank 1 + Bank 0 usable RAM sizing on live violin hardware."]
+
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+command = "python3 tools/build_violin_adt.py"
+revision = "6d9726670412b7c560d231e55202c4eb1aad7774"
+result = "ADT generated with dynamic RAM sizing and 64 excluded/outside ranges."
+
+[[area]]
+id = "storage"
+status = "host-verified"
+components = ["VerifiedRoot", "RamBlock"]
+paths = ["drivers/XringUfs/**", "drivers/JinghuRamOverlay/**", "package/ViolinSourceStorage.cpp", "package/SourceRootBinding.cpp"]
+inputs = ["UFS 4.1 LUN2 (4096 B LBA) dedicated macOS partition (unixnu/linux) and 4096 B FAT32 ESP."]
+configuration = ["xring-ufs-data=2 xring-ufs-esp=1 native-source-storage=1 apfs-boot-shim=1; 6-layer hardware write fencing via JinghuShngPartition.h."]
+procedure = ["Build libViolinSourceStorage.a with IOStorageFamily PAC vtable audit against 26C5035r kernelcache."]
+findings = ["Dynamic GPT partition lookup supports 256 GB / 512 GB / 1 TB violin UFS layouts without hardcoding LBAs."]
+completion = ["PAC-audited UFS storage stack and VerifiedRoot binding linked into Boot 1 kernel."]
+limits = ["Requires live verification of SHNGROOT + persistent SHNGDATA mount on violin."]
+next_action = ["Validate full SHNGROOT + clean OOBE scratch-data.img first boot on violin hardware."]
+
+[[area.evidence]]
+kind = "host"
+reference = "tools/build_violin_source_storage.py"
+command = "python3 tools/build_violin_source_storage.py --tree $TREE"
+revision = "6d9726670412b7c560d231e55202c4eb1aad7774"
+result = "Passed 26C5035r IOStorageFamily PAC vtable audit and built libViolinSourceStorage.a."
+
+[[area]]
+id = "display"
+status = "host-verified"
+components = ["GopFramebuffer"]
+paths = ["drivers/ViolinDisplay/ViolinDisplayPerf.cpp", "package/ViolinSourceStorage.cpp"]
+inputs = ["12.5-inch 3200x2136 Video-mode LCD panel on Xiaomi Pad 7S Pro (FB 0x29BFF000)."]
+configuration = ["vsync=120 vsync-fixed=1 early-retire=1; Video-mode LCD safe presenter excluding all OLED DSI-CMD sequences."]
+procedure = ["Build libNativeLegacyDisplay.late.a and libViolinSourceStorage.a via tools/build_violin_legacy_display.py and tools/build_violin_source_storage.py."]
+findings = ["Boot 1 binary audit verified VIOLIN_DPU / VIOLIN_BL / VIOLIN_FASTFB present and zero JINGHU_OLED / JINGHU_DPU_TBU symbols."]
+completion = ["Video-mode LCD display presenter and backlight driver linked into Boot 1 kernel."]
+limits = ["Awaiting on-device 120Hz/144Hz panel timing and backlight calibration logs."]
+next_action = ["Verify live frame pacing and backlight curve on violin hardware."]
+
+[[area.evidence]]
+kind = "host"
+reference = "drivers/ViolinDisplay/ViolinDisplayPerf.cpp"
+command = "python3 tools/build_violin_legacy_display.py --tree $TREE"
+revision = "6d9726670412b7c560d231e55202c4eb1aad7774"
+result = "Compiled ViolinDisplayPerf and verified VIOLIN_DPU / VIOLIN_BL markers in linked Boot 1 kernel.macho."
+
+[[area]]
+id = "input"
+status = "implemented"
+components = []
+paths = ["drivers/ViolinPower/NativeHidInput.cpp", "drivers/ViolinPower/ViolinButtons.cpp", "drivers/ViolinStubs/ViolinBoardStubs.cpp"]
+inputs = ["SPMI physical buttons, NativeHidInput bridge, and Novatek NT36536 touch controller (collaborative bring-up)."]
+configuration = ["offline-key-events=1 offline-hid-input=1 offline-hid-home=1 touch=0 (Boot 1 safe default until NT36536 driver lands)."]
+procedure = ["Keep touch stubbed cleanly in ViolinBoardStubs.cpp while integrating NT36536 SPI/HID driver."]
+findings = ["NativeHidInput and SPMI button driver compile and link cleanly with 26C5035r IOHIDFamily PAC audit."]
+completion = ["NativeHidInput bridge and SPMI buttons ready; NT36536 touch integration in progress."]
+limits = ["Touchscreen input is disabled in Boot 1 until NT36536 driver is merged and tested on device."]
+next_action = ["Merge collaborative Novatek NT36536 touch driver and enable touch-hid=1 touch=1."]
+
+[[area.evidence]]
+kind = "host"
+reference = "drivers/ViolinPower/NativeHidInput.cpp"
+command = "python3 tools/build_violin_legacy_display.py --tree $TREE"
+revision = "6d9726670412b7c560d231e55202c4eb1aad7774"
+result = "Passed 26C5035r IOHIDFamily PAC vtable audit for NativeHidInput and linked ViolinButtons."
+
+[[area]]
+id = "gpu"
+status = "host-verified"
+components = []
+paths = ["drivers/XringMaliCsf/**", "drivers/JinghuVdec/**", "patches/upstream/NativeMaliMetal-jinghu-macos27.patch"]
+inputs = ["Immortalis-G925 MC16 (Mali CSF v13), NativeMaliMetalV2, and VC9000D hardware video decoder."]
+configuration = ["xring-mali=1 gpu-addon=1 gpu-bundle-system=1 mali-native-v2=1."]
+procedure = ["Link XringMaliCsf and JinghuVdecMedia into Boot 1 kernel and pair with XRING O1 NativeMaliMetalV2 gpuaddon."]
+findings = ["GROUP_RECOVERED hardware CSF reset path and VC9000D decode symbols verified in Boot 1 kernel."]
+completion = ["Mali-G925 CSF kernel driver and VC9000D bridge linked cleanly."]
+limits = ["Awaiting live desktop GPU & VDEC validation on violin hardware."]
+next_action = ["Verify WindowServer 120Hz GPU acceleration and 0 Mali faults on live violin."]
+
+[[area.evidence]]
+kind = "host"
+reference = "drivers/XringMaliCsf/JinghuMaliCsf.cpp"
+command = "bash tools/build_violin_boot1.sh"
+revision = "6d9726670412b7c560d231e55202c4eb1aad7774"
+result = "Linked XringMaliCsf and verified GROUP_RECOVERED symbol present in Boot 1 kernel.macho."
+
+[[area]]
+id = "network"
+status = "host-verified"
+components = []
+paths = ["drivers/JinghuWifi/**", "drivers/JinghuBt/**"]
+inputs = ["PCIe1 MediaTek MT6639 Wi-Fi 7 (en0) and UART3 4Mbps MT6639 Bluetooth."]
+configuration = ["ethernet=1 xring-pcie=1 wifi-hw-csum=0 bluetooth=1."]
+procedure = ["Compile XringPcie, XringWifiNet, JinghuWifiGlue, JinghuBtUart, and JinghuBtTty via tools/build_violin_legacy_display.py."]
+findings = ["XRING_MT6639 markers verified in Boot 1 kernel binary."]
+completion = ["MT6639 Wi-Fi 7 and Bluetooth kernel drivers linked into Boot 1 kernel."]
+limits = ["Awaiting on-device association and SSH/OTA verification on violin."]
+next_action = ["Verify en0 Wi-Fi 7 link and SSH/OTA loop on live violin."]
+
+[[area.evidence]]
+kind = "host"
+reference = "drivers/JinghuWifi/JinghuWifiGlue.cpp"
+command = "bash tools/build_violin_boot1.sh"
+revision = "6d9726670412b7c560d231e55202c4eb1aad7774"
+result = "Verified XRING_MT6639 Wi-Fi/BT drivers linked cleanly into Boot 1 kernel.macho."
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["drivers/ViolinStubs/ViolinBoardStubs.cpp"]
+inputs = ["Xiaomi Pad 7S Pro speaker amplifier and ADSP topology (pending violin DTS audit)."]
+configuration = ["Audio hardware probes cleanly stubbed in Boot 1 to avoid cross-board PA bus collisions."]
+procedure = ["Keep audio stubbed until violin DTS PA addresses and firmware blobs are verified on hardware."]
+findings = ["Zero jinghu/dijun CS35L45/CS35L43 symbols present in Boot 1 kernel."]
+completion = ["Safe stub isolation verified; native audio bring-up not yet started."]
+limits = ["No speaker or microphone audio in Boot 1."]
+next_action = ["Audit violin DTS speaker PA topology and port Halo DSP audio driver."]
+
+[[area]]
+id = "power"
+status = "implemented"
+components = []
+paths = ["drivers/ViolinPower/ViolinBattery.cpp", "drivers/ViolinPower/ViolinButtons.cpp", "drivers/ViolinUsb/JinghuUsbXhci.cpp"]
+inputs = ["Dual-parallel battery fuel gauge (read-only), SPMI PMIC buttons/RTC, DWC3 USB-C xHCI (GPIO7[14])."]
+configuration = ["usb=1; strictly read-only battery telemetry in Boot 1 (no charge-pump writes)."]
+procedure = ["Compile ViolinBattery, ViolinButtons, and PAC-audited JinghuUsbXhci into Boot 1 kernel."]
+findings = ["Boot 1 binary audit verified VIOLIN_BATT / VIOLIN_BTN present and zero SC8577/SC8585/NU1652 markers."]
+completion = ["Read-only battery, buttons, and USB-C xHCI linked; USB diagnostics under active collaborative testing."]
+limits = ["Fast-charge pump control and platform-sleep not yet enabled on violin."]
+next_action = ["Merge collaborative USB diagnostic patch and verify live xHCI enumeration on violin."]
+
+[[area.evidence]]
+kind = "host"
+reference = "drivers/ViolinUsb/JinghuUsbXhci.cpp"
+command = "python3 tools/build_violin_legacy_display.py --tree $TREE"
+revision = "6d9726670412b7c560d231e55202c4eb1aad7774"
+result = "Passed 26C5035r AppleUSBXHCI PAC vtable audit and linked ViolinBattery + ViolinButtons."
+
+[[area]]
+id = "packaging"
+status = "host-verified"
+components = []
+paths = ["tools/build_violin_boot1.sh", "tools/build_violin_adt.py", "tools/macos_ota_esp_fat32.pl", "tools/make_macos27_data_seed_linux.py", "tools/update_jinghu_trustcache.py"]
+inputs = ["Boot 1 kernel.macho, violin kernel.macho.adt, unixnu.toml, and XRING O1 gpuaddon/trustcache."]
+configuration = ["Isolated violin build pipeline targeting out/violin/macos-27.3-26C5035r with @0x8008 patch and arm64e POST sealing."]
+procedure = ["Run tools/build_violin_boot1.sh and stage payloads to ESP."]
+findings = ["Reproducible Boot 1 kernel.macho and ADT build end-to-end without touching jinghu or dijun trees."]
+completion = ["Boot 1 build and audit scripts verified on Linux/WSL2."]
+limits = ["O1-macOSPack-violin release zip will be published after Boot 1 live hardware verification."]
+next_action = ["Publish O1-macOSPack-violin-27.3_26C5035r once touch and USB bring-up are verified on hardware."]
+
+[[area.evidence]]
+kind = "host"
+reference = "tools/build_violin_boot1.sh"
+command = "bash tools/build_violin_boot1.sh"
+revision = "6d9726670412b7c560d231e55202c4eb1aad7774"
+result = "Completed full 6-step Boot 1 build, @0x8008 patch, arm64e POST seal, and binary audit."
+
+[[area]]
+id = "diagnostics"
+status = "host-verified"
+components = []
+paths = ["patches/xnu/01-violin-ramoops-console-psci.patch", "drivers/ViolinPower/JinghuNpu.cpp"]
+inputs = ["0xA0040000 persistent RAMOOPS console and VIP9000 MP6 NPU Stage 3 read-only telemetry."]
+configuration = ["violin_ramoops=1 xring-wdt-kick=1; diag entry with 90s auto-reboot for headless ramoops capture."]
+procedure = ["Boot diag entry if early panic occurs and inspect 0xA0040000 RAMOOPS buffer."]
+findings = ["RAMOOPS patch and NPU read-only telemetry linked cleanly into Boot 1 kernel."]
+completion = ["RAMOOPS console and diag boot entry ready for on-device bring-up."]
+limits = ["Awaiting first on-device ramoops/dmesg log capture from violin."]
+next_action = ["Collect live violin boot logs to guide NT36536 touch and USB fixes."]
+
+[[area.evidence]]
+kind = "host"
+reference = "patches/xnu/01-violin-ramoops-console-psci.patch"
+command = "bash tools/build_violin_boot1.sh"
+revision = "6d9726670412b7c560d231e55202c4eb1aad7774"
+result = "Verified violin_ramoops=1 and diag 90s auto-reboot boot entry in Boot 1 config."

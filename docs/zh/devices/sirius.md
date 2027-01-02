@@ -4,211 +4,198 @@
 
 <div v-pre>
 
-Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: entry, MMU, timer, PSCI, platform expert and the boot-progress console work on hardware; IOKit is blocked on AppleARMCPU claiming /cpus.
+Xiaomi Mi 8 SE boots XNU 23.6.0 and iPadOS 17.7.11 through U-Boot UEFI with persistent eMMC Data. All eight cores use 16 KiB pages. Adreno 616 uses 4 KiB GPU pages and NativeMetal ABI 2 for the phone UI. Networking, audio and suspend remain unfinished.
 
-源记录: [porting.toml](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/porting.toml), `f269452c36eceb7f91446fccc4c3bed175aaa98e`.
+源记录: [porting.toml](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/porting.toml), `15300949db418c6512724b5c5e06ed7395011dfc`.
 
 本页按设备记录自动生成。
 
 | 部分 | 状态 |
 | --- | --- |
-| [配置](#configuration) | `implemented` |
-| [固件与启动](#firmware) | `implemented` |
-| [CPU 与中断](#cpu) | `implemented` |
-| [内存与 DMA](#memory) | `implemented` |
+| [配置](#configuration) | `device-verified` |
+| [固件与启动](#firmware) | `device-verified` |
+| [CPU 与中断](#cpu) | `device-verified` |
+| [内存与 DMA](#memory) | `device-verified` |
 | [存储与根卷](#storage) | `device-verified` |
-| [显示](#display) | `implemented` |
-| [输入](#input) | `planned` |
-| [GPU](#gpu) | `planned` |
+| [显示](#display) | `device-verified` |
+| [输入](#input) | `device-verified` |
+| [GPU](#gpu) | `device-verified` |
 | [网络](#network) | `planned` |
 | [音频](#audio) | `planned` |
-| [电源](#power) | `planned` |
-| [镜像组装](#packaging) | `implemented` |
-| [诊断](#diagnostics) | `implemented` |
-| [boot-chain](#boot-chain) | `implemented` |
+| [电源](#power) | `device-verified` |
+| [镜像组装](#packaging) | `device-verified` |
+| [诊断](#diagnostics) | `device-verified` |
+| [boot-chain](#boot-chain) | `device-verified` |
 
 ## 配置 {#configuration}
 
-`implemented`
+`device-verified`
 
 组件: `ArmDTPlatform`, `DarwinBoot`.
 
 ### 硬件与依赖 {#configuration-inputs}
 
-- SoC: SDM710 \(Kryo 360, 2x Cortex-A75 + 6x Cortex-A55\), GIC-500 GICv3, 19.2 MHz Qualcomm XO counter, PSCI over SMC.
-- DRAM: 6 GiB model, 2 GiB at 0x80000000 plus 0xfd6c0000 at 0x100000000, 0x17d6c0000 usable.
-- Target OS: the unchanged iPad7,1 iPadOS 17.7.11 \(21H461\) restore image, the same kernelcache as fajita and sheng.
-- Hardware sources: mainline sdm670.dtsi, the vendor kernel tree and measurements on the phone.
+- Xiaomi Mi 8 SE with SDM710, 6 GiB of DRAM and eMMC. The SoC feed owns GIC-500, the 19.2 MHz counter and PSCI over SMC.
+- The iPad7,1 21H461 profile supplies the IPSW identity, prelink roots, slide, early initializer and original trust modules.
 
 ### 配置 {#configuration-configuration}
 
-- board.toml is format 2 \(schema\_version = 2\) and selects soc\_source = sdm710 and os\_profile = ipados-17.7.11-21H461.
-- dts/sirius.dts describes memory, the eight cores and their affinities, and includes the SoC DTSI for the GIC, PSCI and counter.
-- configs/sirius\_defconfig keeps the first-console kernel configuration and turns off the profile settings the image does not use yet.
-- The prelink roots, slide, early security initializer and Apple device-tree identity come from the OS profile; the board adds sleep-disabled, the product model and the button set.
+- Format 2 resolves ARM64, SDM710, iPadOS and the device in that order. Keep patches/xnu/series last. The default CPU page size is 16384.
+- The presentation identity is iPhone13,2 with a D53g phone layout. The system volumes and prelink remain on the iPad7,1 profile.
 
 ### 操作步骤 {#configuration-procedure}
 
-- From a UniXNU checkout: ./unixnu defconfig sirius\_defconfig -D ../UniXNU-sirius.
-- Then ./unixnu fetch, ./unixnu status --json and ./unixnu tree; the output is out/sirius/ipados-17.7.11-21H461/sirius/.
-- Compile the hardware tree through the payload step \(prototype: dtc -I dts -O dtb -i &lt;soc&gt;/dts dts/sirius.dts\).
+- Run scripts/prepare-unixnu.sh to clone or check the sibling 57UU/UniXNU checkout. Select sirius\_defconfig, fetch sources and inspect ./unixnu status --json and ./unixnu tree.
 
 ### 开发经验 {#configuration-findings}
 
-- board.toml gained build-sirius-emmc.py in the archive list next to the USB console entry.
-- board.toml lists build-sirius-emmc.py alongside the other archives, because the SDCC1 probe is compiled the same way as the USB console and joins the same force-loaded archive.
-- Format 2 replaced the hand-written ADT generator of the legacy port \(scripts/make-sirius-adt.py\) with a board DTS: the payload step compiles the tree and derives kernel.macho.adt from it.
-- The arm-io base is derived from the exported nodes, not written by hand: the GIC at 0x17a00000 makes the window start at 0x17000000, which XNU reads as the SoC base.
-- The legacy port set ipad\_identity = true; in format 2 the same identity is the OS profile's \[adt\] tables, so the board only states its deviations.
+- Kernel, Data seed and porting checks use 57UU/UniXNU at 3d137320318c3076cc20d27df4c1a98587b519f0. The fork already includes the component catalog and packager changes.
+- Profile lists replace inherited values. A selected component must reach the archive list or have a named embedding recipe. The Adreno6xx build is embedded in build-sirius-gpu.py.
+- The launchd mount phases require a boot-set identity under /chosen. Preserve the Data UUID and both read-only SHNGROOT windows on updates.
 
 ### 完成条件 {#configuration-completion}
 
-- status --json resolves the ARM64, sdm710, iPadOS and device layers, prints a non-empty patch order and shows the device package as kits/sirius.
-- The compiled hardware tree carries one contiguous memory range equal to payload.dram\_size, eight enabled CPUs and a PSCI method.
+- The selected layers resolve to the expected pins and the finished image starts the eight-core system, applications and graphics service.
 
 ### 当前范围 {#configuration-limits}
 
-- The SoC profile is new: only the GIC, PSCI, counter and the timer INTID are shared, everything else is still board-local.
-- No device-verified configuration has been recorded against a commit of this repository yet; the evidence is the legacy port's handoff document.
+- These partition bounds, PMIC configuration and volume identities are specific to the reference phone.
 
 ### 下一步 {#configuration-next_action}
 
-- Run status --json and tree against this repository and commit the resulting unixnu.lock.
-- Rebuild the payload from dts/sirius.dts and compare the generated ADT with the legacy one before the next hardware boot.
+- After changing a source pin, inspect the patch order, archive list, ADT, trust modules and Data UUID before deploying.
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Hardware values, the boot chain and the bring-up history of the legacy port, from which this configuration is carried over.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
+- `device`: [The 21H461 image reached launchd, SpringBoard and backboardd with eight CPUs, 28 read-only application views and the selected phone canvas.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-release.log)
+  Command: <code>python3 scripts/capture-usb-console.py --quiet --wait 90 --duration 260 --output out/boot.usb --timeline out/boot.timeline</code>. Revision: `3a5bde9fa25a385f558f66ecef20122365cae262`.
+- `source`: [Board overrides, geometry, resources and component ownership.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/board.toml)
 
 ## 固件与启动 {#firmware}
 
-`implemented`
+`device-verified`
 
 组件: `DarwinBoot`.
 
 ### 硬件与依赖 {#firmware-inputs}
 
-- The device runs sirius-distro \(mainline Linux\) and its boot partition carries U-Boot 2026.07 with EFI\_LOADER, the UEFI boot manager, GOP through vidconsole and EFI block volumes over FAT.
-- UniXNU.efi is built on the host by ./unixnu build package; DarwinBoot.efi is built from drivers/DarwinBoot.
-- The payload volume goes to the unused vendor partition mmcblk0p80 \(3 GiB\) and is selected by a marker file.
+- The pinned U-Boot provides GOP, eMMC, EFI services and a FAT volume on vendor. The framework supplies UniXNU.efi.
 
 ### 配置 {#firmware-configuration}
 
-- board.toml has no \[firmware\] table: there is no Mu-Silicium firmware and no boot image on this port.
-- \[payload\] loader = "payload" makes the generated unixnu.toml load Payloads/DarwinBoot.efi as a \[\[driver\]\] instead of expecting it in the firmware volume.
-- scripts/make-uboot-payload.py adds \\EFI\\BOOT\\BOOTAA64.EFI \(UniXNU.efi\) and the DarwinBoot.efi driver to the payload FAT volume.
+- The payload loader selects Payloads/DarwinBoot.efi through EFI/UniXNU/unixnu.toml. Boot files and the automatic boot marker live on the same volume.
 
 ### 操作步骤 {#firmware-procedure}
 
-- fastboot flash boot the U-Boot image, fastboot flash vendor the finished payload volume, then select the UniXNU menu entry in U-Boot.
-- U-Boot boots UniXNU when /EFI/UniXNU/BOOTUNIXNU exists on the vendor partition and boots Linux otherwise.
+- Verify the completed FAT image, reboot with the normal boot environment and inspect the XNU memory window and first GPU copy.
 
 ### 开发经验 {#firmware-findings}
 
-- The eMMC work adds no firmware component: the payload still boots through U-Boot with the same marker file.
-- U-Boot's UEFI services are enough for UniXNU, DarwinBoot and XNU: no Mu-Silicium platform port is needed for this board.
-- DarwinBoot's GIC-500 pre-configuration \(the iBoot role\) is what lets the kernel pass lockdown and start kexts on this SoC.
-- The pre-configuration must not enable the EL1 virtual timer PPI early: on SDM710 that is INTID 19 and it fires before ArmCpu installs its handler.
+- The build verifies the GMU, SQE and ZAP files against their pinned digests before embedding them. See proprietary-files.txt for firmware provenance.
+- DarwinBoot prepares only the SGIs before ExitBootServices. ArmCpu unmasks INTID 19 after it has a handler.
+- The firmware reports free runs and the merged UEFI map under /chosen. Physical placement can change across builds.
 
 ### 完成条件 {#firmware-completion}
 
-- U-Boot starts UniXNU from the FAT volume, the menu lists the xnu entry, and DarwinBoot hands control to the kernel with the device tree, framebuffer and command line.
+- The marker selects the EFI entry, DarwinBoot loads the kernel and sidecars, and XNU publishes its memory and display geometry.
 
 ### 当前范围 {#firmware-limits}
 
-- The boot chain is U-Boot specific: it is not reproducible with the Mu-Silicium flow of the other ports and is not covered by ./unixnu firmware or ./unixnu bootimg.
+- This device uses the U-Boot finalizer. The standard UEFI firmware builders for other devices do not generate its boot partition.
 
 ### 下一步 {#firmware-next_action}
 
-- Keep the U-Boot side \(sirius-distro\) pinned by revision in the handoff document; it is the firmware for this port.
+- Check the GIC mask, GOP stride and final memory map after changing either EFI binary.
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [Boot-chain diagram, the marker-file boot rule and the DarwinBoot GIC pre-configuration rationale.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
+- `device`: [An unattended reboot reached XNU, reported the 0xaa000000-byte window and presented the 1170 by 2532 surface through GOP.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-release.log)
+  Command: <code>python3 scripts/capture-usb-console.py --quiet --wait 90 --duration 260 --output out/boot.usb --timeline out/boot.timeline</code>. Revision: `3a5bde9fa25a385f558f66ecef20122365cae262`.
+- `source`: [Firmware URLs, SHA-256 digests and the source of each system module.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/proprietary-files.txt)
+- `source`: [Firmware memory and interrupt handoff.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/drivers/DarwinBoot/DarwinBootPkg/Driver/DarwinBoot.c)
 
 ## CPU 与中断 {#cpu}
 
-`implemented`
+`device-verified`
 
 组件: `ArmCpu`.
 
 ### 硬件与依赖 {#cpu-inputs}
 
-- Eight Kryo 360 cores at Affinity1 0x000..0x700, boot CPU cpu0; cpu0-5 Cortex-A55, cpu6-7 Cortex-A75.
-- GIC-500 distributor 0x17a00000/0x10000, redistributor 0x17a60000/0x100000, stride 0x20000.
-- The EL1 virtual timer is GIC PPI 3 / INTID 19 \(Apple uses PPI 11 / INTID 27\); the SoC counter runs at 19.2 MHz.
+- Six Kryo 360 efficiency cores and two performance cores use Affinity1 0 through 7. GICD is at 0x17a00000 and GICR at 0x17a60000.
 
 ### 配置 {#cpu-configuration}
 
-- dts/sirius.dts lists all eight cores in boot order with their compatible strings; the ADT carries the same order.
-- The kernel command line selects the board behaviour: sheng-smp=1, cpus=8, armcpu-self-ipi=1, armcpu-timer-intid=19.
-- drivers/ArmCpu/ArmCpu.cpp is the board copy of the component: it adds the non-Apple timer INTID, the /cpus probe counters and the sheng-smp claim path.
+- ArmCpu claims the eight CPU nodes with sheng-smp=1, cpus=8, armcpu-self-ipi=1 and armcpu-timer-intid=19. Enable the native architectural timer and PAN.
 
 ### 操作步骤 {#cpu-procedure}
 
-- Build the kernel, then read the boot-progress TOPO line to confirm the topology and the probe decision.
+- Capture SIRIUS core for each MPIDR. Check CurrentEL, ID\_AA64MMFR0\_EL1 and TG0/TG1 on all eight cores against the active 16 KiB configuration.
 
 ### 开发经验 {#cpu-findings}
 
-- The eMMC bring-up does not touch the CPU selection or the ArmCpu driver; board.toml only gained an archive entry.
-- The boot-progress TOPO row confirms the kernel topology on hardware: boot=0 max=7 nums=01234567.
-- With sheng-smp=1 the native ArmCpu claims every /cpus nub; without it the kernelcache AppleARMCPU takes the nubs and panics with "CPU configuration in device tree is invalid" because it requires /cpus/max\_cpus.
-- AppleARMCPU still wins the nubs at the current stage, which is the open IOKit blocker.
+- The virtual timer is PPI 3, INTID 19. The BCM local interrupt route is absent. The board keeps GIC affinity routing enabled.
+- The six little cores report MMFR0 0x101122 and the other two report 0x101124. All advertise TGran16=1. EL1 uses TG0/TG1 2/1 for 16 KiB pages.
+- The native PAN configuration is required for copyin and copyout across exception entry and context switches.
 
 ### 完成条件 {#cpu-completion}
 
-- Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU with the board INTID.
+- All eight CPUs report matching page settings and the kernel reaches a working user space with the board timer.
 
 ### 当前范围 {#cpu-limits}
 
-- IOKit attach of the native ArmCpu is not yet proven; the last trusted snapshot shows AppleARMCPU holding /cpus.
+- The records confirm active cores and granules. Timer and IPI latency per core remain unmeasured.
 
 ### 下一步 {#cpu-next_action}
 
-- Stop pre-enabling the timer PPI in DarwinBoot, re-read the probe row, and confirm ArmCpu installs its IRQ handler before the timer fires.
+- Collect independent interrupt counts on each cluster when changing interrupt or idle handling.
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [Timer INTID measurement, the TOPO checkpoint and the AppleARMCPU panic analysis.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
+- `device`: [Cores 0 through 7 reported EL1, TGran16=1, TCR 0x226519a519 and TG0/TG1 2/1. The launchd checkpoint confirmed 16384-byte pages.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-release.log)
+  Command: <code>python3 scripts/capture-usb-console.py --quiet --wait 90 --duration 260 --output out/boot.usb --timeline out/boot.timeline</code>. Revision: `3a5bde9fa25a385f558f66ecef20122365cae262`.
 
 ## 内存与 DMA {#memory}
 
-`implemented`
+`device-verified`
+
+组件: `ArmDTPlatform`.
 
 ### 硬件与依赖 {#memory-inputs}
 
-- Usable DRAM 0x17d6c0000 from 0x80000000 \(6 GiB model: 2 GiB then 0xfd6c0000 at 0x100000000\).
-- The framebuffer handed over by U-Boot sits at 0x9c000000 \(1080x2240 splash\).
+- The DTS describes 0x17d6c0000 bytes starting at 0x80000000. The panel lives at 0x9c000000. DarwinBoot chooses one available contiguous window.
+- SDCC1 ADMA2 needs 32-bit DMA buffers. The GPU uses 4 KiB pages in its own SMMU.
 
 ### 配置 {#memory-configuration}
 
-- The DTS memory node is a single contiguous range and board.toml repeats the size as \[payload\] dram\_size; the driver refuses a mismatch.
-- The ADT receives dram-base, dram-size and the CHRP NVRAM proxy from the payload step.
+- The 16 KiB XNU 10063 configuration uses 39-bit virtual addresses and 32 MiB bootstrap blocks. The active package and image checks require this CPU page size.
+- Keep the kernel page size separate from GPU descriptors. Check DWC3 DMA alignment and width. Leave the application SMMU stream registers as configured by firmware.
 
 ### 操作步骤 {#memory-procedure}
 
-- Read the MEM row of the boot-progress panel and compare it with the DTS range.
+- Check NEMMC window and SIRIUS startup against kernel.json. Exercise the cross-page client command test, eMMC and USB transfers before interactive rendering.
 
 ### 开发经验 {#memory-findings}
 
-- The eMMC probe maps two register windows \(GCC and SDCC1\) and reads only; the payload memory map is unchanged.
-- The single contiguous range is what DarwinBoot's window allocation and the ADT handoff require; the two physical banks are described as one range on purpose.
+- Before reusing an intermediate user page table, invalidate the full range covered by its descriptor. Keep ordinary leaf invalidations local to the affected pages.
+- The 0xaa000000-byte allocation crosses 4 GiB, so the eMMC transport explicitly bounds its bounce buffer. The GPU subdivides each CPU page into four SMMU pages.
 
 ### 完成条件 {#memory-completion}
 
-- The kernel memory map accounts for every handoff region, and no DMA engine or framebuffer range overlaps the kernel window.
+- The native kernel executes applications, performs DMA and switches GPU address spaces without translation stalls.
 
 ### 当前范围 {#memory-limits}
 
-- DMA and SMMU behaviour is untested: there is no storage or GPU driver yet.
+- XNU owns about 2.66 GiB. The upper physical ranges and firmware allocations need a separate memory-handoff study.
 
 ### 下一步 {#memory-next_action}
 
-- Capture the kernel's memory map row after the next IOKit break-through and reconcile it with the DTS.
+- Recheck free UEFI runs and reserved ranges before increasing the owned window. Stress page-table reuse after XNU upgrades.
 
 ### 证据 {#memory-evidence}
 
-- `source`: [DRAM split, framebuffer address and the memory-map checkpoint.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
+- `device`: [XNU reported 16384-byte pages, DWC3 allocated 0x4000 bytes, the GPU reported 4096-byte descriptors and the two-page client command verified successfully.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-release.log)
+  Command: <code>python3 scripts/capture-usb-console.py --quiet --wait 90 --duration 260 --output out/boot.usb --timeline out/boot.timeline</code>. Revision: `3a5bde9fa25a385f558f66ecef20122365cae262`.
 
 ## 存储与根卷 {#storage}
 
@@ -216,182 +203,171 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 ### 硬件与依赖 {#storage-inputs}
 
-- The reference unit is eMMC, not UFS: the UFS transport and its sheng integration points do not apply to this board.
-- The original kernelcache is the only source of IOStorageFamily's addresses; its kext images carry no symbol table, so they are derived from the dispatch table itself.
+- SDCC1 controls the eMMC. The GPT places vendor at LBA 11010048 and userdata at 17301504 through 122142686, in 512-byte sectors.
+- The original 21H461 kernelcache supplies IOStorageFamily imports. SHNGROOT describes the two read-only OS images.
 
 ### 配置 {#storage-configuration}
 
-- board.toml lists build-sirius-emmc.py \(the SDCC1 probe\) and build-native-emmc.py \(the IOKit block driver\) in \[kernel\] archives; CONFIG\_XNU\_NATIVE\_UFS stays off.
-- \[userdata\] carries the 512-byte geometry and the OS/SystemOS windows read from the device's own GPT.
+- NativeEmmc uses a 256-block ADMA2 transfer limit. Preserve tuned HS200 at 100 MHz and 8-bit width only after checking the handoff, GPT and multiblock reads.
+- The Data container begins at LBA 35627008 for this image. sirius-data-write=1 enables its 16777216 sectors. The transport checks the request against that window and the outer partition.
 
 ### 操作步骤 {#storage-procedure}
 
-- Build the kernel with that archive list: the driver's storage imports are bound at the prelink slide and archived with it.
-- Read the evidence off the boot-progress console: the probe prints the GPT rows, the driver logs the block count it publishes.
+- Check storage bindings against the selected OS prelink. Verify the eMMC handoff, window lengths, clean mount flags, fsck result and orderly unmount in a timed test.
 
 ### 开发经验 {#storage-findings}
 
-- The data path works: ADMA2 reads return EFI PART from LBA 1, the GPT header parses \(entries\_lba=2, count=84, size=128\) and 81 partitions with geometry are listed; boot 1179648..1310719, vendor 11010048..17301503, userdata 17301504..122142686.
-- Five conditions had to hold at once: the RCG2 encoding \(CFG=0x2017, M=1, N=0xfc, D=0xfb\), 1.8 V I/O \(the board's vqmmc\), the 32-bit interrupt/error map at 0x30/0x32/0x36, the ADMA descriptor address at 0x58/0x5c rather than 0x00, and cache maintenance \(flush\_dcache64\) because the engine reads memory and not the CPU cache.
-- SMMU is not the blocker: the boot chain leaves it disabled \(scr0=0x00230406, bit0=0\) and writing S2CR hung the SoC twice, so the driver only reads SMMU state.
-- IOStorageFamily is a kext of the original kernelcache, so the archive form of the driver left IOBlockStorageDevice undefined at the kernel link \(ld: 'a missing vtable usually means the first non-inline virtual member function has no definition'\).
-- The prelink slides every component by a constant: extents\[\].va = original + slide for each segment and bindings\[\] carries new\_site = site + slide, so the addresses the driver needs are the kernelcache's plus the slide.
-- The dispatch table is identifiable without a live snapshot: of the 190 pinned slot names 176 are kernel exports, exactly one \_\_DATA\_CONST table matches all of them, the other 14 slots point at the kext's own BRK traps, the single constructor that stores table+16 forwards to the actual IOService constructor and the base destructor resolves to IOService's.
-- Eleven imports are bound \(dispatch table, metaclass, protected constructor, base destructor and seven methods\); when the prelinked kernel exists the derivation also checks it holds the same constructor at the slid address, so a wrong slide cannot pass.
-- The SHNGROOT manifest at userdata LBA 17301504 describes two windows \(OS 17303552+11870275, SystemOS 29175808+6451200\); publishing them as their own IOBlockStorageDevice makes APFS mount disk0, disk1s1 and disk2s1 \(the OS volume DawnUpdate21H461.J120J121J207J208OS\) and bsd\_init completes.
-- A thread\_call has a single pending slot: thread\_call\_enter1 neither queues a second call nor preserves the first parameter, so passing requests there silently dropped completions and any caller waiting on such a request hung with the kernel otherwise idle. Requests now sit on a software queue that one drain services.
-- Completing a block request from another thread deadlocks this stack the same way the drop did \(reads and blocks frozen at the same point, no error, the drain asleep\), so doAsyncReadWrite completes inline by default.
-- The recurring 'Taking non-sleepable RW lock with preemption enabled' panic is the trust cache runtime lock, not a pmap lock: lock 0xfffffff007b3b548 resolves to \_trust\_cache\_rt\_lock and the first caller to \_query\_trust\_cache+0x70. trust\_cache\_runtime\_init\(\) is not compiled into this build, so the lock word reads all zeros \(lck\_rw\_can\_sleep == false\) and lck\_rw\_lock\_shared panics at lock\_rw.c:1400; the driver's heartbeat now mirrors the panic text into the USB ring, which is how the addresses were read.
-- With the runtime guarded to answer KERN\_NOT\_FOUND, AMFI refuses every image and the kernel kills launchd with namespace 9 \(OS\_REASON\_EXEC\) code 8 \(EXEC\_EXIT\_REASON\_SECURITY\_POLICY\); recording and clearing that answer with sirius-skip-cs=1 makes exec\_activate\_image return 0, so execve of /sbin/launchd completes.
-- The card clock can be raised from the identification rate with the same table U-Boot programs: the RCG divider field holds \(div \* 2 - 1\) and DUAL\_EDGE is set when n \!= m, so the 400 kHz entry \(CXO, div 12, m 1, n 4\) is CFG 0x2017 and 25 MHz \(GPLL0\_EVEN, div 6, m 1, n 2\) is CFG 0x260B; 25 MHz stays inside default speed, 50 MHz would need the CMD6 high-speed switch.
-- With the original trust-cache bundle in the payload and the runtime initialised at startup, AMFI answers the exec policy itself: the boot prints execve activate 0 without the sirius-skip-cs bypass line, so the Apple-signed launchd is trusted rather than skipped into.
-- The 25 MHz switch reads the GPT signature back at the new rate on device \(the probe prints EMMC clock25=ok\), so the RCG encoding above is confirmed rather than assumed.
-- Throughput at the identification clock is about 550 blocks/s \(0x3FC to 0x84A in two seconds\), the expected ceiling for 400 kHz on a four-bit bus, so the 400 kHz setting is a speed problem and not the cause of the stalls.
-- The init exec returns 0 and then nothing asks the driver for another block: reads stop at 0x10D \(269 requests, 0x98F blocks\) while the heartbeat keeps counting, so the wait is past the storage stack. The caller side is now instrumented \(sirius-post-exec-trace.patch\): the exec thread-switch state, every new user thread start at thread\_bootstrap\_return, the first pid 1 syscalls with their returns, each bsd\_ast for pid 1 and the first user faults after the exec, all written to the same USB ring and summarised by the heartbeat.
-- The caller-side probe closes that question: the pid 1 thread stays in load\_init\_program\_at\_path, inside copyout\(\) of the launchd path, and takes 62.6 million faults in about a minute. The stall is a fault loop in the exec path, not a storage wait.
+- Keep the transport lock through the final copy to prevent concurrent reads from swapping blocks. Poll card status after writes and flush the card cache.
+- OS is 17303552+11870275 sectors and SystemOS is 29175808+6451200. The APFS device number varies with enumeration. Use volume identity to match Data.
+- The 16 KiB kernel validates original code-signature slots. In the normal boot, the eMMC read counter advanced by 31084544 bytes between launchd and fsck.
 
 ### 完成条件 {#storage-completion}
 
-- The eMMC registers, GPT and the SHNGROOT windows are correct; APFS mounts the OS volume, bsd\_init completes, init execs /sbin/launchd and execve returns 0.
+- The existing Data volume mounts read-write, both system windows remain read-only and fsck exits successfully.
 
 ### 当前范围 {#storage-limits}
 
-- Read-only: the transfer path has no write command and reportWriteProtection\(\) says so.
-- After the successful execve of launchd the driver receives no further requests: the remaining wait is past the storage stack, not in it.
-- The card clock is still the identification rate \(400 kHz, about 550 blocks/s measured\); nothing raises it to high speed yet.
-- The exec policy no longer needs a boot argument: the payload carries the original trust-cache bundle and the kernel initialises its runtime at startup. The sirius-skip-cs bypass is kept in the patch series, unused, in case a future image falls outside the bundle.
+- The geometry is image-specific. A fresh seed changes the APFS UUID and cannot serve as a routine update. The development SystemOS mount uses the existing owner-root policy.
 
 ### 下一步 {#storage-next_action}
 
-- Verify the 25 MHz switch \(sirius\_emmc\_hs=1\) reads the GPT signature back and measure the new block rate; then decide whether the CMD6 high-speed switch to 50 MHz is worth it.
-- Keep the trust-cache bundle in step with the OS build when the IPSW changes \(its sha256 is pinned in board.toml \[payload\] trust\_cache\_sha256\).
-- Boot the post-exec-probe kernel and read the counters: two SIRIUS user thread start lines mean the exec'd thread was scheduled, and the last init syscall enter without a matching return names the call it never comes back from.
-- Raise the SDCC1 clock out of identification speed \(GCC root clock plus the card's high-speed mode\).
+- Confirm clean unmount and matching volume identity before recovery tests. Re-derive IOStorageFamily imports on an OS change.
 
 ### 证据 {#storage-evidence}
 
-- `device`: [NativeEmmc starts from bsd\_init, publishes 0x747BFDF blocks of 512 bytes, and IOStorageFamily reads block 0, block 1 and block 2 with 21 sectors \(the 84 GPT entries\) through doAsyncReadWrite; the heartbeat keeps ticking with the transfer count fixed at seven, so the boot ends at the root-device wait. Log in docs/HANDOFF.zh-CN.md.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
-  Command: <code>fastboot flash vendor sirius-obs.img; fastboot reboot; capture-usb-console.py --duration 240</code>. Revision: `d867b1d6498dc4d0f4ae4e18060762dcae6c5847`.
-- `host`: [The kernel links with NativeEmmc in the image \(kernel.macho sha256 372820eb1b2cd9ecee15d769d1296771d0c8141c2681626d54651a62473446b8\); the GitHub macOS runner builds the same archive \(kernel workflow run 40386710258\).](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
-  Command: <code>./scripts/xnu-container.sh run bash -lc './unixnu build kernel --skip-setup -D ../sirius'</code>. Revision: `a47f0d6b4615c3cdebf92102400a1bc302eb6d73`.
-- `device`: [APFS mounts disk0/disk1s1/disk2s1, bsd\_init completes, execve of /sbin/launchd prints activate enter, namei 0, 'exec policy answered 1, skipped by boot arg' and finally 'execve activate 0'; the driver then has no transfer in flight and the read count stops at 0x10D, so the remaining wait is past storage.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
-  Command: <code>fastboot flash vendor sirius-if.img; fastboot reboot; capture-usb-console.py --duration 220</code>. Revision: `bb812428dccd1f676455813ad198ed2bee4a8e3e`.
-- `source`: [SDCC1 bring-up, the ADMA2 read path and the GPT parse.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/package/sirius_emmc.c)
+- `device`: [The normal image retained tuned 100 MHz HS200, validated the GPT, mounted the existing clean Data container and completed fsck with status 0.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-release.log)
+  Command: <code>python3 scripts/capture-usb-console.py --quiet --wait 90 --duration 260 --output out/boot.usb --timeline out/boot.timeline</code>. Revision: `3a5bde9fa25a385f558f66ecef20122365cae262`.
+- `source`: [The timed build unmounted Data and completed the system unmount sequence.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-long-run.log)
 
 ## 显示 {#display}
 
-`implemented`
+`device-verified`
+
+组件: `GopFramebuffer`.
 
 ### 硬件与依赖 {#display-inputs}
 
-- U-Boot hands over a 1080x2240 splash framebuffer at 0x9c000000 through GOP \(vidconsole\).
-- The panel is 1080x2244 DSI; there is no backlight or display driver in the kernel yet.
+- The handoff GOP is 1080 by 2240 with a 4320-byte row stride. UIKit uses the phone identity and the original CollectionsPoster resources.
 
 ### 配置 {#display-configuration}
 
-- CONFIG\_XNU\_BOOT\_PROGRESS=y links the boot-progress layer; boot-progress=2 on the command line draws the kernel console lines.
-- package/Font.h is vendored from Mu-Silicium, so the archive builds without a UEFI checkout.
+- Use 390 by 844 points at 3x, with a 15-point corner radius and a split status bar. Keep panel coordinates native. The A616 scales the 1170 by 2532 canvas.
+- GopFramebuffer coordinates the producing IOSurface fence and its own presentation fence. A work-loop timer checks pending producers and supplies the 60 Hz compositor tick.
 
 ### 操作步骤 {#display-procedure}
 
-- Build kernel, payload and volume, boot, and read the panel: stage lines, TOPO, PROBE, MEM and panic text.
+- Compare the full panel self-test to the source, preview the physical cutout and check frame grids while entering App Library and leaving Settings. Compare fb copies to GPU frames.
 
 ### 开发经验 {#display-findings}
 
-- The panel gained an EMMC row \(step, version, capabilities, state, clock, power, clock-branch halts\) next to the USB row, so the storage bring-up is visible without a serial link.
-- The USB row \(drawn by this panel\) labels its six values after what they now carry - step, txev, rxev, chars, echo, poll - because they were first wired to register names and had drifted.
-- The panel is the readable kernel log of this port: it renders the console, the TOPO/PROBE rows and panic\(\) output.
-- Since the panic snapshot patch the panel re-renders at panic time, so the rows are not a stale frame.
+- Use the device corner radius independently of the iPhone point geometry. The phone wallpaper collection needs an index and decoded assets from the pinned 21H461 image.
+- The display queue acquires a read only after outstanding producers finish and retires the swap after copying. The scheduler gives a waiting display priority at the next submission boundary.
 
 ### 完成条件 {#display-completion}
 
-- A known frame appears with correct geometry, and the kernel console and panic output stay readable on the panel.
+- The status bar fits around the panel cutout, App Library retains its background and sampled frames match the hardware output within the scaling tolerance.
 
 ### 当前范围 {#display-limits}
 
-- This is a firmware framebuffer text surface, not a Darwin display driver: no IOMobileFramebuffer, no backlight, no modesetting.
+- The driver can fall back to CPU copies. Compositor ticks do not measure physical vblank. App Library and large blur transitions still have long frame intervals.
 
 ### 下一步 {#display-next_action}
 
-- Keep the panel as the diagnostic surface until a display provider exists, and record each new row it prints.
+- Measure the physical panel timing and correlate producer waits with slow frames before changing render policy.
 
 ### 证据 {#display-evidence}
 
-- `source`: [Boot-progress panel behaviour, the panic snapshot fix and the geometry of the U-Boot framebuffer.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
+- `device`: [The normal build scaled the phone canvas to 1080 by 2240 and recorded 5199 GPU frames for 5199 copies at the final capture checkpoint.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-release.log)
+  Command: <code>python3 scripts/capture-usb-console.py --quiet --wait 90 --duration 260 --output out/boot.usb --timeline out/boot.timeline</code>. Revision: `3a5bde9fa25a385f558f66ecef20122365cae262`.
+- `source`: [Enter and leave App Library with no out-of-tolerance samples.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-panels.log)
+- `source`: [Full-screen scale and Settings exit samples.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-bringup.log)
 
 ## 输入 {#input}
 
-`planned`
+`device-verified`
+
+组件: `ShengHidInput`, `ShengNovatekTouch`, `QcomGeniSpi`.
 
 ### 硬件与依赖 {#input-inputs}
 
-- The board has no Home button; volume keys are reported by the button node of the ADT.
-- The touch controller is not identified for this unit yet.
+- The ST FTS521 is at I2C address 0x49 on QUP1 SE1 at 0x0a84000. The interrupt uses GPIO125 and reset uses GPIO99.
 
 ### 配置 {#input-configuration}
 
-- board.toml writes \[adt.buttons\] with hold, voldown, volup and home-button-type = 2.
+- Use sirius-touch=1, sirius-touch-hid=1, touch-hid=1 and dk=0. ShengHidInput brings catalog dependencies on ShengNovatekTouch and QcomGeniSpi. The physical transport here is the board I2C driver.
 
 ### 操作步骤 {#input-procedure}
 
-- Follow the input guide once a touch controller is known, then select an implementation.
+- Check the chip ID, combined HID publication and IOHIDEventDriver match. Perform physical swipes and compare down and up counts with the continuing presentation counter.
 
 ### 开发经验 {#input-findings}
 
-- The SDCC1 probe does not touch the ADT buttons, so the input row and its hold/voldown/volup mapping are unchanged.
-- No input component is selected; the button node exists so that BSPlatform and MobileGestalt read a coherent product.
+- The combined keyboard and touch collection is handled by the kernel event driver. The controller uses native coordinates across the full panel.
+- The installed image accepts physical touch input and has no gesture generator.
 
 ### 完成条件 {#input-completion}
 
-- Touches map to the display with stable contacts and the volume keys produce the expected HID reports.
+- The physical panel reports contact and release and drives scrolling, page changes and application transitions.
 
 ### 当前范围 {#input-limits}
 
-- No touch support and no IOHIDDevice provider.
+- The ADT describes power and volume buttons. Physical button handling, multi-touch edge cases and wake gestures require additional testing.
 
 ### 下一步 {#input-next_action}
 
-- Identify the touch controller from the vendor DTS and the panel firmware.
+- Check contact continuity during simultaneous touches near every edge and after display power transitions.
 
 ### 证据 {#input-evidence}
 
-按下一步操作收集证据。
+- `device`: [FTS521 identification and IOHIDEventDriver publication succeeded. The normal startup trace recorded 77 physical down and 77 up events in 260 seconds.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-release.log)
+  Command: <code>python3 scripts/capture-usb-console.py --quiet --wait 90 --duration 260 --output out/boot.usb --timeline out/boot.timeline</code>. Revision: `3a5bde9fa25a385f558f66ecef20122365cae262`.
 
 ## GPU {#gpu}
 
-`planned`
+`device-verified`
+
+组件: `Adreno6xx`, `AdrenoPM4`, `AdrenoFirmware`, `ArmSmmu4K`.
 
 ### 硬件与依赖 {#gpu-inputs}
 
-- Adreno 616 with the SDM710 GPU firmware; no GPU component is selected yet.
+- The A616 reports chip ID 0x06010500. Its dedicated SMMU is at 0x05040000. Power CX before accessing it. Use board firmware for the GMU, SQE and authenticated A615-family ZAP.
+- NativeMetal and the Gen6 patches are pinned by scripts/metal/native-inputs.toml. Mesa provides the static compiler libraries. The kernel consumes the pinned Adreno6xx source with an SDM710 patch.
 
 ### 配置 {#gpu-configuration}
 
-- Nothing is configured: the CPU renders the boot-progress panel through the firmware framebuffer.
+- sirius-gpu=4 with sirius-metal=2 selects the native driver and ABI 2. Mode 3 selects the A2D display path. NativeMetal ABI 2 is the only supported Metal package.
+- Use HFI v1, gfx.lvl at 0x30050 and a 430 MHz request. SID 5 uses CB1 for the GMU. SID 0 uses CB0 for GPU address spaces. GPU mappings and access manifests use 4096-byte units.
 
 ### 操作步骤 {#gpu-procedure}
 
-- Follow the GPU guide to evaluate Adreno740/AdrenoMetal for this revision; the A616 is not the A740 the component targets.
+- Run scripts/test-sirius-native-metal.sh. Check graphics.json and the two pinned hashes. Run a pre-mount test, then use a timed build for GPU primary, NativeMetal and presentation counters.
+- Measure completed swaps with time requests and inspect separate grid requests. Wait for the queue to drain before comparing submitted and retired.
 
 ### 开发经验 {#gpu-findings}
 
-- The Adreno family components in the catalog target the A740 of SM8550; a different implementation would be needed here.
+- CPU pages can cover multiple GPU mappings. Maintain the imported IOSurface cache before submission and after a completed write. Release references only after completion. Incomplete manifests take the conservative path.
+- A616 uses 32 VSC pipes, 512 KiB GMEM with a 16 KiB reserve and 32 by 32 alignment. The instrumented GMEM run reached 29944 nested buffers. System-memory rendering gave lower median Settings scroll and exit times.
+- The native module directly emits PM4. Its ten dynamic imports are system libraries. It has no runtime dependency on metal2vulkan, the Vulkan loader or Turnip.
 
 ### 完成条件 {#gpu-completion}
 
-- GPU submissions complete, fences work and a known image renders.
+- The CP writes its fence, the client crosses a page boundary and actual Metal draws retire with matching hardware frame counts and no faults.
 
 ### 当前范围 {#gpu-limits}
 
-- No GPU bring-up has been attempted on this port.
+- This is a tested compositor and application subset. Some sandboxed processes receive an access denial. Measure can trap after requesting its device. Camera and AR remain unavailable.
 
 ### 下一步 {#gpu-next_action}
 
-- Decide whether an A616 implementation is in scope after IOKit and storage; do not assume the A740 path applies.
+- Profile long frames and validate more shader, synchronization and application workloads while preserving client access checks.
 
 ### 证据 {#gpu-evidence}
 
-按下一步操作收集证据。
+- `device`: [The installation verified ABI 2, the two-page client command, the separate mount and 5593 completed render submissions out of 5593 at the final checkpoint.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-release.log)
+  Command: <code>python3 scripts/capture-usb-console.py --quiet --wait 90 --duration 260 --output out/boot.usb --timeline out/boot.timeline</code>. Revision: `3a5bde9fa25a385f558f66ecef20122365cae262`.
+- `source`: [Same-kernel comparison including PM4 draw, nested execution, ranges, retries, presentation and frame intervals.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-metal.log)
+- `source`: [Hardware fences, full-panel test, application exit and the Measure failure.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-bringup.log)
+- `source`: [Content-pinned user-space sources and Gen6 patch set.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/scripts/metal/native-inputs.toml)
 
 ## 网络 {#network}
 
@@ -399,31 +375,31 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 ### 硬件与依赖 {#network-inputs}
 
-- The Wi-Fi chip of this unit is not identified in the port record yet.
+- The reference radio and board firmware still need an inventory.
 
 ### 配置 {#network-configuration}
 
-- No network component is selected.
+- The current profile selects no network device.
 
 ### 操作步骤 {#network-procedure}
 
-- Follow the network guide once the chip and its firmware are known.
+- Match the vendor hardware tree and firmware inventory before probing a transport.
 
 ### 开发经验 {#network-findings}
 
-- No network work has started; the first console image does not need it.
+- The development service selection also limits networking daemons. Maps has no live network content.
 
 ### 完成条件 {#network-completion}
 
-- Scanning, association and sustained traffic pass with the selected firmware.
+- Verify association, traffic and recovery on each enabled interface.
 
 ### 当前范围 {#network-limits}
 
-- No network support at any layer.
+- Neither working wireless networking nor cellular service is claimed.
 
 ### 下一步 {#network-next_action}
 
-- Identify the WCN chip from the vendor DTS and the firmware partition before selecting a driver.
+- Identify the WCN device and transport from the vendor tree.
 
 ### 证据 {#network-evidence}
 
@@ -435,31 +411,31 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 ### 硬件与依赖 {#audio-inputs}
 
-- No audio path is documented for this unit yet.
+- The codec, DSP, routing and firmware on this unit still need an inventory.
 
 ### 配置 {#audio-configuration}
 
-- No audio component is selected.
+- The current profile selects no audio component.
 
 ### 操作步骤 {#audio-procedure}
 
-- Follow the audio guide once the codec and DSP path are known.
+- Trace the vendor routes and power dependencies before testing playback.
 
 ### 开发经验 {#audio-findings}
 
-- No audio work has started.
+- The current display and Metal changes do not provide a sound path.
 
 ### 完成条件 {#audio-completion}
 
-- Each declared route carries the selected format through playback or capture.
+- Exercise playback and capture for each implemented route.
 
 ### 当前范围 {#audio-limits}
 
-- No audio support at any layer.
+- No route has been verified.
 
 ### 下一步 {#audio-next_action}
 
-- Inventory the codec and the DSP layout from the vendor tree.
+- Identify the codec and DSP dependencies.
 
 ### 证据 {#audio-evidence}
 
@@ -467,201 +443,172 @@ Xiaomi Mi 8 SE running the UniXNU source kernel through its own U-Boot UEFI: ent
 
 ## 电源 {#power}
 
-`planned`
+`device-verified`
+
+组件: `AppleKeyStoreState`.
 
 ### 硬件与依赖 {#power-inputs}
 
-- No suspend/resume path exists; the boot-progress panel is the only power-facing behaviour so far.
+- PSCI supports reset and CPU start. PM660 exposes the fuel gauge, USB power and RTC through SPMI. The clusters use Qualcomm cpufreq-hw.
 
 ### 配置 {#power-configuration}
 
-- board.toml writes \[adt.defaults\] sleep-disabled = 1 so the CPU does not park forever.
-- PSCI is declared in the SoC DTSI and used for reset and secondary-core start.
+- Keep sleep-disabled=1. Use sirius-power=2 for the power source and sirius-cpufreq=1 for the highest non-boost requests. Set rtc0 only after checking the individual unit.
 
 ### 操作步骤 {#power-procedure}
 
-- Follow the power guide to add the PMIC and battery controls once the platform expert is stable.
+- Verify IOPMPowerSource registration and observe voltage, temperature and USB state across the boot. Test a normal shutdown separately from suspend.
 
 ### 开发经验 {#power-findings}
 
-- The eMMC probe does not vote any RPMH resource; it re-enables the GCC SDCC1 branches that the boot chain had already set.
-- Reset works through PSCI \(the stage-3 reset loop proved it\).
+- The clock driver checks both cluster domains again after secondary startup. A clock vote and an effective rate are different measurements.
+- The development AppleKeyStoreState service answers state queries. It stores no keys and offers no hardware-backed protection.
 
 ### 完成条件 {#power-completion}
 
-- Declared power controls and battery readings match observations and sleep/resume restores the dependent peripherals.
+- The power source registers, reports changing readings and survives an orderly reset.
 
 ### 当前范围 {#power-limits}
 
-- No battery reporting, no CPU frequency policy and no PMIC driver.
+- Suspend, button behavior, charge calibration and dynamic clock policy remain open. This development device cannot provide secure key storage.
 
 ### 下一步 {#power-next_action}
 
-- Defer until IOKit and storage are stable; keep sleep-disabled until a resume path exists.
+- Compare gauge readings with independent measurements before introducing power policy or suspend.
 
 ### 证据 {#power-evidence}
 
-- `source`: [PSCI reset evidence and the reason sleep is disabled.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
+- `device`: [PM660 published IOPMPowerSource with a 100 unit maximum and reported USB present and battery measurements during the normal boot.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-release.log)
+  Command: <code>python3 scripts/capture-usb-console.py --quiet --wait 90 --duration 260 --output out/boot.usb --timeline out/boot.timeline</code>. Revision: `3a5bde9fa25a385f558f66ecef20122365cae262`.
+- `source`: [Thermal and load samples with an orderly APFS close and reset.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-long-run.log)
 
 ## 镜像组装 {#packaging}
 
-`implemented`
+`device-verified`
 
 组件: `XnuPrelink`.
 
 ### 硬件与依赖 {#packaging-inputs}
 
-- The payload FAT volume is the flashed artifact of this port; there is no boot.img.
-- The prelink inputs \(kernel path, roots, slide, early security initializer\) come from the OS profile; the board does not override them.
+- UniXNU Format 2 supplies the 21H461 OS profile, XnuPrelink, the shared scripts/package.sh template and EFI build inputs. The release uses the Sirius U-Boot packager.
+- The original IPSW supplies StaticTrustCache and Cryptex1,SystemTrustCache. The selected graphics plugin must be signed and paired with its exact trust bundle and addon.
 
 ### 配置 {#packaging-configuration}
 
-- \[payload\] sets volume SIRIUSESP, 256 MiB, loader = payload, dram\_size and the kernel command line.
-- \[payload.adt\] keeps only chip\_id: the platform seed is supplied per build with --unique-chip-id when the userland stages need it.
+- Use scripts/xnu-container.sh release --os 17 and select --gpu-backend native with the matching arguments and assets in docs/build.zh-CN.md.
+- The package fixes arch.page\_size at 16384 and selects the native backend. Preserve the kernel, boot, payload and manifest as one set.
 
 ### 操作步骤 {#packaging-procedure}
 
-- ./unixnu build kernel, ./unixnu build package, then bash scripts/build-darwinboot.sh \(or the CI workflow\), ./unixnu build payload, and finally make-uboot-payload.py --output the volume to flash.
+- Verify the template against UniXNU, run the host tests and use scripts/flash-sirius.py --work W without --apply for offline checks. Compare page\_size, command line, kernel and payload hashes with the intended release.
 
 ### 开发经验 {#packaging-findings}
 
-- The eMMC probe ships in the same force-loaded archive as the USB console, so the package list and payload layout are unchanged.
-- Format 2 generates kernel.macho.adt from the DTS, so the legacy ADT script is retired; make-uboot-payload.py still finishes the volume because U-Boot needs the EFI binaries inside it.
-- scripts/build-xnu-4k-baseline.sh is a copy of the UniXNU script with one board deviation: the boot-progress interlock only requires the source crypto provider.
-- The legacy build applied patches/xnu/\*.patch by glob \(56 files\); format 2 applies only what the series list names, and the ARM64 and OS series assume the two files they omit are present. native-smp-secondary.patch sets MAX\_CPUS 8 and Affinity1 core numbering; sheng-platform-power.patch supplies the bsd\_init.c block that zzz-boot-progress.patch quotes as context \(CONFIG\_XNU\_SHENG\_PMGR is off, so its code compiles to nothing\). Both now live in the sdm710 SoC series, which applies before the OS series.
-- The first format 2 kernel build on Linux failed at the last patch, zzz-boot-progress.patch, with a bsd\_init.c context mismatch: the missing piece was sheng-platform-power.patch, not the moved native-smp-secondary. With both in the SoC series the whole series applies and the kernel prelinks: kernel.macho 50 MB, \_\_TEXT 0xfffffff007004000, 30 kernelcache components, 69294 bindings.
-- The kernel step also runs on Linux through UniXNU's toolchain installer, which builds a patched LLVM, cctools-port ld64, MIG, iig and lzfse. That installer writes /opt/unixnu-linux, /usr/bin shims and distribution packages, so this port runs it inside a Podman image \(containers/xnu-linux/\) and leaves the host untouched. The alternative, Allenwdk/xnu-linux-toolchain, uses the system clang with portable-kalloc-type-builtins.patch and cctools-port, but needs a path-layout adapter for the driver's checks.
-- The first flashed build hung on hardware with the entry probe's blue bar and no magenta bar. The cause was a defconfig override, not the kernel sources: CONFIG\_XNU\_NATIVE\_ARCH\_TIMER=n. build-xnu-4k-baseline.sh sets NATIVE\_ARCH\_TIMER=$&\#123;XNU\_NATIVE\_ARCH\_TIMER:-$&\#123;XNU\_ARMCPU:-0&\#125;&\#125;, so the legacy build ran with 1; at 0, architectural-timer-entry.patch compiles the BCM2837 local interrupt router write \(0x40000040 + cpu\*4, Raspberry Pi local peripherals\) into start.s. SDM710 has nothing at that address, and the store aborts before the MMU is on. The defconfig now leaves the ARM64 profile value \(y\) alone and documents why.
-- Diagnosis method worth repeating: the legacy kernel from payload-full.img boots with this repository's new UniXNU.efi, DarwinBoot.efi and DTS-generated ADT \(it reaches \_sleh\_irq and panics on the known early timer PPI\), so the EFI side and the ADT are sound and the regression is in the kernel build. Comparing the two kernels' start\_first\_cpu bodies then showed the extra router write as the only semantic difference.
-- With the timer override removed the Linux-built kernel boots past the MMU on hardware: the boot-progress panel reports TOPO boot=0 max=7 nums=01234567, the console reaches IOKit \(PE\_init\_iokit, IONVRAM initImageFormat\) and then the CPU takes an IRQ it cannot dispatch. lr 0xfffffff00741754c is \_sleh\_irq+0x70, the same NULL per-CPU handler the legacy kernel hit.
-- That IRQ is DarwinBoot's early timer PPI. GIC\_SGI\_PPI\_ENABLE included bit 19, so the EL1 virtual timer fired before ArmCpu::start installed the handler. DarwinBoot now enables SGIs 0..15 only and leaves INTID 19 to ArmCpu \(armcpu-timer-intid=19\), which is what the handoff's next step asked for.
-- With the timer PPI left to ArmCpu the next stop was AppleARMPlatform's CPU class: it matches cpu0..cpu7 because IODTPlatformExpert compares IONameMatch by prefix \('cpu' matches 'cpu0'\), starts first, and panics with 'CPU configuration in device tree is invalid' \(its AppleARMCPU.cpp validates max\_cpus, cpu-id, interrupts and function-\* properties that an Apple device tree carries\). The native ArmCpu personality \(IOPlatformDevice, probe score 2000\) did not win that match even after probe\(\) added 40000, so make-uboot-payload.py rewrites the AppleARMCPU IONameMatch from cpu to xpu in the personality plist inside kernel.macho \(equal length, nothing moves\).
-- A frozen panel is not proof of a hang: the panel repaints from the timer interrupt, so before ArmCpu enables the timer PPI the last painted second stays on screen while the kernel may still be running. Checkpoints \(armcpu-panic=N, panics at entry/prepareGic/registration/controller/initCPU/registerService\) are what distinguish the two.
-- ArmCpu::start then failed inside initDistributor: it re-ran the quiesce sequence \(GICD\_CTLR &amp;= \~3, wait, restore with ARE\) over the state DarwinBoot had already programmed, which clears the group enables and leaves the core with no interrupts at all; the boot then sits in IOKit matching with a frozen panel. The fix keeps the firmware state when GICD\_CTLR already reports affinity routing plus group 1 and only quiesces the SPIs. After it the panel advances \(time=31s, IRQ=1076\) and the kernel reaches bsd\_init with TOPO boot=0 max=7, PROBE calls=17 acc=8 num=7 reg=700 - eight CPUs online.
-- The next blocker is AMFI: 'AMFI: No PMGR?' @ConfigurationSettings.cpp:235. The unchanged target AMFI finds the PMGR through IOService::serviceMatching\("ApplePMGRNub"\) + waitForMatchingService, then reads the provider at nub+0x88 and calls its readAon/writeAon slots \(OR bit 2\). The original classes are ApplePMGR \(storage 0x4b8a8\) and ApplePMGRNub \(0x740\); UniXNU/scripts/audit-amfi-pmgr-contract.py pins the exact instructions. amfi\_get\_out\_of\_my\_way=1 does not skip the check. Two routes remain: instantiate the original classes the way UniXNU-sheng does \(OSKextLoadKextWithIdentifier + a generated OriginalPMGRABI.h + a published nub\), or patch the AMFI block in the prelinked kernel.
-- AMFI is cleared without touching the target kernel: the nub helpers behind AMFI's readAon/writeAon return 0 when the provider stored at nub+0x88 is NULL, so publishing a real but provider-less ApplePMGRNub satisfies the latch \(read 0, OR 4, write no-op\). package/SiriusPmgr.cpp allocates the class through OSMetaClass::getMetaClassWithName + alloc + init, attaches it to the platform and registers it from the sheng\_pmgr\_run hook in bsd\_init \(CONFIG\_XNU\_SHENG\_PMGR=1, sheng-pmgr=2\), and its build script writes the archive to build/sheng-platform-power/libShengPlatformPower.a because build-xnu-4k-baseline.sh force-loads exactly that path.
-- With AMFI satisfied the boot passes bsd\_init and stops at 'Failed to mount root device' @IOKitBSDInit.cpp:984 with 8 CPUs, IRQ=2145, 61 s of live uptime: the kernel now runs to the point where it needs a storage driver and a root filesystem, which this board does not have yet \(no UFS or VirtIO block component, no APFS container on the payload volume\).
+- Framework integration lives in 57UU/UniXNU. The device preparation step checks existing copies without applying patches or switching branches.
+- The release container mounts both checkouts at their host paths. The packager installs the EFI binaries, ADT, signed resources and boot marker. Verify the CPU page size in kernel.json.
+- The prelink recipe can derive storage bindings from the OS profile before the first kernel output exists. The final verifier rejects mixed driver and trust files and test-only arguments in normal images.
 
 ### 完成条件 {#packaging-completion}
 
-- The kernel prelinks against the pinned 21H461 kernelcache, the payload contains the kernel, the ADT and the DarwinBoot driver, and the flashed volume boots from U-Boot.
+- The manifest validates offline and the selected kernel, boot image and payload pass the on-device startup checkpoints.
 
 ### 当前范围 {#packaging-limits}
 
-- The kernel step needs macOS and Xcode, or the container image with UniXNU's Linux toolchain; the board script must be re-based on the upstream script when UniXNU changes it.
+- The build requires an owner-provided IPSW, SDK and matching toolchain. Boot image and FAT metadata can change across builds. Compare the signed inputs and recorded outputs individually.
 
 ### 下一步 {#packaging-next_action}
 
-- Run the new payload once and diff the generated ADT against the legacy one before flashing.
-- Boot the prelinked kernel on the phone and record the stage rows; the build side is now reproducible on Linux \(container image, see downloads\).
+- Check the dry run and validate the complete 16 KiB package after any toolchain or profile change.
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [Build and deploy loop, the CI kernel artifact and the payload layout on the vendor partition.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
+- `device`: [The 52068352-byte prelinked kernel booted with 16 KiB CPU pages and the paired native graphics assets. The manifest and release evidence identify all three images.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-release.log)
+  Command: <code>python3 scripts/capture-usb-console.py --quiet --wait 90 --duration 260 --output out/boot.usb --timeline out/boot.timeline</code>. Revision: `3a5bde9fa25a385f558f66ecef20122365cae262`.
+- `source`: [Tested preparation, packaging, validation and deployment commands.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/build.zh-CN.md)
 
 ## 诊断 {#diagnostics}
 
-`implemented`
+`device-verified`
 
 ### 硬件与依赖 {#diagnostics-inputs}
 
-- The panel and the serial console are the two evidence channels; since the DWC3 CDC console works, the host captures the kernel log directly and photographs are only a fallback.
+- DWC3 exports a CDC-ACM stream. The kernel adds process exec and exit events, eMMC read counters, page size, per-core translations and independent render and presentation counters.
 
 ### 配置 {#diagnostics-configuration}
 
-- panic\_screen = true patches the entry probe and the panic screen into the payload kernel.
-- boot-progress=2 draws the kernel console lines; debug=0x14e keeps the debug output on.
+- Use sirius\_usb=2 and sirius-spawn-log=1. Pixel and interval requests require a separate timed test with sirius-shot=1. Keep input fixtures and temporary performance probes out of normal builds.
 
 ### 操作步骤 {#diagnostics-procedure}
 
-- Record the last checkpoint printed on the panel and in the U-Boot/XNU log for every boot, with the kernel and payload hashes of that run.
+- Use distinct log files for each USB interval of at most 280 seconds. Check continuity with the kernel timestamps. The ring may replay earlier output when the host reconnects.
+- Correlate a process exit with the shutdown marker and the last completed GPU work. For startup use differences of the 19.2 MHz counter and the eMMC byte counter.
 
 ### 开发经验 {#diagnostics-findings}
 
-- A register write-and-read-back test is the next diagnostic for the eMMC data phase, because SDHCI\_TRANSFER\_MODE reads back 0x33 after writing 0x13, which separates a write the vendor layer ignores from a command that is never sent.
-- The eMMC probe reports every step \(controller registers, the clock tree, the response registers around CMD0/CMD1 and each failure\) into the USB console ring, which is how the card clock and CMD2 findings above were obtained without a photograph.
-- The eMMC probe reports through sirius\_usb\_log\_char\(\) straight into the USB console ring, because kernel console output stops reaching the ring long before bsd\_init runs.
-- Stage bands \(entry, pre-MMU, panic\) and the TOPO/PROBE/MEM rows replaced the LED and UART guessing of earlier bring-up.
-- A panic snapshot forces a panel re-render at panic time; before it, rows could show a stale frame.
-- The USB panel row names its fields after what they hold \(step, txev, rxev, chars, echo, poll\) instead of the register names they were first wired to, so a photograph can be read without the source.
-- The CDC console hands the console ring to the host once per attach: the pump timing that works \(a short inline poll loop that breaks after the ring is drained\) delivered the 3813-byte boot log on every attempt, while longer loops and a DTR-gated pump delivered nothing, so that timing is treated as load-bearing until the periodic path runs during bsd\_init.
-- The post-exec wait is instrumented on the kernel side rather than through the driver: sirius-post-exec-trace.patch prints the exec thread-switch flags, every user thread start \(from thread\_bootstrap\_return, so one line means the exec'd thread never ran and two mean it did\), the first pid 1 syscalls with their returns, every bsd\_ast for pid 1 and the first user faults after the exec, and the eMMC heartbeat prints the counters so one capture answers the question.
-- The exec does not stall after activate: load\_init\_program prints the scratch page \(0x1000, the first free page of the init map\), then the init thread is inside copyout\(\) and takes 62,673,044 faults in about a minute while it stays TH\_RUN, so the wait is a tight fault-retry loop, not a sleep.
-- PAN is not the cause: the kernel reports PAN implemented with PSTATE.PAN already 0, and CONFIG\_XNU\_NATIVE\_PAN=n compiles copyio's user\_access\_enable\(\)/disable\(\) away anyway, so nothing in this kernel ever sets it.
-- The mapping is not missing either: the first fault is a level-1 translation fault, but afterwards pmap\_find\_phys finds the page, AT S1E1W resolves the same address and vm\_fault returns KERN\_SUCCESS, while the retried store faults again as a level-3 permission fault; the raw leaf PTE the pmap holds is now dumped next to ESR/FAR/PC to see which AP bits it carries.
-- The pid 1 kernel stack, dumped out of band by the heartbeat and symbolized against mach.development.bcm2837.unstripped, shows \_bcopyout+0x38 under \_load\_init\_program\_at\_path+0x6c under \_bsdinit\_task+0x74, which is the copyout of the launchd path.
-- The loop is not limited to the copyout: with the trust-cache bundle back in the payload the exec completes \(execve activate 0, AMFI answers nothing\) and the exec'd thread enters userland at pc 0x100924e50, where it takes 92 million instruction aborts in about a minute on three addresses \(ESR 0x82000007, level-3 translation faults\) without ever issuing a syscall or a single block read; the entry point is right, the code pages are simply not visible to the CPU.
-- Both loops have the same shape: vm\_fault opens the page in thread-&gt;map's pmap and returns KERN\_SUCCESS, while the CPU keeps taking the fault. AT S1E1W and pmap\_find\_phys disagree about the physical page behind 0x1000, which points at the CPU running with a pmap that is not the thread's after the exec task switch.
-- A payload built without --trust-cache leaves the ring reporting no external trust caches found and AMFI kills launchd with namespace 9 \(OS\_REASON\_EXEC\) code 8; the same kernel with the bundle present reaches execve activate 0 without an exec-policy line, so that panic is a build-argument slip, not a regression.
+- The first host column records arrival time and restarts with each capture. Use the 19.2 MHz kernel counter for launchd to fsck measurements. The normal boot took 0.856 seconds over this interval.
+- The normal build reports render totals. Timed builds add command types and access ranges. Timing requests read only completion timestamps. Separate grid requests sample the source and output with a channel tolerance of four for scaled frames.
+- The first-boot migration remains skipped. Read-only views and verified file-ID lookup expose the staged system bundles. The development watchdog and stackshot limitations remain in force.
 
 ### 完成条件 {#diagnostics-completion}
 
-- Each claimed milestone has a reproducible command, a matching source and image revision and an accessible result.
+- Trace a normal deployment to user-space graphics and distinguish failures from clean exits and test shutdown.
 
 ### 当前范围 {#diagnostics-limits}
 
-- The CDC console delivers the console ring as it stood when the host attached; making the whole boot stream live is the remaining work.
+- Some launch services and widgets still fail or consume substantial CPU. The USB log can drop bytes. A capture is evidence only for its observation window.
 
 ### 下一步 {#diagnostics-next_action}
 
-- Add the boot row and hash triple to every hardware result recorded here, and attach the captured console log rather than a photograph whenever one exists.
+- Compare widget startup against the process timeline and repeat transition measurements on the same image before revising scheduling.
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [Entry probe, panic screen, panel rows and the evidence convention of the port.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/HANDOFF.zh-CN.md)
-- `device`: [3813 bytes of kernel log read from /dev/ttyACM0 over the DWC3 CDC console.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/docs/evidence/sirius-usb-console-20261026-1605.log)
-  Command: <code>sudo python3 scripts/capture-usb-console.py --wait 60 --duration 190 --output /tmp/boot.log</code>. Revision: `366abe2948fdb0c1554f7e0b89b731160f4527a4`.
+- `device`: [Two 260-second captures after reboot showed normal exits of Settings and Magnifier, a subsequent Settings launch and no panic, GPU error or exit of SpringBoard or backboardd.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-release.log)
+  Command: <code>python3 scripts/capture-usb-console.py --quiet --wait 90 --duration 260 --output out/boot.usb --timeline out/boot.timeline</code>. Revision: `3a5bde9fa25a385f558f66ecef20122365cae262`.
+- `source`: [Timed shutdown and background CPU warnings.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-long-run.log)
+- `source`: [Sample counts and pixel checks in both directions of the App Library transition.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-panels.log)
 
 ## boot-chain {#boot-chain}
 
-`implemented`
+`device-verified`
+
+组件: `DarwinBoot`.
 
 ### 硬件与依赖 {#boot-chain-inputs}
 
-- Boot chain: ABL -&gt; U-Boot \(boot partition\) -&gt; UEFI -&gt; UniXNU.efi on the vendor partition -&gt; DarwinBoot.efi -&gt; XNU.
-- The U-Boot fork github.com/57UU/u-boot branch sirius/v2.0 carries the board support for sdm710-xiaomi-sirius and sirius-build.sh's ENV\_FILE option; the UniXNU boot chain itself is environment text, not source.
-- The EDK II package that builds UniXNU.efi, the DXE drivers and DarwinBoot comes from the UniXNU framework's package/ directory.
+- ABL starts the pinned 57UU U-Boot on boot. U-Boot provides the UEFI interface to the 256 MiB FAT payload on vendor p80. The EFI loader then invokes DarwinBoot.
 
 ### 配置 {#boot-chain-configuration}
 
-- uboot/src is a submodule of that fork at branch sirius/v2.0 \(shallow\), pinned to a2a847b1a84.
-- uboot/unixnu-sirius.env is the board's stock default environment plus unixnu\_boot/unixnu\_check, the bootmenu entry they need and the bootcmd chain; uboot/build.sh builds boot-unixnu.img from the submodule and that file.
-- efi/ is a vendored copy of the framework's package/ \(UniXNUPkg, Scripts, build.sh\) taken at f85b5a6, so the repository can build the whole chain on its own.
+- The normal environment honors explicit BCB requests, checks /EFI/UniXNU/BOOTUNIXNU on mmc 0:50, then uses the existing fallback path. The development environment waits for USB.
 
 ### 操作步骤 {#boot-chain-procedure}
 
-- U-Boot: git submodule update --init --depth 1 uboot/src, then uboot/build.sh \(needs CROSS\_COMPILE and mkbootimg\); fastboot flash boot uboot/boot-unixnu.img.
-- Payload: assemble the kernel, efi/ and the EDK II build output with scripts/make-uboot-payload.py --marker, then fastboot flash vendor.
-- Recovery: flash sirius-distro's build/boot.img, which ignores the marker and boots Linux.
+- Build the development and normal loaders from the pinned submodule. Verify the DTB and intended mode offline. Confirm the serial, product, loader, SHNGROOT and GPT layout.
+- Use direct flash. The development loader checks the vendor data in four 64 MiB reads and checks the complete normal boot image before rebooting. Do not download and launch a temporary boot image.
 
 ### 开发经验 {#boot-chain-findings}
 
-- U-Boot needs no source change for this port: with the environment file above, bootcmd runs unixnu\_check first and falls back to the Linux path when /EFI/UniXNU/BOOTUNIXNU is absent on p80.
-- mmc 0:50 is a hexadecimal partition number \(0x50 = 80 = the vendor partition\); 0:80 is read as 0x80 = 128 and fails with 'Invalid partition 128'.
-- bootflow scan cannot find p80: it stops after the first 30 partitions of each device, so the boot chain uses load/bootefi with the partition spelled out.
-- The UniXNU boot chain used to live only in an unversioned scratch directory \(the environment file and boot-unixnu.img\), so the boot image could not be rebuilt from any repository; both the file and the recipe are in uboot/ now.
-- U-Boot's fastboot gadget answers the whole getvar dialogue but flashing the vendor partition hangs; the repeated 'request ... was not queued to ep1in-bulk' line is fastboot\_tx\_write\(\) cancelling the IN request before every queue, a dequeue miss rather than a rejected transfer, and stock 2026.07 never received the modern dwc3 ENDTRANSFER/dequeue rework, so that cancel can strand a TRB the controller still owns. Removing the dequeue is the candidate fix.
-- Writing the BCB command 'uboot-fastboot' before booting UniXNU does bring the next start into U-Boot's own fastboot on the phone, so entering it is solved while flashing from it is not; the PMIC spare ABL actually reads \(PON\_SOFT\_RB\_SPARE, 0x88f = 0x04 in U-Boot's PID/offset encoding\) still needs CONFIG\_CMD\_PMIC and a verified pmic device name.
-- U-Boot's fastboot reports slot a, so the host appends \_a to every partition name it flashes; fastboot\_partition\_alias\_&lt;name&gt;\_a=&lt;name&gt; in the environment maps both spellings onto the real GPT names.
+- The assembled tree selects UniXNU/package for BOOTAA64.EFI and the board driver for DarwinBoot.efi. The payload report records the hashes of both programs.
+- mmc 0:50 is p80 in hexadecimal. The USB gadget maps boot\_a and vendor\_a to the unslotted partitions. A failed optional super probe does not describe the subsequent flash or CRC result.
+- The regular environment leaves no pending BCB request when starting XNU. A development payload can resume from installed media after verification.
 
 ### 完成条件 {#boot-chain-completion}
 
-- uboot/build.sh reproduces boot-unixnu.img from a fresh clone; with the marker in the payload U-Boot starts UniXNU.efi, and without it the phone boots Linux.
-- The payload volume holds UniXNU.efi, DarwinBoot.efi, kernel.macho, kernel.macho.trustcache and the marker.
+- A full reset through the normal U-Boot starts the installed XNU image without host intervention. CRCs match every written extent.
 
 ### 当前范围 {#boot-chain-limits}
 
-- The EDK II package is a copy, not a submodule: keeping it in step with the framework is a manual diff of package/.
-- The U-Boot submodule is shallow and pinned by commit; rebasing onto a newer sirius/v2.0 is a deliberate update.
+- These checks require the Sirius development gadget. A copy of boot and vendor cannot restore the user data partition.
 
 ### 下一步 {#boot-chain-next_action}
 
-- Test the f\_fastboot dequeue removal end to end: after a power cycle, flash boot from U-Boot's own fastboot and, if that works, arm the BCB before booting UniXNU so a hung run comes back to a usable fastboot without the chord.
-- Build UniXNU.efi from efi/ once and compare it with the framework's output, so the vendored copy is known good rather than assumed.
+- Recheck both environments and recovery access after each change to U-Boot or the partition layout.
 
 ### 证据 {#boot-chain-evidence}
 
-- `source`: [The build recipe, the four environment lines that add the UniXNU chain, and the two partition/short-scan traps.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/uboot/README.md)
-- `source`: [Provenance of the vendored EDK II package \(framework commit f85b5a6\) and what the payload takes from it.](https://github.com/57UU/UniXNU-sirius/blob/f269452c36eceb7f91446fccc4c3bed175aaa98e/efi/README.md)
+- `device`: [Four vendor readbacks and one boot readback matched the host. Reboot succeeded and the first GOP copy arrived at 64.0 seconds of the normal capture.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/docs/evidence/sirius-20270102-release.log)
+  Command: <code>python3 scripts/capture-usb-console.py --quiet --wait 90 --duration 260 --output out/boot.usb --timeline out/boot.timeline</code>. Revision: `3a5bde9fa25a385f558f66ecef20122365cae262`.
+- `source`: [Boot selection, partition aliases and read-only layout probes.](https://github.com/57UU/UniXNU-sirius/blob/15300949db418c6512724b5c5e06ed7395011dfc/uboot/unixnu-sirius.env)
 
 </div>

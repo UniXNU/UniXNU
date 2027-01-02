@@ -198,6 +198,17 @@ class NativeMetalPluginHardeningTests(unittest.TestCase):
     def setUpClass(cls):
         cls.builder = _load_native_plugin_builder()
 
+    def test_arch_flags_are_opt_in_and_preserve_quoted_arguments(self):
+        for debug in (False, True):
+            with self.subTest(debug=debug), patch.dict(os.environ, {}, clear=True):
+                defaults = self.builder.compiler_flag_sets('/FakeSDK', debug=debug)
+                os.environ['NM_ARCH_FLAGS'] = '-march=armv8.5-a "-DTEST=two words"'
+                custom = self.builder.compiler_flag_sets('/FakeSDK', debug=debug)
+                for old, new in zip(defaults, custom):
+                    index = old.index('/FakeSDK') + 1
+                    self.assertNotIn('-march=armv8.5-a', old)
+                    self.assertEqual(new, old[:index] + ['-march=armv8.5-a', '-DTEST=two words'] + old[index:])
+
     def test_release_and_debug_compiler_flag_sets(self):
         c_flags, cxx_flags, objcxx_flags = self.builder.compiler_flag_sets('/FakeSDK', debug=False)
         for required in ('-O3', '-DNDEBUG', '-fno-exceptions', '-fno-unwind-tables',

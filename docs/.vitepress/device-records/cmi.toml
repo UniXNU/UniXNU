@@ -4,111 +4,137 @@ schema_version = 1
 name = "cmi"
 soc = "SM8250"
 os_profile = "ipados-17.7.11-21H461"
-summary = "Xiaomi Mi 10 Pro (cmi), SM8250, 8 GB SKU. Host-side static checks only; no build and no device boot yet."
+summary = "Xiaomi Mi 10 Pro (cmi), SM8250, 8 GB SKU. The board firmware builds and runs on the handset: the UniXNU menu lists the device, the volume keys work, DarwinBoot validates the payload and exits boot services, and the kernel executes with the MMU on. The kernel then panics inside PE_init_iokit and still has no output path of its own (no exposed UART, framebuffer not mapped in kernel address space). No storage, display or input driver is implemented yet."
 
-# Status policy for this record: no commit exists yet, so no area can claim
-# host-verified or device-verified (both require a full 40-character revision).
-# Everything measured so far is recorded under inputs/configuration/findings,
-# and the concrete next measurement is under next_action.
+# Status policy: `host-verified` and `device-verified` each need at least one piece of
+# evidence of that kind, and every such piece needs a command plus the full 40-character
+# revision it was produced from (scripts/porting-record.py). The device milestones below
+# come from image sets built by the `package` workflow; each evidence entry names the run
+# and its head commit, because that commit is what produced the bytes that were flashed.
+# Kernel-side probing is done on the image itself (see the diagnostics area); those tools
+# live outside this repository, so the commands are recorded here rather than as files.
 
 [[area]]
 id = "configuration"
-status = "planned"
+status = "host-verified"
 components = []
 paths = ["board.toml", "feeds.toml", "configs/**", ".gitignore", "local.toml.example", ".github/**"]
 inputs = [
   "Format 2 device config derived from examples/device/board.toml, not from umi (format 1, standalone repository).",
   "SoC source is UniXNU-sm8250-common, pinned in feeds.toml at 3f6034d21b4e5f6830c76ca4da4fe3b6fc0125fa.",
   "OS profile ipados-17.7.11-21H461 exists in the UniXNU tree and is shared with umi.",
+  "Budget: the cmi boot partition is a 128 MiB image (the stock boot.img is exactly that), which caps [payload] size_mib at 64 once the 51,892,224-byte kernel.macho and the trust cache are inside the same ramdisk.",
 ]
 configuration = [
   "board.toml: schema_version = 2, board.name=cmi, board.soc=SM8250, board.soc_source=sm8250, board.kit=cmi.",
   "kernel.defconfig=cmi_defconfig; config_fragments and patch_series follow the template layer order arch, soc, os, device.",
   "Arrays replace inherited values, so every fragment and series entry is listed explicitly.",
+  "[payload] size_mib = 64, loader = firmware, kernel_args = -v serial=3 keepsyms=1 kt_fixed_zones=120 (the umi set for this SoC).",
+  "[payload] panic_screen = true with the entry probe left at stages 1-2 only (no entry_probe_reset_delay): panic() and panic_trap_to_debugger both branch into the __text tail renderer, which paints the panic text on the boot-args framebuffer and parks.",
+  "[adt] carries product.model, defaults.vmm-present = 1, defaults.sleep-disabled = 1 and chosen.kernel-ctrr-to-be-enabled = 0.",
 ]
 procedure = [
   "Validated board.toml parses with tomllib: schema_version 2, dram_size 0x1fbb00000, payload.adt.chip_id 164 (hex).",
+  "The package workflow consumes it end to end: scripts/package.sh --os 17 --uefi ../uefi-cmi runs fetch, tree, firmware, kernel and images from this file alone.",
 ]
 findings = [
   "payload.adt.chip_id is parsed as hexadecimal by scripts/unixnu/devicetree.py (int(str(chip_id), 16)); the template value 207 means 0x207, so cmi uses 164 = 0x164.",
   "board.example must stay unset: build and bootimg reject example repositories.",
   "scripts/unixnu/feeds.py resolve_soc() looks up the feed by (kind = \"soc\", name = board.soc_source) and raises \"soc source sm8250 needs a pinned commit\" when neither feeds.toml nor unixnu.lock carries one, so the pin is a build input, not documentation.",
-  "The paths of this area also cover .github/**: scripts/porting-record.py check --base compares every non-Markdown path with the area patterns, and an unowned path fails with \"add its owner area and paths\".",
+  "The paths of this area also cover .github/**: scripts/porting-record.py check --base compares every non-Markdown path with the area patterns, and an unowned path fails with \"add its owner area and paths\". Every area that owns a changed path must also touch its own findings or evidence in the same commit; patches/** belongs to both firmware and packaging, board.toml and configs/** to configuration.",
   ".github/workflows/porting-record.yml only calls UniXNU/UniXNU/.github/workflows/porting-record.yml@main, so the checks that run here are the upstream ones: python3 tools/scripts/porting-record.py check --device device --base <before>.",
-  "board.toml [firmware] packages must list every PACKAGES_PATH root that the DSC chain includes, and [firmware.defines] carries the same research-build switch set the reference device umi passes (ENABLE_SECUREBOOT, MEMORY_PROTECTION, SHIP_MODE, DEVICE_MODEL, BUILDID_STRING); neither list is verified by a build yet.",
+  "board.toml [firmware] packages must list every PACKAGES_PATH root the DSC chain includes, and [firmware.defines] mirrors the research-build switch set of the reference device umi (ENABLE_SECUREBOOT, MEMORY_PROTECTION, SHIP_MODE, DEVICE_MODEL, BUILDID_STRING). Both lists are now exercised by every firmware and package run rather than being untested intent.",
   "scripts/unixnu/util.py clang_bin() symlinks clang, lld-link, llvm-lib and llvm-rc into CLANG_BIN and raises \"not found on PATH\" for the first one missing, so the firmware job must provide unversioned names for all four; the workflow creates them from /usr/lib/llvm-*/bin when the distribution only ships versioned binaries.",
   "The firmware job runs fetch, tree and firmware as separate steps so a failure is attributable to source fetching, tree assembly or the EDK2 build without reading step logs.",
-  "Actions logs cannot be downloaded without authentication even on a public repository (403), but check-run annotations can be read anonymously; the firmware job therefore emits the tail of its build logs with ::error:: so tools/gh_annotations.py can read the real failure without a token.",
-  "Annotations carry only about ten lines, so the firmware job also force-pushes a complete log to the ci-logs branch on failure; raw.githubusercontent.com/<owner>/<repo>/ci-logs/firmware.log then serves the full build transcript without credentials, which is why the workflow needs contents: write.",
-  "The same trick publishes a successful build: the FD and its sha256 are force-pushed to the fd branch, because the artifact download endpoint needs authentication even for a public repository.",
-  "The first successful package produced kernel.macho, payload.img and boot.img, but with [payload] size_mib = 192 the boot image came out at 201,752,576 bytes while cmi's boot partition is a 128 MiB image (the stock boot.img is exactly that). kernel.macho measures 51,892,224 bytes, so size_mib = 64 keeps the payload and the trust cache inside the partition.",
-  "reAAAq/UniXNU-umi runs the same SM8250 SoC: its [payload] also uses size_mib = 64, keepsyms=1 and kt_fixed_zones=120, its [payload.adt] chip_id 0x164 matches this device's qcom,msm-id, and its userdata geometry (first_lba 0x2c0000, lba_bytes 4096) differs from cmi only in last_lba (0x3b51ffa vs 0x3b4b7fa).",
-  "Format 2 documents [payload] panic_screen as the switch that paints a kernel panic on the display; with no panel driver in cmiPkg that is the only way to read a kernel failure on the handset, so it is enabled together with the board's own boot-progress archive.",
-  "The package payload is published by UniXNUPkg/Driver/UniXNURamDiskDxe, which docs/zh/porting/uefi-firmware.md names as the required module: umi's bring-up driver UmiRamPayloadDxe rejected the 64 MiB package volume (its check demanded Sectors*512 == span exactly) and the menu fell back to its built-in configuration with `no boot entry found`. Replacing it in cmi.dsc, DXE.inc and APRIORI.inc made the menu list the Mi 10 Pro entry again.",
-  "A 64 MiB ramdisk is accepted end to end: with the official driver, choosing the entry prints DarwinBoot's ARM64 kernel mapping (va=0xFFFFFFF00427C000 pa=0xC007C000 args=0xC417C000, display 0x9C000000 row 4320 1080x2340 depth 32, `-v serial=3`) and ends with `inputs validated; exiting boot services`, which also proves the ADT carries every placeholder DarwinBoot requires.",
-  "Kernel output is the next gap: cmi has no exposed UART and no kernel video console, so after ExitBootServices the screen keeps one green bar and nothing else. The board therefore must not grow a hand-written progress implementation; reAAAq/UniXNU-umi already ships package/boot-progress for this SoC, and upstream patches/xnu/zzz-boot-progress.patch pairs with it (its bsd_init.c hunk needs sheng's XNU_SHENG_PMGR block, so cmi skips that hunk).",
-  "The local patches/xnu/cmi-boot-progress.patch is gone with the klog experiment: the series keeps only the two XnuPrelink patches plus the arch series, so the kernel build no longer applies any board-owned XNU diff.",
-  "The OS patch series cannot be reused whole: profiles/os/ipados-17.7.11-21H461/patches/xnu/series starts with zzz-boot-progress.patch, whose bsd/kern/bsd_init.c hunk needs sheng's XNU_SHENG_PMGR block. cmi keeps a local copy without that hunk and lists the two XnuPrelink patches directly in patches/xnu/series.",
-  "fastboot boot needs an Android boot image, not the raw firmware volume: scripts/unixnu/bootimg.py compiles BootShim/BootShim.S, appends the FD, gzips the pair, appends the patched device tree and calls Resources/Scripts/mkbootimg.py with the parameters of Resources/Configs/cmi.toml [boot_image]. Handing a bare FD to fastboot leaves the phone on a black screen in fastboot mode without writing anything.",
-  "ShengUfs was selected on 2026-11-06 and reverted the same day: the kernel link failed on verified-root, boot-progress and IOBlockStorageDevice symbols, so board.toml is back to the five-component baseline with no [kernel] archives (letting the build derive it) and no native-ufs-root=1. What survives the revert is selection-independent: the [userdata] geometry and umi's cpu_regs stay, and dts/cmi.dts keeps the extra compatible. Four rules of the tooling were learned the hard way and are worth keeping: an explicit [kernel] archives list replaces the derived one and must reproduce it in full (\"unixnu: [kernel] archives needs component entries for: ArmCpu, ArmDTPlatform, SoftwareAES\", then test -f \"$CRYPTO_ARCHIVE\" failed, because build-corecrypto-14.py, its --namespace pass and build-libpthread-kernel.py are derived entries too); porting-record expands the dependency closure of [components] include (\"components without an area: ['VerifiedRoot', 'VirtioMmioBlock']\"); and the area that owns a changed file must update its findings or evidence in the same commit (\"board.toml: update configuration findings or evidence with this change\").",
+  "Actions logs cannot be downloaded without authentication even on a public repository (403), but check-run annotations can be read anonymously; the firmware job therefore emits the tail of its build logs with ::error::, and also force-pushes the complete transcript to the ci-logs branch, so a failure is readable without a token. The same trick publishes a successful build: the FD and its sha256 go to the fd branch, because the artifact download endpoint needs authentication even for a public repository.",
+  "The first package with [payload] size_mib = 192 produced a 201,752,576-byte boot image, which cannot be flashed into a 128 MiB partition; 64 MiB keeps kernel, payload and trust cache inside it, and kernel.macho measures 51,892,224 bytes, so the margin is comfortable.",
+  "reAAAq/UniXNU-umi runs the same SM8250 SoC: its [payload] also uses size_mib = 64 with keepsyms=1 and kt_fixed_zones=120, its [payload.adt] chip_id 0x164 matches this device's qcom,msm-id, and its userdata geometry (first_lba 0x2c0000, lba_bytes 4096) differs from cmi only in last_lba (0x3b51ffa vs 0x3b4b7fa).",
+  "board.toml gained an [adt] table on 2026-11-27. scripts/unixnu/devicetree.py reads the top-level adt table and always emits /defaults, /options and /product, so without values those nodes exist but are empty. The values follow UniXNU-sheng: defaults.vmm-present = 1 because there is no Apple PMGR or SEP, so AMFI must not wait for an ApplePMGRNub, and chosen.kernel-ctrr-to-be-enabled = 0 because this SoC has no CTRR. The empty ADT was one candidate for the early stop; filling it changed nothing, so it is excluded rather than explained.",
+  "panic_screen = true as of 2026-11-28: with stage 3/4 disabled the panic cave starts right after the stage-2 cave, so the 0xa1f-byte renderer fits the padding. The 2026-11-06 handset image (package run 42197631375, head 948ba01) predates the panic_screen switch entirely, so 'no panic text seen then' never tested this path. Reading the panic text, not the reset watchdog, is now the diagnosis signal: a wedged kernel returns to fastboot through the watchdog after 40-100 s, which is indistinguishable from a probe reset (control experiment, boot-never.img).",
+  "The entry probe is now the board's only kernel-side visibility, so board.toml controls it directly: entry_probe_reset_delay = 10 switches the payload step from patch-xnu-entry-probe.py --no-reset to --reset-delay 10 and adds stage 3, which resets the SoC through PSCI ten seconds after the MMU is on. With the shipped values the handset therefore always reboots about ten seconds after the kernel starts, and that reboot is the signal, not a crash.",
+  "panic_screen had to be switched off in the same change: patch-xnu-entry-probe.py places the panic screen in the padding right after the last enabled stage cave, so enabling stage 3 left 0x9d0 bytes while the panic screen is 0xa1f bytes (\"panic screen is 0xa1f bytes at 0xfffffff0073ec620, the padding ends at 0xfffffff0073ecff0\"). It would paint nothing anyway: without a display component or framebuffer node the kernel has no vinfo screen to paint on.",
+  "ShengUfs was selected on 2026-11-06 and reverted the same day: the kernel link failed on verified-root, boot-progress and IOBlockStorageDevice symbols, so [components] include is back to the five-component baseline with no [kernel] archives (letting the build derive it) and no native-ufs-root=1. What survives the revert is selection-independent: the [userdata] geometry and umi's cpu_regs stay, and dts/cmi.dts keeps the extra compatible.",
+  "Three tooling rules were learned the hard way and are worth keeping: an explicit [kernel] archives list replaces the derived one and must reproduce it in full (\"unixnu: [kernel] archives needs component entries for: ArmCpu, ArmDTPlatform, SoftwareAES\", then test -f \"$CRYPTO_ARCHIVE\" failed, because build-corecrypto-14.py, its --namespace pass and build-libpthread-kernel.py are derived entries too); porting-record expands the dependency closure of [components] include (\"components without an area: ['VerifiedRoot', 'VirtioMmioBlock']\"); and a changed file's owner area must update its findings in the same commit (\"board.toml: update configuration findings or evidence with this change\").",
 ]
 completion = ["All source pins resolve; every selected component belongs to an area; status shows intended overrides and patch order."]
 limits = [
   "The SoC repository is private, so the pinned commit cannot be fetched or reviewed from a host without credentials; the pin is only as good as that push.",
-  "The record was checked by replaying the rules of scripts/porting-record.py locally (tools/check_record.py); the official Porting record workflow has not yet run on this revision.",
-  "No UniXNU checkout exists on this host, so ./unixnu defconfig, fetch and status have never run against board.toml.",
+  "No UniXNU checkout exists on this host, so ./unixnu defconfig, fetch and status have never run locally against board.toml; they only run inside the workflows.",
+  "board.toml still points the entry probe at _mac_policy_initmach, a checkpoint the kernel never reaches; the effective signal on the handset is the stage-3 reset, and the deeper bisection is done with the cave probes described under diagnostics instead of through board.toml.",
 ]
-next_action = ["Push this revision and confirm the Porting record check on the published commit, then run ./unixnu defconfig cmi_defconfig -D ../UniXNU-cmi in a real checkout."]
-evidence = []
+next_action = ["Keep the entry probe as the default safety net, and move the bisection settings out of board.toml once the kernel reaches a console: they exist only because the handset cannot show a kernel message."]
+
+[[area.evidence]]
+kind = "host"
+reference = "https://github.com/wangjiaxue001/UniXNU-cmi/actions/runs/46000747605"
+command = "scripts/package.sh --os 17 --uefi ../uefi-cmi"
+revision = "e4aecc88898d4e81ef4231850663f7bb405001f0"
+result = "The package workflow read this board.toml and the pinned feeds, fetched and assembled the tree, and built firmware, kernel and payload from them: kernel.macho 51,892,224 B, payload.img 67,108,864 B and a boot.img in the UniXNU output tree. Every earlier configuration change in this area has the same shape of evidence, so the file resolves and builds end to end rather than merely parsing."
 
 [[area]]
 id = "firmware"
-status = "host-verified"
+status = "device-verified"
 components = ["DarwinBoot"]
 paths = ["dts/**", "proprietary-files.txt", "package/**", "scripts/**", "kits/**", "patches/**"]
 inputs = [
-  "Android boot image: header version 1, 4096-byte pages (Xiaomi SM8250 convention, confirmed in the stock header).",
+  "Android boot image: 4096-byte pages, tags at 0x100 (Xiaomi SM8250 convention, confirmed by parsing the stock header: page_size at 0x24, header_version at 0x28).",
   "Identity: qcom,msm-id 0x164 with SoC revision 0x00020001, qcom,board-id 0x24.",
-  "Splash handoff region: cont_splash_region 0x9c000000 size 0x2300000, taken from the device device tree.",
+  "Splash handoff region: cont_splash_region 0x9c000000 size 0x2300000, taken from the device device tree; this is the surface both the firmware and DarwinBoot draw on.",
+  "UEFI FD at 0x9FC00000 size 0x00300000 and UEFI stack at 0x9FF90000 size 0x40000, from the uefiplat.cfg embedded in xbl.",
   "Reference firmware package uefi-umi/Platforms/Xiaomi/umiPkg: Application/, Drivers/, Include/, Library/, umi.dec, umi.dsc, umi.fdf. Its DSC includes KonaPkg/KonaPkg.dsc.inc, so the SM8250 SoC layer is shared and only board PCDs and board drivers need changing.",
 ]
 configuration = [
   "[[bootimg.dtb_node]] adds /reserved-memory/splash_region with label cont_splash_region for the stock bootloader.",
   "firmware.config=cmi, dsc=Platforms/Xiaomi/cmiPkg/cmi.dsc, fd=Build/cmiPkg/{target}_CLANGPDB/FV/SILICIUM_UEFI.fd.",
+  "cmiPkg/Include/{APRIORI.inc,DXE.inc,RAW.inc,Library/*.h} carry the driver order: Fat, UniXNURamDiskDxe, InheritedFbDxe, UmiButtonsDxe, ConPlatform, ConSplitter, GraphicsConsoleDxe, UniXNUDxe, DarwinBoot and BdsDxe last.",
 ]
-procedure = ["Compile the board DTS with dtc -I dts -O dtb -i <soc dts dir>; apply bootimg.dtb_node with fdtput via ./unixnu bootimg."]
+procedure = [
+  "Compile the board DTS with dtc -I dts -O dtb -i <soc dts dir>; apply bootimg.dtb_node with fdtput via ./unixnu bootimg.",
+  "Flash with fastboot flash boot <repacked image>; fastboot boot refuses unsigned images on this handset.",
+]
 findings = [
   "cmiPkg is a line-for-line derivative of Platforms/Xiaomi/umiPkg: same !include KonaPkg/KonaPkg.dsc.inc, same library and driver list; only the SMBIOS PCDs, the stack base and the CCD flags differ.",
   "scripts/unixnu/firmware.py runs \"build -p <firmware.dsc> -a AARCH64 -b <target> -t CLANGPDB\", then requires the file named by firmware.fd to exist and to be exactly uefi_fd.size bytes from Resources/Configs/cmi.toml (0x00300000 here); a base value in the config is only passed to the build as -D FD_BASE.",
   "package.edk2_dir() raises \"no edk2 tree: pass --edk2 DIR (a Mu_Basecore checkout)\" when neither --edk2/UNIXNU_EDK2 nor a fetched refer edk2 module is present, and it then requires MdePkg/MdePkg.dec; Mu_Basecore is a submodule of uefi-umi, so a recursive checkout provides it.",
-  "The DSC chain needs PACKAGES_PATH entries that resolve KonaPkg and QcomPkg (Silicon/Qualcomm), umiPkg INFs and the FLASH_DEFINITION cmiPkg/cmi.fdf (Platforms/Xiaomi) and Silicium packages (Silicon/Silicium); board.toml [firmware] packages lists those roots.",
-  "The FD is written to <uefi>/Build/cmiPkg/<target>_CLANGPDB/FV/, not to the UniXNU output tree, because the DSC sets OUTPUT_DIRECTORY = Build/cmiPkg; a workflow that searches only out/ cannot find it.",
+  "The DSC chain needs PACKAGES_PATH entries that resolve KonaPkg and QcomPkg (Silicon/Qualcomm), umiPkg INFs and the FLASH_DEFINITION cmiPkg/cmi.fdf (Platforms/Xiaomi) and Silicium packages (Silicon/Silicium); board.toml [firmware] packages lists those roots. The FD is written to <uefi>/Build/cmiPkg/<target>_CLANGPDB/FV/, not to the UniXNU output tree, because the DSC sets OUTPUT_DIRECTORY = Build/cmiPkg.",
   "The first successful firmware build needed three fixes together: the PACKAGES_PATH roots, --edk2 pointing at the Mu_Basecore submodule, and a cmiPkg Include tree (APRIORI.inc, DXE.inc, RAW.inc plus the UmiSpmiLib and UmiRpmhLib headers) that cmi.fdf and cmi.dec reference but the package did not have.",
-  "The board briefly carried its own kernel progress implementation (kits/cmi/CmiKlog.c, scripts/build-cmi-klog.py and a hand-edited copy of zzz-boot-progress.patch). It is removed: format 2 already exposes [payload] panic_screen, and reAAAq/UniXNU-umi ships a complete SM8250 boot-progress package, so a second implementation only adds surface area to maintain.",
-  "This handset refuses fastboot boot for an unsigned image: ABL answers \"Failed to load/authenticate boot image: Load Error\" and stays in fastboot with the backlight on. Header version 0 and 1, with and without an appended device tree, fail identically, so the rejection is authentication rather than image layout; fastboot flash boot is the path that holds an unsigned image here.",
+  "This handset refuses fastboot boot for an unsigned image: ABL answers \"Failed to load/authenticate boot image: Load Error\" and stays in fastboot with the backlight on. Header version 0 and 1, with and without an appended device tree, fail identically, so the rejection is authentication rather than image layout.",
+  "fastboot flash boot is not unconditional either: the image must carry the stock metadata shape. The package artifact (header version 1, dtb appended to the kernel) makes the phone return to fastboot within seconds, while the same kernel and payload repacked as header version 2 with the stock dtb section (1,613,904 B), tags 0x100 and os_version 0x1a000182 is accepted. The working image is 69,152,768 B.",
   "GOP and ConIn must exist before BdsDxe runs: BDS registers the console variables and connects the consoles in its BeforeConsole phase, so InheritedFbDxe and UmiButtonsDxe listed after BdsDxe in the APRIORI table are never bound by GraphicsConsoleDxe and UniXNU.efi starts headless. Reordering the APRIORI and DXE lists so they precede BdsDxe is what made UniXNU.efi start and draw its own menu.",
-  "UniXNU reads its configuration from \\EFI\\UniXNU\\unixnu.toml (PcdUniXNUConfigPath), so a FAT payload volume needs a VFAT long-name entry: an 8.3 name such as UNIXNU.TOM cannot match a four-character extension, and the firmware then falls back to its built-in action-only menu with \"no boot entry found\".",
+  "The package payload must be published by UniXNUPkg/Driver/UniXNURamDiskDxe, the module docs/zh/porting/uefi-firmware.md names: umi's bring-up driver UmiRamPayloadDxe rejected the 64 MiB package volume (its check demanded Sectors*512 to equal the span exactly), and the menu fell back to its built-in configuration with \"no boot entry found\". Replacing it in cmi.dsc, DXE.inc and APRIORI.inc made the menu list the Mi 10 Pro entry again.",
+  "UniXNU reads its configuration from \\EFI\\UniXNU\\unixnu.toml (PcdUniXNUConfigPath), so a FAT payload volume needs a VFAT long-name entry: an 8.3 name such as UNIXNU.TOM cannot match a four-character extension, and the firmware then falls back to its built-in action-only menu.",
   "cmi.fdf includes Include/DXE.inc, so an INF listed in both places is emitted twice and GenFv aborts with \"the Nth file and Mth file have the same file GUID\"; APRIORI.inc is a priority list and may repeat an INF that DXE.inc or the FDF already lists.",
-  "The arm_init panic probe was withdrawn the same evening it was written, and it answered nothing. The first revision died in git apply (\"corrupt patch ...:16\": blank context lines need a leading space and the hunk counts did not match); the corrected diff applied, arm_init.c compiled without a single warning, and the build then failed at a make target the baseline never reaches (\"LDFILELIST bsd\", then Error 2) with no compiler diagnostic anywhere in the step log. The design was wrong anyway: [payload] panic_screen needs a framebuffer too, and the kernel has none, so a panic would have painted nothing either. Kernel-side visibility therefore has to start with the framebuffer handoff, not with a probe.",
+  "With the order fixed the handset reaches the whole documented chain. The screen shows the UniXNU menu with the Mi 10 Pro entry and the config path, the volume keys move the selection, choosing the entry prints DarwinBoot's ARM64 mapping (va=0xFFFFFFF00427C000 pa=0xC007C000 args=0xC417C000, display base 0x9C000000, row 4320, 1080x2340x32), the command line and \"inputs validated; exiting boot services\" - which also proves the ADT carries every placeholder DarwinBoot requires.",
+  "cmiPkg has no panel init and no backlight control: it relies on the panel the stock bootloader left scanning, so the framebuffer at 0x9c000000 keeps updating and can be written by the firmware, by DarwinBoot and by a kernel probe. That is why 2026-11-27 could read kernel progress from the screen at all.",
+  "The board briefly carried its own kernel progress implementation (kits/cmi/CmiKlog.c, scripts/build-cmi-klog.py and a hand-edited copy of zzz-boot-progress.patch). It is removed: format 2 already exposes [payload] panic_screen, and reAAAq/UniXNU-umi ships a complete SM8250 boot-progress package, so a second implementation only adds surface area to maintain.",
+  "The arm_init panic probe was withdrawn the same evening it was written, and it answered nothing. The first revision died in git apply (\"corrupt patch ...:16\": blank context lines need a leading space), the corrected diff applied and arm_init.c compiled without a single warning, and the build then failed at a make target the baseline never reaches (\"LDFILELIST bsd\", then Error 2) with no compiler diagnostic anywhere in the step log. Its premise was also wrong: panic() runs after the MMU is on, where vinfo has no framebuffer, so the probe could not have painted anything.",
 ]
 completion = ["Firmware image builds, enters UniXNU, publishes the framebuffer and preserves the documented memory reservations."]
 limits = [
-  "The menu, its configuration and volume keys are confirmed on the handset, but memory-reservation preservation and the kernel handoff are not: there is no Payloads/kernel.macho yet, so choosing the entry cannot succeed.",
-  "cmiPkg has no panel init and no backlight control yet; it reuses umiPkg panel-less GOP handoff, so the panel stays whatever the stock bootloader initialized.",
+  "The kernel handoff is confirmed, but the kernel's own output path is not: no UART is exposed and no video console exists, so everything after ExitBootServices is invisible unless a probe draws on the splash region (see diagnostics).",
+  "cmiPkg does not bring the panel up itself: backlight, DSI init and mode setting are still the stock bootloader's. A cold panel that ABL leaves dark would leave this firmware blind.",
+  "Memory-reservation preservation is not verified: only splash_region is declared with no-map, and the other 21 reserved regions are described but not enforced.",
   "The build needs uefi-umi at 030effd or newer: earlier revisions have no cmiPkg/Include tree, so the !include lines of cmi.fdf fail.",
 ]
-next_action = ["Package Payloads/kernel.macho with the package workflow on a macOS runner, repack the payload volume with it, and flash the result."]
+next_action = ["None on the firmware side: the remaining boot failures are kernel-side. Revisit only when the kernel needs a different framebuffer handoff than the splash region DarwinBoot already passes."]
 
 [[area.evidence]]
 kind = "host"
 reference = "https://github.com/wangjiaxue001/UniXNU-cmi/actions/runs/42015025767"
 command = "./unixnu firmware -D ../UniXNU-cmi --uefi ../uefi-cmi --edk2 ../uefi-cmi/Mu_Basecore"
 revision = "c245f21cbf3e135e0d6d629b09159116101e5232"
-result = "The firmware step completed in 58 s and wrote uefi-cmi/Build/cmiPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd; the follow-up size check passed against uefi_fd.size 0x00300000, and the uploaded cmi-uefi-fd artifact is 412840 bytes compressed. Nothing was booted."
+result = "The firmware step completed in 58 s and wrote uefi-cmi/Build/cmiPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd; the follow-up size check passed against uefi_fd.size 0x00300000, and the uploaded cmi-uefi-fd artifact is 412840 bytes compressed. Nothing was booted by this run."
+
+[[area.evidence]]
+kind = "device"
+reference = "https://github.com/wangjiaxue001/UniXNU-cmi/actions/runs/46000747605"
+command = "python tools\\repack_boot_v2.py <package boot.img> <payload.img> -o boot-stocklike.img; fastboot flash boot boot-stocklike.img; fastboot reboot"
+revision = "e4aecc88898d4e81ef4231850663f7bb405001f0"
+result = "On the handset the repacked image boots: the DXE log and the UniXNU menu appear (Mi 10 Pro entry, config label, volume keys move the selection), and choosing the entry prints DarwinBoot's ARM64 mapping and ends with \"inputs validated; exiting boot services\". The kernel then runs, which is the boundary between this area and diagnostics."
 
 [[area]]
 id = "cpu"
-status = "planned"
+status = "implemented"
 components = ["ArmCpu", "ArmDTPlatform"]
 paths = ["dts/sm8250.dtsi", "package/CpuFreq*"]
 inputs = [
@@ -123,37 +149,64 @@ configuration = [
 ]
 procedure = ["dtc compiles the tree; check_adt.py confirms 8 CPUs, timebase-frequency present, psci method valid, phandle unique."]
 findings = [
-  "timebase-frequency is absent from the vendor device tree; 19200000 is the SM8250 architectural timer constant and is unverified on hardware.",
+  "timebase-frequency is absent from the vendor device tree; 19200000 is the SM8250 architectural timer constant and is still unverified on hardware.",
   "#address-cells is not in the ADT property whitelist and was dropped from the GIC node.",
+  "The boot CPU path works on the handset: the kernel reaches arm_init, finishes arm_vm_init and processor_bootstrap, and a PSCI SYSTEM_RESET issued from patched kernel code after processor_bootstrap really reboots the phone, so the XNU view of the CPU and of the PSCI conduit is usable.",
+  "Only the boot CPU has been exercised. arm_init publishes the secondary entry and starts the platform expert, but secondary CPU bring-up happens later in the boot, which the kernel never reaches, so nothing is known about CPUs 1-7 or about timer and IPI delivery on this board.",
 ]
 completion = ["Every enabled CPU reaches its entry checkpoint and timer/IPI handling works on each enabled CPU."]
-limits = ["No kernel build; timer frequency not measured on device."]
-next_action = ["Read the arch timer frequency from a booted kernel log or a hardware measurement, then confirm or correct timebase-frequency."]
-evidence = []
+limits = [
+  "Timer frequency and IPI delivery unmeasured: the kernel panics before processor startup, so no clock tick has been observed.",
+  "No dynamic voltage or frequency control: no cpufreq node and no CpuFreq package.",
+]
+next_action = ["Once the kernel boots past PE_init_iokit, read the arch timer frequency from a kernel log and either confirm or correct timebase-frequency; then exercise secondary CPU start."]
+
+[[area.evidence]]
+kind = "device"
+reference = "https://github.com/wangjiaxue001/UniXNU-cmi/actions/runs/46000747605"
+command = "python tools\\_local_probe.py --run 46000747605 --symbol _processor_bootstrap --after-call; fastboot flash boot dist\\boot-after-processor.img"
+revision = "e4aecc88898d4e81ef4231850663f7bb405001f0"
+result = "The probe branches to a cave that issues PSCI SYSTEM_RESET (0x84000009) as soon as processor_bootstrap returns, and the phone rebooted, so both the call and the SMC conduit work. The same tool with the checkpoint one call earlier (_arm_vm_init) also rebooted, which pins the failure later than the whole of arm_init."
 
 [[area]]
 id = "memory"
-status = "planned"
+status = "implemented"
 components = ["SoftwareAES"]
 paths = ["dts/cmi.dts", "dts/sm8250.dtsi", "package/*Smmu*", "package/*Memory*"]
 inputs = [
   "Three DRAM banks: 0x80000000+0x3bb00000, 0xc0000000+0xc0000000, 0x180000000+0x100000000.",
   "Bank sum 0x1fbb00000 (7.93 GiB); a 0x4500000 (69 MiB) hole sits at 0xbbb00000..0xc0000000.",
   "22 reserved-memory regions with base and size read from the device tree, including cont_splash_region, dfps_data_region and disp_rdump_region.",
+  "Display surface handed over at 0x9c000000, 1080x2340, stride 4320 bytes (DarwinBoot's own report).",
 ]
 configuration = [
   "cmi.dts declares exactly one enabled memory node with one reg range: base 0x80000000, size 0x1fbb00000.",
   "payload.dram_size in board.toml equals that size; the ADT generator rejects any difference.",
 ]
-procedure = ["dtc compiles the tree; check_adt.py verifies one memory node, single range and exact dram_size equality."]
+procedure = [
+  "dtc compiles the tree; check_adt.py verifies one memory node, single range and exact dram_size equality.",
+  "Write probes verify what the kernel can actually reach: a store to an address from kernel code, and ml_io_map for memory the kernel has not mapped itself.",
+]
 findings = [
   "The ADT generator requires one contiguous DRAM range, so the three banks are expressed as their sum rather than the 0x200000000 span; the hole is not declared as DRAM.",
-  "reserved-memory no-map and reusable attributes are not set: they were not measured and affect whether the kernel may allocate those ranges.",
+  "arm_vm_init completes on the handset with that single-range description, so the physical map and dram_size are accepted by the kernel rather than being a mere generator prerequisite.",
+  "reserved-memory no-map and reusable attributes are not set: they were not measured, and they decide whether the kernel may allocate those ranges.",
+  "The display surface is not mapped in kernel address space: a store to 0x9c000000 from patched kernel code at the _InitIOKit entry faults (the phone stops instead of taking the reset the control probe takes), while the same code with only the reset stub reboots. So the boot arguments pass a surface address the kernel never maps.",
+  "PE_state lives in __DATA_CONST, which is mapped read-only: writing PE_state.video to point the kernel at the splash region faults as well. A PE_Video has to be built on the stack and the kernel told to map the surface itself.",
 ]
 completion = ["All handoff regions are accounted for and each enabled DMA engine accesses its allocated range with the documented cache policy."]
-limits = ["no-map/reusable per region unknown; SMMU ownership and DMA bit width not inventoried."]
-next_action = ["Read the no-map/reusable flags from the vendor device tree and set them per region before any XNU boot."]
-evidence = []
+limits = [
+  "no-map/reusable per region unknown; SMMU ownership and DMA bit width not inventoried.",
+  "No mapping exists for the splash region in kernel VA, which is what blocks every kernel-side output path.",
+]
+next_action = ["Decide per reserved region whether it is no-map, starting with the display and firmware regions, and record the DMA/SMMU ownership before any storage work."]
+
+[[area.evidence]]
+kind = "device"
+reference = "https://github.com/wangjiaxue001/UniXNU-cmi/actions/runs/46000747605"
+command = "python tools\\_local_probe.py --run 46000747605 --symbol _arm_vm_init --after-call; fastboot flash boot dist\\boot-after-armvminit.img"
+revision = "e4aecc88898d4e81ef4231850663f7bb405001f0"
+result = "A PSCI reset cave placed after the arm_vm_init call reboots the phone, so the early VM setup completes with the board's single DRAM range. A later probe that stores to 0x9c000000 from the same kind of cave stops instead, which is the measurement that the display surface is not mapped."
 
 [[area]]
 id = "storage"
@@ -168,20 +221,25 @@ inputs = [
 configuration = [
   "dts/sm8250.dtsi defines ufs (label ufs, unixnu,adt-name ufshc, interrupt-parent <&intc>) and ufsphy (0x1d87000, qcom,ufs-phy-qmp-v4); both default to disabled.",
   "dts/cmi.dts enables them with status = \"okay\" and adds \"qcom,sm8250-ufshc\" to the &ufs compatible list after the stock \"qcom,ufshc\"; the extra value exists only so the ShengUfs personality (rewritten by scripts/build-cmi-ufs.py) can bind.",
-  "board.toml does not select ShengUfs yet. The selection, [kernel] archives and native-ufs-root=1 were tried on 2026-11-06 and reverted the same day after the kernel link failed; what stays in board.toml is only what is independent of the selection ([userdata] geometry and the umi cpu_regs), and dts/cmi.dts keeps the extra compatible for the day it returns.",
+  "board.toml does not select ShengUfs. The selection, [kernel] archives and native-ufs-root=1 were tried on 2026-11-06 and reverted the same day after the kernel link failed; what stays is independent of the selection ([userdata] geometry and the umi cpu_regs), and dts/cmi.dts keeps the extra compatible for the day it returns.",
 ]
 procedure = ["GPT was read by dumping 8 sectors of /dev/block/sda and parsing the header on the host, because TWRP ships no sgdisk, parted or fdisk."]
 findings = [
   "scripts/build-cmi-ufs.py rewrites the fetched ShengUfs copy for SM8250: GCC_UFS_PHY_AXI_ENABLE 0x77018 -> 0x77010, GCC_UFS_PHY_AHB_ENABLE 0x77024 -> 0x77018, compatible qcom,sm8550-ufshc -> qcom,sm8250-ufshc, GDSCR 0x77004 unchanged. Verified on the host against the real GccUfs.h and NativeUfs.cpp, and the CI log shows the recipe executing from <tree>/scripts/ during the kernel build.",
-  "ShengUfs still ships IONameMatch qcom,sm8550-ufshc; the component-side change is the qcom,sm8250-ufshc rewrite above, not a local fork.",
-  "SM8250 constants come from reAAAq/UniXNU-umi (same GCC block base and GDSCR; AXI 0x77010, AHB 0x77018). The controller base 0x1d84000/0x3000 is identical, but SM8250 UFS 3.x versus SM8550 UFS 4.x behaviour is unverified on hardware.",
-  "Selecting ShengUfs does not link on this revision. scripts/build-arm-driver.py compiles NativeUfs with -DNATIVE_VERIFIED_BLOCK=1 -DNATIVE_VERIFIED_BLOCK_MULTI_POLICY=1 unconditionally, so libShengUfs.a references verified_root_key, verified_root_policies, verified_root_policy_count, vr_open, vr_verify_block and vr_xnu_crypto; NativeUfsBlock also derives from IOBlockStorageDevice and calls boot_progress_poll. The 2026-11-06 link failed on exactly those symbols. Satisfying them needs the VerifiedRoot kit plus a generated root policy bundle, libBootProgress (build-boot-progress.py is absent from the UniXNU tree at 18155b4e, so umi's package/boot-progress has to be ported), and IOStorageFamily linked into the kernel.",
-  "The bookkeeping is settled for when that stack exists: an explicit [kernel] archives list replaces the derived one, so it must carry build-corecrypto-14.py, build-corecrypto-14.py --namespace, component:ArmDTPlatform, component:ArmCpu, component:SoftwareAES, build-cmi-ufs.py immediately before component:ShengUfs, and build-libpthread-kernel.py. Both failure modes were observed in CI (\"needs component entries for: ...\", then test -f \"$CRYPTO_ARCHIVE\" failed).",
-  "porting-record expands the dependency closure of [components] include, so a selected ShengUfs also requires VirtioMmioBlock and VerifiedRoot to be claimed by an area.",
+  "Selecting ShengUfs does not link on this revision. scripts/build-arm-driver.py compiles NativeUfs with -DNATIVE_VERIFIED_BLOCK=1 -DNATIVE_VERIFIED_BLOCK_MULTI_POLICY=1 unconditionally, so libShengUfs.a references verified_root_key, verified_root_policies, verified_root_policy_count, vr_open, vr_verify_block and vr_xnu_crypto; NativeUfsBlock also derives from IOBlockStorageDevice and calls boot_progress_poll. The 2026-11-06 link failed on exactly those symbols.",
+  "The bookkeeping is settled for when that stack exists: an explicit [kernel] archives list replaces the derived one, so it must carry build-corecrypto-14.py, build-corecrypto-14.py --namespace, component:ArmDTPlatform, component:ArmCpu, component:SoftwareAES, build-cmi-ufs.py immediately before component:ShengUfs, and build-libpthread-kernel.py. porting-record also expands the dependency closure of [components] include, so selecting ShengUfs requires VirtioMmioBlock and VerifiedRoot to be claimed by an area.",
+  "UFS should follow reAAAq/UniXNU-umi, not the ShengUfs component. umi runs the same SM8250 and never selects ShengUfs: its package carries UmiUfsProbe.cpp, UmiUfsRead.inc and UmiNativeUfsHost.inc, a board-side host adapter over the unchanged upstream block implementation, and it observes through its own early-trace side channel because the kernel has no console.",
+  "umi's measured SM8250 constants differ from ShengUfs exactly where expected: GCC mapped at 0x177000 with GDSCR at +0x004 bit31, AXI at +0x010 bit0, AHB at +0x018 bit0 and PHY_AUX at +0x09c; controller 0x1d84000/0x3000; SMMU 0x15000000/0xd0000 with the two streams matched by SMR 0x0e0 and 0x4e0. Its bring-up order is a template: power and clock check, controller map and identification, DMA allocation that must land in owned RAM, SMMU dual-stream plan, stop the firmware queue and require 0x78 and 0x80 to read zero, start the queue, NOP OUT, power-mode query with a 0xD0 wake, up to twenty TURs, then READ CAPACITY asserted against the board geometry (umi 0x3b51fff, cmi 0x3b4b7fa).",
+  "umi's adapter is a read-only probe: UmiUfsRead.inc states that it publishes no block devices. It cannot mount a root volume, so copying it answers \"can the controller be driven\" and not \"can iOS boot from this storage\".",
 ]
 completion = ["Host: register, clock, link and SMMU facts match the board inventory. Reads: capacity, GPT and known blocks correct. Root: volume mounts and launchd starts."]
-limits = ["No PHY, clock, reset, regulator or SMMU inventory; no component build.", "ShengUfs is not selected: this revision compiles it with verified-root forced on, so it cannot link without the VerifiedRoot kit, a root policy bundle, boot-progress and IOStorageFamily.", "Root mount is untested because [payload.adt] root_match_volume_uuid and [userdata] windows are still unset.", "The SM8250 branch-enable offsets come from umi, not from this board, and have never run on cmi."]
-next_action = ["Port umi's package/boot-progress (the kernel-output prerequisite the handover ranks first) together with the VerifiedRoot kit and a root policy bundle, then re-select ShengUfs using the full archives list recorded here."]
+limits = [
+  "No PHY, clock, reset, regulator or SMMU inventory; no component build.",
+  "ShengUfs is not selected: this revision compiles it with verified-root forced on, so it cannot link without the VerifiedRoot kit, a root policy bundle, boot-progress and IOStorageFamily.",
+  "Root mount is untested because [payload.adt] root_match_volume_uuid and [userdata] windows are still unset, and no board-side driver publishes an IOMedia yet.",
+  "The SM8250 branch-enable offsets come from umi, not from this board, and have never run on cmi.",
+]
+next_action = ["After the kernel has an output path, write a package-level UFS host adapter with umi's bring-up order and this board's geometry, publishing a block device so a root volume can be mounted; do not re-select ShengUfs."]
 evidence = []
 
 [[area]]
@@ -194,19 +252,34 @@ inputs = [
   "Timings: 1080x2340, 24 bpp, 60 Hz (clock 681489024 Hz) and 90 Hz, DSC command mode, mi,panel-id 0x4a32.",
   "Panel GPIOs: reset GPIO 12, TE GPIO 66; rails vci, vddio, dvdd, lab, ibb.",
   "DCS init, off and timing-switch sequences copied byte-exact from the device tree into dts/panel-j2-p2-1-38-0c-0a.dtsi.",
+  "Firmware-side surface: cont_splash_region at 0x9c000000, 1080x2340, stride 4320 B, handed to the kernel by DarwinBoot as a plain physical address.",
 ]
 configuration = [
   "GopFramebuffer reads the firmware GOP framebuffer through PE_current_console, so it consumes no device-tree node; no mdss or dsi node is declared.",
   "Panel initialization therefore belongs to the firmware package (cmiPkg), not to the ADT.",
+  "No display component is selected: GopFramebuffer was selected on 2026-11-27 and reverted the same day because its kernel archive does not exist (see findings).",
 ]
-procedure = ["Panel node was extracted with tools/fdt2dts.py from /sys/firmware/fdt pulled in TWRP."]
+procedure = [
+  "Panel node was extracted with tools/fdt2dts.py from /sys/firmware/fdt pulled in TWRP.",
+  "Kernel-side reachability is tested with ml_io_map(0x9c000000, 0x2300000) from a cave patched into the entry of _InitIOKit, followed by a row write or by a PSCI reset.",
+]
 findings = [
   "Adding an mdss node to the SoC DTSI would be dead weight for the GOP path; the display work is firmware-side.",
   "Android cross-check: dumpsys display reports 1080x2340, 60/90 Hz, density 440, HDR types 1-4, 420 nits peak.",
+  "The firmware's own drawing works: the UniXNU menu and its background are painted into 0x9c000000 by UniXNURamDiskDxe and DarwinBoot prints its handoff there, so the surface is live and writable from firmware-side code with a flat physical mapping.",
+  "The kernel does not inherit a usable framebuffer. video_console.c only maps the surface when v_baseAddr has bit 0 set (makeMapping = (kernel_map == VM_MAP_NULL) || (0 != (1 & newVideoVirt)); the boot argument carries the clean address 0x9c000000), so initialize_screen() treats it as a virtual address that was never mapped, and every kernel console path stays dark. Calling initialize_screen() early from a cave hangs, so the panel cannot simply be taken over at _InitIOKit entry.",
+  "Selecting GopFramebuffer does not produce build/gop-framebuffer/libGopFramebuffer.late.a: build-xnu-4k-baseline.sh takes exactly that path for CONFIG_XNU_NATIVE_MOBILE_DISPLAY and the build stops at \"test -f $MOBILE_DISPLAY_ARCHIVE failed\". No script in the UniXNU tree builds either display archive (build-gop-framebuffer.py, build-mobile-display.py and build-gop-legacy-display.py are all absent), and the selection was reverted.",
+  "The two builders that do exist live in UniXNU-sheng and are not portable recipes: build-gop-legacy-display.py asserts the arm64/iOS 17 pairing, hardcodes 358 absolute addresses of sheng's prelink as .set bindings plus instruction-word checks, and pulls in wifi, touch, ADSP and backlight probes besides the display; build-gop-framebuffer.py asserts one exact prelink sha256 (aded28d3...6798). Both are whole-device bundles that happen to emit libNativeLegacyDisplay.late.a / libGopFramebuffer.late.a.",
+  "build-xnu-4k-baseline.sh is the authority on what an archive must satisfy before it enters the link: it force-loads the archive path per config switch and validates it inline (python snippet) before the link. A cmi archive has to satisfy that check, not reproduce sheng's addresses.",
+  "The reset-on-success variant of the ml_io_map probe was flashed on 2026-11-28 and the handset was back in fastboot within about fifteen minutes, which is the shape of a successful mapping: the cave builds the address, calls ml_io_map(0x9c000000, 0x2300000), writes one row and resets. It is not yet an answer, because a panic at the same call site also resets the phone (measured with the _panic cave), so a control address that cannot be mapped has to park the kernel before the signal counts.",
 ]
 completion = ["A known frame appears with correct geometry and colors, then userland presentation and backlight controls work."]
-limits = ["cmiPkg does not exist, so no panel init runs under UEFI; the panel dtsi fragment is not included by any compiled tree.", "Candidate GopFramebuffer is not selected until a firmware package exists to hand over GOP."]
-next_action = ["Port the panel init sequence into cmiPkg and verify framebuffer handoff after UEFI display initialization."]
+limits = [
+  "No kernel framebuffer at all: panic screen, kernel console and boot progress are all unavailable until a display archive exists.",
+  "cmiPkg has no panel init and no backlight, so the display depends on the state the stock bootloader leaves behind.",
+  "Whether ml_io_map can reach the splash region is not settled: one run ended with the phone back in fastboot, which is consistent with a successful map and reset, but a panic at the same call site produces the same reboot, so the control run decides it.",
+]
+next_action = ["Flash the panic_screen build (package run off this commit), photograph the rendered panic text and registers, and name the failing provider or assert from it; keep stage 3/4 off so the renderer keeps its padding."]
 evidence = []
 
 [[area]]
@@ -217,15 +290,17 @@ paths = ["dts/touch-fts49.dtsi", "drivers/ShengHidInput", "package/*Touch*", "pa
 inputs = [
   "Touch controller st,fts at i2c@a94000, address 0x49, interrupt hwirq 39 with flags 0x2008.",
   "reset GPIO 38, irq GPIO 39, rails named vdd (bus) and avdd (power), firmware st_fts_j1.ftb, x-max 1080 / y-max 2340.",
-  "Key GPIOs are not inventoried yet.",
+  "Keys: vol_up is PM8150 GPIO6 active low, power is PON1 (KPDPWR, code 0x74), vol_down is PON2 (RESIN, code 0x72), and hall_key sits on tlmm GPIO14 (device DT).",
 ]
 configuration = [
-  "dts/touch-fts49.dtsi is a reference transcription only: the reference device repository (UniXNU-sheng) exports no touch node, so touch binds through board package state, not through the ADT.",
+  "dts/touch-fts49.dtsi is a reference transcription only: the reference device repository (UniXNU-sheng) exports no touch node and no i2c node, so touch binds through board package state, not through the ADT.",
+  "No input component is selected; the firmware-side keys are handled by UmiButtonsDxe in cmiPkg.",
 ]
 procedure = ["Node extracted with tools/fdt2dts.py; properties read from /proc/device-tree in TWRP."]
 findings = [
   "cmi uses the same ST FTS family as umi, so umi's FTS transport work is a candidate for reuse; its always-on PM8150B GPIO5 power trick is cmi-unverified.",
   "ShengHidInput binds on board-level touch state and the IOHIDFamily 2031.120.4 ABI; the ABI record is required for the archive build.",
+  "Volume up and down already work on the handset inside the UniXNU menu, but they arrive through the firmware (PM8150 GPIO6 and PON2), which says nothing about the kernel-side input path.",
 ]
 completion = ["Touches map to the display, simultaneous contacts keep stable IDs, release events arrive, and buttons produce expected HID reports."]
 limits = ["No i2c or tlmm node in the SoC DTSI; regulator wiring and firmware loading path unverified.", "Candidate ShengHidInput is not selected until the bus nodes exist and the IOHIDFamily ABI record is provided."]
@@ -293,62 +368,130 @@ id = "power"
 status = "planned"
 components = []
 paths = ["package/*Battery*", "package/*Power*", "package/*PlatformPower*"]
-inputs = ["PMIC topology not inventoried; device tree shows pm8150-class regulators used by display and touch."]
+inputs = [
+  "PMIC topology not inventoried; device tree shows pm8150-class regulators used by display and touch.",
+  "Two PON keys (KPDPWR 0x74, RESIN 0x72) and PM8150 GPIO6 are reachable from the firmware, which is how the menu is driven today.",
+]
 configuration = ["No component selected."]
 procedure = ["None yet."]
-findings = ["umi qualified a 512 MiB conventional window and a 256 MiB DarwinBoot allocation on the same SoC; cmi payload windows are still unvalidated."]
+findings = [
+  "umi qualified a 512 MiB conventional window and a 256 MiB DarwinBoot allocation on the same SoC; cmi payload windows are still unvalidated, though the current 64 MiB payload plus a 512 MiB Darwin window boots.",
+  "Sleep is declared disabled to the kernel ([adt] defaults.sleep-disabled = 1) because the firmware owns the panel and there is no PMGR; nothing about real suspend has been tested.",
+]
 completion = ["Declared power controls and battery readings match observations; each claimed sleep/resume transition restores its dependent peripherals."]
 limits = ["Sleep/resume and battery are unverified; owned_memory_size is still the template value."]
-next_action = ["Validate the payload memory window on hardware before claiming any power feature."]
+next_action = ["Validate the payload memory window and the reset path on hardware before claiming any power feature."]
 evidence = []
 
 [[area]]
 id = "packaging"
-status = "planned"
+status = "device-verified"
 components = ["XnuPrelink"]
 paths = ["patches/**", "package/Kit.toml", "scripts/*payload*", "scripts/*image*", "scripts/package.sh"]
 inputs = [
   "OS donor: iPad7,1 / iPadOS 17.7.11 / 21H461 / j120ap, ApChipID 0x8011, ApBoardID 12.",
   "kernel.prelink pins kernelcache sha256 f18b4df8... and early_security_init com.apple.driver.AppleMobileFileIntegrity=0xfffffff005ab4ae0.",
+  "XNU source pin: xnu-10063.141.1, commit d8b8029, the default of scripts/build-xnu-4k-baseline.sh.",
+  "Payload volume: CMIXNU, 64 MiB, loader firmware, kernel.macho at /EFI/UniXNU/Payloads/kernel.macho plus its .adt.",
 ]
 configuration = [
-  "[payload] volume CMIXNU, size 64 MiB, loader firmware, kernel_args -v serial=3.",
+  "[payload] volume CMIXNU, size 64 MiB, loader firmware, kernel_args -v serial=3 keepsyms=1 kt_fixed_zones=120.",
   "[kernel] archives is unset, so the build derives the recipe list; whenever it is written explicitly it must reproduce that list in full.",
+  "The XNU patch series are arch, soc and device; device:patches/xnu/series lists the two XnuPrelink patches and no board-owned diff.",
 ]
-procedure = ["dtc compiles the board DTS; check_adt.py validates the generator preconditions."]
+procedure = [
+  "dtc compiles the board DTS; check_adt.py validates the generator preconditions; scripts/package.sh builds firmware, kernel, payload and boot image on a macOS runner.",
+  "For the handset the artifact is repacked to the stock metadata shape (header version 2, stock dtb section, tags 0x100, os_version 0x1a000182) before flashing.",
+]
 findings = [
   "patches/xnu/ is claimed by both this area and firmware, and porting-record demands a findings update from every owner in the same commit: two consecutive rejections named firmware first, then packaging, for the same patch change. Touch both areas whenever a patch is added or edited.",
   "The board carries no XNU patch of its own: the klog variant of zzz-boot-progress.patch was deleted together with the implementation it needed, and patches/xnu/series lists only the two XnuPrelink patches.",
-  "cmi-arm-init-marker.patch panics right after PE_init_platform() in arm_init.c, the earliest usable C point. It answers two questions the green bar cannot: did the kernel execute C code at all, and does [payload] panic_screen actually paint. It is temporary and must be removed once both are known.",
-  "The probe exists because there is no cheaper channel: cmi has no exposed UART, and the kernel has no framebuffer at all, so boot_progress_bind() from video_console never fires. Both official display paths need a device-side build script that is absent from the UniXNU tree at 18155b4e: CONFIG_XNU_NATIVE_LEGACY_DISPLAY requires build/native-legacy-display/libNativeLegacyDisplay.late.a from build-gop-legacy-display.py, and build-boot-progress.py is missing too; only sheng's device repository carries them.",
-  "Hardware DTS compiles clean with dtc 1.8.1 and passes the seven precondition checks.",
-  "The ADT itself has never been generated: that needs a UniXNU checkout and make-adt.py.",
+  "The OS patch series cannot be reused whole: profiles/os/ipados-17.7.11-21H461/patches/xnu/series starts with zzz-boot-progress.patch, whose bsd/kern/bsd_init.c hunk needs sheng's XNU_SHENG_PMGR block, so git apply fails. cmi keeps a local copy without that hunk and lists only the XnuPrelink patches.",
+  "patch_series entries are series files, not patches: listing a .patch path makes the parser read the patch header as a file name (\"patch missing: --- a/libkern/c++/OSKext.cpp\"). Entries inside a series may use a component: prefix.",
+  "The package produces kernel.macho 51,892,224 B, payload.img 67,108,864 B (mtools FAT32) and a boot image with the dtb appended to the kernel (header version 1).",
+  "That boot image cannot be flashed as-is on this handset: ABL returns to fastboot. Repacking the same kernel and payload as header version 2 with the stock dtb section (1,613,904 B), tags 0x100 and os_version 0x1a000182 gives a 69,152,768-byte image that boots, which also fits the 128 MiB partition with room to spare.",
+  "Kernel payload edits for probing must be made in place: rewriting the payload volume with a self-made FAT16 image makes the firmware refuse it and the screen shows no bands at all, so the probe tools read the kernel's cluster chain, patch those clusters and leave the FAT and directory entries byte-identical.",
+  "The entry probe is applied by the payload step (scripts/patch-xnu-entry-probe.py) whenever panic_screen or entry_probe_reset_delay is set: stage 1 paints a blue band at kernel entry with the MMU off, stage 2 a magenta band just before the MMU is enabled, and stage 3 resets the SoC through PSCI after the delay. The bands occupy the 1/16 slices below the green DarwinBoot band, which is why the screen shows four stripes while the kernel runs.",
+  "panic_screen stays off while stage 3 is enabled: both are placed in the same __text tail padding, and the 0xa1f-byte panic screen no longer fits once stage 3 takes its cave.",
 ]
 completion = ["Kernel and prelink succeed, payload contains all declared inputs, and the boot image matches the bootloader format and size limit."]
-limits = ["No kernel build, no archive list, no payload or boot image."]
-next_action = ["Run ./unixnu defconfig, fetch, status --json and tree against a real UniXNU checkout."]
-evidence = []
+limits = [
+  "No root volume and no trust cache in the payload: the kernel panics before it could use either.",
+  "The payload builds with mtools on the runner; no equivalent exists on this host, which is why probe images re-use a published payload instead of rebuilding one.",
+  "The payload path still points at a kernel that panics inside PE_init_iokit, so the image is a bring-up vehicle rather than a bootable system.",
+]
+next_action = ["Re-enable panic_screen once a kernel display archive exists, and keep the payload volume byte-stable so probe images stay comparable."]
+
+[[area.evidence]]
+kind = "device"
+reference = "https://github.com/wangjiaxue001/UniXNU-cmi/actions/runs/46000747605"
+command = "python tools\\repack_boot_v2.py <package boot.img> <payload.img> -o boot-stocklike.img; fastboot flash boot boot-stocklike.img"
+revision = "e4aecc88898d4e81ef4231850663f7bb405001f0"
+result = "The kernel and payload this run produced are the ones on the handset: after the repack and flash, selecting the menu entry hands the kernel over and the entry-probe bands appear, so the payload volume, the kernel.macho it carries and the boot image layout are all accepted by the bootloader and by DarwinBoot."
+
+[[area.evidence]]
+kind = "host"
+reference = "https://github.com/wangjiaxue001/UniXNU-cmi/actions/runs/46000747605"
+command = "scripts/package.sh --os 17 --uefi ../uefi-cmi"
+revision = "e4aecc88898d4e81ef4231850663f7bb405001f0"
+result = "All steps of the package job succeeded (tools, platform seed, package, images), and the run uploaded kernel.macho 51,892,224 B, payload.img 67,108,864 B and boot.img together with package.manifest.json."
 
 [[area]]
 id = "diagnostics"
-status = "planned"
+status = "device-verified"
 components = []
-paths = ["cmi/probe/**", "tools/**"]
+paths = ["probe/**", "tools/**"]
 inputs = [
   "TWRP recovery shell over adb (serial b7c8640e) provides root for GPT, device tree and bootargs reads.",
   "Android 14 on this handset is a user build: no su, no Magisk/KernelSU, adb root refused, dmesg and /proc/cmdline denied to shell.",
+  "No UART is exposed on this board and the kernel has no console, so every kernel-side observation has to be encoded as something the screen or the host can see.",
 ]
-configuration = ["tools/fdt2dts.py converts an FDT blob to dts; tools/check_adt.py replays the generator preconditions."]
+configuration = [
+  "tools/fdt2dts.py converts an FDT blob to dts; tools/check_adt.py replays the generator preconditions.",
+  "Probe tooling lives outside this repository, next to the image artifacts: _local_probe.py (branch a kernel symbol to a reset cave, in place in the payload), _console_prep.py, _mapprobe.py, _fbprobe.py, _panic_strings.py (static extraction of every panic format string), _panic_id.py (identify one panic by format-string address, address range or caller LR), _xnu_calls.py and bootimg_sections.py.",
+  "Caves are chosen from the padding the upstream tooling itself reserves: cave 3 at 0xfffffff0073ec5c0 and the panic-screen padding from 0xfffffff0073ec680 to 0xfffffff0073ecff0 for this kernel build.",
+]
 procedure = [
   "dd if=/dev/block/sda bs=4096 count=8, then pull and parse the GPT header on the host.",
   "adb pull /sys/firmware/fdt, then python tools/fdt2dts.py to produce a 37,086-line dts.",
-  "cat /proc/device-tree/chosen/bootargs to read the bootloader panel selector.",
+  "Patch the kernel inside a published payload, repack the boot image, flash it, and read the outcome from the screen or from whether the phone comes back to fastboot.",
 ]
 findings = [
-  "fdtdump rejects fdt.cmi.dtb with 'header is not valid' although the header is valid; the self-written parser is used instead.",
-  "dtc from the MSYS2 package needs libyaml-0-2.dll at load time even for -O dts; the DLL was added next to dtc.exe.",
+  "fdtdump rejects fdt.cmi.dtb with 'header is not valid' although the header is valid; a self-written parser is used instead. dtc from the MSYS2 package also needs libyaml-0-2.dll next to dtc.exe even for -O dts.",
+  "The boot image header is easy to mis-read: page_size sits at 0x24 and header_version at 0x28, while 0x20 is tags_addr. Reading one slot early silently yields page_size 0x100, which makes every section offset wrong (and once sent a whole evening after a phantom \"empty ramdisk\").",
+  "The entry probe gave the first positive: with entry_probe_reset_delay = 10 the screen showed the green DarwinBoot band, the blue stage-1 band and the magenta stage-2 band, and the phone reset itself about ten seconds later. Stage 3 runs only after msr SCTLR_EL1, so the reset proves the MMU enable succeeded, and the bands prove the probe reads the framebuffer base and row stride from the boot arguments (0x9c000000 / 4320).",
+  "Bisection by moving a reset cave along the boot path, one call at a time, established the whole of arm_init: resets after _arm_vm_init and after _processor_bootstrap both fire, so PE_init_platform, the early VM and processor bootstrap all return.",
+  "The stop is later and is not a deadlock: a reset cave placed after the call to _PE_init_iokit never fires, so that function does not return, while a cave on _panic itself makes the phone reset, so the kernel does panic rather than hang.",
+  "The panic is inside _InitIOKit. A reset cave after _InitIOKit never fires; inside it, resets after IOMachPortInitialize, interruptAccountingInit, the IOPlatformExpertDevice allocation and its constructor all fire, so the first eight calls return and the panic comes from the virtual calls after them - gRootNub->init(dtTop), attach(NULL) or record_startup_extensions_function() (iokit/Kernel/IOStartIOKit.cpp:134-171).",
+  "The two panics _InitIOKit can raise itself are excluded: the x0 of the panic was compared with the addresses of \"Failed to allocate IOKit root nub @%s:%d\" and \"Failed to initialize IOKit root nub @%s:%d\" and matched neither. A caller-LR test also excluded a panic inside IODeviceTreeAlloc's own body.",
+  "There is no kernel output path at all, measured rather than assumed: a store to 0x9c000000 from kernel code faults, ml_io_map is the only remaining primitive, and initialize_screen() only maps the surface when v_baseAddr has bit 0 set, which the boot argument does not. PE_state cannot be patched either, because it lives in __DATA_CONST.",
+  "The host side is a usable signal in itself: after repeated resets ABL falls back to fastboot (about 100 s), and the device shows up as `fastboot devices` again. A probe that resets on one outcome and parks on the other therefore reads out over USB with nobody watching the panel.",
+  "A probe can also paint: the cave writes through the surface address the boot arguments carry, which is how stage bands and any custom stripe reach the panel with the MMU on. Anything that needs a value rather than a flag can be drawn as bars.",
+  "Static tooling removes most flashes: _panic_strings.py decodes the format string of 3772 of the 3822 panic call sites in this kernel, so a candidate set is narrowed to single digits before a cave is written, and _panic_id.py then answers one bit per flash (format-string address, address range or caller LR).",
 ]
 completion = ["Each claimed milestone has a reproducible command, a matching source/image revision and an accessible result."]
-limits = ["No logs are committed and no 40-character revision exists, so no area can be host-verified yet."]
-next_action = ["Commit tools and probe records, then attach the exact commands and revision to each area's evidence."]
-evidence = []
+limits = [
+  "The probe tools are not in this repository, so the commands are recorded but not runnable by a reader without the image artifacts of the named run.",
+  "No kernel logs are committed: everything is inferred from two-value observations (screen band present/absent, phone rebooted/stopped).",
+  "The ml_io_map probe is built and audited but has no conclusion yet, and the reset-on-success readout has no control run, so it currently cannot distinguish a mapping failure from a panic-triggered reset.",
+]
+next_action = ["Run the ml_io_map probe with a control address, then paint the panic's format-string address and caller LR as a bar code on the splash region; that turns one flash into 32 bits of readout instead of one."]
+
+[[area.evidence]]
+kind = "source"
+reference = "BRINGUP.md"
+result = "The bring-up log records the observation channels this board allows (entry-probe bands, reset caves, surface writes, the fastboot fallback), the full bisection table from MMU enable to _InitIOKit, how the panic was identified as a panic, why the kernel cannot print, and the symbol and cave addresses of the current build."
+
+[[area.evidence]]
+kind = "device"
+reference = "https://github.com/wangjiaxue001/UniXNU-cmi/actions/runs/46000747605"
+command = "python tools\\_local_probe.py --run 46000747605 --symbol _PE_init_iokit --after-call --out dist\\boot-after-iokit.img; fastboot flash boot dist\\boot-after-iokit.img"
+revision = "e4aecc88898d4e81ef4231850663f7bb405001f0"
+result = "The image resets only if _PE_init_iokit returns; the phone stayed stopped, so it does not return. A control flash with the same cave and no call site reboots, which proves the cave and the flashing path work, and a cave on _panic reboots, which proves the kernel panicked rather than deadlocked."
+
+[[area.evidence]]
+kind = "device"
+reference = "https://github.com/wangjiaxue001/UniXNU-cmi/actions/runs/46000747605"
+command = "python tools\\_panic_id.py --run 46000747605 --lr-symbol __Z17IODeviceTreeAllocPv --out dist\\boot-lr-dtalloc.img; fastboot flash boot dist\\boot-lr-dtalloc.img"
+revision = "e4aecc88898d4e81ef4231850663f7bb405001f0"
+result = "The probe resets when the caller LR of the panic falls inside IODeviceTreeAlloc; the phone stayed stopped, so the panic is raised by one of that function's callees rather than by the function itself, which narrows the search to the device-tree side of gRootNub->init(dtTop)."

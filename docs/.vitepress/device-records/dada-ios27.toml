@@ -1,0 +1,267 @@
+schema_version = 1
+
+[device]
+name = "dada-ios27"
+soc = "SM8750"
+os_profile = "ios-27.0.1-24A446-v57ap"
+summary = "Xiaomi 15 (dada, Qualcomm SM8750) iOS 27.0.1 (24A446, V57AP) arm64e 4 KiB page bring-up port with TurnipMetal Adreno 830, DPU 12.0 scanout, SM8750 UFS verified root, Synaptics S3910P touch, DWC3 USB device mode, WCN7860 Wi-Fi, and BQ27Z561/TSENS v2 power/thermal drivers."
+
+[[area]]
+id = "configuration"
+status = "implemented"
+components = ["SoftwareAES", "AppleKeyStoreState"]
+paths = ["board.toml", "feeds.toml", "configs/**", "os-profiles/**", "soc/**", "LICENSE", "local.toml.example", ".github/**", ".gitignore"]
+inputs = ["Qualcomm SM8750 SoC profile in soc/sm8750.", "iOS 27.0.1 (24A446) V57AP (iPhone18,3) donor OS profile in os-profiles/ios-27.0.1-24A446-v57ap.", "Upstream UniXNU components SoftwareAES and AppleKeyStoreState."]
+configuration = ["board.toml uses schema_version = 2 with board.name = \"dada-ios27\", soc = \"SM8750\", os_profile = \"ios-27.0.1-24A446-v57ap\".", "4 KiB CPU pages (page_size = 4096, CONFIG_XNU_ARM64_16K_PAGES=n, CONFIG_XNU_NATIVE_CS_HASH_CACHE=y).", "SoftwareAES is embedded through scripts/build-dada-legacy-display-27.py."]
+procedure = ["Copy local.toml.example to local.toml and configure the local sm8750 SoC path.", "Run ./unixnu defconfig dada_ios27_defconfig -D ../UniXNU-dada-ios27 and ./unixnu status --json -D ../UniXNU-dada-ios27 from UniXNU."]
+findings = ["All 11 direct components in board.toml resolve against UniXNU/components.toml, pulling VirtioMmioBlock transitively from RamBlock.", "feeds.toml currently points sm8750 to local = \"soc/sm8750\" rather than a pinned external UniXNU-sm8750-common repository."]
+completion = ["All source pins resolve cleanly without local-only overrides.", "os-profiles/ios-27.0.1-24A446-v57ap and soc/sm8750 are either upstreamed or pinned to reviewed Git commits."]
+limits = ["No CI packaging workflow (scripts/package.sh / .github/workflows/package.yml) or external SoC pin yet.", "Status is marked implemented pending commit-pinned public host/device verification logs."]
+next_action = ["Pin shared SM8750 SoC support in feeds.toml and attach reproducible host/device check logs."]
+
+[[area.evidence]]
+kind = "source"
+reference = "board.toml"
+result = "Format 2 board configuration declares dada-ios27, SM8750, ios-27.0.1-24A446-v57ap, and 11 catalog components."
+
+[[area.evidence]]
+kind = "source"
+reference = "configs/dada_ios27_defconfig"
+result = "4 KiB arm64e kernel defconfig with source crypto, SourceStorage, and persistent Data UUID."
+
+[[area]]
+id = "firmware"
+status = "implemented"
+components = ["DarwinBoot"]
+paths = ["proprietary-files.txt", "scripts/data/dada-gpu-firmware.json"]
+inputs = ["UEFI firmware checkout (uefi-dada) providing Platforms/Xiaomi/dadaPkg/dada.dsc.", "Stock Xiaomi 15 (dada) Adreno 830 firmware files (gen80000_gmu.bin, gen80000_sqe.fw, gen80000_aqe.fw, gen80000_zap.mbn) placed in .cache/firmware (or UNIXNU_FIRMWARE_DIR)."]
+configuration = ["board.toml [firmware] sets config = \"dada\", dsc = \"Platforms/Xiaomi/dadaPkg/dada.dsc\", fd = \"Build/dadaPkg/{target}_CLANGPDB/FV/SILICIUM_UEFI.fd\".", "board.toml [payload] sets loader = \"firmware\", volume = \"DADA27ESP\", size_mib = 224."]
+procedure = ["Build firmware with uefi-dada and DarwinBoot.", "Record proprietary vendor firmware SHA-256 hashes in proprietary-files.txt and stage binaries under .cache/firmware."]
+findings = ["Proprietary Adreno 830 firmware files have been removed from the repository and Git history; builders read them from .cache/firmware (or UNIXNU_FIRMWARE_DIR).", "proprietary-files.txt documents the four firmware hashes from vendor_a/firmware_mnt."]
+completion = ["Proprietary binaries are removed from the repository and Git history; builders read them from .cache/firmware.", "Firmware volume boots into UniXNU via DarwinBoot and hands off memory and GOP framebuffer cleanly."]
+limits = ["uefi-dada repository URL/commit is not yet pinned in this repository."]
+next_action = ["Pin uefi-dada and shared sm8750-common repositories once published."]
+
+[[area.evidence]]
+kind = "source"
+reference = "proprietary-files.txt"
+result = "Lists the four stock Adreno 830 firmware files, byte sizes, and SHA-256 pins."
+
+[[area]]
+id = "cpu"
+status = "implemented"
+components = ["ArmDTPlatform", "ArmCpu"]
+paths = ["package/DadaCpuFreq.cpp", "package/QcomRpmh.c", "package/QcomRpmh.h"]
+inputs = ["Qualcomm SM8750 Oryon CPU topology, MPIDR affinities, GICv3, architectural timer, and PSCI method in dts/dada.dts and soc/sm8750.", "RPMh clock/voltage interface for CPU frequency scaling."]
+configuration = ["CONFIG_XNU_ARM_DT_PLATFORM=y, CONFIG_XNU_ARMCPU=y, CONFIG_XNU_NATIVE_ARCH_TIMER=y, CONFIG_XNU_NATIVE_PAN=y.", "Kernel boot-args set dadacpu=2 dadacpumax=2800."]
+procedure = ["Assemble the device tree from dts/dada.dts with soc/sm8750/dts includes.", "Build ArmDTPlatform and ArmCpu archives and link DadaCpuFreq and QcomRpmh objects into the kernel."]
+findings = ["DadaCpuFreq.cpp and QcomRpmh.{c,h} provide board CPU frequency control alongside ArmCpu and ArmDTPlatform.", "4 KiB page tables are used (CONFIG_XNU_ARM64_16K_PAGES=n)."]
+completion = ["All enabled CPUs boot reliably, handle timers/IPIs, and apply documented DVFS limits."]
+limits = ["No public commit-pinned device log attached for host-verified/device-verified promotion."]
+next_action = ["Capture and attach a reproducible CPU/timer/DVFS verification log pinned to a commit."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/DadaCpuFreq.cpp"
+result = "Implements SM8750 CPU frequency control driver wired into the board package."
+
+[[area]]
+id = "memory"
+status = "implemented"
+components = []
+paths = ["dts/**", "kits/ArmSmmu4K/**", "package/AppsSmmuLock.h", "package/SmmuBypass.h"]
+inputs = ["SM8750 DRAM map, reserved-memory carveouts, and apps_smmu geometry (0x100000) in dts/dada.dts.", "Bundled ArmSmmu4K kit sources under kits/ArmSmmu4K."]
+configuration = ["board.toml [payload] sets dram_size = \"0x180000000\" (6 GiB owned memory).", "4 KiB CPU and SMMU translation configuration."]
+procedure = ["Compile dts/dada.dts with soc/sm8750/dts.", "Build ArmSmmu4K translation library and verify UFS/Wi-Fi/GPU SMMU stream ownership."]
+findings = ["kits/ArmSmmu4K is vendored inside this repository to match the Adreno 830 LiveArena ABI.", "UFS firmware stream 0x60 migration and apps_smmu 1 MiB geometry support are recorded in git history."]
+completion = ["All DRAM carveouts and SMMU stream mappings are verified without faults under UFS, GPU, and Wi-Fi DMA."]
+limits = ["ArmSmmu4K is vendored locally instead of fetched from a pinned upstream catalog revision."]
+next_action = ["Verify alignment with upstream ArmSmmu4K and attach SMMU/memory verification logs."]
+
+[[area.evidence]]
+kind = "source"
+reference = "dts/dada.dts"
+result = "Board device tree describing SM8750 memory map and peripheral reservations."
+
+[[area.evidence]]
+kind = "source"
+reference = "kits/ArmSmmu4K/ArmSmmu4K.c"
+result = "Bundled 4 KiB ARM SMMU driver implementation."
+
+[[area]]
+id = "storage"
+status = "implemented"
+components = ["ShengUfs", "VerifiedRoot", "RamBlock", "VirtioMmioBlock"]
+paths = ["drivers/ShengUfs/**", "package/SourceStorage.cpp", "package/SourceRootBinding.cpp", "package/SourceRootPolicies.cpp", "package/FatVolume.c", "package/FatVolume.h", "scripts/prepare-fuxi-root-policies.py", "scripts/prepare-fuxi-data-seed.py", "scripts/make-sparse-root-image.py", "scripts/policies/**"]
+inputs = ["SM8750 UFS LUN 0 dedicated 128 GiB unixnu GPT partition (4096-byte LBA).", "iOS 27.0.1 (24A446) OS and SystemOS DMGs for SHNGROOT v2 .vroot verification and persistent APFS Data seed."]
+configuration = ["CONFIG_XNU_SOURCE_STORAGE=y, CONFIG_XNU_SOURCE_STORAGE_TABLES=\"userdata\", CONFIG_XNU_NATIVE_RAM_BLOCK=y.", "CONFIG_XNU_OWNER_DATA_VOLUME_UUID=\"78B41A7C-461F-4260-AFCD-8D9AECE609DF\"."]
+procedure = ["Build verified .vroot tables with scripts/prepare-fuxi-root-policies.py.", "Create persistent Data seed with scripts/prepare-fuxi-data-seed.py and assemble userdata-root-sparse.img with scripts/make-sparse-root-image.py."]
+findings = ["drivers/ShengUfs includes SM8750 UIC priming and DME_HIBERNATE_EXIT handling before initial NOP OUT.", "RamBlock pulls VirtioMmioBlock as a transitive catalog dependency in UniXNU/components.toml."]
+completion = ["UFS enumerates the unixnu GPT partition, mounts verified OS/SystemOS, launches launchd, and persists writes to APFS Data across reboots."]
+limits = ["No public commit-pinned device log linked in porting.toml yet."]
+next_action = ["Attach commit-pinned storage/root/persistence verification logs."]
+
+[[area.evidence]]
+kind = "source"
+reference = "drivers/ShengUfs/NativeUfs.cpp"
+result = "SM8750 UFS driver source integrated into the board build."
+
+[[area.evidence]]
+kind = "source"
+reference = "package/SourceStorage.cpp"
+result = "SourceStorage root binding for SHNGROOT v2 userdata layout."
+
+[[area]]
+id = "display"
+status = "implemented"
+components = ["GopFramebuffer"]
+paths = ["package/DadaDpu12Backend.cpp", "package/DadaDpuSurvey.cpp", "package/LegacyDisplayProbe.cpp", "scripts/build-dada-legacy-display-27.py", "scripts/legacy-display-24A446-v57ap.json"]
+inputs = ["UEFI GOP framebuffer handoff and SM8750 DPU 12.0 (MDP @ 0x0ae01000, MDSS_HW_VERSION = 0xc0000000).", "MIPI DSI0 panel DCS backlight/power commands (0x51/0x28/0x29)."]
+configuration = ["CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y.", "Boot-args include dpu=2 dpu-scanout=2 vsync=120 ca-triple-buffer=1 fb-gpu=0 fb-bgra=1 fb-half=2."]
+procedure = ["Build libNativeLegacyDisplay via scripts/build-dada-legacy-display-27.py.", "Boot with DPU 12.0 on-demand command-mode sync and verify presentation and backlight control."]
+findings = ["DadaDpu12Backend.cpp implements SM8750 DPU 12.0 command-mode on-demand frame sync and live scanout synchronization with Adreno 830.", "LegacyDisplayProbe.cpp supports write-combining GOP fallback and V57AP legacy display registration."]
+completion = ["120 Hz presentation runs cleanly without tearing/flicker and DSI backlight/lock/unlock transitions succeed."]
+limits = ["No public commit-pinned display verification log attached yet."]
+next_action = ["Attach commit-pinned DPU 12.0 scanout and backlight logs."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/DadaDpu12Backend.cpp"
+result = "Implements SM8750 DPU 12.0 direct scanout, command-mode sync, and MIPI DSI0 DCS backlight/power."
+
+[[area]]
+id = "input"
+status = "implemented"
+components = []
+paths = ["drivers/ShengHidInput/**", "package/DadaSynapticsTouch.cpp", "package/DadaHidInputProbe.cpp", "package/DadaHidButtons.cpp", "package/DadaButtonProbe.cpp", "scripts/build-dada-touch-hid-27.py", "scripts/hid-device-24A446-v57ap.json", "scripts/hid-event-service-24A446-v57ap.json"]
+inputs = ["Synaptics S3910P TouchComm (TCM) SPI digitizer (native 1200x2670).", "SM8750 PMIC hardware buttons (hold, voldown, volup) and V57AP IOHIDFamily ABI."]
+configuration = ["board.toml [adt.buttons] defines button-names = [\"hold\", \"voldown\", \"volup\"] and home-button-type = 2.", "Boot-args include offline-hid-input=1 offline-hid-home=1 touch-hid=1 dadatouch=1 buttons=1."]
+procedure = ["Build libDadaTouchHid via scripts/build-dada-touch-hid-27.py.", "Boot and confirm touch coordinate scaling and button HID events."]
+findings = ["DadaSynapticsTouch.cpp scales native 1200x2670 contacts into NativeHidInput's 30480x20320 logical space.", "scripts/hid-device-24A446-v57ap.json and scripts/hid-event-service-24A446-v57ap.json pin the V57AP IOHIDFamily ABI."]
+completion = ["Multi-touch coordinates map accurately, release events arrive, and hardware buttons report expected HID events."]
+limits = ["No public commit-pinned input verification log attached yet."]
+next_action = ["Attach commit-pinned touch and button HID verification logs."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/DadaSynapticsTouch.cpp"
+result = "Pure-kernel Synaptics S3910P TouchComm SPI touch driver."
+
+[[area]]
+id = "gpu"
+status = "implemented"
+components = ["AdrenoPM4"]
+paths = ["drivers/Adreno830/**", "drivers/AdrenoMetal/**", "drivers/TurnipAdreno830/**", "package/PaganiGpuBoard.cpp", "package/PaganiGpuInputs.h", "scripts/build-dada-turnip830.py", "scripts/build-dada-adreno830.py", "scripts/build-dada-a830-metal.py", "scripts/data/**", "tools/dada-mtlprobe/**"]
+inputs = ["Qualcomm Adreno 830 (chip ID 0x44050001) on SM8750.", "Stock gen80000 GMU/SQE/AQE/ZAP firmware listed in proprietary-files.txt.", "External NativeMetal-Adreno830 overlay for building NativeAdrenoMetal.bundle / gpu.addon."]
+configuration = ["board.toml archives build scripts/build-dada-turnip830.py producing build/adreno830/libAdreno830.a.", "Boot-args include pagani-gpu=1 pagani-gpu-irq=1 pagani-gpu-status=2 pagani-gpu-dcvs=1 pagani-gpu-dcvs-max=734 gpu-addon=1."]
+procedure = ["Build libAdreno830.a with scripts/build-dada-turnip830.py during kernel build.", "Build NativeAdrenoMetal.bundle, gpu.addon, and owner-trust.bundle via scripts/build-dada-a830-metal.py or .github/workflows/build-a830-metal.yml."]
+findings = ["TurnipAdreno830 publishes AGXAccelerator with MetalPluginName=NativeAdrenoMetal and class=TurnipMetalDevice.", "scripts/build-dada-a830-metal.py checks out chashaochang/NativeMetal-Adreno830 in CI to produce the arm64e 4 KiB Metal bundle."]
+completion = ["Adreno 830 GMU/SMMU initialize cleanly, TurnipMetal renders SpringBoard and apps without flicker, and proprietary firmware is loaded outside Git."]
+limits = ["GPU/Metal sources are vendored in this device repo rather than separated into a cataloged component repo.", "No public commit-pinned GPU benchmark/render log attached yet."]
+next_action = ["Separate firmware loading to .cache/firmware and attach commit-pinned TurnipMetal verification logs."]
+
+[[area.evidence]]
+kind = "source"
+reference = "drivers/TurnipAdreno830/DadaTurnipPublish.cpp"
+result = "Publishes AGXAccelerator backed by TurnipMetalDevice and NativeAdrenoMetal."
+
+[[area.evidence]]
+kind = "source"
+reference = "scripts/build-dada-turnip830.py"
+result = "Builds libAdreno830.a for arm64e iOS 27 (24A446)."
+
+[[area]]
+id = "network"
+status = "implemented"
+components = []
+paths = ["drivers/DadaWifi/**", "package/NetworkStackProbe.cpp", "package/WifiFirmware.c", "package/WifiFirmware.h", "package/BluetoothFirmware.c", "package/BluetoothFirmware.h", "package/DadaUsbDwc3.cpp", "package/DadaUsbProbe.cpp", "scripts/build-dada-usb-27.py", "scripts/gen-dada-usb27-abi.py", "scripts/usb-xdci-24A446-v57ap.json"]
+inputs = ["WCN7860 Wi-Fi 6 (PCIe 17cb:110e) with MHI/QMI/WMI and SMMU window.", "SM8750 DWC3 USB Device Mode controller (AppleUSBXDCI / AppleUSBDeviceMux)."]
+configuration = ["Boot-args include sm8750-wifi=8 and usb=1.", "board.toml [adt.chosen.bytes] supplies mac-address-wifi0."]
+procedure = ["Build libDadaUsb.a via scripts/build-dada-usb-27.py and Wi-Fi driver via board build scripts.", "Verify en0 scanning, WPA/WPA2-Personal association, IPv4 DHCP, and USB usbmuxd enumeration."]
+findings = ["drivers/DadaWifi implements pure BSD en0 (IO80211Interface), WPA/WPA2-Personal 4-way handshake (CCMP/TKIP GTK), and RSSI clamping.", "package/DadaUsbDwc3.cpp exports dada_usb_is_plugged() for battery charging state reporting."]
+completion = ["Wi-Fi associates reliably with DHCP IPv4 and sustained traffic; USB device mode enumerates usbmuxd cleanly."]
+limits = ["Bluetooth bring-up is incomplete (only BluetoothFirmware.{c,h} helpers exist); cellular modem is not implemented."]
+next_action = ["Attach commit-pinned Wi-Fi/USB verification logs and confirm whether Bluetooth/cellular belong in separate areas."]
+
+[[area.evidence]]
+kind = "source"
+reference = "drivers/DadaWifi/DadaWifiNet.cpp"
+result = "WCN7860 IO80211Interface network driver with WPA/WPA2-Personal association handling."
+
+[[area.evidence]]
+kind = "source"
+reference = "package/DadaUsbDwc3.cpp"
+result = "SM8750 DWC3 USB device mode implementation."
+
+[[area]]
+id = "audio"
+status = "planned"
+components = []
+paths = ["package/*Audio*", "scripts/*audio*"]
+inputs = ["SM8750 ADSP/AudioReach backend, speaker amplifier, and microphone routes.", "iOS 27.0.1 (24A446) IOAudio2Family / VirtualAudio acoustic-id configuration (8023 set in os-profiles/ios-27.0.1-24A446-v57ap/profile.toml)."]
+configuration = ["os-profiles/ios-27.0.1-24A446-v57ap/profile.toml sets /product/audio acoustic-id = 8023 to avoid VirtualAudio init stall."]
+procedure = ["Inventory SM8750 ADSP/codec hardware and evaluate reuse of UniXNU NativeIOA2Audio."]
+findings = ["No audio hardware playback/capture driver is implemented in this repository yet."]
+completion = ["Speaker playback and microphone capture operate cleanly via IOAudio2Family."]
+limits = ["Audio DSP and codec bring-up are not yet started."]
+next_action = ["Document SM8750 audio codec/DSP routes and prototype NativeIOA2Audio integration."]
+evidence = []
+
+[[area]]
+id = "power"
+status = "implemented"
+components = []
+paths = ["package/DadaBatteryThermal.cpp"]
+inputs = ["TI BQ27Z561 fuel gauge at I2C 0x55 on qupv3_se5_i2c (TLMM GPIO 52 SDA, GPIO 53 SCL).", "Qualcomm TSENS0..3 v2 thermal sensor controllers."]
+configuration = ["DadaBatteryThermal.o is linked into libNativeLegacyDisplay.late.a."]
+procedure = ["Verify fuel gauge state-of-charge, voltage, current, and charging status on hardware alongside TSENS v2 thermal readings."]
+findings = ["DadaBatteryThermal.cpp publishes native AppleSmartBattery (IOPMPowerSource) using hardware BQ27Z561 charging state and USB plug state.", "System sleep/resume transitions are not yet fully supported (sleep-disabled = 1 in board.toml ADT defaults)."]
+completion = ["Battery telemetry and thermal sensors report accurate values and supported power transitions recover peripherals cleanly."]
+limits = ["Sleep/resume is disabled in board.toml (sleep-disabled = 1)."]
+next_action = ["Attach commit-pinned battery/thermal telemetry logs and evaluate sleep/resume support."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/DadaBatteryThermal.cpp"
+result = "Implements TI BQ27Z561 AppleSmartBattery fuel gauge and TSENS0..3 v2 thermal monitor."
+
+[[area]]
+id = "packaging"
+status = "implemented"
+components = ["XnuPrelink"]
+paths = ["patches/**", "unixnu.lock", "scripts/build-dada-legacy-display-27.py", "scripts/software-aes-24A446-v57ap.json"]
+inputs = ["XNU 12377.121.6 (ac9718fb1af618d5ce8678d0dc6e8a58f252216f) and iOS 27.0.1 (24A446) IPSW components.", "Ordered board patch series in patches/xnu/series."]
+configuration = ["board.toml [kernel] defines patch_series, archives, and prelink settings.", "board.toml [payload] defines text_fixups, root_policies, and kernel_args; [bootimg.image] enables embed_ramdisk_in_kernel = true."]
+procedure = ["Run ./unixnu fetch -D ../UniXNU-dada-ios27 and ./unixnu build kernel -D ../UniXNU-dada-ios27 from UniXNU.", "Assemble payload and boot image via ./unixnu build payload and ./unixnu bootimg."]
+findings = ["patches/xnu/series applies 13 ordered patches covering iOS 27 bring-up, SourceStorage, staged apps union mount, Adreno MIG map grant, and AppleAuthStore daemon injection.", "Standard UniXNU scripts/package.sh and .github/workflows/package.yml are not yet added."]
+completion = ["Kernel prelink, payload, and boot image build reproducibly from a clean checkout using standard packaging scripts."]
+limits = ["Uses custom .github/workflows/build-ios27-kernel.yml rather than the template scripts/package.sh + package.yml."]
+next_action = ["Adopt scripts/package.sh and .github/workflows/package.yml once uefi-dada checkout coordinates and firmware extraction are finalized."]
+
+[[area.evidence]]
+kind = "source"
+reference = "patches/xnu/series"
+result = "Defines the ordered 13-patch board XNU series for iOS 27.0.1 (24A446)."
+
+[[area.evidence]]
+kind = "source"
+reference = "unixnu.lock"
+result = "Pins upstream git commits resolved by unixnu fetch."
+
+[[area]]
+id = "diagnostics"
+status = "implemented"
+components = []
+paths = ["package/AksDiagExport.h", "package/BootDiagExport.c", "package/BootLatencyTrace.h", "package/BootLog.c", "package/BootProcessProbe.c", "package/BootProcessWorker.c", "package/BootReset.c", "package/BootResetCore.h", "package/BootUiTraceProbe.c", "package/BootWatchdogPolicy.c", "package/KeyStoreProbe.cpp", "package/SoftwareAesProbe.cpp"]
+inputs = ["Persistent UFS oops log region and boot-time diagnostic probes.", "Local UniXNU log readers (read-unixnu-log.py / read-unixnu-log.ps1)."]
+configuration = ["Boot-args include -v debug=0x14e armcpu-diagnostics=1 native-ufs-diagnostics=1 log=1 -no_slto_panic panic_on_crash_disabled=1."]
+procedure = ["Build with diagnostic probes enabled and collect logs from the persistent oops/boot-log region after boot or panic."]
+findings = ["BootLog.c provides synchronous oops panic-flush with BSS buffers.", "BootWatchdogPolicy.c and disable-watchdogd=1 keep bring-up sessions from resetting prematurely."]
+completion = ["Every claimed milestone reproduces cleanly and preserves accessible boot/panic diagnostics."]
+limits = ["No CI-archived device log artifact URLs are linked in this record yet."]
+next_action = ["Publish sanitized verification logs and upgrade verified areas with full 40-character commit references."]
+
+[[area.evidence]]
+kind = "source"
+reference = "package/BootLog.c"
+result = "Implements boot log capture and synchronous oops panic-flush."

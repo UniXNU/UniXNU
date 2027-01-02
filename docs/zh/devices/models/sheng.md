@@ -14,10 +14,10 @@
 | [airalex002/UniXNU-sheng](https://github.com/airalex002/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(airalex002\)](/zh/devices/sheng-airalex002) | 适配记录 | SM8550 |
 | [alghiffaryfa19/UniXNU-sheng](https://github.com/alghiffaryfa19/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(alghiffaryfa19\)](/zh/devices/sheng-alghiffaryfa19) | 适配记录 | SM8550 |
 | [Arlong8823/UniXNU-sheng](https://github.com/Arlong8823/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(Arlong8823\)](/zh/devices/sheng-arlong8823) | 适配记录 | SM8550 |
-| [Ason-74/UniXNU-sheng](https://github.com/Ason-74/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(Ason-74\)](/zh/devices/sheng-ason-74) | 适配记录 | SM8550 |
+| [Ason-74/unixnu-sheng](https://github.com/Ason-74/unixnu-sheng) | [Xiaomi Pad 6S Pro \(Ason-74\)](/zh/devices/sheng-ason-74) | 适配记录 | SM8550 |
 | [bai805/UniXNU-sheng](https://github.com/bai805/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(bai805\)](/zh/devices/sheng-bai805) | 适配记录 | SM8550 |
 | [Bingjiling-123/UniXNU-sheng](https://github.com/Bingjiling-123/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(Bingjiling-123\)](/zh/devices/sheng-bingjiling-123) | 适配记录 | SM8550 |
-| [chenjin1494/UniXNU-sheng](https://github.com/chenjin1494/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(chenjin1494\)](/zh/devices/sheng-chenjin1494) | 适配记录 | SM8550 |
+| [chenjin1494/UniXNU-sheng](https://github.com/chenjin1494/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(chenjin1494\)](/zh/devices/sheng-chenjin1494) | 记录待补齐 | SM8550 |
 | [chrndianjidakai-collab/UniXNU-sheng](https://github.com/chrndianjidakai-collab/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(chrndianjidakai-collab\)](/zh/devices/sheng-chrndianjidakai-collab) | 适配记录 | SM8550 |
 | [daniel-lili/UniXNU-sheng](https://github.com/daniel-lili/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(daniel-lili\)](/zh/devices/sheng-daniel-lili) | 适配记录 | SM8550 |
 | [dlc16/UniXNU-sheng](https://github.com/dlc16/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(dlc16\)](/zh/devices/sheng-dlc16) | 适配记录 | SM8550 |
@@ -28,6 +28,7 @@
 | [Enlixk/UniXNU-sheng](https://github.com/Enlixk/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(Enlixk\)](/zh/devices/sheng-enlixk) | 适配记录 | SM8550 |
 | [EzhyCc/unixnu-sheng-lab](https://github.com/EzhyCc/unixnu-sheng-lab) | [Xiaomi Pad 6S Pro \(EzhyCc\)](/zh/devices/sheng-ezhycc) | 适配记录 | SM8550 |
 | [fan-ziqi/UniXNU-sheng](https://github.com/fan-ziqi/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(fan-ziqi\)](/zh/devices/sheng-fan-ziqi) | 适配记录 | SM8550 |
+| [fandakuan/UniXNU-sheng](https://github.com/fandakuan/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(fandakuan\)](/zh/devices/sheng-fandakuan) | 适配记录 | SM8550 |
 | [FFT-infra/UniXNU-alioth-sheng-template](https://github.com/FFT-infra/UniXNU-alioth-sheng-template) | [Xiaomi Pad 6S Pro \(FFT-infra\)](/zh/devices/sheng-fft-infra) | 适配记录 | SM8550 |
 | [ghjkjgddf/UniXNU-sheng](https://github.com/ghjkjgddf/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(ghjkjgddf\)](/zh/devices/sheng-ghjkjgddf) | 适配记录 | SM8550 |
 | [gkxqh/UniXNU-sheng](https://github.com/gkxqh/UniXNU-sheng) | [Xiaomi Pad 6S Pro \(gkxqh\)](/zh/devices/sheng-gkxqh) | 适配记录 | SM8550 |

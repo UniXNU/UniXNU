@@ -6,6 +6,7 @@ Browse device documentation and porting records from each repository.
 | --- | --- | --- | --- |
 | [3214791900-del/unixnu-nabu-build](https://github.com/3214791900-del/unixnu-nabu-build) | [Xiaomi Pad 5 \(3214791900-del\)](/devices/nabu-3214791900-del) | Repository link | SM8150 |
 | [4545189wj/unixnu-nabu](https://github.com/4545189wj/unixnu-nabu) | [Xiaomi Pad 5 \(4545189wj\)](/devices/nabu-4545189wj) | Repository link | SM8150 |
+| [bmbmm-114514/UniXNU-nabu-macos](https://github.com/bmbmm-114514/UniXNU-nabu-macos) | [Xiaomi Pad 5 \(bmbmm-114514\)](/devices/nabu-bmbmm-114514) | Porting record | SM8150 |
 | [hanqioopp-lab/unixnu-nabu](https://github.com/hanqioopp-lab/unixnu-nabu) | [Xiaomi Pad 5 \(nabu\) \(hanqioopp-lab\)](/devices/nabu-hanqioopp-lab) | Repository link | SM8150 |
 | [lee-kenneth/unixnu-nabu](https://github.com/lee-kenneth/unixnu-nabu) | [Xiaomi Pad 5 \(lee-kenneth\)](/devices/nabu-lee-kenneth) | Repository link | SM8150 |
 | [Lux12138/unixnu-nabu](https://github.com/Lux12138/unixnu-nabu) | [Xiaomi Pad 5 \(nabu\)](/devices/nabu) | Record pending | SM8150 |

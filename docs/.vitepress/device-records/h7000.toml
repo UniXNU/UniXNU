@@ -226,7 +226,7 @@ evidence = [
 id = "storage"
 status = "implemented"
 components = []
-paths = ["drivers/H7000Sdhci/**", "drivers/H7000Block/**", "package/**", "dts/**"]
+paths = ["drivers/H7000Sdhci/**", "drivers/H7000Block/**", "package/**", "dts/**", "patches/xnu/h7000-emmc-storage.patch"]
 inputs = [
   "eMMC controller sdhc_1 at 0xc0c4000: hc_mem 0x1000, cmdq_mem 0x1000, IRQ 110 and 112, 8-bit bus.",
   "userdata GPT entry at 4 KiB LBA 0x2b8c00 through 0x1d7d6ff, 109643 MiB; the backup GPT follows it.",
@@ -253,6 +253,7 @@ findings = [
   "package/prelink holds the vendored prelink wrapper for the iPadOS 16.6.1 20G81 kernelcache (Libm math-table inline pool); it is a packaging tool, not a driver, so this area records the change only because package/** is shared with it.",
   "The board documentation and staged sources were corrected to the unit's own hardware facts (qcom,msm-id 324, 1600x2176 panel, FocalTech touch at 0x38, Adreno 512, userdata 512-byte LBA 0x3800000..0x747bfde); the staged driver code is unchanged in function but its comments/tests now describe this board instead of whyred.",
   "dts/h7000.dts now carries qcom,msm-id = <324 0x0> and qcom,board-id = <8 0x0> in the root node, the two properties the unit h7000.dtb has and the ABL uses to match the appended tree to this board (msm-id 324 = SDA660, board-id 8 = MTP). The earlier h7000.dtb compiled from this repository lacked both.",
+  "Source integration: added patches/xnu/h7000-emmc-storage.patch (self-contained bsd/dev/h7000_emmc.c built as standard by bsd/conf/files) compiled natively into XNU via SDCC v5 offsets on physical 0xc0c4000, exposed as /dev/emmcroot0, and invoked from IOFindBSDRoot before mount root; rd=em0 selects it directly without requiring an IOMedia publisher. Follow-up: switched bounce buffer from 1 MiB kmem_alloc_contig to IOMalloc(64 KiB) to avoid VM contiguity panic on fragmented RAM, and forced pure-PIO block reads to avoid SMMU DMA bus resets."
 ]
 completion = [
   "GPT parse and capacity read match the device; OS and SystemOS windows stay inside userdata.",
@@ -261,9 +262,7 @@ completion = [
 limits = [
   "No sustained hardware I/O verification yet; first milestone is read-only enumeration on the phone.",
 ]
-next_action = [
-  "Bring up the SDHCI host in read-only mode, then publish the block device and mount the GPT windows.",
-]
+next_action = ["Run GitHub Actions package workflow to build XNU with native h7000_emmc.c; boot with rd=em0 to read GPT and eMMC block I/O, then place the iPadOS 16 dyld cache on a staging partition or window and verify APFS mount."]
 evidence = [
   { kind = "source", reference = "drivers/H7000Block/native/BlockCore.h", result = "Bounds arithmetic, partition-to-LBA mapping and request clamping." },
   { kind = "source", reference = "drivers/H7000Block/native/H7000Block.cpp", result = "IOBlockStorageDevice wrapper with 0x2b8c00..0x1d7d6ff userdata window." },
