@@ -69,6 +69,11 @@ def load(ctx, allow_fetch=False):
     result = {}
     for path in ctx.profile_files:
         result = merge(result, load_toml(path))
+    return apply_os_overrides(result, os_name)
+
+
+def apply_os_overrides(result, os_name):
+    """Apply one OS overlay to the merged configuration, including dotted removals."""
     # board.toml [os_overrides."<profile>"] holds the board values that differ for one OS profile (kernel archives, kernel
     # arguments); the table of the selected profile is merged over the board, the others are dropped.
     overrides = result.pop('os_overrides', {})
