@@ -997,14 +997,14 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
         rust_manifest = source / 'rust/Cargo.toml'
     pac_c = objc_dir / 'RustPacBoundary.c'
 
-    mm_files = sorted(objc_dir.glob('*.mm')) if objc_dir.is_dir() else []
+    mm_files = sorted([*objc_dir.glob('*.mm'), *objc_dir.glob('*.cpp')]) if objc_dir.is_dir() else []
     pm4_srcs = sorted((pm4_dir / 'src').glob('*.cpp')) if (pm4_dir / 'src').is_dir() else []
     shim_srcs = sorted(p for p in (shim_dir / 'src').glob('*') if p.suffix in ('.c', '.cpp')) if (shim_dir / 'src').is_dir() else []
 
     require(rust_manifest.is_file(), f'Missing Cargo.toml in {source}')
     require(schema_inc.is_dir(), f'Missing schema/include in {source}')
     require(pac_c.is_file(), f'Missing {pac_c}')
-    require(bool(mm_files), f'No Objective-C++ (.mm) files found in {objc_dir}')
+    require(bool(mm_files), f'No Objective-C++ files found in {objc_dir}')
     require(bool(pm4_srcs), f'No C++ sources found in {pm4_dir / "src"}')
 
     driver_rev = 'unknown'
