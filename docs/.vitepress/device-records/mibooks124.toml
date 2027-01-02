@@ -27,6 +27,11 @@ procedure = [
 findings = [
   "SC8180X lacks ARMv8.3 hardware PAC, LRCPC2, FJCVTZS, FRINTTS, and SHA512 (per poipu device-verified record); 4 KiB pages and offline arm64e-to-arm64 lowering / EL0 emulation are required for macOS 27.3.",
   "Upstream UniXNU has no shared UniXNU-sc8180x-common repo yet; SC8180X nodes are staged in dts/mibooks124.dts.",
+  "Set [payload.runtime] gpu_addon = false for M1/M2 early boot because SC8180X uses Adreno 680 (NativeMetal-A680 in M4), not Adreno 740; updated .github/workflows/package.yml accordingly.",
+  "Switched CI framework to poipu's device-verified SC8180X fork lhf1a/UniXNU (dd88a442a79e53af0d7c37a8d3e757ba637365fa) and lhf1a/NativeMetal-A680 (6096ca901bd31a13b0809d507dd0636273c97fc8), using 00-zzz-boot-progress-no-pmgr.patch to remove the SM8550 XNU_SHENG_PMGR hunk.",
+  "Added CONFIG_XNU_OWNER_DATA_VOLUME_UUID placeholder in configs/mibooks124_macos_4k_defconfig for runtime.bind_seed().",
+  "Aligned configs/mibooks124_macos_4k_defconfig and board.toml [kernel] archives with poipu's SC8180X corecrypto/pthread/owner-root link recipe and Stage M0/M1/M2 libMibooks124Glue.a weak stubs.",
+  "Enabled CONFIG_XNU_SOURCE_STORAGE=y required by CONFIG_XNU_OWNER_ROOT_AUDIT=y in build-xnu-4k-baseline.sh.",
 ]
 completion = [
   "unixnu defconfig, fetch, status --json, and porting-record check pass cleanly.",
@@ -78,7 +83,7 @@ evidence = []
 id = "cpu"
 status = "planned"
 components = ["ArmDTPlatform", "ArmCpu"]
-paths = ["dts/mibooks124.dts", "patches/**"]
+paths = ["dts/mibooks124.dts", "patches/**", "soc/**"]
 inputs = [
   "8-core SC8180X Kryo 495 (4x E-core 0x0..0x300 + 4x P-core 0x400..0x700), PSCI SMC.",
   "GICv3 GICD 0x17a00000 (0x10000), GICR 0x17a60000 (0x100000, stride 0x20000).",
@@ -92,6 +97,7 @@ procedure = [
 ]
 findings = [
   "Register addresses verified against bigsaltyfishes/linux-mibooks12.4 sc8180x.dtsi.",
+  "Added poipu's 00-zzz-boot-progress-no-pmgr.patch under soc/sc8180x/patches/xnu/ to build without SM8550 XNU_SHENG_PMGR.",
 ]
 completion = [
   "All 8 CPU cores online with GICv3 interrupts, IPIs, and stable 24 MHz scaled Mach timebase.",
@@ -151,6 +157,7 @@ procedure = [
 ]
 findings = [
   "linux-mibooks12.4 enables pcie2 (2-lane, PERST GPIO 102, WAKE GPIO 104, CLKREQ GPIO 176) and notes pcie3.",
+  "board.toml [kernel] archives include RamBlock alongside CONFIG_XNU_SOURCE_STORAGE=y for M0/M1/M2 builds.",
 ]
 completion = [
   "Cold-boots macOS 27.3 directly from internal storage without USB drive attached.",
@@ -338,7 +345,7 @@ evidence = []
 id = "packaging"
 status = "planned"
 components = ["XnuPrelink"]
-paths = ["board.toml", "scripts/**"]
+paths = ["board.toml", "scripts/**", "package/**"]
 inputs = [
   "macOS 27.3 (26C5035r) IPSW, Xcode macOS SDK, Data seed, and USB FAT32 ESP layout.",
 ]
@@ -350,6 +357,10 @@ procedure = [
 ]
 findings = [
   "macOS 27.3 kernel build and hdiutil-based Data seed/skip-setup require macOS + Xcode (local Mac or GitHub Actions macos-26 runner).",
+  "Marked scripts/package.sh and scripts/wsl-m0-check.sh executable (+x) for POSIX runners.",
+  "Stock ARM64 UEFI skips Mu-Silicium firmware/boot.img: .github/workflows/package.yml runs unixnu build kernel payload directly.",
+  "Added scripts/m1-backup-windows.ps1 for pre-wipe ACPI, DriverStore firmware SHA-256, PnP, and UEFI boot-entry backup.",
+  "Added package/Mibooks124PlatformGlue.c and scripts/build-mibooks124-glue.py to supply weak Stage M0/M1/M2 link stubs.",
 ]
 completion = [
   "Reproducible FAT32 USB debug bundle and internal-disk deployment image.",
@@ -378,6 +389,8 @@ procedure = [
 ]
 findings = [
   "No UART header or iPXE dependency planned; rely on UEFI QR/FAT log exporter and GopFramebuffer verbose output.",
+  "board.toml keeps -v vc-text=1 verbose console enabled while disabling Adreno740 gpu_addon for M1/M2 bring-up.",
+  "board.toml [kernel] archives now build corecrypto, libpthread, owner-root helpers, and libMibooks124Glue.a.",
 ]
 completion = [
   "Every boot failure produces a readable QR code, FAT log file, or framebuffer panic trace.",

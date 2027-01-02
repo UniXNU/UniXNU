@@ -6,7 +6,7 @@
 
 Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB page bring-up port with TurnipMetal Adreno 830, DPU 12.0 scanout, SM8750 UFS verified root, Synaptics S3910P touch, DWC3 USB device mode, WCN7860 Wi-Fi, and BQ27Z561/TSENS v2 power/thermal drivers.
 
-源记录: [porting.toml](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/porting.toml), `3e723e86cf9d077b83c1b66969fc6c617448c1f4`.
+源记录: [porting.toml](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/porting.toml), `222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d`.
 
 本页按设备记录自动生成。
 
@@ -70,8 +70,8 @@ Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB pa
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [Format 2 board configuration declares dada-ios27, SM8750, ios-27.0.1-24A446-v57ap, and 11 catalog components.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/board.toml)
-- `source`: [4 KiB arm64e kernel defconfig with source crypto, SourceStorage, and persistent Data UUID.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/configs/dada_ios27_defconfig)
+- `source`: [Format 2 board configuration declares dada-ios27, SM8750, ios-27.0.1-24A446-v57ap, and 11 catalog components.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/board.toml)
+- `source`: [4 KiB arm64e kernel defconfig with source crypto, SourceStorage, and persistent Data UUID.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/configs/dada_ios27_defconfig)
 
 ## 固件与启动 {#firmware}
 
@@ -114,7 +114,7 @@ Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB pa
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [Lists the four stock Adreno 830 firmware files, byte sizes, and SHA-256 pins.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/proprietary-files.txt)
+- `source`: [Lists the four stock Adreno 830 firmware files, byte sizes, and SHA-256 pins.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/proprietary-files.txt)
 
 ## CPU 与中断 {#cpu}
 
@@ -156,7 +156,7 @@ Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB pa
 
 ### 证据 {#cpu-evidence}
 
-- `source`: [Implements SM8750 CPU frequency control driver wired into the board package.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/package/DadaCpuFreq.cpp)
+- `source`: [Implements SM8750 CPU frequency control driver wired into the board package.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/DadaCpuFreq.cpp)
 
 ## 内存与 DMA {#memory}
 
@@ -196,8 +196,8 @@ Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB pa
 
 ### 证据 {#memory-evidence}
 
-- `source`: [Board device tree describing SM8750 memory map and peripheral reservations.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/dts/dada.dts)
-- `source`: [Bundled 4 KiB ARM SMMU driver implementation.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/kits/ArmSmmu4K/ArmSmmu4K.c)
+- `source`: [Board device tree describing SM8750 memory map and peripheral reservations.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/dts/dada.dts)
+- `source`: [Bundled 4 KiB ARM SMMU driver implementation.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/kits/ArmSmmu4K/ArmSmmu4K.c)
 
 ## 存储与根卷 {#storage}
 
@@ -239,8 +239,8 @@ Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB pa
 
 ### 证据 {#storage-evidence}
 
-- `source`: [SM8750 UFS driver source integrated into the board build.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/drivers/ShengUfs/NativeUfs.cpp)
-- `source`: [SourceStorage root binding for SHNGROOT v2 userdata layout.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/package/SourceStorage.cpp)
+- `source`: [SM8750 UFS driver source integrated into the board build.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/drivers/ShengUfs/NativeUfs.cpp)
+- `source`: [SourceStorage root binding for SHNGROOT v2 userdata layout.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/SourceStorage.cpp)
 
 ## 显示 {#display}
 
@@ -282,7 +282,7 @@ Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB pa
 
 ### 证据 {#display-evidence}
 
-- `source`: [Implements SM8750 DPU 12.0 direct scanout, command-mode sync, and MIPI DSI0 DCS backlight/power.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/package/DadaDpu12Backend.cpp)
+- `source`: [Implements SM8750 DPU 12.0 direct scanout, command-mode sync, and MIPI DSI0 DCS backlight/power.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/DadaDpu12Backend.cpp)
 
 ## 输入 {#input}
 
@@ -322,7 +322,7 @@ Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB pa
 
 ### 证据 {#input-evidence}
 
-- `source`: [Pure-kernel Synaptics S3910P TouchComm SPI touch driver.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/package/DadaSynapticsTouch.cpp)
+- `source`: [Pure-kernel Synaptics S3910P TouchComm SPI touch driver.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/DadaSynapticsTouch.cpp)
 
 ## GPU {#gpu}
 
@@ -366,8 +366,8 @@ Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB pa
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [Publishes AGXAccelerator backed by TurnipMetalDevice and NativeAdrenoMetal.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/drivers/TurnipAdreno830/DadaTurnipPublish.cpp)
-- `source`: [Builds libAdreno830.a for arm64e iOS 27 \(24A446\).](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/scripts/build-dada-turnip830.py)
+- `source`: [Publishes AGXAccelerator backed by TurnipMetalDevice and NativeAdrenoMetal.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/drivers/TurnipAdreno830/DadaTurnipPublish.cpp)
+- `source`: [Builds libAdreno830.a for arm64e iOS 27 \(24A446\).](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/scripts/build-dada-turnip830.py)
 
 ## 网络 {#network}
 
@@ -407,8 +407,8 @@ Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB pa
 
 ### 证据 {#network-evidence}
 
-- `source`: [WCN7860 IO80211Interface network driver with WPA/WPA2-Personal association handling.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/drivers/DadaWifi/DadaWifiNet.cpp)
-- `source`: [SM8750 DWC3 USB device mode implementation.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/package/DadaUsbDwc3.cpp)
+- `source`: [WCN7860 IO80211Interface network driver with WPA/WPA2-Personal association handling.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/drivers/DadaWifi/DadaWifiNet.cpp)
+- `source`: [SM8750 DWC3 USB device mode implementation.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/DadaUsbDwc3.cpp)
 
 ## 音频 {#audio}
 
@@ -483,7 +483,7 @@ Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB pa
 
 ### 证据 {#power-evidence}
 
-- `source`: [Implements TI BQ27Z561 AppleSmartBattery fuel gauge and TSENS0..3 v2 thermal monitor.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/package/DadaBatteryThermal.cpp)
+- `source`: [Implements TI BQ27Z561 AppleSmartBattery fuel gauge and TSENS0..3 v2 thermal monitor.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/DadaBatteryThermal.cpp)
 
 ## 镜像组装 {#packaging}
 
@@ -525,8 +525,8 @@ Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB pa
 
 ### 证据 {#packaging-evidence}
 
-- `source`: [Defines the ordered 13-patch board XNU series for iOS 27.0.1 \(24A446\).](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/patches/xnu/series)
-- `source`: [Pins upstream git commits resolved by unixnu fetch.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/unixnu.lock)
+- `source`: [Defines the ordered 13-patch board XNU series for iOS 27.0.1 \(24A446\).](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/patches/xnu/series)
+- `source`: [Pins upstream git commits resolved by unixnu fetch.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/unixnu.lock)
 
 ## 诊断 {#diagnostics}
 
@@ -564,6 +564,6 @@ Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB pa
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [Implements boot log capture and synchronous oops panic-flush.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/3e723e86cf9d077b83c1b66969fc6c617448c1f4/package/BootLog.c)
+- `source`: [Implements boot log capture and synchronous oops panic-flush.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/BootLog.c)
 
 </div>

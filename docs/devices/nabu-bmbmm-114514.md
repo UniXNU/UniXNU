@@ -6,7 +6,7 @@
 
 Xiaomi Pad 5 boots a source-built XNU with the original 21H16 userland: eight cores with working SGI IPI, UFS root windows, NT36523 touch, GOP framebuffer display with A640 Metal scanout compositing, and a persistent on-ESP boot log. Interactive SpringBoard UI was demonstrated; a bounded scanout stall after the first frames is under repair. Persistent Data, network, audio and power management are not yet implemented.
 
-Source record: [porting.toml](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/30f5a5847b1e057d08cc407283d8c940b20acb5a/porting.toml), `30f5a5847b1e057d08cc407283d8c940b20acb5a`.
+Source record: [porting.toml](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/9c7881e98632a9f108cf1a1c44edd8be047d4f79/porting.toml), `9c7881e98632a9f108cf1a1c44edd8be047d4f79`.
 
 This page is generated from the device record.
 
@@ -69,8 +69,8 @@ Components: `ArmDTPlatform`, `ArmCpu`, `device`.
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [Format 2 board selects the SM8150 soc source and the 21H16 OS profile with the full component list.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/30f5a5847b1e057d08cc407283d8c940b20acb5a/board.toml)
-- `source`: [The shipping defconfig enables owner UFS root, RAM Data, touch, legacy display and the A640 accelerator publish.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/30f5a5847b1e057d08cc407283d8c940b20acb5a/configs/nabu_ufs_gpu_metal_defconfig)
+- `source`: [Format 2 board selects the SM8150 soc source and the 21H16 OS profile with the full component list.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/9c7881e98632a9f108cf1a1c44edd8be047d4f79/board.toml)
+- `source`: [The shipping defconfig enables owner UFS root, RAM Data, touch, legacy display and the A640 accelerator publish.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/9c7881e98632a9f108cf1a1c44edd8be047d4f79/configs/nabu_ufs_gpu_metal_defconfig)
 
 ## Firmware and boot {#firmware}
 
@@ -157,7 +157,7 @@ Components: `ArmCpu`.
 
 - `device`: [Run 7831: ncpus=avail=topo=8 across 64 samples, seven secondaries step=7 fail=0, IPI 1,320,637 and rising with fail=0.](https://github.com/zzweiqing/hackios-mac-batch/actions/runs/41287217331)
   Command: <code>py -3 -B tools/nabu_esp_log.py pull --root</code>. Revision: `12a070555a9ef321df367311b4812f2bfa87beac`.
-- `source`: [Board DTS publishes eight cpu nodes at affinities 0x000-0x700 with the psci smc method.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/30f5a5847b1e057d08cc407283d8c940b20acb5a/dts/nabu.dts)
+- `source`: [Board DTS publishes eight cpu nodes at affinities 0x000-0x700 with the psci smc method.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/9c7881e98632a9f108cf1a1c44edd8be047d4f79/dts/nabu.dts)
 
 ## Memory and DMA {#memory}
 
@@ -201,7 +201,7 @@ Components: `device`.
 
 - `device`: [Run 6229: UFS windows published and GPU scanout accepted 181 frames with zero fallbacks, exercising both SMMU paths.](https://github.com/zzweiqing/hackios-mac-batch/actions/runs/41265722207)
   Command: <code>py -3 -B tools/nabu_esp_log.py pull --root</code>. Revision: `12a070555a9ef321df367311b4812f2bfa87beac`.
-- `source`: [Board DTS records the three DRAM banks and the reserved framebuffer/firmware ranges.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/30f5a5847b1e057d08cc407283d8c940b20acb5a/dts/nabu.dts)
+- `source`: [Board DTS records the three DRAM banks and the reserved framebuffer/firmware ranges.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/9c7881e98632a9f108cf1a1c44edd8be047d4f79/dts/nabu.dts)
 
 ## Storage and root {#storage}
 
@@ -291,7 +291,7 @@ Components: `GopFramebuffer`, `NabuPlatform`, `device`.
 
 - `device`: [Run 9048 \(v3\): interactive UI on hardware, scanout offered=done=1349 fallback=0 pending=0, GPU command buffers 2752/2752.](https://github.com/zzweiqing/hackios-mac-batch/actions/runs/41265722207)
   Command: <code>py -3 -B tools/nabu_esp_log.py pull --root</code>. Revision: `12a070555a9ef321df367311b4812f2bfa87beac`.
-- `source`: [Scanout source cache keeps up to eight MTLBuffer imports bound to the kernel fixed slots with identity checks.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/30f5a5847b1e057d08cc407283d8c940b20acb5a/platform/NabuScanoutSourceCache.h)
+- `source`: [Scanout source cache keeps up to eight MTLBuffer imports bound to the kernel fixed slots with identity checks.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/9c7881e98632a9f108cf1a1c44edd8be047d4f79/platform/NabuScanoutSourceCache.h)
 
 ## Input {#input}
 
@@ -333,7 +333,7 @@ Components: `NabuTouch`, `device`.
 
 ### Evidence {#input-evidence}
 
-- `source`: [Board touch service for the NT36523 digitizer is compiled into the platform profile.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/30f5a5847b1e057d08cc407283d8c940b20acb5a/platform/NabuTouch.cpp)
+- `source`: [Board touch service for the NT36523 digitizer is compiled into the platform profile.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/9c7881e98632a9f108cf1a1c44edd8be047d4f79/platform/NabuTouch.cpp)
 - `device`: [Run 9048 reached interactive UI with user navigation reported.](https://github.com/zzweiqing/hackios-mac-batch/actions/runs/41265722207)
   Command: <code>py -3 -B tools/nabu_esp_log.py pull --root</code>. Revision: `12a070555a9ef321df367311b4812f2bfa87beac`.
 
@@ -384,7 +384,7 @@ Components: `NabuAdreno`, `AdrenoMetal`, `metal2vulkan`, `ArmSmmu4K`, `AdrenoPM4
   Command: <code>py -3 -B tools/nabu_esp_log.py pull --root</code>. Revision: `12a070555a9ef321df367311b4812f2bfa87beac`.
 - `host`: [Async-creation fix candidate built, signed and packaged; 20 bounded regressions passed on the host harness.](https://github.com/zzweiqing/hackios-mac-batch/actions/runs/41388287775)
   Command: <code>workflow dispatch nabu-turnip.yml --turnip-only --async-fix</code>. Revision: `12a070555a9ef321df367311b4812f2bfa87beac`.
-- `source`: [A640 board windows, firmware binding and GMU bring-up code for the SM8150 GPU block.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/30f5a5847b1e057d08cc407283d8c940b20acb5a/gpu/a640/NabuGpuScanout.cpp)
+- `source`: [A640 board windows, firmware binding and GMU bring-up code for the SM8150 GPU block.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/9c7881e98632a9f108cf1a1c44edd8be047d4f79/gpu/a640/NabuGpuScanout.cpp)
 
 ## Network {#network}
 
@@ -584,6 +584,6 @@ Components: `device`.
 
 - `device`: [Sequences 7831 through 10090 committed with CRC pass; text exports up to 377 KiB bound to their candidate build ids.](https://github.com/zzweiqing/hackios-mac-batch/actions/runs/41287217331)
   Command: <code>py -3 -B tools/nabu_esp_log.py pull --root</code>. Revision: `12a070555a9ef321df367311b4812f2bfa87beac`.
-- `source`: [NABULOG2 record format: dual slots, sequence and boot/build identity, CRC, loss and ownership counters.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/30f5a5847b1e057d08cc407283d8c940b20acb5a/ufs/NabuLogFormat.h)
+- `source`: [NABULOG2 record format: dual slots, sequence and boot/build identity, CRC, loss and ownership counters.](https://github.com/bmbmm-114514/UniXNU-nabu-macos/blob/9c7881e98632a9f108cf1a1c44edd8be047d4f79/ufs/NabuLogFormat.h)
 
 </div>

@@ -6,7 +6,7 @@
 
 Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload build here. Every image boots from RAM with fastboot boot, and every watchdog bite lands in fastboot. Stages 1 to 4b \(2026-12-07 and 2026-12-08\): the a97c57c UEFI draws the UniXNU menu, the stage 2 image \(boot image sha256 a5b03f08\) boots the payload to DarwinBoot's hand-off, and the stage 3 images \(d22b338c and 0a8ff0a6\) run the kernel to its wait for the root device, the deadline bite and the hang bite each landing in fastboot. The stage 4 image \(038d5e92\) puts the kernel console on the USB cable, the stage 4-smp image \(1bb845b6\) runs all eight cores to the deadline, and the stage 4b image \(f6d9e8e7\) reaches the same deadline with slot a active. Stage 5 \(2026-12-09, port 1aa572f\): the kernel reads the bounds of userdata \(stage 5a image 3bc6f1df\), MicroOS writes the root image to userdata and reads it back byte equal, and the kernel reads all three of its windows as built \(stage 5c image 9abe38ba\). Stage 6 \(2026-12-09, port 24ec971\): the kernel mounts the root from the OS window, a bare APFS container with no partition map, mounts Data and starts launchd \(stage 6a image c4e8f711\). The boot log lands in its window at the end of userdata, and MicroOS reads it back \(stage 6b image 2f8df811\). Data persists across boots in the store: the second boot mounts the checkpoint the first one wrote \(stage 6c-first image 24557af2, then stage 6c image ffe0fad9\). Without the owner tool each stage 6 boot ends about 122 s in, at launchd's mount-phase-1: Apple's apfs\_boot\_util cannot make a VM volume on the read only root, and launchd panics. With UniXNU's owner apfs\_boot\_util in its place, mount-phase-1 and mount-phase-2 run it, the boot tasks go on to init\_exclavekit, and about 1 s later launchd exits with SIGABRT, which ends the boot \(2026-12-09, port 32aafd1, stage 6c-first image c8834377\). Before its first boot task launchd prints failed to find AppleKeyStore service. Stages 7c-first and 7c add the key store service \(2026-12-10, port 95139c1\); the first boot of 7c-first with it still ended in launchd's SIGABRT, and the initproc trace placed the abort in libsystem\_darwin's os\_lockdown\_mode\_enabled. tb321fu-lockdown-mode-state-public.patch adds security.mac.lockdown\_mode\_state\_public, after which launchd passes Early boot complete and starts WindowServer \(stage 7c-first image cc9d977d\). Stages 7f-first and 7f add the display; WindowServer runs to the 480 s deadline without opening it \(stage 7f-first image 81277da5\). The next port starts the software AES provider and the Ethernet controller WindowServer waits on, and WindowServer opens the display and aborts on SkyLight's No suitable Metal devices present after 30 seconds \(stage 7g-first image 46730694; the crash trace at 28d702f6 names it\). Stages 7i-first to 7p carry the GPU ladder from the GMU through the command processor, zap shader and Metal device, the half float copy controls, all eight cores with ArmCpu's SPI IPIs, and 7p's performance level 8, fb-half-rate 20 and awake job. Stages 7l-first to 7n-first booted the level 10 device; 7o-first and 7p have not booted.
 
-源记录: [porting.toml](https://github.com/PolCPP/unixnu-y700-gen3/blob/87565110ce38e9009f501e3b41aa00b226afeea6/porting.toml), `87565110ce38e9009f501e3b41aa00b226afeea6`.
+源记录: [porting.toml](https://github.com/PolCPP/unixnu-y700-gen3/blob/f93ef5c4b4ed2f0450bec047ec4953802d4a58be/porting.toml), `f93ef5c4b4ed2f0450bec047ec4953802d4a58be`.
 
 本页按设备记录自动生成。
 
@@ -119,9 +119,9 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#configuration-evidence}
 
-- `source`: [porting\_record\_commit is the UniXNU revision of the porting-record workflow. It differs from commit because GitHub calls workflows only at a commit on a branch or tag; the workflow file is the same in both.](https://github.com/PolCPP/unixnu-y700-gen3/blob/87565110ce38e9009f501e3b41aa00b226afeea6/upstream.toml)
-- `source`: [Six tests of the seven runtime ABI patches of pull request 7 on the prepared XNU source. All pass on macOS; each fails when its patch is taken away.](https://github.com/PolCPP/unixnu-y700-gen3/blob/87565110ce38e9009f501e3b41aa00b226afeea6/scripts/test-tb321fu-runtime-abi.py)
-- `device`: [2026-12-31: all seven patches, two starts with login, Finder, Dock and menu bar, 14 of 16 answers as on a Mac \(4 before, 13 without the persona patch\), no thread group left behind by 100 work intervals \(100 before\), a deep sleep of 45 s.](https://github.com/PolCPP/unixnu-y700-gen3/blob/87565110ce38e9009f501e3b41aa00b226afeea6/docs/llm/patches.md)
+- `source`: [porting\_record\_commit is the UniXNU revision of the porting-record workflow. It differs from commit because GitHub calls workflows only at a commit on a branch or tag; the workflow file is the same in both.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f93ef5c4b4ed2f0450bec047ec4953802d4a58be/upstream.toml)
+- `source`: [Six tests of the seven runtime ABI patches of pull request 7 on the prepared XNU source. All pass on macOS; each fails when its patch is taken away.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f93ef5c4b4ed2f0450bec047ec4953802d4a58be/scripts/test-tb321fu-runtime-abi.py)
+- `device`: [2026-12-31: all seven patches, two starts with login, Finder, Dock and menu bar, 14 of 16 answers as on a Mac \(4 before, 13 without the persona patch\), no thread group left behind by 100 work intervals \(100 before\), a deep sleep of 45 s.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f93ef5c4b4ed2f0450bec047ec4953802d4a58be/docs/llm/patches.md)
   Command: <code>fastboot boot of image f0f4795d, then a small program with 16 questions to the kernel</code>. Revision: `c9211242cd0f3627623defb7813fc914508868c7`.
 
 ## 固件与启动 {#firmware}
@@ -170,7 +170,7 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#firmware-evidence}
 
-- `source`: [The firmware check compares the revision of the porting-record workflow with porting\_record\_commit in upstream.toml. GitHub refuses the build's UniXNU commit there, which is on no branch any more.](https://github.com/PolCPP/unixnu-y700-gen3/blob/87565110ce38e9009f501e3b41aa00b226afeea6/scripts/check-tb321fu-firmware.py)
+- `source`: [The firmware check compares the revision of the porting-record workflow with porting\_record\_commit in upstream.toml. GitHub refuses the build's UniXNU commit there, which is on no branch any more.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f93ef5c4b4ed2f0450bec047ec4953802d4a58be/scripts/check-tb321fu-firmware.py)
 
 ## CPU 与中断 {#cpu}
 
@@ -360,7 +360,7 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#storage-evidence}
 
-- `source`: [The offline check compares both GPT copies, the upper RAM runs and the stock DTB. It distinguishes an unsupported model, an unknown DTB and an unverified combination. It never authorizes a write.](https://github.com/PolCPP/unixnu-y700-gen3/blob/87565110ce38e9009f501e3b41aa00b226afeea6/docs/VARIANT.md)
+- `source`: [The offline check compares both GPT copies, the upper RAM runs and the stock DTB. It distinguishes an unsupported model, an unknown DTB and an unverified combination. It never authorizes a write.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f93ef5c4b4ed2f0450bec047ec4953802d4a58be/docs/VARIANT.md)
 
 ## 显示 {#display}
 
@@ -412,6 +412,8 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 - 2027-01-01: apps/tablet-controls draws the system's Liquid Glass with no veil over it and takes the focus while the panel is open, because macOS draws the whole glass only in the focused window. Seen on the tablet beside the system's own glass. Refreshes missed while scrolling, image b1792d56, one window behind: 1.1 to 3.8 % in 9 of 10 runs, 26.5 % in one, where the fallback to 60 pictures a second held for about 4 s. With more windows 5 to 8 % \(image cec498be\).
 - 2027-01-01: patches/gopframebuffer/0010: the steady half rate starts only when more than half of the last 90 moving frames came unevenly, before 35 in 100; native\_legacy\_steady 3 is the old limit. The display's host tests \(Test/request-state.c, check-steady.py, check-fence-wait.py\) pass. How often it still happens in everyday use was not counted.
 - 2027-01-01: apps/tablet-controls/addons/core-calls is on after its installation; who switched it off keeps it off. Its install.sh wrote a faulty agent.plist until now \(plutil -replace on an item of a list inserts\), so the program ended with its usage text and the calls never went on; running the new one repairs it. test/run.sh, 12 of 12 cases on a Mac, now starts the program as the plist says; with the old install.sh it fails. On the tablet since the repair it starts by itself after a restart, seen several times.
+- External screen over USB-C \(2027-01-01\): no picture yet. The audio DSP answers the alternate-mode enable \(owner 32780\) but sent no notice for a USB-C to HDMI adapter that runs a 4K TV on a Mac with four lanes at HBR2. Only the long side's socket carries DisplayPort; the PHY is shared with USB 3. See docs/llm/state.md.
+- External screen over USB-C, second test \(2027-01-01, from memory\): with UCSI also asked for news of power mode \(bit 18\) and power direction \(bit 28\) the DSP sends notices for the same adapter: pins C, four lanes, then the signal of the screen. No picture yet; lanes, AUX and the second display path are not written. Whether the wider news or a second enable 40 minutes earlier made the difference was not separated.
 
 ### 完成条件 {#display-completion}
 
@@ -428,7 +430,7 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#display-evidence}
 
-- `device`: [On 2026-12-15 the TB321FU panel visibly displayed the macOS 27.3 first-boot Language Chooser; the 7p-grant console log shows level 9 and 10 ok, WindowServer PID 109 and Language Chooser PID 242 with sustained Metal submits, and 1240 half-float swaps/copies in the first 183 s.](https://github.com/PolCPP/unixnu-y700-gen3/blob/87565110ce38e9009f501e3b41aa00b226afeea6/docs/PORT-REFERENCE.md)
+- `device`: [On 2026-12-15 the TB321FU panel visibly displayed the macOS 27.3 first-boot Language Chooser; the 7p-grant console log shows level 9 and 10 ok, WindowServer PID 109 and Language Chooser PID 242 with sustained Metal submits, and 1240 half-float swaps/copies in the first 183 s.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f93ef5c4b4ed2f0450bec047ec4953802d4a58be/docs/PORT-REFERENCE.md)
   Command: <code>fastboot boot out/7p-grant/boot-7p-grant.img</code>. Revision: `0527653936d218e3ab0f4c6d1b7f860064e5cdaa`.
 
 ## 输入 {#input}
@@ -567,8 +569,8 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#gpu-evidence}
 
-- `source`: [smcCall waits up to 30 s for TrustZone's kScmInterrupted resumes, yielding every 64 resumes, so PAS\_INIT\_IMAGE can finish its zap load instead of failing after 21 resumes.](https://github.com/PolCPP/unixnu-y700-gen3/blob/87565110ce38e9009f501e3b41aa00b226afeea6/package/gpu/Gpu.cpp)
-- `device`: [On 2026-12-15 level 10 published AGXAccelerator; WindowServer and Language Chooser opened it, issued Metal submits, and rendered the first-boot UI visibly on the TB321FU panel with zero hangs or faults.](https://github.com/PolCPP/unixnu-y700-gen3/blob/87565110ce38e9009f501e3b41aa00b226afeea6/docs/PORT-REFERENCE.md)
+- `source`: [smcCall waits up to 30 s for TrustZone's kScmInterrupted resumes, yielding every 64 resumes, so PAS\_INIT\_IMAGE can finish its zap load instead of failing after 21 resumes.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f93ef5c4b4ed2f0450bec047ec4953802d4a58be/package/gpu/Gpu.cpp)
+- `device`: [On 2026-12-15 level 10 published AGXAccelerator; WindowServer and Language Chooser opened it, issued Metal submits, and rendered the first-boot UI visibly on the TB321FU panel with zero hangs or faults.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f93ef5c4b4ed2f0450bec047ec4953802d4a58be/docs/PORT-REFERENCE.md)
   Command: <code>fastboot boot out/7p-grant/boot-7p-grant.img</code>. Revision: `0527653936d218e3ab0f4c6d1b7f860064e5cdaa`.
 
 ## 网络 {#network}
@@ -668,7 +670,7 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#audio-evidence}
 
-- `source`: [Speakers and microphones work.](https://github.com/PolCPP/unixnu-y700-gen3/blob/87565110ce38e9009f501e3b41aa00b226afeea6/docs/WHAT-WORKS.md)
+- `source`: [Speakers and microphones work.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f93ef5c4b4ed2f0450bec047ec4953802d4a58be/docs/WHAT-WORKS.md)
 
 ## 电源 {#power}
 
@@ -910,8 +912,8 @@ Lenovo Legion Y700 \(2025\). The UEFI, its v2 boot image and the macOS payload b
 
 ### 证据 {#diagnostics-evidence}
 
-- `source`: [2027-01-01: as submitted, two of the six tests did not compile on macOS \(user\_addr\_t is a type in its sys/types.h, and &lt;initializer\_list&gt; was missing\). With both mended all six pass there on the prepared XNU source of image b1792d56. Not run on Linux since.](https://github.com/PolCPP/unixnu-y700-gen3/blob/87565110ce38e9009f501e3b41aa00b226afeea6/scripts/test-tb321fu-runtime-abi.py)
-- `device`: [Both 15 x 100000 measured batches correct; precise sysctl 0/1, host system ticks 0/39 and process system time 0/226016 us. Aggregate active ns/call 222.187/375.487; uncontrolled temperature/charge/boot-age/frequency differences limit attribution to this short-loop observation.](https://github.com/PolCPP/unixnu-y700-gen3/blob/87565110ce38e9009f501e3b41aa00b226afeea6/tests/precise-ab-probe.c)
+- `source`: [2027-01-01: as submitted, two of the six tests did not compile on macOS \(user\_addr\_t is a type in its sys/types.h, and &lt;initializer\_list&gt; was missing\). With both mended all six pass there on the prepared XNU source of image b1792d56. Not run on Linux since.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f93ef5c4b4ed2f0450bec047ec4953802d4a58be/scripts/test-tb321fu-runtime-abi.py)
+- `device`: [Both 15 x 100000 measured batches correct; precise sysctl 0/1, host system ticks 0/39 and process system time 0/226016 us. Aggregate active ns/call 222.187/375.487; uncontrolled temperature/charge/boot-age/frequency differences limit attribution to this short-loop observation.](https://github.com/PolCPP/unixnu-y700-gen3/blob/f93ef5c4b4ed2f0450bec047ec4953802d4a58be/tests/precise-ab-probe.c)
   Command: <code>Run the same signed /tmp/precise-ab-probe on default and optional kernel boots; compile once with Apple CLT clang -O2 -Wno-deprecated-declarations -isysroot "$SDKROOT"; see docs/llm/precise-cpu-accounting.md.</code>. Revision: `b533e54645e51be3eed8f0ea19cf94e108ef5a80`.
 
 </div>

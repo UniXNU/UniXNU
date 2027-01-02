@@ -6,7 +6,7 @@
 
 OPPO A5 \(PBAM00 / SDM450\) v369 reached iOS 16.3 \(20D47\) SpringBoard Lock Screen with 8 cores and USB CDC-ACM. Injected input and IPC counters were observed; physical gestures, visible response, VSync and full watchdog-window stability remain unverified. v370 passed offline audit only.
 
-源记录: [porting.toml](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/c56e32cd6c1bd39d07fc2146eb7446900aa87249/porting.toml), `c56e32cd6c1bd39d07fc2146eb7446900aa87249`.
+源记录: [porting.toml](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/25859cab9d11fd7ff722a467f9d3b45f12ca182b/porting.toml), `25859cab9d11fd7ff722a467f9d3b45f12ca182b`.
 
 本页按设备记录自动生成。
 
@@ -66,7 +66,7 @@ OPPO A5 \(PBAM00 / SDM450\) v369 reached iOS 16.3 \(20D47\) SpringBoard Lock Scr
 
 ### 证据 {#configuration-evidence}
 
-- `device`: [v369 booted on b658f72c \(post\_boot\_id=833963a7-dc3e-4d38-b670-99d0c8ed09c8, elapsed=303.89s to Recovery, no panic observed, COM29 RX 16777B\).](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/c56e32cd6c1bd39d07fc2146eb7446900aa87249/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
+- `device`: [v369 booted on b658f72c \(post\_boot\_id=833963a7-dc3e-4d38-b670-99d0c8ed09c8, elapsed=303.89s to Recovery, no panic observed, COM29 RX 16777B\).](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/25859cab9d11fd7ff722a467f9d3b45f12ca182b/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
   Command: <code>python3 scripts/pbam00/single_boot_v369_win.py out/test-logs/phone-stream-probe-candidate-*/sec-uefi-boot.img v369</code>. Revision: `c3a43652e6ffe1b8e0de57688f6d450244c7eda0`.
 
 ## 固件与启动 {#firmware}
@@ -106,7 +106,7 @@ OPPO A5 \(PBAM00 / SDM450\) v369 reached iOS 16.3 \(20D47\) SpringBoard Lock Scr
 
 ### 证据 {#firmware-evidence}
 
-- `device`: [Verified live handoff on b658f72c in v369. Only slot 0 was present before and after. Slots 1..6 match between v357-after and v358-before host archives.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/c56e32cd6c1bd39d07fc2146eb7446900aa87249/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
+- `device`: [Verified live handoff on b658f72c in v369. Only slot 0 was present before and after. Slots 1..6 match between v357-after and v358-before host archives.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/25859cab9d11fd7ff722a467f9d3b45f12ca182b/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
   Command: <code>bash scripts/package.sh --dry-run</code>. Revision: `c3a43652e6ffe1b8e0de57688f6d450244c7eda0`.
 
 ## CPU 与中断 {#cpu}
@@ -146,7 +146,7 @@ OPPO A5 \(PBAM00 / SDM450\) v369 reached iOS 16.3 \(20D47\) SpringBoard Lock Scr
 
 ### 证据 {#cpu-evidence}
 
-- `device`: [v369: explicit COM29 REBOOT, last serial uptime 279947ms, fresh Recovery detected 303.89s after initial reboot request.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/c56e32cd6c1bd39d07fc2146eb7446900aa87249/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
+- `device`: [v369: explicit COM29 REBOOT, last serial uptime 279947ms, fresh Recovery detected 303.89s after initial reboot request.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/25859cab9d11fd7ff722a467f9d3b45f12ca182b/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
   Command: <code>python3 scripts/pbam00/v369_step1_all.py</code>. Revision: `c3a43652e6ffe1b8e0de57688f6d450244c7eda0`.
 
 ## 内存与 DMA {#memory}
@@ -183,7 +183,7 @@ OPPO A5 \(PBAM00 / SDM450\) v369 reached iOS 16.3 \(20D47\) SpringBoard Lock Scr
 
 ### 证据 {#memory-evidence}
 
-- `device`: [65 resident spans verified; no panic observed in v369. No protected slots present for live comparison.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/c56e32cd6c1bd39d07fc2146eb7446900aa87249/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
+- `device`: [65 resident spans verified; no panic observed in v369. No protected slots present for live comparison.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/25859cab9d11fd7ff722a467f9d3b45f12ca182b/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
   Command: <code>python3 scripts/pbam00/sync_audit_package.py v369</code>. Revision: `c3a43652e6ffe1b8e0de57688f6d450244c7eda0`.
 
 ## 存储与根卷 {#storage}
@@ -220,7 +220,7 @@ OPPO A5 \(PBAM00 / SDM450\) v369 reached iOS 16.3 \(20D47\) SpringBoard Lock Scr
 
 ### 证据 {#storage-evidence}
 
-- `device`: [ALL\_190\_EMMC\_VTABLE\_SLOTS\_MATCH\_20D47\_OK; live SpringBoard booted from eMMC in v369.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/c56e32cd6c1bd39d07fc2146eb7446900aa87249/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
+- `device`: [ALL\_190\_EMMC\_VTABLE\_SLOTS\_MATCH\_20D47\_OK; live SpringBoard booted from eMMC in v369.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/25859cab9d11fd7ff722a467f9d3b45f12ca182b/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
   Command: <code>python3 scripts/pbam00/v369_step1_all.py</code>. Revision: `c3a43652e6ffe1b8e0de57688f6d450244c7eda0`.
 
 ## 显示 {#display}
@@ -260,7 +260,7 @@ OPPO A5 \(PBAM00 / SDM450\) v369 reached iOS 16.3 \(20D47\) SpringBoard Lock Scr
 
 ### 证据 {#display-evidence}
 
-- `device`: [swaps=18-&gt;19 \(clock tick\), \[VBL\] reg=0x0 en=0x0 s72=0 sent=0, \[MFBCALL\] captured 16 calls exposing sel 28/57/74/78/79 sequence.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/c56e32cd6c1bd39d07fc2146eb7446900aa87249/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
+- `device`: [swaps=18-&gt;19 \(clock tick\), \[VBL\] reg=0x0 en=0x0 s72=0 sent=0, \[MFBCALL\] captured 16 calls exposing sel 28/57/74/78/79 sequence.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/25859cab9d11fd7ff722a467f9d3b45f12ca182b/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
   Command: <code>python3 scripts/pbam00/usb_cmd_win.py v369 fb</code>. Revision: `c3a43652e6ffe1b8e0de57688f6d450244c7eda0`.
 
 ## 输入 {#input}
@@ -298,7 +298,7 @@ OPPO A5 \(PBAM00 / SDM450\) v369 reached iOS 16.3 \(20D47\) SpringBoard Lock Scr
 
 ### 证据 {#input-evidence}
 
-- `device`: [rpt:0-&gt;21 disp:0-&gt;21 edge:0-&gt;22 err:0x0 bb2sb:293-&gt;338 bbu:5044-&gt;5113; phantom \[CH1\] idx=0 id=0 noted on frame 0.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/c56e32cd6c1bd39d07fc2146eb7446900aa87249/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
+- `device`: [rpt:0-&gt;21 disp:0-&gt;21 edge:0-&gt;22 err:0x0 bb2sb:293-&gt;338 bbu:5044-&gt;5113; phantom \[CH1\] idx=0 id=0 noted on frame 0.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/25859cab9d11fd7ff722a467f9d3b45f12ca182b/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
   Command: <code>python3 scripts/pbam00/usb_cmd_win.py v369 "swipe 360 1500 360 400"</code>. Revision: `c3a43652e6ffe1b8e0de57688f6d450244c7eda0`.
 
 ## GPU {#gpu}
@@ -482,9 +482,9 @@ OPPO A5 \(PBAM00 / SDM450\) v369 reached iOS 16.3 \(20D47\) SpringBoard Lock Scr
 
 ### 证据 {#packaging-evidence}
 
-- `host`: [ZERO\_DIFF\_100PCT\_BYTE\_IDENTICAL\_PASS across 102 modified and 32 added files.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/c56e32cd6c1bd39d07fc2146eb7446900aa87249/patches/xnu/README.md)
+- `host`: [ZERO\_DIFF\_100PCT\_BYTE\_IDENTICAL\_PASS across 102 modified and 32 added files.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/25859cab9d11fd7ff722a467f9d3b45f12ca182b/patches/xnu/README.md)
   Command: <code>bash scripts/restore_xnu_v369.sh /root/pbam00-build/.tmp/verify-restore-v369 &amp;&amp; diff -rq --exclude=BUILD --exclude=.git --exclude=kalloc.c.orig /root/pbam00-build/.tmp/verify-restore-v369 /root/pbam00-build/ios16-board-live-v1</code>. Revision: `c3a43652e6ffe1b8e0de57688f6d450244c7eda0`.
-- `device`: [Packaged v369 boot image \(boot\_sha256=12e164febb5d3c08a8facbe93708efe22a9d031f785d898dbe757c8253229b9b\) booted cleanly on b658f72c.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/c56e32cd6c1bd39d07fc2146eb7446900aa87249/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
+- `device`: [Packaged v369 boot image \(boot\_sha256=12e164febb5d3c08a8facbe93708efe22a9d031f785d898dbe757c8253229b9b\) booted cleanly on b658f72c.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/25859cab9d11fd7ff722a467f9d3b45f12ca182b/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
   Command: <code>python3 scripts/pbam00/single_boot_v369_win.py out/test-logs/phone-stream-probe-candidate-*/sec-uefi-boot.img v369</code>. Revision: `c3a43652e6ffe1b8e0de57688f6d450244c7eda0`.
 
 ## 诊断 {#diagnostics}
@@ -521,7 +521,7 @@ OPPO A5 \(PBAM00 / SDM450\) v369 reached iOS 16.3 \(20D47\) SpringBoard Lock Scr
 
 ### 证据 {#diagnostics-evidence}
 
-- `device`: [COM29 RX 16777 bytes; ReadFile ended with 995 after REBOOT, post\_boot\_id=833963a7-dc3e-4d38-b670-99d0c8ed09c8.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/c56e32cd6c1bd39d07fc2146eb7446900aa87249/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
+- `device`: [COM29 RX 16777 bytes; ReadFile ended with 995 after REBOOT, post\_boot\_id=833963a7-dc3e-4d38-b670-99d0c8ed09c8.](https://github.com/peiyuesheng666/OPPOA5-UniXNU/blob/25859cab9d11fd7ff722a467f9d3b45f12ca182b/UniXNU-pbam00/reports/evidence/v369-hardware-summary.json)
   Command: <code>python3 scripts/pbam00/single_boot_v369_win.py out/test-logs/phone-stream-probe-candidate-*/sec-uefi-boot.img v369</code>. Revision: `c3a43652e6ffe1b8e0de57688f6d450244c7eda0`.
 
 </div>

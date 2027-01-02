@@ -262,7 +262,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [Unisoc devices](/devices/models/unisoc) | unisoc | Unisoc | 1 |
 | [Build configuration \(device unspecified\)](/devices/models/unixnu-build) | unixnu-build | build tree | 1 |
 | [Xiaomi Mi 11 M2011K2C: single-CPU platform bring-up](/devices/models/venus) | venus | SM8350 | 1 |
-| [Redmi K70](/devices/models/vermeer) | vermeer | SM8550 | 7 |
+| [Redmi K70](/devices/models/vermeer) | vermeer | SM8550 | 8 |
 | [Xiaomi 11T Pro \(vili, 2107113SG\), SM8350 / Snapdragon 888](/devices/models/vili) | vili | SM8350 | 1 |
 | [Xiaomi Redmi 5 Plus \(vince, Snapdragon 625, 8x Cortex-A53\)](/devices/models/vince) | vince | MSM8953 | 1 |
 | [Xiaomi Pad 7S Pro \(O81A, XRING O1\)](/devices/models/violin) | violin | XRING O1 | 2 |

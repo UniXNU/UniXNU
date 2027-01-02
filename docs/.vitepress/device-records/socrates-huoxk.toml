@@ -405,6 +405,11 @@ kind = "source"
 reference = "scripts/package.sh"
 result = "采用主仓库的通用 package.sh，单一 iOS 目标通过 board.toml 选择。手动工作流只检查构建计划。"
 
+[[area.evidence]]
+kind = "source"
+reference = ".github/workflows/package.yml"
+result = "手动预检使用 actions/checkout@v7 检出设备仓库，保留 persist-credentials: false。自托管 macOS 运行器通过 scripts/check-socrates-config.py 检查构建计划和设备树。"
+
 [[area]]
 id = "diagnostics"
 status = "planned"
