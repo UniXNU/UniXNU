@@ -76,3 +76,50 @@ class LinuxTargetTests(unittest.TestCase):
                 prepare.build_cc_kext()
             self.assertEqual(targets, [('arm64', 'arm64-apple-ios17.0'), ('arm64e', 'arm64e-apple-ios17.0'),
                                        ('arm64e', 'arm64e-apple-ios27.0')])
+
+
+    def test_cc_kext_cache_recovers_after_interrupted_target_switch(self):
+        spec = importlib.util.spec_from_file_location('prepare_xnu', ROOT / 'scripts/linux/prepare-xnu.py')
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        targets = []
+
+        def build(command, *, check):
+            output = Path(command[command.index('-o') + 1])
+            if command[1] == 'clang':
+                target = command[command.index('-target') + 1]
+                targets.append(target)
+                output.write_text(target)
+            else:
+                self.assertEqual(command[1], 'libtool')
+                output.write_text(Path(command[-1]).read_text())
+
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {}, clear=True):
+            prepare.ROOT = Path(tmp)
+            prepare.FAKEROOT = Path(tmp) / 'sdk'
+            prepare.PROFILE_SOURCES = ['fixture']
+            archive = prepare.FAKEROOT / 'usr/local/lib/kernel/libcc_kext.a'
+            stamp = archive.with_name(archive.name + '.target')
+            replace = Path.replace
+            with patch.object(prepare, 'fetch'), patch.object(prepare.subprocess, 'run', side_effect=build):
+                prepare.build_cc_kext()
+                os.environ['UNIXNU_XNU_ARCH'] = 'arm64e'
+
+                def interrupted_replace(path, destination):
+                    result = replace(path, destination)
+                    if destination == archive:
+                        raise OSError('injected interruption after archive publication')
+                    return result
+
+                with patch.object(Path, 'replace', interrupted_replace):
+                    with self.assertRaisesRegex(OSError, 'injected interruption'):
+                        prepare.build_cc_kext()
+                self.assertEqual(archive.read_text(), 'arm64e-apple-ios17.0')
+
+                os.environ['UNIXNU_XNU_ARCH'] = 'arm64'
+                prepare.build_cc_kext()
+                self.assertEqual(archive.read_text(), 'arm64-apple-ios17.0')
+                self.assertEqual(stamp.read_text().strip(), 'arm64-apple-ios17.0')
+                prepare.build_cc_kext()
+            self.assertEqual(targets, ['arm64-apple-ios17.0', 'arm64e-apple-ios17.0',
+                                       'arm64-apple-ios17.0'])

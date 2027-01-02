@@ -132,8 +132,11 @@ def build_cc_kext():
     pending = out.with_name(out.name + '.next')
     subprocess.run(['xcrun', 'libtool', '-static', '-o', pending, *(objects / f'{n}.o' for n in PROFILE_SOURCES)],
                    check=True)
+    pending_stamp = stamp.with_name(stamp.name + '.next')
+    pending_stamp.write_text(triple + '\n')
+    stamp.unlink(missing_ok=True)
     pending.replace(out)
-    stamp.write_text(triple + '\n')
+    pending_stamp.replace(stamp)
     info(f'libcc_kext.a: {out}')
 
 
