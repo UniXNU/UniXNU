@@ -1011,6 +1011,7 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
     pac_c = objc_dir / 'RustPacBoundary.c'
 
     mm_files = sorted(objc_dir.glob('*.mm')) if objc_dir.is_dir() else []
+    objc_cpp_files = sorted(objc_dir.glob('*.cpp')) if objc_dir.is_dir() else []
     pm4_srcs = sorted((pm4_dir / 'src').glob('*.cpp')) if (pm4_dir / 'src').is_dir() else []
     shim_srcs = sorted(p for p in (shim_dir / 'src').glob('*') if p.suffix in ('.c', '.cpp')) if (shim_dir / 'src').is_dir() else []
 
@@ -1151,6 +1152,15 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
         air_lib.unlink(missing_ok=True)
         run([tools['ar'], 'rcs', air_lib, *air_objs])
 
+    objc_cpp_objs = []
+    for src in objc_cpp_files:
+        obj = obj_dir / f'objc_{src.stem}.o'
+        run([tools['clang++'], *cxx_flags, '-std=c++20', '-Wall', '-Wextra', '-Werror',
+             '-I', schema_inc, '-I', objc_dir,
+             *(['-I', air_dir / 'include'] if (air_dir / 'include').is_dir() else []),
+             '-c', src, '-o', obj])
+        objc_cpp_objs.append(obj)
+
     # 4. Link arm64e MH_BUNDLE
     if out_bundle.exists():
         shutil.rmtree(out_bundle)
@@ -1171,7 +1181,7 @@ def build_bundle(source: Path, out_bundle: Path, mesa_arm64e: Path, mesa_src: Pa
         *(['-I', air_dir / 'include'] if (air_dir / 'include').is_dir() else []),
         '-x', 'objective-c++', *mm_files,
         '-x', 'none',
-        pac_obj, rust_lib_pac, pm4_lib,
+        *objc_cpp_objs, pac_obj, rust_lib_pac, pm4_lib,
         *([shim_lib] if shim_lib else []),
         *([air_lib] if air_lib else []),
         *env_report['mesa_archives'],
