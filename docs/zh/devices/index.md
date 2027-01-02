@@ -92,6 +92,7 @@ fastboot flash boot_a boot-8gb.img
 | [realme GT6 RMX3800](/zh/devices/models/divo) | divo | SM8650 | 1 |
 | [Xiaomi Redmi Pad Pro \(dizi\); ruan unverified](/zh/devices/models/dizi) | dizi | SM7435 | 2 |
 | [OnePlus 13 CPH2653: iPhone iOS 16 source preparation](/zh/devices/models/dodge) | dodge | SM8750 | 2 |
+| [Radxa Dragon Q8B（SC8280XP，Adreno 690）：macOS 27.3.1](/zh/devices/models/dragon-q8b) | dragon-q8b | SC8280XP | 1 |
 | [DroidVM 客户机（Gunyah 上的 crosvm）](/zh/devices/models/droidvm) | droidvm | crosvm-gunyah | 3 |
 | [OnePlus 5T](/zh/devices/models/dumpling) | dumpling | MSM8998 | 1 |
 | [Rongyue E5](/zh/devices/models/e5) | e5 | UMS9621 | 1 |

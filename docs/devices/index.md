@@ -92,6 +92,7 @@ For local builds and validation, see [Build and boot](/building), [porting steps
 | [realme GT6 RMX3800](/devices/models/divo) | divo | SM8650 | 1 |
 | [Xiaomi Redmi Pad Pro \(dizi\); ruan unverified](/devices/models/dizi) | dizi | SM7435 | 2 |
 | [OnePlus 13 CPH2653: iPhone iOS 16 source preparation](/devices/models/dodge) | dodge | SM8750 | 2 |
+| [Radxa Dragon Q8B \(SC8280XP, Adreno 690\): macOS 27.3.1](/devices/models/dragon-q8b) | dragon-q8b | SC8280XP | 1 |
 | [DroidVM guest \(crosvm on Gunyah\)](/devices/models/droidvm) | droidvm | crosvm-gunyah | 3 |
 | [OnePlus 5T](/devices/models/dumpling) | dumpling | MSM8998 | 1 |
 | [Rongyue E5](/devices/models/e5) | e5 | UMS9621 | 1 |

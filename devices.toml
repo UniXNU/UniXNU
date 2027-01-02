@@ -1273,6 +1273,18 @@ components = ["BootProgress", "NativeAES", "Adreno830", "AdrenoNext", "NativeKey
 record_state = "available"
 
 [[device]]
+name = "dragon-q8b"
+repository = "wf1nder/drakenfruit"
+title = "Radxa Dragon Q8B (SC8280XP, Adreno 690): macOS 27.3.1"
+title_zh = "Radxa Dragon Q8B（SC8280XP，Adreno 690）：macOS 27.3.1"
+format = 1
+legacy_page = "link"
+soc = "SC8280XP"
+repository_id = 1513539982
+revision = "d04dde19fadf7245b0f7ea03c6e6a8a78fecebbb"
+board = "dragon-q8b"
+
+[[device]]
 name = "droidvm"
 repository = "Droid-VM-UniXNU/UniXNU-droidvm"
 title = "DroidVM guest (crosvm on Gunyah)"
