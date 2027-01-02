@@ -1,0 +1,22 @@
+Leave the publication of hidden IOMedia pending until the IOMedia class exists.
+
+The registry can become quiet before IOStorageFamily registers IOMedia; publishHiddenMedia(NULL) then asserted on the
+missing metaclass (a boot stopped at IOService.cpp:5399). Without the class there is nothing to publish yet, and
+gIOServiceHideIOMedia stays set, so each later quiet transition of the root retries until the class is registered.
+
+diff --git a/iokit/Kernel/IOService.cpp b/iokit/Kernel/IOService.cpp
+--- a/iokit/Kernel/IOService.cpp
++++ b/iokit/Kernel/IOService.cpp
+@@ -5395,7 +5395,12 @@ IOService::publishHiddenMedia(IOService * parent)
+ 	const OSMetaClass * iomediaClass;
+ 	bool                wasHiding;
+ 
+ 	iomediaClass = OSMetaClass::getMetaClassWithName(gIOMediaKey);
++	// The registry can become quiet before IOStorageFamily registers IOMedia.
++	// Leave global publication pending for a later quiet transition.
++	if (!iomediaClass && !parent) {
++		return;
++	}
+ 	assert(iomediaClass);
+ 
+ 	LOCKWRITENOTIFY();

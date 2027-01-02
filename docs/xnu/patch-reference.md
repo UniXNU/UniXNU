@@ -85,6 +85,7 @@ Format 2 applies `[kernel] patch_series` in declared order. Series can reference
 | `native-union-getattrlistbulk` | Continues a bulk directory read in the lower union directory |
 | `native-union-statfs-fsid` | Reports the root volume's file system number through `statfs64` for a union over the root |
 | `null-root-media` | Handles a null root in `IOService::setRootMedia` |
+| `deferred-hidden-media` | Leaves hidden IOMedia unpublished until IOStorageFamily registers the class |
 | `published-freezer-condition` | Fixes the freezer default condition |
 
 ## Mockfs

@@ -87,6 +87,7 @@
 | `native-union-getattrlistbulk` | 批量目录读取继续到 union 下层目录 |
 | `native-union-statfs-fsid` | 对覆盖在根卷上的 union，`statfs64` 报告根卷的文件系统编号 |
 | `null-root-media` | 处理 `IOService::setRootMedia` 的空 root |
+| `deferred-hidden-media` | IOStorageFamily 注册 IOMedia 类之前，隐藏的 IOMedia 暂不发布 |
 | `published-freezer-condition` | 修正 freezer 默认条件 |
 
 ## Mockfs
