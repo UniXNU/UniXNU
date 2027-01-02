@@ -1,0 +1,22 @@
+{
+  "kernelcache_sha256": "0c825660283362c6cfaf03a042f4d3e819d1c83d75b9d8fef980db0965157b87",
+  "collection_slide": "0x1f000000000",
+  "base_class": "IOAccelerator",
+  "metaclass": "0xfffffe000cc2ebb8",
+  "instance_bytes": 136,
+  "virtual_entries": 272,
+  "operational_overrides": [],
+  "metadata_overrides": [
+    0,
+    1,
+    7
+  ],
+  "libkern_entries": [
+    16
+  ],
+  "protected_compatible_constructor_aliases": [
+    "0xfffffe000aaf0920"
+  ],
+  "nondeleting_destructor": "0xfffffe000aaf0990",
+  "evidence": "IOGraphicsFamily IOAccelerator of 0c825660283362c6: vtable 0xfffffe00085cd508, 272 entries with IOService's diversities. Slots 0, 1 (destructors) and 7 (getMetaClass) are its own; slot 16 is OSMetaClassBase::Dispatch(IORPC), which every kext-built class holds where the kernel's IOService vtable holds a reserved stub. Its MetaClass constructor passes size 0x88. Addresses from the collection's symbol table."
+}

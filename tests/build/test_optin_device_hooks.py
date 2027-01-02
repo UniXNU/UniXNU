@@ -51,6 +51,19 @@ class OptInDeviceHooksTests(unittest.TestCase):
             self.assertEqual(ctx.profile_roots['os'], dev / 'os-profiles/ios-27.0.1-24A446-v57ap')
             self.assertEqual(loaded['board']['os_profile'], 'ios-27.0.1-24A446-v57ap')
 
+    def test_resolve_os_with_two_macos_builds(self):
+        def resolve(wanted, *configured):
+            ctx = SimpleNamespace(root=ROOT, device=Path('/nonexistent'),
+                                  raw_board={'os_overrides': {name: {} for name in configured}})
+            return profiles.resolve_os(ctx, wanted)
+        beta, final = 'macos-27.3-26C5035r', 'macos-27.3.1-26C91'
+        self.assertEqual(resolve('macos-27', beta), beta)
+        self.assertEqual(resolve('macos-27', final), final)
+        self.assertEqual(resolve('macos-27.3'), beta)
+        self.assertEqual(resolve('macos-27.3.1'), final)
+        with self.assertRaises(profiles.Error):
+            resolve('macos-27', beta, final)
+
     def test_kernel_device_prefix_in_preflight_and_build_archives(self):
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)

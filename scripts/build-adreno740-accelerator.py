@@ -41,7 +41,7 @@ FILESET = ARCH == 'arm64e' and IOS_VERSION.split('.')[0] == '27'
 BUILD = os.environ.get('UNIXNU_IPSW_BUILD') or '24A446'
 if os.environ.get('UNIXNU_XNU_TARGET') != 'macosx':
     BUILD = '24A446'
-BASE = 'IOAccelerator' if BUILD == '26C5035r' else 'IOAcceleratorES'
+BASE = 'IOAccelerator' if BUILD in ('26C5035r', '26C91') else 'IOAcceleratorES'
 plan_path = ROOT / (f'build/gpu-analysis/ioaccelerator-base-abi-{BUILD}.json' if FILESET else 'build/gpu-analysis/ioaccelerator-base-abi.json')
 # The audit of the original base class needs the hardware-observed parent evidence of the audited kernel; its recorded result
 # ships with the scripts and seeds a fresh tree.
@@ -53,7 +53,7 @@ if not plan_path.exists():
     print(run(['python3', ROOT / 'scripts/audit-target-accelerator-base.py'], text=True), end='')
 plan = json.loads(plan_path.read_text())
 # IOService has 168 vtable entries in the iOS-target kernel and 272 in the macOS-target one (padded kext vtables).
-SERVICE_ENTRIES = 272 if BUILD == '26C5035r' else 168
+SERVICE_ENTRIES = 272 if BUILD in ('26C5035r', '26C91') else 168
 if plan['operational_overrides'] or plan['instance_bytes'] != 136 or plan['virtual_entries'] != SERVICE_ENTRIES:
     sys.exit(f'The audited original base is not the expected 136-byte, {SERVICE_ENTRIES}-entry class without operational overrides')
 

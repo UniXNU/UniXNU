@@ -19,7 +19,9 @@ def merge(base, overlay):
 def resolve_os(ctx, wanted):
     """--os 17, 26 or 27 (the OS major version) or a full profiles/os directory name.
     A bare version resolves within the iPadOS profiles; prefix it with macos- (macos-27,
-    macos-27.3) or ipados- (ipados-27) when several OS families ship the same major."""
+    macos-27.3) or ipados- (ipados-27) when several OS families ship the same major.
+    A complete version wins over longer ones (macos-27.3 is not 27.3.1); of several builds that still
+    match, the one board.toml has values for is taken."""
     names = sorted(path.name for path in (ctx.root / 'profiles/os').iterdir() if path.is_dir())
     if wanted in names:
         return wanted
@@ -37,6 +39,13 @@ def resolve_os(ctx, wanted):
     if not matches and device_names:
         matches = [name for name in device_names
                    if name.startswith(f'{family}{version}.') or name.startswith(f'{family}{version}-')]
+    if len(matches) > 1:
+        matches = [name for name in matches if name.startswith(f'{family}{version}-')] or matches
+    if len(matches) > 1:
+        board = getattr(ctx, 'raw_board', {})
+        named = {board.get('board', {}).get('os_profile'), *board.get('os_overrides', {}),
+                 *board.get('package', {}).get('defconfig', {})}
+        matches = [name for name in matches if name in named]
     if len(matches) != 1:
         all_names = sorted(set(names) | set(device_names))
         raise Error(f'--os {wanted}: expected one of {", ".join(all_names)} or 17, 26, 27, macos-27')

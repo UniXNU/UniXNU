@@ -29,6 +29,19 @@ volumes on Data, and the application cryptex mount.
 
 Signed-text fixups retain their original bytes for verification. Code-signing checks use a bounded snapshot; APFS compressed-block checks use a private copy while resident executable pages keep the configured instructions.
 
+### macOS 27.3.1 {#macos-27-3-1}
+
+`macos-27.3.1-26C91` is the final release of 27.3.1. Its `profile.toml` holds the
+values that belong to the build: the IPSW, the kernelcache digest, the address in
+`early_security_init`, the volume UUIDs and the image digests. `patches` and
+`configs` are links to those of `macos-27.3-26C5035r`, so a change to the series
+reaches both builds.
+
+A board that moves to it renames its `[package.defconfig]` and `[os_overrides]`
+keys, sets `payload.runtime.build` to `26C91`, and makes the class layout fixtures
+again for the new collection (see [step 6](#drivers)). Addresses inside Apple's
+code, such as those in `text_fixups`, differ too.
+
 ## 1. Check the host and inputs {#inputs}
 
 A macOS build runs on a Mac with Xcode. In addition to the
@@ -116,8 +129,8 @@ Kernel arguments that the macOS patch series adds:
 
 `--os` applies to one command. Pass it to every command of a macOS build, or
 set `board.os_profile` on a board that builds macOS only. `macos-27` resolves to
-`macos-27.3-26C5035r`, and the output directory is
-`out/<device>/macos-27.3-26C5035r/<config>/`.
+the build the board has values for; name the version (`macos-27.3`, `macos-27.3.1`)
+when it has both. The output directory is `out/<device>/<profile>/<config>/`.
 
 ```sh
 ./unixnu defconfig <device>_macos_defconfig -D ../UniXNU-<device> --os macos-27
