@@ -130,12 +130,12 @@ result = "Boot 6g verified 1440x3200 120Hz OLED desktop scanout and DBV backligh
 id = "input"
 status = "device-verified"
 components = []
-paths = ["drivers/DijunTouch/DijunSynapticsTouch.cpp", "drivers/DijunPower/DijunFingerprint.cpp", "drivers/DijunPower/JinghuFpSysctl.c", "drivers/DijunPower/JinghuButtons.cpp", "drivers/DijunPower/NativeHidInput.cpp", "drivers/MinimalAppleACM/**", "scripts/fp/**"]
-inputs = ["Synaptics S3910P SPI touch controller, Goodix Pacific/Tokyo ultrasonic under-display fingerprint sensor, SPMI power/volume keys."]
-configuration = ["touch-hid=1 touch=1 offline-hid-input=1 offline-key-events=1; kern.jinghu_fp_fod kernel touch gate at (720, 2502) r=195px; /private/var/ngpu/libexec union mount for biometrickitd."]
-procedure = ["Build DijunSynapticsTouch + DijunFingerprint + MinimalAppleACM into kernel; deploy dijun-biometricd in gpuaddon and DijunFodOverlay.swift as LaunchAgent."]
-findings = ["Kernel FOD touch gate suppresses phantom touch clicks during fingerprint capture while feeding press/release state directly to jinghu_goodix_bridge.c; UsAlgo::updateBase (1001, 22) and tempered-glass ultrasonic calibration enable reliable enrollment and lockscreen unlock."]
-completion = ["Multi-touch, physical buttons, FOD overlay ring, and native Apple Touch ID enrollment + unlock verified on hardware."]
+paths = ["drivers/DijunTouch/DijunSynapticsTouch.cpp", "drivers/DijunPower/DijunFingerprint.cpp", "drivers/DijunPower/JinghuFpSysctl.c", "drivers/DijunPower/JinghuButtons.cpp", "drivers/DijunPower/NativeHidInput.cpp", "drivers/MinimalAppleACM/**", "scripts/fp/**", "scripts/od/dijun_login_kb.c", "scripts/od/dijun-login-kb-watch.sh", "scripts/od/org.unixnu.dijun-login-keyboard.plist"]
+inputs = ["Synaptics S3910P SPI touch controller, Goodix Pacific/Tokyo ultrasonic under-display fingerprint sensor, SPMI power/volume keys, macOS LoginWindow Accessibility Virtual Keyboard helper."]
+configuration = ["touch-hid=1 touch=1 offline-hid-input=1 offline-key-events=1; kern.jinghu_fp_fod kernel touch gate at (720, 2502) r=195px; /private/var/ngpu/libexec union mount for biometrickitd; LoginWindow LaunchAgent org.unixnu.dijun-login-keyboard running dijun-login-kb-watch.sh + dijun-login-kb."]
+procedure = ["Build DijunSynapticsTouch + DijunFingerprint + MinimalAppleACM into kernel; deploy dijun-biometricd in gpuaddon, DijunFodOverlay.swift, and dijun-login-kb (16K-signed, registered in kernel.macho.trustcache) + dijun-login-kb-watch.sh as LaunchAgents."]
+findings = ["Kernel FOD touch gate suppresses phantom touch clicks during fingerprint capture while feeding press/release state directly to jinghu_goodix_bridge.c; UsAlgo::updateBase (1001, 22) and tempered-glass ultrasonic calibration enable reliable enrollment and lockscreen unlock; waiting for Installer Progress to finish before calling UniversalAccess UAVirtualKeyboardSetEnabled(true) via dijun-login-kb-watch.sh prevents premature dismissal during the Lock Screen transition and keeps the virtual keyboard available on touch-only Xiaomi 15S Pro."]
+completion = ["Multi-touch, physical buttons, FOD overlay ring, LoginWindow auto-popup virtual keyboard, and native Apple Touch ID enrollment + unlock verified on hardware."]
 limits = ["Ultrasonic factory calibration (reefs.bin) must be supplied from the user's own Android persist partition."]
 next_action = ["Improve under-display Touch ID low-power wake directly from screen-off state."]
 
@@ -152,7 +152,7 @@ status = "device-verified"
 components = []
 paths = ["drivers/XringMaliCsf/**", "drivers/NativeMaliMetal/**", "drivers/JinghuVdec/**", "patches/upstream/NativeMaliMetal-jinghu-macos27.patch", "tools/build_dijun_mali_metal_bundle.py"]
 inputs = ["Immortalis-G925 MC16 (Mali CSF v13), Mesa Panfrost Valhall compiler, NativeMaliMetalV2, and VC9000D hardware video decoder."]
-configuration = ["xring-mali=1 gpu-addon=1 gpu-bundle-system=1 mali-native-v2=1; TILER_OOM dynamic chunk growth, AFBC 16x16, hardware CSF reset recovery."]
+configuration = ["xring-mali=1 gpu-addon=1 gpu-bundle-system=1 mali-native-v2=1; TILER_OOM dynamic chunk growth, AFBC 16x16, hardware CSF reset recovery; synced UniXNU-jinghu v1.0.9 Stage 2O cross-process IOSurface sync + Stage 2P-r2 unique CSG slot priority + Mali KMD V28."]
 procedure = ["Apply patches/upstream/NativeMaliMetal-jinghu-macos27.patch and run tools/build_dijun_mali_metal_bundle.py."]
 findings = ["Hardware-accelerated WindowServer/desktop/apps and VC9000D video decode run cleanly on Xiaomi 15S Pro."]
 completion = ["Immortalis-G925 MC16 Metal acceleration and VC9000D decode verified on hardware."]

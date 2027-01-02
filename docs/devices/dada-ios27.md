@@ -4,9 +4,9 @@
 
 <div v-pre>
 
-Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e 4 KiB page bring-up port with TurnipMetal Adreno 830, DPU 12.0 scanout, SM8750 UFS verified root, Synaptics S3910P touch, DWC3 USB device mode, WCN7860 Wi-Fi, and BQ27Z561/TSENS v2 power/thermal drivers.
+Xiaomi 15 \(dada, Qualcomm SM8750\) iOS 27.0.1 \(24A446, V57AP\) arm64e port with 4 KiB kernel pages and 16 KiB userland VM, UFS verified root, Oryon DVFS and memory tuning, DPU 12.0 display, Adreno 830 TurnipMetal, Iris VPU 3.5 VideoToolbox, OVX9100 rear camera, WCN7860 Wi-Fi, X80 baseband, ADSP charger, and working-tree audio bring-up.
 
-Source record: [porting.toml](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/porting.toml), `222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d`.
+Source record: [porting.toml](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/porting.toml), `f0525237fdbde5cc443128dba768214281fc3fff`.
 
 This page is generated from the device record.
 
@@ -20,8 +20,11 @@ This page is generated from the device record.
 | [Display](#display) | `implemented` |
 | [Input](#input) | `implemented` |
 | [GPU](#gpu) | `implemented` |
+| [video](#video) | `implemented` |
+| [camera](#camera) | `implemented` |
+| [cellular](#cellular) | `implemented` |
 | [Network](#network) | `implemented` |
-| [Audio](#audio) | `planned` |
+| [Audio](#audio) | `implemented` |
 | [Power](#power) | `implemented` |
 | [Image assembly](#packaging) | `implemented` |
 | [Diagnostics](#diagnostics) | `implemented` |
@@ -36,13 +39,13 @@ Components: `SoftwareAES`, `AppleKeyStoreState`.
 
 - Qualcomm SM8750 SoC profile in soc/sm8750.
 - iOS 27.0.1 \(24A446\) V57AP \(iPhone18,3\) donor OS profile in os-profiles/ios-27.0.1-24A446-v57ap.
-- Upstream UniXNU components SoftwareAES and AppleKeyStoreState.
+- Upstream UniXNU components SoftwareAES, AppleKeyStoreState, and NativeIOA2Audio.
 
 ### Configuration {#configuration-configuration}
 
 - board.toml uses schema\_version = 2 with board.name = "dada-ios27", soc = "SM8750", os\_profile = "ios-27.0.1-24A446-v57ap".
-- 4 KiB CPU pages \(page\_size = 4096, CONFIG\_XNU\_ARM64\_16K\_PAGES=n, CONFIG\_XNU\_NATIVE\_CS\_HASH\_CACHE=y\).
-- SoftwareAES is embedded through scripts/build-dada-legacy-display-27.py.
+- 4 KiB CPU pages \(page\_size = 4096, CONFIG\_XNU\_ARM64\_16K\_PAGES=n, CONFIG\_XNU\_NATIVE\_CS\_HASH\_CACHE=y\) with 16 KiB userland VM patches in the XNU series.
+- SoftwareAES is embedded through scripts/build-dada-legacy-display-27.py; NativeIOA2Audio is built through build-native-ioa2-audio.py --abi ios27-24A446-v57ap and scripts/build-dada-audio-27.py.
 
 ### Procedure {#configuration-procedure}
 
@@ -51,8 +54,8 @@ Components: `SoftwareAES`, `AppleKeyStoreState`.
 
 ### Development findings {#configuration-findings}
 
-- All 11 direct components in board.toml resolve against UniXNU/components.toml, pulling VirtioMmioBlock transitively from RamBlock.
-- feeds.toml currently points sm8750 to local = "soc/sm8750" rather than a pinned external UniXNU-sm8750-common repository.
+- All 12 direct components in board.toml resolve against UniXNU/components.toml, pulling VirtioMmioBlock transitively from RamBlock.
+- feeds.toml pins sm8750 to AizawaHikaru233/UniXNU-sm8750-common at da9bf12b690f1a360900b02fea7f18893c7a7137. The checked-in soc/sm8750 tree is selected through the ignored local.toml override.
 
 ### Completion criteria {#configuration-completion}
 
@@ -61,17 +64,17 @@ Components: `SoftwareAES`, `AppleKeyStoreState`.
 
 ### Current limits {#configuration-limits}
 
-- No CI packaging workflow \(scripts/package.sh / .github/workflows/package.yml\) or external SoC pin yet.
-- Status is marked implemented pending commit-pinned public host/device verification logs.
+- Standard scripts/package.sh and .github/workflows/package.yml are not present yet.
+- Status is marked implemented pending commit-pinned public host and device verification logs.
 
 ### Next action {#configuration-next_action}
 
-- Pin shared SM8750 SoC support in feeds.toml and attach reproducible host/device check logs.
+- Adopt the standard packaging script and workflow and attach reproducible host and device check logs.
 
 ### Evidence {#configuration-evidence}
 
-- `source`: [Format 2 board configuration declares dada-ios27, SM8750, ios-27.0.1-24A446-v57ap, and 11 catalog components.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/board.toml)
-- `source`: [4 KiB arm64e kernel defconfig with source crypto, SourceStorage, and persistent Data UUID.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/configs/dada_ios27_defconfig)
+- `source`: [Format 2 board configuration declares dada-ios27, SM8750, ios-27.0.1-24A446-v57ap, and 12 catalog components.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/board.toml)
+- `source`: [4 KiB arm64e kernel defconfig with SourceStorage, board archives, and persistent Data configuration.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/configs/dada_ios27_defconfig)
 
 ## Firmware and boot {#firmware}
 
@@ -110,11 +113,11 @@ Components: `DarwinBoot`.
 
 ### Next action {#firmware-next_action}
 
-- Pin uefi-dada and shared sm8750-common repositories once published.
+- Pin uefi-dada once its repository is published and attach commit-pinned firmware build logs.
 
 ### Evidence {#firmware-evidence}
 
-- `source`: [Lists the four stock Adreno 830 firmware files, byte sizes, and SHA-256 pins.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/proprietary-files.txt)
+- `source`: [Lists the four stock Adreno 830 firmware files, byte sizes, and SHA-256 pins.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/proprietary-files.txt)
 
 ## CPU and interrupts {#cpu}
 
@@ -124,39 +127,44 @@ Components: `ArmDTPlatform`, `ArmCpu`.
 
 ### Hardware and dependencies {#cpu-inputs}
 
-- Qualcomm SM8750 Oryon CPU topology, MPIDR affinities, GICv3, architectural timer, and PSCI method in dts/dada.dts and soc/sm8750.
-- RPMh clock/voltage interface for CPU frequency scaling.
+- Qualcomm SM8750 Oryon 6E+2P topology, MPIDR affinities, GICv3, architectural timer, and PSCI method in dts/dada.dts and soc/sm8750.
+- RPMh clock, voltage, and BCM interface for CPU frequency scaling.
+- XNU scheduler and PMAP interfaces used by the board CPU patches.
 
 ### Configuration {#cpu-configuration}
 
 - CONFIG\_XNU\_ARM\_DT\_PLATFORM=y, CONFIG\_XNU\_ARMCPU=y, CONFIG\_XNU\_NATIVE\_ARCH\_TIMER=y, CONFIG\_XNU\_NATIVE\_PAN=y.
-- Kernel boot-args set dadacpu=2 dadacpumax=2800.
+- Kernel boot-args include dadacpu=2 and dadacpumax=4400.
+- The board XNU series includes Prime-first idle scheduling, CPU family aliases, DEVELOPMENT hotpath strip, and 16-bit ASID patches.
 
 ### Procedure {#cpu-procedure}
 
 - Assemble the device tree from dts/dada.dts with soc/sm8750/dts includes.
 - Build ArmDTPlatform and ArmCpu archives and link DadaCpuFreq and QcomRpmh objects into the kernel.
+- Apply the board XNU patch series in patches/xnu/series.
 
 ### Development findings {#cpu-findings}
 
-- DadaCpuFreq.cpp and QcomRpmh.&\#123;c,h&\#125; provide board CPU frequency control alongside ArmCpu and ArmDTPlatform.
+- DadaCpuFreq.cpp implements a 15 ms five-tier Oryon 6E+2P governor with touch boost, a 160 ms Race-to-Idle launch boost, dynamic DDR and LLCC BCM scaling, and asymmetric MC hold hysteresis.
+- Prime-first scheduling routes foreground and background work across cpu0..5 and cpu6..7 and removes the medium-to-Prime promotion timeslice block; SM8750 PSCI C4 retention is enabled.
+- The 16-bit ASID patch enables hardware 16-bit ASIDs, and the thermal-aware CPU floor raises CPU minimum frequency when GPU saturation reaches 85 percent.
 - 4 KiB page tables are used \(CONFIG\_XNU\_ARM64\_16K\_PAGES=n\).
 
 ### Completion criteria {#cpu-completion}
 
-- All enabled CPUs boot reliably, handle timers/IPIs, and apply documented DVFS limits.
+- All enabled CPUs boot reliably, handle timers and IPIs, and apply documented DVFS and thermal limits.
 
 ### Current limits {#cpu-limits}
 
-- No public commit-pinned device log attached for host-verified/device-verified promotion.
+- No public commit-pinned device log attached for host-verified or device-verified promotion.
 
 ### Next action {#cpu-next_action}
 
-- Capture and attach a reproducible CPU/timer/DVFS verification log pinned to a commit.
+- Capture and attach a reproducible CPU, timer, scheduler, and DVFS verification log pinned to a full commit.
 
 ### Evidence {#cpu-evidence}
 
-- `source`: [Implements SM8750 CPU frequency control driver wired into the board package.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/DadaCpuFreq.cpp)
+- `source`: [Implements SM8750 CPU frequency control, launch boost, thermal aware CPU floor, and dynamic DDR BCM votes.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/package/DadaCpuFreq.cpp)
 
 ## Memory and DMA {#memory}
 
@@ -166,38 +174,48 @@ Components: `ArmDTPlatform`, `ArmCpu`.
 
 - SM8750 DRAM map, reserved-memory carveouts, and apps\_smmu geometry \(0x100000\) in dts/dada.dts.
 - Bundled ArmSmmu4K kit sources under kits/ArmSmmu4K.
+- XNU VM and pmap interfaces for mTHP, Range TLBI, ARM PFZ, and 16 KiB userland pages.
 
 ### Configuration {#memory-configuration}
 
-- board.toml \[payload\] sets dram\_size = "0x180000000" \(6 GiB owned memory\).
-- 4 KiB CPU and SMMU translation configuration.
+- board.toml \[payload\] sets dram\_size = "0x180000000" and owned\_memory\_size = "0x180000000".
+- Boot-args include vm\_compression\_limit=524288 and use\_contiguous\_hint=0; the mTHP boot argument defaults to dada-vm-mthp64k=3.
+- 4 KiB CPU and SMMU translation with 64 KiB mTHP and ARMv8.4 Range TLBI.
 
 ### Procedure {#memory-procedure}
 
 - Compile dts/dada.dts with soc/sm8750/dts.
-- Build ArmSmmu4K translation library and verify UFS/Wi-Fi/GPU SMMU stream ownership.
+- Build ArmSmmu4K and verify UFS, Wi-Fi, GPU, and display SMMU stream ownership.
+- Boot with the VM patch series and inspect vm\_stat or the benchmark probe for user page size coverage.
 
 ### Development findings {#memory-findings}
 
+- The mTHP and Range TLBI patches add 64 KiB private anonymous zero-fill fault batching with contiguous PTE hints, free-block occupancy tracking, break-before-make splitting, and runtime ID\_AA64ISAR0.TLB detection.
+- The 16 KiB userland VM series lets 64-bit user processes use native 16 KiB pages while the kernel keeps 4 KiB pages, mTHP, and Range TLBI.
+- DarwinBoot window-auto with vm\_compression\_limit=524288 expands usable managed RAM to about 13.83 GiB; ARM PFZ, Inner Shareable normal memory, and SM8750 LLCC v6 slices are enabled.
+- DadaVideoGlue activates LLCC slices for CPUSS, GPU, GPUHTW, MMUHWT, and WRCACHE during the synchronous late probe; the GPU SMMU copy adds 64 KiB contiguous PTEs.
 - kits/ArmSmmu4K is vendored inside this repository to match the Adreno 830 LiveArena ABI.
-- UFS firmware stream 0x60 migration and apps\_smmu 1 MiB geometry support are recorded in git history.
 
 ### Completion criteria {#memory-completion}
 
-- All DRAM carveouts and SMMU stream mappings are verified without faults under UFS, GPU, and Wi-Fi DMA.
+- All DRAM carveouts and SMMU stream mappings are verified without faults under UFS, GPU, Wi-Fi, and display DMA.
+- User processes can use 16 KiB pages while kernel memory management stays stable.
 
 ### Current limits {#memory-limits}
 
 - ArmSmmu4K is vendored locally instead of fetched from a pinned upstream catalog revision.
+- No public commit-pinned memory or GPU cache verification log is linked in porting.toml yet.
 
 ### Next action {#memory-next_action}
 
-- Verify alignment with upstream ArmSmmu4K and attach SMMU/memory verification logs.
+- Attach commit-pinned memory, SMMU, and LLCC verification logs and reconcile the vendored kit with the catalog revision.
 
 ### Evidence {#memory-evidence}
 
-- `source`: [Board device tree describing SM8750 memory map and peripheral reservations.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/dts/dada.dts)
-- `source`: [Bundled 4 KiB ARM SMMU driver implementation.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/kits/ArmSmmu4K/ArmSmmu4K.c)
+- `source`: [Board device tree describing SM8750 memory map and peripheral reservations.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/dts/dada.dts)
+- `source`: [Bundled 4 KiB ARM SMMU driver implementation.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/kits/ArmSmmu4K/ArmSmmu4K.c)
+- `source`: [GPU SMMU copy with the 64 KiB contiguous PTE hint and split-unmap handling.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/drivers/TurnipAdreno830/kernel/ArmSmmu4K/ArmSmmu4KPaged.c)
+- `source`: [Activates SM8750 LLCC cache slices and starts the video driver late probe.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/drivers/DadaVideo/DadaVideoGlue.cpp)
 
 ## Storage and root {#storage}
 
@@ -235,12 +253,12 @@ Components: `ShengUfs`, `VerifiedRoot`, `RamBlock`, `VirtioMmioBlock`.
 
 ### Next action {#storage-next_action}
 
-- Attach commit-pinned storage/root/persistence verification logs.
+- Attach commit-pinned storage, root, and persistence verification logs.
 
 ### Evidence {#storage-evidence}
 
-- `source`: [SM8750 UFS driver source integrated into the board build.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/drivers/ShengUfs/NativeUfs.cpp)
-- `source`: [SourceStorage root binding for SHNGROOT v2 userdata layout.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/SourceStorage.cpp)
+- `source`: [SM8750 UFS driver source integrated into the board build.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/drivers/ShengUfs/NativeUfs.cpp)
+- `source`: [SourceStorage root binding for SHNGROOT v2 userdata layout.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/package/SourceStorage.cpp)
 
 ## Display {#display}
 
@@ -250,8 +268,8 @@ Components: `GopFramebuffer`.
 
 ### Hardware and dependencies {#display-inputs}
 
-- UEFI GOP framebuffer handoff and SM8750 DPU 12.0 \(MDP @ 0x0ae01000, MDSS\_HW\_VERSION = 0xc0000000\).
-- MIPI DSI0 panel DCS backlight/power commands \(0x51/0x28/0x29\).
+- UEFI GOP framebuffer handoff and SM8750 DPU 12.0 \(MDP at 0x0ae01000, MDSS\_HW\_VERSION = 0xc0000000\).
+- MIPI DSI0 panel DCS backlight and power commands \(0x51, 0x28, 0x29\).
 
 ### Configuration {#display-configuration}
 
@@ -261,16 +279,16 @@ Components: `GopFramebuffer`.
 ### Procedure {#display-procedure}
 
 - Build libNativeLegacyDisplay via scripts/build-dada-legacy-display-27.py.
-- Boot with DPU 12.0 on-demand command-mode sync and verify presentation and backlight control.
+- Boot with DPU 12.0 command-mode sync and verify presentation and backlight control.
 
 ### Development findings {#display-findings}
 
-- DadaDpu12Backend.cpp implements SM8750 DPU 12.0 command-mode on-demand frame sync and live scanout synchronization with Adreno 830.
-- LegacyDisplayProbe.cpp supports write-combining GOP fallback and V57AP legacy display registration.
+- DadaDpu12Backend.cpp implements SM8750 DPU 12.0 scanout, MDSS SPI 83 hardware VBlank IRQ \(TEAR\_RD\_PTR\), TE-aligned pipelined latch, per-surface GPU fence sync, and MIPI DSI0 DCS backlight and panel power control.
+- LegacyDisplayProbe.cpp supports write-combining GOP fallback and V57AP legacy display registration and late-probes the GPU, camera, video, and audio services.
 
 ### Completion criteria {#display-completion}
 
-- 120 Hz presentation runs cleanly without tearing/flicker and DSI backlight/lock/unlock transitions succeed.
+- 120 Hz presentation runs cleanly without tearing or flicker and DSI backlight and lock transitions succeed.
 
 ### Current limits {#display-limits}
 
@@ -278,11 +296,11 @@ Components: `GopFramebuffer`.
 
 ### Next action {#display-next_action}
 
-- Attach commit-pinned DPU 12.0 scanout and backlight logs.
+- Attach commit-pinned DPU 12.0 scanout, VBlank interrupt, and backlight logs.
 
 ### Evidence {#display-evidence}
 
-- `source`: [Implements SM8750 DPU 12.0 direct scanout, command-mode sync, and MIPI DSI0 DCS backlight/power.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/DadaDpu12Backend.cpp)
+- `source`: [Implements SM8750 DPU 12.0 direct scanout, hardware VBlank interrupt, pipelined latch, fence sync, and DSI backlight control.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/package/DadaDpu12Backend.cpp)
 
 ## Input {#input}
 
@@ -305,7 +323,9 @@ Components: `GopFramebuffer`.
 
 ### Development findings {#input-findings}
 
-- DadaSynapticsTouch.cpp scales native 1200x2670 contacts into NativeHidInput's 30480x20320 logical space.
+- DadaSynapticsTouch.cpp scales native 1200x2670 contacts into NativeHidInput logical space and applies CPU touch boost.
+- Adaptive idle polling backs off from 4 ms while active to 12 ms after 1 second idle and 25 ms after 10 seconds idle, reducing background touch polling.
+- Working-tree changes suspend polling while the display is off and reset the S3910P after repeated SPI failures or a stuck interrupt line.
 - scripts/hid-device-24A446-v57ap.json and scripts/hid-event-service-24A446-v57ap.json pin the V57AP IOHIDFamily ABI.
 
 ### Completion criteria {#input-completion}
@@ -318,11 +338,11 @@ Components: `GopFramebuffer`.
 
 ### Next action {#input-next_action}
 
-- Attach commit-pinned touch and button HID verification logs.
+- Attach commit-pinned touch and button HID verification logs and validate the working-tree wake and reset paths.
 
 ### Evidence {#input-evidence}
 
-- `source`: [Pure-kernel Synaptics S3910P TouchComm SPI touch driver.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/DadaSynapticsTouch.cpp)
+- `source`: [Pure-kernel Synaptics S3910P TouchComm SPI touch driver with polling backoff and boost integration.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/package/DadaSynapticsTouch.cpp)
 
 ## GPU {#gpu}
 
@@ -333,41 +353,177 @@ Components: `AdrenoPM4`.
 ### Hardware and dependencies {#gpu-inputs}
 
 - Qualcomm Adreno 830 \(chip ID 0x44050001\) on SM8750.
-- Stock gen80000 GMU/SQE/AQE/ZAP firmware listed in proprietary-files.txt.
-- External NativeMetal-Adreno830 overlay for building NativeAdrenoMetal.bundle / gpu.addon.
+- Stock gen80000 GMU, SQE, AQE, and ZAP firmware listed in proprietary-files.txt.
+- External NativeMetal-Adreno830 overlay for building NativeAdrenoMetal.bundle and gpu.addon.
 
 ### Configuration {#gpu-configuration}
 
 - board.toml archives build scripts/build-dada-turnip830.py producing build/adreno830/libAdreno830.a.
-- Boot-args include pagani-gpu=1 pagani-gpu-irq=1 pagani-gpu-status=2 pagani-gpu-dcvs=1 pagani-gpu-dcvs-max=734 gpu-addon=1.
+- Boot-args include pagani-gpu=1 pagani-gpu-irq=1 pagani-gpu-status=2 pagani-gpu-dcvs=1 pagani-gpu-dcvs-min=222 pagani-gpu-dcvs-max=734 gpu-addon=1.
 
 ### Procedure {#gpu-procedure}
 
-- Build libAdreno830.a with scripts/build-dada-turnip830.py during kernel build.
+- Build libAdreno830.a with scripts/build-dada-turnip830.py during the kernel build.
 - Build NativeAdrenoMetal.bundle, gpu.addon, and owner-trust.bundle via scripts/build-dada-a830-metal.py or .github/workflows/build-a830-metal.yml.
 
 ### Development findings {#gpu-findings}
 
 - TurnipAdreno830 publishes AGXAccelerator with MetalPluginName=NativeAdrenoMetal and class=TurnipMetalDevice.
-- scripts/build-dada-a830-metal.py checks out chashaochang/NativeMetal-Adreno830 in CI to produce the arm64e 4 KiB Metal bundle.
+- The current GPU path grants the Adreno 830 Metal sandbox access, provides 3 GiB VRAM, enables LLCC GPU slices SCID 9 and 11, and tunes the A830 governor and thermal policy.
+- The GPU SMMU adds 64 KiB contiguous PTE hints, the CPU thermal-aware floor reacts when GPU saturation reaches 85 percent, and Mesa ir3 MR\!47224 plus preamble load\_global and poster patches are archived under patches/turnip-metal.
+- scripts/build-dada-a830-metal.py uses chashaochang/NativeMetal-Adreno830 in CI to produce the arm64e 4 KiB Metal bundle.
 
 ### Completion criteria {#gpu-completion}
 
-- Adreno 830 GMU/SMMU initialize cleanly, TurnipMetal renders SpringBoard and apps without flicker, and proprietary firmware is loaded outside Git.
+- Adreno 830 GMU and SMMU initialize cleanly, TurnipMetal renders SpringBoard and apps without flicker, and proprietary firmware is loaded outside Git.
 
 ### Current limits {#gpu-limits}
 
-- GPU/Metal sources are vendored in this device repo rather than separated into a cataloged component repo.
-- No public commit-pinned GPU benchmark/render log attached yet.
+- GPU and Metal sources are vendored in this device repository rather than separated into cataloged component repositories.
+- No public commit-pinned GPU benchmark or render log is attached yet.
 
 ### Next action {#gpu-next_action}
 
-- Separate firmware loading to .cache/firmware and attach commit-pinned TurnipMetal verification logs.
+- Attach commit-pinned GPU benchmark and render logs and decide whether reusable driver code should move to component repositories.
 
 ### Evidence {#gpu-evidence}
 
-- `source`: [Publishes AGXAccelerator backed by TurnipMetalDevice and NativeAdrenoMetal.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/drivers/TurnipAdreno830/DadaTurnipPublish.cpp)
-- `source`: [Builds libAdreno830.a for arm64e iOS 27 \(24A446\).](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/scripts/build-dada-turnip830.py)
+- `source`: [Publishes AGXAccelerator backed by TurnipMetalDevice and NativeAdrenoMetal.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/drivers/TurnipAdreno830/DadaTurnipPublish.cpp)
+- `source`: [Builds libAdreno830.a for arm64e iOS 27 \(24A446\).](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/scripts/build-dada-turnip830.py)
+- `source`: [Archives the verified Mesa ir3 MR\!47224 compiler patch for the Adreno 830 path.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/patches/turnip-metal/0061-ir3-mad32-u16-addh-cat-u32-mr47224.patch)
+
+## video {#video}
+
+`implemented`
+
+### Hardware and dependencies {#video-inputs}
+
+- Qualcomm SM8750 Iris VPU 3.5 hardware and firmware interface.
+- iOS 27.0.1 \(24A446\) IOSurface and VideoToolbox paravirtualization interfaces.
+
+### Configuration {#video-configuration}
+
+- board.toml archives include scripts/build-dada-video-27.py; configs/dada\_ios27\_defconfig links build/dada-video/libDadaVideo.a.
+- DadaVideoGlue.cpp starts the driver when boot argument sm8750-video is nonzero; VideoToolbox service publication uses sm8750-video-vt=1.
+
+### Procedure {#video-procedure}
+
+- Build libDadaVideo.a with scripts/build-dada-video-27.py during the kernel build.
+- Boot with the sm8750-video and sm8750-video-vt arguments and check DadaVideoStartOk and the VideoToolbox clients.
+
+### Development findings {#video-findings}
+
+- drivers/DadaVideo ports Sm8750Video \(Iris VPU 3.5\) and AppleVideoToolboxParavirtualizationDriver and UserClient to the iOS 27 24A446 IOSurface ABI.
+- DadaVideoGlue activates SM8750 LLCC slices and loads the Sm8750Video and VideoToolbox classes through preModLoad and postModLoad during the late probe.
+- The board build script produces libDadaVideo.a from Sm8750Video, VideoToolbox host, encoder host, paravirtualization, and glue sources.
+
+### Completion criteria {#video-completion}
+
+- Iris VPU 3.5 hardware paths and VideoToolbox clients decode and encode media on the target OS profile.
+
+### Current limits {#video-limits}
+
+- No public commit-pinned video or VideoToolbox verification log is linked in porting.toml yet.
+
+### Next action {#video-next_action}
+
+- Attach commit-pinned VideoToolbox decode and encode logs and record supported codec limits.
+
+### Evidence {#video-evidence}
+
+- `source`: [Starts Sm8750Video and VideoToolbox paravirtualization and activates LLCC cache slices.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/drivers/DadaVideo/DadaVideoGlue.cpp)
+- `source`: [Implements the Sm8750Video Iris VPU 3.5 driver.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/drivers/DadaVideo/Sm8750Video.cpp)
+- `source`: [Builds libDadaVideo.a for iOS 27.0.1 arm64e.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/scripts/build-dada-video-27.py)
+
+## camera {#camera}
+
+`implemented`
+
+### Hardware and dependencies {#camera-inputs}
+
+- OmniVision OVX9100 rear wide sensor on CCI0 master 1 with GPIO115 SDA, GPIO116 SCL, MCLK1 GPIO90, reset GPIO6, and chip ID 0x5650.
+- AK7316 voice coil actuator at address 0x0c with LDOB8 3.1 V supply.
+- iOS 27.0.1 \(24A446\) AppleH16CamIn RAW10 capture and ISP interfaces.
+
+### Configuration {#camera-configuration}
+
+- Boot argument dadacam=1 enables camera bring-up; dadacam\_keep=1 keeps the sensor powered for the next probe.
+- DadaCameraIsp.c and package/h16/ provide the BGGR ISP pipeline and AppleH16CamIn bridge.
+- patches/xnu/dada-cmcapture-v57-overlay.patch is included in patches/xnu/series.
+
+### Procedure {#camera-procedure}
+
+- Build the board archive with scripts/build-dada-legacy-display-27.py and boot the target with dadacam=1.
+- Exercise the rear wide sensor stream and inspect the dcam and cam2k log checkpoints.
+
+### Development findings {#camera-findings}
+
+- DadaCamera.c powers, probes, and streams the OVX9100 rear wide sensor and drives the AK7316 VAF.
+- DadaCameraH16Backend.cpp, DadaCameraStream.c, and package/h16/ bridge RAW10 DMA to AppleH16CamIn with a BGGR ISP pipeline; the bring-up reached 2560x1920 at 30 fps with 5 of 5 frames in the cam2k check.
+- Only the rear wide OVX9100 sensor path is implemented.
+
+### Completion criteria {#camera-completion}
+
+- The rear wide camera streams stable RAW10 frames through AppleH16CamIn and userspace captures images.
+
+### Current limits {#camera-limits}
+
+- Other camera sensors and complete capture validation are not implemented.
+- No public commit-pinned camera log is linked in porting.toml yet.
+
+### Next action {#camera-next_action}
+
+- Attach commit-pinned camera logs and extend support to the remaining camera sensors.
+
+### Evidence {#camera-evidence}
+
+- `source`: [Implements OVX9100 rear wide probe, initialization, streaming, and AK7316 VAF control.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/package/DadaCamera.c)
+- `source`: [Bridges OVX9100 RAW10 capture and the integer ISP to AppleH16CamIn.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/package/DadaCameraH16Backend.cpp)
+- `source`: [Implements the iOS 27 AppleH16CamIn compatibility path.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/package/h16/FuxiAppleH16CamIn.cpp)
+
+## cellular {#cellular}
+
+`implemented`
+
+### Hardware and dependencies {#cellular-inputs}
+
+- SM8750 X80 MPSS, IPA v5.5/GSI 3.0, IPCC, GLINK, SMEM, and DSM map recorded in docs/BASEBAND-SM8750.md.
+- Xiaomi 15 modem firmware partitions and iOS 27.0.1 Mav25 CommCenter interfaces.
+
+### Configuration {#cellular-configuration}
+
+- Kernel boot argument dada-baseband=1 enables the MPSS, dual-SIM, and CommCenter path.
+- Board patch series includes dada-xpc-launchd-mount.patch to overlay /System/Library/xpc for launchd qcom-cellular.
+
+### Procedure {#cellular-procedure}
+
+- Build libDadaBaseband via scripts/build-dada-baseband-27.py as part of the board kernel build.
+- Boot with dada-baseband=1 and verify dual-SIM registration, qteels\_v01 service, and pdp\_ip0 IPv4.
+
+### Development findings {#cellular-findings}
+
+- DadaBasebandBoard.cpp, DadaQtee.cpp, DadaQteels.cpp, and DadaBasebandStorage.cpp implement SM8750 MPSS bring-up, RAM-shadowed RMTFS, QTEE Smart Transmit license bridge, and dual-SIM registration.
+- The qteels worker starts after MPSS GLINK is ready, avoiding the PAS\_INIT\_IMAGE EBUSY race; qcom-cellular stages Mav25-2.10.04.Release.bbfw and publishes PDP IPv4 and DNS through SCDynamicStore.
+- The shared ADSP transport boots adsp\_dtb and adsp, opens PMIC\_RTR\_ADSP\_APPS, IPCRTR, and adsp\_apps GLINK channels, and is shared with the charger and working-tree audio driver.
+
+### Completion criteria {#cellular-completion}
+
+- Both SIM slots register LTE, cellular data passes traffic through pdp\_ip0, and the baseband recovers across boot.
+
+### Current limits {#cellular-limits}
+
+- No public commit-pinned baseband host or device log is linked in porting.toml yet.
+
+### Next action {#cellular-next_action}
+
+- Attach commit-pinned baseband logs and record carrier and data-session coverage.
+
+### Evidence {#cellular-evidence}
+
+- `source`: [Documents the hardware map, firmware partition layout, and baseband integration.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/docs/BASEBAND-SM8750.md)
+- `source`: [Implements SM8750 MPSS and dual-SIM board integration.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/drivers/DadaBaseband/DadaBasebandBoard.cpp)
+- `source`: [Implements the QTEE Smart Transmit license bridge and QRTR qteels service.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/drivers/DadaBaseband/DadaQteels.cpp)
+- `source`: [Boots ADSP firmware, hosts the shared GLINK transport, and implements the MCA charger path.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/drivers/DadaBaseband/DadaAdspCharger.cpp)
 
 ## Network {#network}
 
@@ -376,22 +532,22 @@ Components: `AdrenoPM4`.
 ### Hardware and dependencies {#network-inputs}
 
 - WCN7860 Wi-Fi 6 \(PCIe 17cb:110e\) with MHI/QMI/WMI and SMMU window.
-- SM8750 DWC3 USB Device Mode controller \(AppleUSBXDCI / AppleUSBDeviceMux\).
+- SM8750 DWC3 USB Device Mode controller \(AppleUSBXDCI and AppleUSBDeviceMux\).
 
 ### Configuration {#network-configuration}
 
-- Boot-args include sm8750-wifi=8 and usb=1.
+- Boot-args include sm8750-wifi=8, usb=1, and optionally usb-hotplug=1.
 - board.toml \[adt.chosen.bytes\] supplies mac-address-wifi0.
 
 ### Procedure {#network-procedure}
 
-- Build libDadaUsb.a via scripts/build-dada-usb-27.py and Wi-Fi driver via board build scripts.
+- Build libDadaUsb.a via scripts/build-dada-usb-27.py and the Wi-Fi driver via board build scripts.
 - Verify en0 scanning, WPA/WPA2-Personal association, IPv4 DHCP, and USB usbmuxd enumeration.
 
 ### Development findings {#network-findings}
 
-- drivers/DadaWifi implements pure BSD en0 \(IO80211Interface\), WPA/WPA2-Personal 4-way handshake \(CCMP/TKIP GTK\), and RSSI clamping.
-- package/DadaUsbDwc3.cpp exports dada\_usb\_is\_plugged\(\) for battery charging state reporting.
+- drivers/DadaWifi implements pure BSD en0 \(IO80211Interface\), WPA/WPA2-Personal association, IPv4 DHCP, RSSI clamping, and default MTU 1460 with SIOCSIFMTU support.
+- package/DadaUsbDwc3.cpp exports dada\_usb\_is\_plugged\(\) for battery charging state reporting and gates the hot-replug watchdog behind usb-hotplug=1.
 
 ### Completion criteria {#network-completion}
 
@@ -399,53 +555,62 @@ Components: `AdrenoPM4`.
 
 ### Current limits {#network-limits}
 
-- Bluetooth bring-up is incomplete \(only BluetoothFirmware.&\#123;c,h&\#125; helpers exist\); cellular modem is not implemented.
+- Bluetooth bring-up is incomplete beyond BluetoothFirmware.c and BluetoothFirmware.h helpers; cellular is tracked in the cellular area.
 
 ### Next action {#network-next_action}
 
-- Attach commit-pinned Wi-Fi/USB verification logs and confirm whether Bluetooth/cellular belong in separate areas.
+- Attach commit-pinned Wi-Fi and USB verification logs and complete Bluetooth bring-up if it is in scope.
 
 ### Evidence {#network-evidence}
 
-- `source`: [WCN7860 IO80211Interface network driver with WPA/WPA2-Personal association handling.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/drivers/DadaWifi/DadaWifiNet.cpp)
-- `source`: [SM8750 DWC3 USB device mode implementation.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/DadaUsbDwc3.cpp)
+- `source`: [WCN7860 IO80211Interface network driver with WPA/WPA2-Personal association and MTU handling.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/drivers/DadaWifi/DadaWifiNet.cpp)
+- `source`: [SM8750 DWC3 USB device mode implementation.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/package/DadaUsbDwc3.cpp)
 
 ## Audio {#audio}
 
-`planned`
+`implemented`
+
+Components: `NativeIOA2Audio`.
 
 ### Hardware and dependencies {#audio-inputs}
 
-- SM8750 ADSP/AudioReach backend, speaker amplifier, and microphone routes.
-- iOS 27.0.1 \(24A446\) IOAudio2Family / VirtualAudio acoustic-id configuration \(8023 set in os-profiles/ios-27.0.1-24A446-v57ap/profile.toml\).
+- ADSP AudioReach firmware loaded by DadaAdspCharger.cpp from modem\_a/image and the adsp\_apps GLINK channel.
+- Dual Cirrus Logic CS35L43 speaker amplifiers at I2C addresses 0x40 and 0x42, I2S1 GPIO 121..124, reset GPIO107 and GPIO108, and receive switch GPIO67.
+- NativeIOA2Audio component and iOS 27.0.1 IOAudio2Family ABI.
 
 ### Configuration {#audio-configuration}
 
-- os-profiles/ios-27.0.1-24A446-v57ap/profile.toml sets /product/audio acoustic-id = 8023 to avoid VirtualAudio init stall.
+- board.toml includes NativeIOA2Audio, embeds build-native-ioa2-audio.py --abi ios27-24A446-v57ap, and archives scripts/build-dada-audio-27.py.
+- configs/dada\_ios27\_defconfig appends NativeIOA2Audio.late.o, libNativeIOA2Audio.a, and libDadaAudio.a to CONFIG\_XNU\_EXTRA\_LD\_ARCHIVES.
+- The driver probes when dada-audio is nonzero \(default 1\); dada-audio=0 disables it.
 
 ### Procedure {#audio-procedure}
 
-- Inventory SM8750 ADSP/codec hardware and evaluate reuse of UniXNU NativeIOA2Audio.
+- Build the board kernel with scripts/build-dada-audio-27.py and boot the target.
+- Check the dada-audio log for CS35L43 probe and AudioReach graph start, then verify stereo playback.
 
 ### Development findings {#audio-findings}
 
-- No audio hardware playback/capture driver is implemented in this repository yet.
+- DadaAudio.cpp implements the NativeIOA2Audio backend over ADSP AudioReach GPR and secondary MI2S \(48 kHz 16-bit stereo\), using a 64 KiB SMMU-mapped buffer and dual CS35L43 amplifiers.
+- DadaAdspCharger.cpp exposes the shared adsp\_apps GLINK callbacks and serializes GLINK access for audio and charger traffic.
+- The integration is present in the current working tree and is not yet committed or hardware-validated.
 
 ### Completion criteria {#audio-completion}
 
-- Speaker playback and microphone capture operate cleanly via IOAudio2Family.
+- Stereo speaker playback runs through NativeIOA2Audio with stable ADSP graphs and amplifier control.
 
 ### Current limits {#audio-limits}
 
-- Audio DSP and codec bring-up are not yet started.
+- Working-tree implementation only; no commit or public hardware playback log yet.
 
 ### Next action {#audio-next_action}
 
-- Document SM8750 audio codec/DSP routes and prototype NativeIOA2Audio integration.
+- Commit the audio driver integration, validate speaker playback on hardware, and attach the log.
 
 ### Evidence {#audio-evidence}
 
-Collect evidence using the next action.
+- `source`: [Implements NativeIOA2Audio speaker backend, AudioReach GPR graphs, DMA buffer setup, and CS35L43 control.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/drivers/DadaAudio/DadaAudio.cpp)
+- `source`: [Builds libDadaAudio.a for iOS 27 arm64e.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/scripts/build-dada-audio-27.py)
 
 ## Power {#power}
 
@@ -455,35 +620,41 @@ Collect evidence using the next action.
 
 - TI BQ27Z561 fuel gauge at I2C 0x55 on qupv3\_se5\_i2c \(TLMM GPIO 52 SDA, GPIO 53 SCL\).
 - Qualcomm TSENS0..3 v2 thermal sensor controllers.
+- ADSP firmware from modem\_a/image and Xiaomi MCA at address 0x800a.
 
 ### Configuration {#power-configuration}
 
 - DadaBatteryThermal.o is linked into libNativeLegacyDisplay.late.a.
+- dada\_adsp\_charger\_probe\(\) runs from dada\_baseband\_probe\(\); dada-baseband=1 gates the MPSS and CommCenter path.
 
 ### Procedure {#power-procedure}
 
 - Verify fuel gauge state-of-charge, voltage, current, and charging status on hardware alongside TSENS v2 thermal readings.
+- Inspect the dada-adsp-chg log for ADSP boot, charger type negotiation, SC8585 probe, and applied current limits.
 
 ### Development findings {#power-findings}
 
-- DadaBatteryThermal.cpp publishes native AppleSmartBattery \(IOPMPowerSource\) using hardware BQ27Z561 charging state and USB plug state.
-- System sleep/resume transitions are not yet fully supported \(sleep-disabled = 1 in board.toml ADT defaults\).
+- DadaBatteryThermal.cpp publishes native AppleSmartBattery \(IOPMPowerSource\) using hardware BQ27Z561 charging state and USB plug state, with TSENS0..3 v2 thermal monitoring.
+- DadaAdspCharger.cpp boots adsp\_dtb \(PAS 36\) and adsp \(PAS 1\), negotiates PD, PPS, and QC through Xiaomi MCA 0x800a, probes SC8585, and updates ChargerData and BatteryData.
+- System sleep and resume transitions are not yet fully supported \(sleep-disabled = 1 in board.toml ADT defaults\).
 
 ### Completion criteria {#power-completion}
 
-- Battery telemetry and thermal sensors report accurate values and supported power transitions recover peripherals cleanly.
+- Battery telemetry, thermal sensors, and charger state report accurate values and supported power transitions recover peripherals cleanly.
 
 ### Current limits {#power-limits}
 
-- Sleep/resume is disabled in board.toml \(sleep-disabled = 1\).
+- Sleep and resume are disabled in board.toml \(sleep-disabled = 1\).
+- No public commit-pinned battery, charger, or thermal verification log is linked yet.
 
 ### Next action {#power-next_action}
 
-- Attach commit-pinned battery/thermal telemetry logs and evaluate sleep/resume support.
+- Attach commit-pinned battery, charger, and thermal logs and evaluate sleep and resume support.
 
 ### Evidence {#power-evidence}
 
-- `source`: [Implements TI BQ27Z561 AppleSmartBattery fuel gauge and TSENS0..3 v2 thermal monitor.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/DadaBatteryThermal.cpp)
+- `source`: [Implements TI BQ27Z561 AppleSmartBattery fuel gauge and TSENS0..3 v2 thermal monitor.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/package/DadaBatteryThermal.cpp)
+- `source`: [Implements ADSP boot, GLINK transport, Xiaomi MCA charging control, and SC8585 probing.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/drivers/DadaBaseband/DadaAdspCharger.cpp)
 
 ## Image assembly {#packaging}
 
@@ -508,7 +679,7 @@ Components: `XnuPrelink`.
 
 ### Development findings {#packaging-findings}
 
-- patches/xnu/series applies 13 ordered patches covering iOS 27 bring-up, SourceStorage, staged apps union mount, Adreno MIG map grant, and AppleAuthStore daemon injection.
+- patches/xnu/series applies 31 ordered patches covering iOS 27 bring-up, SourceStorage, staged apps union mount, AppleAuthStore injection, appsync trust, launchd xpc overlay, LLCC and Inner Shareable tuning, Prime-first scheduling, hotpath strip, ARM PFZ, mTHP64K and Range TLBI, 16-bit ASID, camera capture overlay, and 16 KiB userland VM support.
 - Standard UniXNU scripts/package.sh and .github/workflows/package.yml are not yet added.
 
 ### Completion criteria {#packaging-completion}
@@ -517,7 +688,7 @@ Components: `XnuPrelink`.
 
 ### Current limits {#packaging-limits}
 
-- Uses custom .github/workflows/build-ios27-kernel.yml rather than the template scripts/package.sh + package.yml.
+- Uses custom .github/workflows/build-ios27-kernel.yml rather than the template scripts/package.sh and package.yml.
 
 ### Next action {#packaging-next_action}
 
@@ -525,8 +696,8 @@ Components: `XnuPrelink`.
 
 ### Evidence {#packaging-evidence}
 
-- `source`: [Defines the ordered 13-patch board XNU series for iOS 27.0.1 \(24A446\).](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/patches/xnu/series)
-- `source`: [Pins upstream git commits resolved by unixnu fetch.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/unixnu.lock)
+- `source`: [Defines the ordered 31-patch board XNU series for iOS 27.0.1 \(24A446\).](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/patches/xnu/series)
+- `source`: [Pins upstream git commits resolved by unixnu fetch.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/unixnu.lock)
 
 ## Diagnostics {#diagnostics}
 
@@ -535,7 +706,7 @@ Components: `XnuPrelink`.
 ### Hardware and dependencies {#diagnostics-inputs}
 
 - Persistent UFS oops log region and boot-time diagnostic probes.
-- Local UniXNU log readers \(read-unixnu-log.py / read-unixnu-log.ps1\).
+- Local UniXNU log readers \(read-unixnu-log.py and read-unixnu-log.ps1\).
 
 ### Configuration {#diagnostics-configuration}
 
@@ -543,7 +714,7 @@ Components: `XnuPrelink`.
 
 ### Procedure {#diagnostics-procedure}
 
-- Build with diagnostic probes enabled and collect logs from the persistent oops/boot-log region after boot or panic.
+- Build with diagnostic probes enabled and collect logs from the persistent oops and boot-log region after boot or panic.
 
 ### Development findings {#diagnostics-findings}
 
@@ -552,7 +723,7 @@ Components: `XnuPrelink`.
 
 ### Completion criteria {#diagnostics-completion}
 
-- Every claimed milestone reproduces cleanly and preserves accessible boot/panic diagnostics.
+- Every claimed milestone reproduces cleanly and preserves accessible boot and panic diagnostics.
 
 ### Current limits {#diagnostics-limits}
 
@@ -564,6 +735,6 @@ Components: `XnuPrelink`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `source`: [Implements boot log capture and synchronous oops panic-flush.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/222a79d36fc6fcd41ac7eb1bd2d09e78f3d44f5d/package/BootLog.c)
+- `source`: [Implements boot log capture and synchronous oops panic-flush.](https://github.com/AizawaHikaru233/UniXNU-dada-ios27/blob/f0525237fdbde5cc443128dba768214281fc3fff/package/BootLog.c)
 
 </div>

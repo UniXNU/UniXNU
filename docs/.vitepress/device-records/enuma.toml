@@ -128,10 +128,17 @@ components = ["ArmDTPlatform"]
 inputs = ["MDSS DPU 6.0", "KTZ8866 backlight", "Venus 5.x HW decode", "PM8008 + OV8856/OV50C40"]
 configuration = ["1600x2560 @ 120 Hz", "UBWC 4.0 direct scan", "adaptive 60/30 Hz idle drop", "vt-direct=1", "enuma-camera=2"]
 procedure = ["Drive DPU 6.0 zero-copy direct scan with UBWC 4.0, KTZ8866 PWM/I2C backlight, Venus WC/NC HFI queues with broadcast dc civac, and Camera Phase 1/2 RAW10 capture."]
-findings = ["Zero DPU misses (mfail=0, fmt0/fmt1=0xfa0000); cold-start Bilibili HD plays 900/900 frames at 30 fps with zero green frames; Camera Phase 2 captures real OV8856 RAW10 frames (pkts=1234, ecc=0, crc=0, bytes=2467008, fsr=0x0); Camera C5 EnumaCamera IOUserClient and C6 enuma-camerad CMIOExtension are connected by mediaserverd on device (r0=0x1f).", "Wave 3 C7 enuma_cam_hook.dylib verified on unlocked device: CAM_C5 svc=1 ops=0x01020002 st=0 seq=0 r0..3=0x1f,0x0,0x0,0x0 r4..7=0x23,0x0,0x0,0x1 (IOServiceOpen rc=0, BWFigCaptureDeviceVendor loaded, _handleCMIOExtensionDevicesChangedNotification: hooked).", "Wave 1 (#52) fixed lock/unlock 120 Hz Apple Logo flicker via idempotent enumaUbwcStore, native_adreno_ensure_ubwc_companion, slot eviction cleanup, and clearBootFramebufferOnce (25/25 host C tests ASan+UBSan PASS; 5x lock/unlock + 12 home swipes keep map=6, boot=2, all 3 slots +0x14000 UBWC offset, mfail=0, GPU_REC n=0, CRASH=2)."]
+findings = ["Zero DPU misses (mfail=0, fmt0/fmt1=0xfa0000); cold-start Bilibili HD plays 900/900 frames at 30 fps with zero green frames; Camera Phase 2 captures real OV8856 RAW10 frames (pkts=1234, ecc=0, crc=0, bytes=2467008, fsr=0x0); Camera C5 EnumaCamera IOUserClient and C6 enuma-camerad CMIOExtension are connected by mediaserverd on device (r0=0x1f).", "Wave 3 C7 enuma_cam_hook.dylib verified on unlocked device: CAM_C5 svc=1 ops=0x01020002 st=0 seq=0 r0..3=0x1f,0x0,0x0,0x0 r4..7=0x23,0x0,0x0,0x1 (IOServiceOpen rc=0, BWFigCaptureDeviceVendor loaded, _handleCMIOExtensionDevicesChangedNotification: hooked).", "Wave 1 (#52) fixed lock/unlock 120 Hz Apple Logo flicker via idempotent enumaUbwcStore, native_adreno_ensure_ubwc_companion, slot eviction cleanup, and clearBootFramebufferOnce (25/25 host C tests ASan+UBSan PASS; 5x lock/unlock + 12 home swipes keep map=6, boot=2, all 3 slots +0x14000 UBWC offset, mfail=0, GPU_REC n=0, CRASH=2).", "Wave 3 (#34, #31) hardened DFPS concurrency (atomic init_state + faulted fail-closed -5) and wired enuma_dfps_auto_tick() with 10 Hz heartbeat filtering (auto to60=47/to120=46, rb=0, exact 60.00/120.02 Hz, video hold 120 Hz, static -84 vs -119 mA & -11 mA steady); Venus defaults to OPP3 (444 MHz MVS0) with 4 MiB output buffer, passing real 3840x2160@60fps H.264 High@5.2 playback (dpb=10/12591104, opb=8/12533760, smmu=0, err=0x0, VT_DIRECT 2170/2175=99.77%, 113.1 fps, CRC32 0xe5e1e667 zero green frames)."]
 completion = ["120 Hz display, backlight sleep/wake, H.264/HEVC HW decode, Camera Phase 1/2 capture, and C5/C6 CMIOExtension registration all verified on device."]
 limits = ["C7 Camera.app built-in device binding/photo save and 60fps/4K60 user video acceptance remain open in ISSUES.md."]
 next_action = ["Investigate _updateCMIOExtensionDevices and cs_getBackingsForBuiltInAndExternalCameras on 21H461 for Camera.app built-in front camera binding (#22)."]
+
+[[area.evidence]]
+kind = "device"
+reference = "docs/2026-12-31-4k-wave3-dfps-auto-coldstart-4k60-observation.md"
+command = "COM4 dfps && COM4 venus && COM4 snap"
+revision = "cd97381d3f05a73ebce63a6dda6eedf137607ec2"
+result = "Wave 3 (174.08 MiB): DFPS auto to60=47/to120=46 rb=0 (60.00/120.02 Hz, -84 vs -119 mA); 4K60 H.264 High@5.2 OPP3 444 MHz opb=8/12533760 smmu=0 err=0x0 VT_DIRECT 2170/2175=99.77% 113.1fps CRC32=0xe5e1e667."
 
 [[area.evidence]]
 kind = "device"
@@ -270,10 +277,17 @@ components = ["ArmDTPlatform"]
 inputs = ["PM8150B PD PHY", "BQ25970 charge pump", "AppleSmartBattery", "PerfPowerServices"]
 configuration = ["Battery safety cutoff 25%", "SPMI v5 INTID 513", "Auto-lock/wake", "PD PHY INT_EN_SET"]
 procedure = ["Expose native AppleSmartBattery telemetry, handle PM8150B USB-C/PD interrupts, auto-lock screen timeout, and power-button wake."]
-findings = ["Device reports accurate SOC/voltage/current/temperature (BATT 100% 4463 mV), charges steadily while sleeping (+280 mA avg), and wakes reliably.", "Wave 3 (#40) adds 6-tier smooth thermal with 500ms +/-1 OPP GPU glider, EnumaSchedPolicy.h, and EnumaCpuFreq heavy_framing; idle Prime drops from 3187 MHz to 844..960 MHz (CPU ~12C cooler, GPU ~8C cooler, 25/25 TSENS valid)."]
+findings = ["Device reports accurate SOC/voltage/current/temperature (BATT 100% 4463 mV), charges steadily while sleeping (+280 mA avg), and wakes reliably.", "Wave 3 (#40) adds 6-tier smooth thermal with 500ms +/-1 OPP GPU glider, EnumaSchedPolicy.h, and EnumaCpuFreq heavy_framing; idle Prime drops from 3187 MHz to 844..960 MHz (CPU ~12C cooler, GPU ~8C cooler, 25/25 TSENS valid).", "Wave 3 (#66) tuned Thermal L1/L2 (78/73C, 82/77C), launch_boost renewal (u2_pm>=850), launch_boost compute_burst hold, and enuma-ap-seq=1 (VM_BEHAVIOR_SEQUENTIAL) + enuma_fp_cs_us timing, reverting negative-gain 64K FairPlay prefill to 32K; Douyin BOOT2 cold start dropped 13.53s -> 11.79s (-12.9%), 8-swipe reached 106.9 fps (jank33=1), and r3 BOOT1/BOOT2 ran th=0 isolating fault_us=3.41-4.41s, cs_us=0.20s, dec_us=0.14s, non-FairPlay=8.81-8.87s.", "#20 PD 3.0 9V OVP & fast-replug fix: decoupled PMIC_USBIN_ADAPTER_ALLOW (0x60=0x03 5V_TO_9V, never 12V) from HVDCP_AUTO with write+readback enforcement before any >5V Fixed/PPS RDO (safe 5V fallback on failure), added enuma_pd_replug_fsm (1-tick reset on wall adapters for <3s replug, 2-tick debounce on PC USB), cleared RX_ACKNOWLEDGE on disable, and exposed read-only allow/il/opt1/settled/ov/uv/susp diagnostics on COM4 BATT_SMB5 (verified live on PC USB: allow=0x03 il=0x00 opt1=0x18 ov=0 uv=0 susp=0, BATT_PD tx=0 rx=0 irq=0x00)."]
 completion = ["Battery telemetry, auto-lock/wake, charging safety gates, and thermal monitoring are verified on device."]
 limits = ["Physical PPS/Xiaomi proprietary fast-charge adapter verification remains open in ISSUES.md #20."]
 next_action = ["Collect user AnTuTu/Geekbench/3DMark baseline and wire tg-iso/sched-prim leaf objects if needed."]
+
+[[area.evidence]]
+kind = "device"
+reference = "docs/2026-12-31-4k-wave3-dfps-auto-coldstart-4k60-observation.md"
+command = "COM4 prof && COM4 dfps && COM4 batt"
+revision = "fd5e5e0c3941444a9b88d0bbb182c3bc51255a2d"
+result = "BOOT2 Douyin cold start best 11.79s (-12.9% vs 13.53s), 8-swipe 106.9fps jank33=1; r3 BOOT1/BOOT2 th=0: fault_us=3.41-4.41s, cs_us=0.20s, dec_us=0.14s, non-FP=8.81-8.87s, VT_DIRECT 100%."
 
 [[area.evidence]]
 kind = "device"
@@ -341,17 +355,17 @@ id = "cellular"
 status = "device-verified"
 paths = ["package/baseband/*"]
 components = []
-inputs = ["SDX55M PCIe2", "Sdx55Mhi.c", "Sdx55Rmtfs.c", "Sdx55QmiLoc.c"]
-configuration = ["enuma-baseband=0 (opt-in disabled by default)"]
-procedure = ["Bring up SDX55M via PMX55 HARD_RESET + Sahara/MHI/AMSS M0 + QRTR v2 and verify 9/9 QMI services + GNSS probe on device."]
-findings = ["On-device SDX55M reaches AMSS M0 on attempt 0 (retry=0) after CB7 coherent DMA fix (kIOMapDefaultCache + MAIR0=0x000044FF + dsb sy), with IPCR split ERs (OUT=ER4, IN=ER2), 9/9 QMI services online (ch=0x1ff, qrtr_ok=67..68/bad=0), MHI IP_HW0 chan 100/101 ready (ip_hw0=1/0), and sanitized QMI DMS/NAS/SIM probes; default boot keeps enuma-baseband=0 to save power."]
-completion = ["Opt-in SDX55M AMSS M0, Sahara retry FSM, coherent CB7 DMA, split IPCR ERs, IP_HW0 QMAP data plane, 9/9 QMI services, and host ASan+UBSan suites verified."]
-limits = ["SDX55M AMSS reports valid DMS_OP_MODE=5 (SHUTTING_DOWN) within 115-117 ms of entering M0 (m1=0 m2=0, ap2m=0x3c0/3, ER4 TX_COMP active) and cleanly drops MDM2AP_STATUS + PCIe2 link 14-16 s later; outdoor GNSS fix=1 and live SIM registration remain open in ISSUES.md #23."]
-next_action = ["Investigate why SDX55M boots into DMS_OP_MODE=5 (RMTFS/EFS/handshake) and capture raw 44B ch_c[20] context for rp=0x400000001."]
+inputs = ["SDX55M PCIe2", "Sdx55Mhi.c", "Sdx55Rmtfs.c", "Sdx55QmiLoc.c", "Sdx55QmiWms.c", "EnumaBbPdp.cpp", "EnumaCommCenterBridge.cpp", "EnumaCommCenterPdp.cpp"]
+configuration = ["enuma-baseband=1 enuma-bb-cc=1 (active baseband verification baseline; Mav20 removed)"]
+procedure = ["Bring up SDX55M via PMX55 HARD_RESET + Sahara/MHI/AMSS M0 + TFTP + QRTR v2, run CommCenter Mav16 baseline with OEM IPv4v6 dual-stack fallback and dynamic 5G/4G status bar hook driven by hw.enuma_bb_rat."]
+findings = ["Stage 1 closed live (DMS 5->0 ONLINE, 5G NR SA nas_reg=1/1/12 & LTE nas_reg=1/1/8, 46 QMI services, GNSS zero regression). Stage 2 closed live on both standalone pdp_ip0 and CommCenter OEM IPv4v6 dual-stack (user speedtest: IPv6 318.67 Mbps DL / 25.72 Mbps UL at 55.0 ms / 5.77 ms jitter; IPv4 203.48 Mbps DL / 22.02 Mbps UL at 32.0 ms / 7.70 ms jitter; Safari and Bilibili HD working). Stage 3A CommCenter integration closed live on Mav16 (J121AP / iPad7,2) with dynamic 5G/4G status bar icon via libenuma_bb_sb_hook.dylib + read-only sysctl hw.enuma_bb_rat (rat=12/478, p=10, zero disk I/O, zero SpringBoard crashes; user confirmed 5G icon). Stage 4 WMS initialization verified (COM4 wms: 0x38/0x5c/0x5d/0x43 all e0, product/sms=1 enabled with zero crashes)."]
+completion = ["5G NR SA registration, OEM IPv4v6 dual-stack high-speed data plane (Safari + Bilibili HD), dynamic kernel-RAT-driven 5G/4G status bar icon, COM4 wms diagnostic command, and host ASan+UBSan suites (PASS=39 FAIL=0) verified."]
+limits = ["5G SA SMS requires secondary QMAP mux pdp_ip1 (ims APN) + IPsec ESP + SIP IMS registration for SMS (COM4 wms=9/14 unchanged on incoming MT test SMS). Personal Hotspot requires CarrierBundle entitlement unlock plus QCA6390 ath11k ap1 SoftAP (WMI_VDEV_TYPE_AP) and pdp_ip0<->ap1 NAT forwarding (not yet implemented)."]
+next_action = ["Implement secondary QMAP mux pdp_ip1 IMS registration for 5G SA SMS and QCA6390 ap1 SoftAP + NAT forwarding for Personal Hotspot; restore enuma-baseband=0 once full baseband verification completes."]
 
 [[area.evidence]]
 kind = "device"
-reference = "docs/baseband-sdx55m-phase3-20261230-observation.md"
-command = "COM4 bb && COM4 gnss && COM4 bb online"
-revision = "005d58a0d82ad8b286d66c327d93c2243d923a89"
-result = "v5-v9 opt-in enuma-bb=1: BB st=8 rc=0 ee=2 mst=2 rdy=1 simg=12 retry=0 ch=0x1ff ip_hw0=1/0; v9 timeline proves m1=0 m2=0 ap2m=0x3c0/3 dmst=41616..41669 op=5 (SHUTTING_DOWN) -> t=55.8..57.8s g_st=0 elbi=0x5101 ltssm=0x905."
+reference = "docs/2027-01-02-4k-baseband-5g-dualstack-statusbar-observation.md"
+command = "COM4 bb && COM4 wms && COM4 status && COM4 batt"
+revision = "a81be1ef97f0c40d770d2184e846fe913609540e"
+result = "Live on enuma (<serial>, zero PII): 5G NR SA nas=1/12, IPv6 318.67/25.72 Mbps & IPv4 203.48/22.02 Mbps (Safari+Bilibili HD OK), dynamic 5G status bar hook rat=12/478 p=10 (user confirmed 5G, SpringBoard 0 crash, GPU lvl=1), COM4 wms 0x38/0x5c/0x5d/0x43 all e0 (wms=9/14)."

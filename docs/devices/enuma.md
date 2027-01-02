@@ -6,7 +6,7 @@
 
 Xiaomi Pad 5 Pro 5G \(enuma, SM8250-AC / Snapdragon 870\) running iPadOS 17.7.11 \(21H461, arm64, 4 KiB page\) with persistent UFS 3.1 root, 120 Hz DPU+UBWC4, NativeMetal Adreno 650, QCA6390 Wi-Fi/BT, 8x CS35L41 audio, NT36523 touch, SLPI sensors, Venus HW decode, App Store/iCloud, and Camera Phase 1/2 capture.
 
-Source record: [porting.toml](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/porting.toml), `635fed96f9e6b965b16f505488280d8503273266`.
+Source record: [porting.toml](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/porting.toml), `a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf`.
 
 This page is generated from the device record.
 
@@ -70,7 +70,7 @@ Components: `XnuPrelink`.
 
 ### Evidence {#configuration-evidence}
 
-- `device`: [Current 21H461 UFS boot image \(174.09 MiB\) verified end-to-end on enuma hardware.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [Current 21H461 UFS boot image \(174.09 MiB\) verified end-to-end on enuma hardware.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>python3 scripts/porting-record.py check --device /mnt/d/Code/PortingiOS/enuma/UniXNU-enuma</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## Firmware and boot {#firmware}
@@ -112,7 +112,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `device`: [Booted cleanly via DarwinBoot into iPadOS 17.7.11 desktop with zero firmware faults.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
+- `device`: [Booted cleanly via DarwinBoot into iPadOS 17.7.11 desktop with zero firmware faults.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
   Command: <code>fastboot -s &lt;serial&gt; boot out/current/bootimg-0.bin</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## CPU and interrupts {#cpu}
@@ -155,7 +155,7 @@ Components: `ArmCpu`, `ArmDTPlatform`.
 
 ### Evidence {#cpu-evidence}
 
-- `device`: [Stable 8-core execution over 34-minute run \(7,724 flips, 2 expected boot crashes, 0 runtime crashes\).](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
+- `device`: [Stable 8-core execution over 34-minute run \(7,724 flips, 2 expected boot crashes, 0 runtime crashes\).](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
   Command: <code>python scripts/enuma_autotest.py</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## Memory and DMA {#memory}
@@ -199,7 +199,7 @@ Components: `ArmDTPlatform`, `SoftwareAES`.
 
 ### Evidence {#memory-evidence}
 
-- `device`: [pg=4096 comp\_pool=7511998464 thr=200/80 free\_tgt=8000; avail=5.04-5.12 GiB during video stress.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [pg=4096 comp\_pool=7511998464 thr=200/80 free\_tgt=8000; avail=5.04-5.12 GiB during video stress.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>COM4 vm</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## Storage and root {#storage}
@@ -243,11 +243,11 @@ Components: `ShengUfs`, `RamBlock`, `VirtioMmioBlock`, `VerifiedRoot`.
 
 ### Evidence {#storage-evidence}
 
-- `device`: [UFS\_LINK mask=0x1f txG=3 rxG=3 lanes=2 hs=2 wb=0 ia=0x0; UFS\_ASYNC en=1 r=341560/293084 w=33749/8188 err=0 pk=31 sense=0x0 irq/op=0.946/0.920; seq1=601.1MB/s.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/wave2-3-ufs-pso-boot-cam-20261229-observation.md)
+- `device`: [UFS\_LINK mask=0x1f txG=3 rxG=3 lanes=2 hs=2 wb=0 ia=0x0; UFS\_ASYNC en=1 r=341560/293084 w=33749/8188 err=0 pk=31 sense=0x0 irq/op=0.946/0.920; seq1=601.1MB/s.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/wave2-3-ufs-pso-boot-cam-20261229-observation.md)
   Command: <code>COM4 ufs &amp;&amp; COM4 ufs-bench</code>. Revision: `31e6c1734e4cb02ebfd89fc57374657b7270a516`.
-- `device`: [UFS zc=1383/31 sense=0x0 with zero I/O errors across multi-app playback.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [UFS zc=1383/31 sense=0x0 with zero I/O errors across multi-app playback.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>COM4 ufs</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
-- `device`: [UFS hci=0x300 hw=0x40020000 fua=0 s35=389/0 sense=0x0 rv=1180/550 zc=54172/31 pk=4 irq=1/51845 slp=5820 pkb=7 wzc=13783 bnc=1.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/wave2-ufs-async-20261228-observation.md)
+- `device`: [UFS hci=0x300 hw=0x40020000 fua=0 s35=389/0 sense=0x0 rv=1180/550 zc=54172/31 pk=4 irq=1/51845 slp=5820 pkb=7 wzc=13783 bnc=1.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/wave2-ufs-async-20261228-observation.md)
   Command: <code>COM4 status</code>. Revision: `b26a3189c84889f71f940f800835900fa0c064a5`.
 
 ## Display {#display}
@@ -280,6 +280,7 @@ Components: `ArmDTPlatform`.
 - Zero DPU misses \(mfail=0, fmt0/fmt1=0xfa0000\); cold-start Bilibili HD plays 900/900 frames at 30 fps with zero green frames; Camera Phase 2 captures real OV8856 RAW10 frames \(pkts=1234, ecc=0, crc=0, bytes=2467008, fsr=0x0\); Camera C5 EnumaCamera IOUserClient and C6 enuma-camerad CMIOExtension are connected by mediaserverd on device \(r0=0x1f\).
 - Wave 3 C7 enuma\_cam\_hook.dylib verified on unlocked device: CAM\_C5 svc=1 ops=0x01020002 st=0 seq=0 r0..3=0x1f,0x0,0x0,0x0 r4..7=0x23,0x0,0x0,0x1 \(IOServiceOpen rc=0, BWFigCaptureDeviceVendor loaded, \_handleCMIOExtensionDevicesChangedNotification: hooked\).
 - Wave 1 \(\#52\) fixed lock/unlock 120 Hz Apple Logo flicker via idempotent enumaUbwcStore, native\_adreno\_ensure\_ubwc\_companion, slot eviction cleanup, and clearBootFramebufferOnce \(25/25 host C tests ASan+UBSan PASS; 5x lock/unlock + 12 home swipes keep map=6, boot=2, all 3 slots +0x14000 UBWC offset, mfail=0, GPU\_REC n=0, CRASH=2\).
+- Wave 3 \(\#34, \#31\) hardened DFPS concurrency \(atomic init\_state + faulted fail-closed -5\) and wired enuma\_dfps\_auto\_tick\(\) with 10 Hz heartbeat filtering \(auto to60=47/to120=46, rb=0, exact 60.00/120.02 Hz, video hold 120 Hz, static -84 vs -119 mA &amp; -11 mA steady\); Venus defaults to OPP3 \(444 MHz MVS0\) with 4 MiB output buffer, passing real 3840x2160@60fps H.264 High@5.2 playback \(dpb=10/12591104, opb=8/12533760, smmu=0, err=0x0, VT\_DIRECT 2170/2175=99.77%, 113.1 fps, CRC32 0xe5e1e667 zero green frames\).
 
 ### Completion criteria {#display-completion}
 
@@ -295,11 +296,13 @@ Components: `ArmDTPlatform`.
 
 ### Evidence {#display-evidence}
 
-- `device`: [flips 411-&gt;1457, map=6, boot=2, slots 0xca014000/0xcc014000/0xce014000 \(+0x14000 UBWC\), fmt0/fmt1=0xfa0000, mfail=0, GPU\_REC n=0, CRASH=2.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/wave1-display-flicker-landscape-20261229-observation.md)
+- `device`: [Wave 3 \(174.08 MiB\): DFPS auto to60=47/to120=46 rb=0 \(60.00/120.02 Hz, -84 vs -119 mA\); 4K60 H.264 High@5.2 OPP3 444 MHz opb=8/12533760 smmu=0 err=0x0 VT\_DIRECT 2170/2175=99.77% 113.1fps CRC32=0xe5e1e667.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/2026-12-31-4k-wave3-dfps-auto-coldstart-4k60-observation.md)
+  Command: <code>COM4 dfps &amp;&amp; COM4 venus &amp;&amp; COM4 snap</code>. Revision: `cd97381d3f05a73ebce63a6dda6eedf137607ec2`.
+- `device`: [flips 411-&gt;1457, map=6, boot=2, slots 0xca014000/0xcc014000/0xce014000 \(+0x14000 UBWC\), fmt0/fmt1=0xfa0000, mfail=0, GPU\_REC n=0, CRASH=2.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/wave1-display-flicker-landscape-20261229-observation.md)
   Command: <code>COM4 dpu (5x lock/unlock + 12 home swipes)</code>. Revision: `62fd2a6652eda42ac10b6b94d1cf05dcadecb417`.
-- `device`: [CAM st=6 front=0x885a rear=0x565043 bytes=2465856 fsr=0x0; CAM\_C5 svc=1 r0..3=0x1f,0x0,0x0,0x0 r4..7=0x23,0x0,0x0,0x1.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/wave3-thermal-sched-cam-c7-20261228-observation.md)
+- `device`: [CAM st=6 front=0x885a rear=0x565043 bytes=2465856 fsr=0x0; CAM\_C5 svc=1 r0..3=0x1f,0x0,0x0,0x0 r4..7=0x23,0x0,0x0,0x1.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/wave3-thermal-sched-cam-c7-20261228-observation.md)
   Command: <code>COM4 cam</code>. Revision: `c774355d81bf920243c8b6de24cc5e3618cd81b1`.
-- `device`: [Zero green frames \(900/900\), DISP\_SWAP dir9=2034 sw=2035, CAM\_CAP st=7 pkts=1234 ecc=0 crc=0 bytes=2466624 fsr=0x0.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [Zero green frames \(900/900\), DISP\_SWAP dir9=2034 sw=2035, CAM\_CAP st=7 pkts=1234 ecc=0 crc=0 bytes=2466624 fsr=0x0.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>COM4 cam &amp;&amp; COM4 dpu</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## Input {#input}
@@ -345,7 +348,7 @@ Components: `ArmDTPlatform`.
 
 ### Evidence {#input-evidence}
 
-- `device`: [SENSOR st=11 PROX hid=1/0 mode=0; ORIENT\_OK 1/3/auto rc=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
+- `device`: [SENSOR st=11 PROX hid=1/0 mode=0; ORIENT\_OK 1/3/auto rc=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
   Command: <code>COM4 sensor &amp;&amp; COM4 orient 1</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## GPU {#gpu}
@@ -395,15 +398,15 @@ Components: `ArmDTPlatform`.
 
 ### Evidence {#gpu-evidence}
 
-- `device`: [NativeMetal edba70a \(pso-v2 enabled\): Boot \#1 GPU\_REC n=0 GPU\_JOB n=1096 long=0 max=5678; Boot \#2 GPU\_REC n=0 rbbm=0x1 GPU\_JOB n=230 long=0 max=6794 flips=205 mfail=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/wave2-3-ufs-pso-boot-cam-20261229-observation.md)
+- `device`: [NativeMetal edba70a \(pso-v2 enabled\): Boot \#1 GPU\_REC n=0 GPU\_JOB n=1096 long=0 max=5678; Boot \#2 GPU\_REC n=0 rbbm=0x1 GPU\_JOB n=230 long=0 max=6794 flips=205 mfail=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/wave2-3-ufs-pso-boot-cam-20261229-observation.md)
   Command: <code>COM4 gpu (2/2 consecutive cold boots)</code>. Revision: `31e6c1734e4cb02ebfd89fc57374657b7270a516`.
-- `device`: [NativeMetal 4f24e00 \(CDHash=6eae9ecacfeb0e45a5fed55197031e5d86e0a2a8, bootimg 174.09 MiB\): orient 3 VIG0=0xca014000, map=6, mfail=0, fmt0/fmt1=0xfa0000, GPU\_REC n=0, CRASH=2 \(visual pixel check pending human eye\).](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/wave1-display-flicker-landscape-20261229-observation.md)
+- `device`: [NativeMetal 4f24e00 \(CDHash=6eae9ecacfeb0e45a5fed55197031e5d86e0a2a8, bootimg 174.09 MiB\): orient 3 VIG0=0xca014000, map=6, mfail=0, fmt0/fmt1=0xfa0000, GPU\_REC n=0, CRASH=2 \(visual pixel check pending human eye\).](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/wave1-display-flicker-landscape-20261229-observation.md)
   Command: <code>COM4 orient 3 &amp;&amp; COM4 dpu</code>. Revision: `62fd2a6652eda42ac10b6b94d1cf05dcadecb417`.
-- `device`: [L1\_1st 119.9 fps p50=8.33ms j16=0 j33=0; GPU\_REC=0 fsr=0x400 GPU\_MEM credit\_ok=2156 err=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
+- `device`: [L1\_1st 119.9 fps p50=8.33ms j16=0 j33=0; GPU\_REC=0 fsr=0x400 GPU\_MEM credit\_ok=2156 err=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/goal-120hz-ufs-bt-prox-20261228-observation.md)
   Command: <code>python scripts/enuma_autotest.py</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
-- `device`: [enuma-ufs-ia=0 irq/op=0.94 \(zc=30589/irq=28870\); UFS\_BENCH ok=1 seq1=520.1MB/s seq8=678.0MB/s r4k1=12380IOPS\(80us\) r4k16=70495IOPS\(275.3MB/s\); boot COM4\_READY=22.6-29.8s FLIP\_4=72.9s.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/wave1-3-20261228-observation.md)
+- `device`: [enuma-ufs-ia=0 irq/op=0.94 \(zc=30589/irq=28870\); UFS\_BENCH ok=1 seq1=520.1MB/s seq8=678.0MB/s r4k1=12380IOPS\(80us\) r4k16=70495IOPS\(275.3MB/s\); boot COM4\_READY=22.6-29.8s FLIP\_4=72.9s.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/wave1-3-20261228-observation.md)
   Command: <code>COM4 ufs-bench &amp;&amp; COM4 boot-timing</code>. Revision: `1326afaa8b95544e80293d94dbf4f7ecebad520b`.
-- `device`: [NativeMetal 6fef6f2 pm4\_a650\_test PASS; App Store static screenshot colors restored \(user-confirmed\); GPU err=0 rc=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/wave1-ycbcr-swizzle-20261228-observation.md)
+- `device`: [NativeMetal 6fef6f2 pm4\_a650\_test PASS; App Store static screenshot colors restored \(user-confirmed\); GPU err=0 rc=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/wave1-ycbcr-swizzle-20261228-observation.md)
   Command: <code>fastboot boot out/current/bootimg-0.bin</code>. Revision: `53b3d64fdd64e035920cda2949bf5ed437bef645`.
 
 ## Network {#network}
@@ -446,7 +449,7 @@ Components: `ArmDTPlatform`.
 
 ### Evidence {#network-evidence}
 
-- `device`: [BT st=2 drop=0; Wi-Fi active with cb6\_fsr=0x400 and zero packet drops.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [BT st=2 drop=0; Wi-Fi active with cb6\_fsr=0x400 and zero packet drops.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>COM4 bt &amp;&amp; COM4 wifi</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## Audio {#audio}
@@ -489,7 +492,7 @@ Components: `ArmDTPlatform`.
 
 ### Evidence {#audio-evidence}
 
-- `device`: [AUDIO 8/8 HALO active with zero amp faults during multi-app video playback.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [AUDIO 8/8 HALO active with zero amp faults during multi-app video playback.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>COM4 audio</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## Power {#power}
@@ -520,6 +523,8 @@ Components: `ArmDTPlatform`.
 
 - Device reports accurate SOC/voltage/current/temperature \(BATT 100% 4463 mV\), charges steadily while sleeping \(+280 mA avg\), and wakes reliably.
 - Wave 3 \(\#40\) adds 6-tier smooth thermal with 500ms +/-1 OPP GPU glider, EnumaSchedPolicy.h, and EnumaCpuFreq heavy\_framing; idle Prime drops from 3187 MHz to 844..960 MHz \(CPU \~12C cooler, GPU \~8C cooler, 25/25 TSENS valid\).
+- Wave 3 \(\#66\) tuned Thermal L1/L2 \(78/73C, 82/77C\), launch\_boost renewal \(u2\_pm&gt;=850\), launch\_boost compute\_burst hold, and enuma-ap-seq=1 \(VM\_BEHAVIOR\_SEQUENTIAL\) + enuma\_fp\_cs\_us timing, reverting negative-gain 64K FairPlay prefill to 32K; Douyin BOOT2 cold start dropped 13.53s -&gt; 11.79s \(-12.9%\), 8-swipe reached 106.9 fps \(jank33=1\), and r3 BOOT1/BOOT2 ran th=0 isolating fault\_us=3.41-4.41s, cs\_us=0.20s, dec\_us=0.14s, non-FairPlay=8.81-8.87s.
+- \#20 PD 3.0 9V OVP &amp; fast-replug fix: decoupled PMIC\_USBIN\_ADAPTER\_ALLOW \(0x60=0x03 5V\_TO\_9V, never 12V\) from HVDCP\_AUTO with write+readback enforcement before any &gt;5V Fixed/PPS RDO \(safe 5V fallback on failure\), added enuma\_pd\_replug\_fsm \(1-tick reset on wall adapters for &lt;3s replug, 2-tick debounce on PC USB\), cleared RX\_ACKNOWLEDGE on disable, and exposed read-only allow/il/opt1/settled/ov/uv/susp diagnostics on COM4 BATT\_SMB5 \(verified live on PC USB: allow=0x03 il=0x00 opt1=0x18 ov=0 uv=0 susp=0, BATT\_PD tx=0 rx=0 irq=0x00\).
 
 ### Completion criteria {#power-completion}
 
@@ -535,9 +540,11 @@ Components: `ArmDTPlatform`.
 
 ### Evidence {#power-evidence}
 
-- `device`: [Wave 1 \(174.08 MiB\): 32K kernel stack, gpu-binding diag=0, stripped -v/serial=3, Venus 192B probe dc civac, DDR 960ms hold \(votes=4 active=0\), Wi-Fi 564+throttle=2, idle GPU lvl=1 m\_ma=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/4k-perf-proving-ground-wave1-20261230-observation.md)
+- `device`: [BOOT2 Douyin cold start best 11.79s \(-12.9% vs 13.53s\), 8-swipe 106.9fps jank33=1; r3 BOOT1/BOOT2 th=0: fault\_us=3.41-4.41s, cs\_us=0.20s, dec\_us=0.14s, non-FP=8.81-8.87s, VT\_DIRECT 100%.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/2026-12-31-4k-wave3-dfps-auto-coldstart-4k60-observation.md)
+  Command: <code>COM4 prof &amp;&amp; COM4 dfps &amp;&amp; COM4 batt</code>. Revision: `fd5e5e0c3941444a9b88d0bbb182c3bc51255a2d`.
+- `device`: [Wave 1 \(174.08 MiB\): 32K kernel stack, gpu-binding diag=0, stripped -v/serial=3, Venus 192B probe dc civac, DDR 960ms hold \(votes=4 active=0\), Wi-Fi 564+throttle=2, idle GPU lvl=1 m\_ma=0.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/4k-perf-proving-ground-wave1-20261230-observation.md)
   Command: <code>COM4 prof &amp;&amp; COM4 status &amp;&amp; COM4 batt</code>. Revision: `7f0a14f6653d342c57292241f87533f838df07ab`.
-- `device`: [TEMP active=1 th=0 v0=0xffff v1=0x1ff; idle CPU=1075/710..1056/844..960 L3=1017 T=36/32/26; BATT 100% 0 mA.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/wave3-thermal-sched-cam-c7-20261228-observation.md)
+- `device`: [TEMP active=1 th=0 v0=0xffff v1=0x1ff; idle CPU=1075/710..1056/844..960 L3=1017 T=36/32/26; BATT 100% 0 mA.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/wave3-thermal-sched-cam-c7-20261228-observation.md)
   Command: <code>COM4 temp</code>. Revision: `3b3f0fb957020e7591bc7f657067292f7247a879`.
 
 ## Image assembly {#packaging}
@@ -581,9 +588,9 @@ Components: `XnuPrelink`, `DarwinBoot`.
 
 ### Evidence {#packaging-evidence}
 
-- `device`: [out/current/bootimg-0.bin = 174.09 MiB \(&lt;= 176 MiB\) booted cleanly to desktop.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [out/current/bootimg-0.bin = 174.09 MiB \(&lt;= 176 MiB\) booted cleanly to desktop.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>ls -lh out/current/bootimg-0.bin</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
-- `host`: [28/28 host C11 ASan+UBSan unit tests pass with -Wall -Wextra -Werror \(incl. test\_cs4k\_cache, test\_ubwc\_slots, test\_ufs\_queue, test\_camera, test\_baseband, test\_gnss\_loc\).](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/scripts/run_host_c_tests.sh)
+- `host`: [28/28 host C11 ASan+UBSan unit tests pass with -Wall -Wextra -Werror \(incl. test\_cs4k\_cache, test\_ubwc\_slots, test\_ufs\_queue, test\_camera, test\_baseband, test\_gnss\_loc\).](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/scripts/run_host_c_tests.sh)
   Command: <code>bash scripts/run_host_c_tests.sh</code>. Revision: `7f0a14f6653d342c57292241f87533f838df07ab`.
 
 ## Diagnostics {#diagnostics}
@@ -625,7 +632,7 @@ Components: `ArmDTPlatform`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `device`: [All read-only diagnostic commands responsive with zero crashes.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/goal-bili-4k-camera-20261228-observation.md)
+- `device`: [All read-only diagnostic commands responsive with zero crashes.](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/goal-bili-4k-camera-20261228-observation.md)
   Command: <code>COM4 gpu &amp;&amp; COM4 vm &amp;&amp; COM4 cam</code>. Revision: `c65cbf475d64a500cfbbf7db89c17fe5e486da11`.
 
 ## cellular {#cellular}
@@ -638,34 +645,38 @@ Components: `ArmDTPlatform`.
 - Sdx55Mhi.c
 - Sdx55Rmtfs.c
 - Sdx55QmiLoc.c
+- Sdx55QmiWms.c
+- EnumaBbPdp.cpp
+- EnumaCommCenterBridge.cpp
+- EnumaCommCenterPdp.cpp
 
 ### Configuration {#cellular-configuration}
 
-- enuma-baseband=0 \(opt-in disabled by default\)
+- enuma-baseband=1 enuma-bb-cc=1 \(active baseband verification baseline; Mav20 removed\)
 
 ### Procedure {#cellular-procedure}
 
-- Bring up SDX55M via PMX55 HARD\_RESET + Sahara/MHI/AMSS M0 + QRTR v2 and verify 9/9 QMI services + GNSS probe on device.
+- Bring up SDX55M via PMX55 HARD\_RESET + Sahara/MHI/AMSS M0 + TFTP + QRTR v2, run CommCenter Mav16 baseline with OEM IPv4v6 dual-stack fallback and dynamic 5G/4G status bar hook driven by hw.enuma\_bb\_rat.
 
 ### Development findings {#cellular-findings}
 
-- On-device SDX55M reaches AMSS M0 on attempt 0 \(retry=0\) after CB7 coherent DMA fix \(kIOMapDefaultCache + MAIR0=0x000044FF + dsb sy\), with IPCR split ERs \(OUT=ER4, IN=ER2\), 9/9 QMI services online \(ch=0x1ff, qrtr\_ok=67..68/bad=0\), MHI IP\_HW0 chan 100/101 ready \(ip\_hw0=1/0\), and sanitized QMI DMS/NAS/SIM probes; default boot keeps enuma-baseband=0 to save power.
+- Stage 1 closed live \(DMS 5-&gt;0 ONLINE, 5G NR SA nas\_reg=1/1/12 &amp; LTE nas\_reg=1/1/8, 46 QMI services, GNSS zero regression\). Stage 2 closed live on both standalone pdp\_ip0 and CommCenter OEM IPv4v6 dual-stack \(user speedtest: IPv6 318.67 Mbps DL / 25.72 Mbps UL at 55.0 ms / 5.77 ms jitter; IPv4 203.48 Mbps DL / 22.02 Mbps UL at 32.0 ms / 7.70 ms jitter; Safari and Bilibili HD working\). Stage 3A CommCenter integration closed live on Mav16 \(J121AP / iPad7,2\) with dynamic 5G/4G status bar icon via libenuma\_bb\_sb\_hook.dylib + read-only sysctl hw.enuma\_bb\_rat \(rat=12/478, p=10, zero disk I/O, zero SpringBoard crashes; user confirmed 5G icon\). Stage 4 WMS initialization verified \(COM4 wms: 0x38/0x5c/0x5d/0x43 all e0, product/sms=1 enabled with zero crashes\).
 
 ### Completion criteria {#cellular-completion}
 
-- Opt-in SDX55M AMSS M0, Sahara retry FSM, coherent CB7 DMA, split IPCR ERs, IP\_HW0 QMAP data plane, 9/9 QMI services, and host ASan+UBSan suites verified.
+- 5G NR SA registration, OEM IPv4v6 dual-stack high-speed data plane \(Safari + Bilibili HD\), dynamic kernel-RAT-driven 5G/4G status bar icon, COM4 wms diagnostic command, and host ASan+UBSan suites \(PASS=39 FAIL=0\) verified.
 
 ### Current limits {#cellular-limits}
 
-- SDX55M AMSS reports valid DMS\_OP\_MODE=5 \(SHUTTING\_DOWN\) within 115-117 ms of entering M0 \(m1=0 m2=0, ap2m=0x3c0/3, ER4 TX\_COMP active\) and cleanly drops MDM2AP\_STATUS + PCIe2 link 14-16 s later; outdoor GNSS fix=1 and live SIM registration remain open in ISSUES.md \#23.
+- 5G SA SMS requires secondary QMAP mux pdp\_ip1 \(ims APN\) + IPsec ESP + SIP IMS registration for SMS \(COM4 wms=9/14 unchanged on incoming MT test SMS\). Personal Hotspot requires CarrierBundle entitlement unlock plus QCA6390 ath11k ap1 SoftAP \(WMI\_VDEV\_TYPE\_AP\) and pdp\_ip0&lt;-&gt;ap1 NAT forwarding \(not yet implemented\).
 
 ### Next action {#cellular-next_action}
 
-- Investigate why SDX55M boots into DMS\_OP\_MODE=5 \(RMTFS/EFS/handshake\) and capture raw 44B ch\_c\[20\] context for rp=0x400000001.
+- Implement secondary QMAP mux pdp\_ip1 IMS registration for 5G SA SMS and QCA6390 ap1 SoftAP + NAT forwarding for Personal Hotspot; restore enuma-baseband=0 once full baseband verification completes.
 
 ### Evidence {#cellular-evidence}
 
-- `device`: [v5-v9 opt-in enuma-bb=1: BB st=8 rc=0 ee=2 mst=2 rdy=1 simg=12 retry=0 ch=0x1ff ip\_hw0=1/0; v9 timeline proves m1=0 m2=0 ap2m=0x3c0/3 dmst=41616..41669 op=5 \(SHUTTING\_DOWN\) -&gt; t=55.8..57.8s g\_st=0 elbi=0x5101 ltssm=0x905.](https://github.com/wh1stl3/UniXNU-enuma/blob/635fed96f9e6b965b16f505488280d8503273266/docs/baseband-sdx55m-phase3-20261230-observation.md)
-  Command: <code>COM4 bb &amp;&amp; COM4 gnss &amp;&amp; COM4 bb online</code>. Revision: `005d58a0d82ad8b286d66c327d93c2243d923a89`.
+- `device`: [Live on enuma \(&lt;serial&gt;, zero PII\): 5G NR SA nas=1/12, IPv6 318.67/25.72 Mbps &amp; IPv4 203.48/22.02 Mbps \(Safari+Bilibili HD OK\), dynamic 5G status bar hook rat=12/478 p=10 \(user confirmed 5G, SpringBoard 0 crash, GPU lvl=1\), COM4 wms 0x38/0x5c/0x5d/0x43 all e0 \(wms=9/14\).](https://github.com/wh1stl3/UniXNU-enuma/blob/a74908d6133e19cf89f5bb66f710b8fc6b1ea5bf/docs/2027-01-02-4k-baseband-5g-dualstack-statusbar-observation.md)
+  Command: <code>COM4 bb &amp;&amp; COM4 wms &amp;&amp; COM4 status &amp;&amp; COM4 batt</code>. Revision: `a81be1ef97f0c40d770d2184e846fe913609540e`.
 
 </div>

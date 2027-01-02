@@ -34,6 +34,7 @@ evidence = [
   { kind = "source", reference = "board.toml", result = "AppleGameControllerPersonality is in the kernel collection: without it a paired DualSense had no driver (AppleUserHIDEventDriver start fail) and gamecontrollerd saw no gamepad." },
   { kind = "source", reference = "patches/xnu-12377/niobe-driver-segments.patch", result = "Our drivers' code, constants and data lie in segments of their own in the holes of left-out kexts; v682 boots with 1.8 MB instead of 2.5 KB left for kernel code" },
   { kind = "source", reference = "scripts/check-loader.py", result = "Runs DarwinBoot's ParseKernel on the host; names the line that refused the first v682 kernel" },
+  { kind = "source", reference = "patches/xnu-12377/niobe-slow-registers.patch", result = "A device register that answers after more than 0.625 ms is reported instead of a panic; v685 stopped once on a 900 us doorbell write. Booted since v686." },
 ]
 
 [[area]]
@@ -58,6 +59,8 @@ evidence = [
   { kind = "source", reference = "sources/QcomIris.patch", result = "VtHost keeps the device session open after a dfin: the host test scrubs through 24 pictures without a new session, where the 18th was dropped before." },
   { kind = "source", reference = "sources/QcomIris.patch", result = "Renewed for the change to VtHost.cpp; fetch.py builds the same tree." },
   { kind = "source", reference = "sources/XnuPrelink.patch", result = "Places __DRV_EXEC, __DRV_CONST and __DRV_DATA in the largest free run; fetch.py makes the recorded tree" },
+  { kind = "source", reference = "sources/Adreno830.patch", result = "Renewed for the lower clock at rest; the recorded tree is the one of the commit." },
+  { kind = "source", reference = "sources/Adreno830.patch", result = "Renewed: no trace lines for the planned power cycles; the recorded tree is the one of the commit." },
 ]
 
 [[area]]
@@ -81,6 +84,8 @@ evidence = [
   { kind = "source", reference = "package/AxrpuckCpuFreq.cpp", result = "While the display is black for want of use, the cores stay at 1.1 GHz and the memory votes are given back; on 2026-12-28 they went from 2707 to 1094 MHz and came back at the first movement." },
   { kind = "source", reference = "scripts/add-clock-fixups.py", result = "--earlier takes the clock table of an earlier add-on for a Mac without the volume of visionOS at hand; the table is byte for byte the one it had, and the Clock app shows a second as a second on images built so (v645 to v655)." },
   { kind = "source", reference = "scripts/add-clock-fixups.py", result = "Another single word: a step backwards in a film with uneven picture times (every recording of the puck's own) never returned, and mediaplaybackd ended itself after 10 s; Photos showed a crossed-out play sign. On v670 100 steps take 66 ms, seeks 70 to 150 ms, and dragging in Photos keeps playing (VIDEO_CODEC.md)." },
+  { kind = "source", reference = "package/AxrpuckCpuFreq.cpp", result = "At a long rest the cores run at 652 MHz and the L3 at 556 (v693, 2027-01-01)." },
+  { kind = "source", reference = "scripts/add-clock-fixups.py", result = "v703, 2027-01-02: six more words (the hands at a time) are found at their place and applied; the app that asks that way gets its hands" },
 ]
 
 [[area]]
@@ -149,7 +154,7 @@ evidence = [
 id = "display"
 status = "implemented"
 components = ["GopFramebuffer"]
-paths = ["scripts/build-axrpuck-royad.py", "package/AxrpuckDp.cpp", "package/AxrpuckDpIn*", "package/NiobeCamera*.h", "scripts/check-dpin-host.py", "package/AxrpuckAdsp.h", "package/AxrpuckDpMode.h", "package/AxrpuckLegacyCopy.h", "scripts/check-dpmode-host.py", "package/AxrpuckDisplay*.cpp", "package/AxrpuckDispfw.cpp", "package/AxrpuckAltmode.c", "package/AxrpuckI2c.cpp", "package/AxrpuckDashboard.cpp", "package/AxrpuckPst.cpp", "package/AxrpuckMsg.cpp", "package/AxrpuckScodec.cpp", "package/AxrpuckCcdrm.cpp", "scripts/build-axrpuck-legacy-display.py", "scripts/legacy-display-24A446.json", "scripts/inject-dylib.py", "xr/**"]
+paths = ["scripts/build-axrpuck-royad.py", "package/AxrpuckDp.cpp", "package/AxrpuckDpIn*", "package/NiobeCamera*.h", "scripts/check-dpin-host.py", "package/AxrpuckAdsp.h", "package/AxrpuckDpMode.h", "package/AxrpuckLegacyCopy.h", "scripts/check-dpmode-host.py", "package/AxrpuckDisplay*.cpp", "package/AxrpuckDispfw.cpp", "package/AxrpuckAltmode.c", "package/AxrpuckI2c.cpp", "package/AxrpuckDashboard.cpp", "package/AxrpuckPst.cpp", "package/AxrpuckMsg.cpp", "package/AxrpuckScodec.cpp", "package/AxrpuckCcdrm.cpp", "scripts/build-axrpuck-legacy-display.py", "scripts/legacy-display-24A446.json", "scripts/inject-dylib.py", "xr/**", "scripts/check-frames-host.py"]
 inputs = ["No panel. DisplayPort alt mode on USB-C port 0 (MDSS0, 2 lanes), HPD and pin assignment from the ADSP."]
 configuration = ["adsp=2 ucsi=1 dp=4: the DPU scans out over DisplayPort, 1920x1080 for a monitor or 3840x1200 side by side for the glasses (chosen from the EDID at start-up).", "The glasses run at 72 Hz; dp-hz=60 or 90 changes that. 72 and 90 Hz go out as YCbCr 4:2:2.", "On the glasses the DPU reads the compositor's surfaces itself (dp-direct=0 copies); on a monitor the CPU copies them."]
 procedure = ["Boot with adsp=2 ucsi=1 dp=4 and a DisplayPort sink on port 0."]
@@ -210,6 +215,9 @@ evidence = [
   { kind = "source", reference = "package/AxrpuckDpIn.cpp", result = "Writes of type 4 to kern.axrpuck_dpin are sound for the USB microphone at the other end; the view says whether it is there and whether it is recorded." },
   { kind = "source", reference = "package/AxrpuckDpInSound.cpp", result = "What a console plays on the emulated headset goes into the ring of the display's sound, so the app plays it the same way." },
   { kind = "source", reference = "package/AxrpuckDpIn.cpp", result = "dpin-console=1 gives a computer the controller, for tests without a console; off by default." },
+  { kind = "source", reference = "package/AxrpuckDp.cpp", result = "Replugging the glasses: with dp-replug=20 they were connected anew 21 times by software on 2027-01-01 (v693). 22 of 24 starts gave a picture, 10 of 10 with the USB3 PHY started again gave picture and USB. The AUX channel hangs at the first write after the training pattern in most starts; it is reset after 20 ms. In 2 of 24 starts the glasses left DisplayPort mode 1.3 s after the plug although the link had trained; why is not known, the port is then connected anew." },
+  { kind = "source", reference = "scripts/check-frames-host.py", result = "The frame counter shared with the compositor goes on over a display that left (v685); checked on the host." },
+  { kind = "source", reference = "package/AxrpuckDp.cpp", result = "The glasses sleep after 15 minutes without use (dp-sleep). Asleep they leave USB and DisplayPort. Tested on v697, 2027-01-01: put on they came back by themselves in about 10 s (user), for the first use of the puck after a new connection of the port in 7.5 s." },
 ]
 
 [[area]]
@@ -243,6 +251,7 @@ evidence = [
   { kind = "source", reference = "package/AxrpuckGlassesUsb.cpp", result = "kern.axrpuck_recorder: how many GPU jobs visionOS's recorder has handed in, for the compositor's pacing (xr/AxrpuckPace.h); read 72 times a second on v655." },
   { kind = "source", reference = "package/AxrpuckGlassesUsb.cpp", result = "The glasses' microphones (interface 11, 16 kHz, four channels): two microphones on each side, as they are. In a quiet room channels 1 and 2 correlated by 0.80, 3 and 4 by 0.89, the pairs by 0 to 0.3 (2026-12-31)." },
   { kind = "source", reference = "package/AxrpuckGlassesUsb.cpp", result = "The microphones' USB periods are 4 ms long: 663344 frames in 40 s on v680, none late, none odd." },
+  { kind = "source", reference = "package/AxrpuckGlassesUsb.cpp", result = "Glasses on a desk count as used only after 60 ms of turning, no longer after one sample: on v695 the rest ended three times with nobody using it, most likely from knocks at the desk." },
 ]
 
 [[area]]
@@ -268,6 +277,9 @@ evidence = [
   { kind = "source", reference = "scripts/build-axrpuck-gpu.py", result = "The DisplayPort input's two files are built into the board archive with the rest of the port's drivers; warnings are errors (v618 to v623)." },
   { kind = "source", reference = "sources/Adreno830.patch", result = "native_adreno_recorder_jobs counts the recorder's submissions (test_userclient). Its jobs on the interrupting ring were tried on v653: right times as well, but 2740 instead of 2080 switches in 10 s and the GPU 90 instead of 77 percent busy." },
   { kind = "source", reference = "scripts/axrpuck_segments.py", result = "Renames the sections of libAdreno830.a; 72 pictures a second, Wi-Fi, Bluetooth and the codec test ran from there on v682" },
+  { kind = "source", reference = "package/AxrpuckGpuBoard.cpp", result = "At a long rest the GPU runs at 318 instead of 576 MHz (v693, 2027-01-01)." },
+  { kind = "source", reference = "sources/Adreno830.patch", result = "With pagani-screenoff=2 the GPU is switched off between the pictures of a long rest: 738 cycles of 9 ms in one boot of v694 on 2027-01-01, no fault, 72 pictures a second again after the first movement. Not the default: whether it saves power is not measured." },
+  { kind = "source", reference = "host/tools/puck_nativemetal/visionos.txt", result = "v701, 2027-01-01: every program draws with NativeMetal; OpenVRLink with a full GPU kept the display at 72 pictures a second, with the old driver 54; Settings, Files, Freeform, Calendar, Safari, the keyboard, an environment with Dusklight seen" },
 ]
 
 [[area]]
@@ -284,6 +296,8 @@ limits = ["Ethernet was only tested at high speed.", "Wi-Fi and Bluetooth: see a
 next_action = ["Bring SuperSpeed back when the glasses restart."]
 evidence = [
   { kind = "source", reference = "package/AxrpuckUsbHost.cpp", result = "USB host bring-up on port 0, and attaching the glasses again when they went and do not come back." },
+  { kind = "source", reference = "package/AxrpuckUsbHost.cpp", result = "Time without glasses no longer counts as a failed USB start, so a replug does not cost a controller reset (v685)." },
+  { kind = "source", reference = "package/AxrpuckUsbHost.cpp", result = "After some plugs the SuperSpeed link never finishes its training. In 29 software replugs on v699 (2027-01-01) every picture that came after the USB3 PHY was started again had USB, 12 of 12; with the PHY left running 12 of 16. Warm resets of the port did not help, four of four. The connector is now reset after about 5 instead of 10 s, four times at most; sent to sleep and woken four times on v700 without needing it." },
 ]
 
 [[area]]
@@ -366,6 +380,8 @@ evidence = [
   { kind = "source", reference = "package/AxrpuckAdsp.cpp", result = "ADSP start and the RPMh votes for rails, bandwidth and memory speed. Also loads the video processor's firmware (PAS 9) and makes its memory votes; one SCM call at a time. In use together with the ADSP, the display and USB on 2026-12-26." },
   { kind = "source", reference = "package/AxrpuckFanCurve.h", result = "Starts at 42 C and reaches full speed at 66 C (was 48 and 78), at the user's wish: the case got very warm. Curve checked on the host by package/tests/fan_host.c; on the puck on 2026-12-28 it ran at full speed at 66 C and at 188 of 255 at 57 C." },
   { kind = "source", reference = "package/AxrpuckAdsp.cpp", result = "The DisplayPort input starts with the audio DSP's reports (v618 to v622). Nothing is switched before a program or the test argument asks for it; then the camera block's rails, clocks and its domain go on once, with Android's values, and stay on until the reset." },
+  { kind = "source", reference = "package/AxrpuckBattery.cpp", result = "A log line gives the average discharge in use, at rest, at a long rest and without glasses; built, no figures yet because it only counts without a charger." },
+  { kind = "source", reference = "package/AxrpuckBattery.cpp", result = "From the battery, cable out, 2027-01-01: 8.6 W in use, 5.5 at rest, 4.8 at a long rest, 2.9 with the glasses asleep, 2.8 without glasses (v694 and v697, one run of 10 to 15 minutes for each long rest). The GPU switched off between pictures saves 0.06 to 0.1 W of that." },
 ]
 
 [[area]]
@@ -421,6 +437,9 @@ evidence = [
   { kind = "source", reference = "userspace/dpin/app/shape.swift", result = "Parts of the computer's picture: 4:3, 21:9, 32:9 and side-by-side 3D with an eye each, looked at on v676 with the cycle build. The microphone button and the pointer in a cropped picture are not yet tried by hand." },
   { kind = "source", reference = "userspace/dpin/app/mic.swift", result = "Sound goes to the kernel as it comes, no longer every 10 ms; build.sh listen measures its age." },
   { kind = "source", reference = "userspace/dpin/app/main.swift", result = "build.sh listen writes its lines into the app's Documents, because the log has no cable while a controller has it." },
+  { kind = "source", reference = "userspace/glassesd/glassesd.mm", result = "glassesd starts again in place when the glasses go away, so launchd does not hold it back; the user confirmed on v687 that the hands come back after a replug." },
+  { kind = "source", reference = "userspace/glassesd/glassesd.mm", result = "Sends the glasses to sleep with their own power request when the kernel says nobody has used anything for long (v697, 2027-01-01)." },
+  { kind = "source", reference = "scripts/add-clock-fixups.py", result = "v703, 2027-01-02: an app that asks for the hands at a time (handAnchors(at:), OpenVRLink) got the made-up hand in 721 of 721 pictures, before in none; its host received 31 bones" },
 ]
 
 [[area]]
@@ -444,6 +463,8 @@ evidence = [
   { kind = "source", reference = "scripts/add-clock-fixups.py", result = "--earlier takes the table of an earlier add-on, and the build scripts of xr and userspace/apps keep the programs they patched before, so an image can be built without the volume of visionOS at hand; the table is byte for byte the one it had." },
   { kind = "source", reference = "host/tools/puck_dev/image.sh", result = "The Mac tools as of v655: image.sh without the volume of visionOS and with variables for single programs, recscene.sh for the cost of a recording, a2s.py for names from the index alone." },
   { kind = "source", reference = "host/tools/puck_dev/checkkernel.py", result = "Mac tools copied: the room of every segment, names in the drivers' segments" },
+  { kind = "source", reference = "host/tools/puck_dev/plugtest.py", result = "Lists every start of the glasses after a plug with its times; used for the replug figures of 2027-01-01." },
+  { kind = "source", reference = "host/tools/puck_nativemetal/visionos.txt", result = "v701, 2027-01-01: the packed list gives every program the new driver; v701 starts and its programs draw" },
 ]
 
 [[area]]

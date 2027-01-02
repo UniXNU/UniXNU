@@ -6,7 +6,7 @@
 
 Xiaomi 15S Pro \(dijun / O2S / XRING O1 / 16 GiB LPDDR5T / Immortalis-G925 MC16\) running macOS 27.3 \(26C5035r, arm64e, 16 KiB CPU pages\) via Project Silicium multi-boot UEFI and UniXNU \(Boot 6g baseline with native ultrasonic Touch ID and in-OS OTA updater\).
 
-Source record: [porting.toml](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/porting.toml), `f84a91bfaf457ca168066613d3bf373af2b4dfdf`.
+Source record: [porting.toml](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/porting.toml), `1205ad5c2500dc45dc3b43f817f30962ef8cfd89`.
 
 This page is generated from the device record.
 
@@ -64,7 +64,7 @@ Components: `ArmDTPlatform`, `XnuPrelink`, `AppleKeyStoreState`, `SoftwareAES`.
 
 ### Evidence {#configuration-evidence}
 
-- `device`: [Boot 6g booted macOS 27.3 \(26C5035r\) on XiaoMi,Xring\_o1-o2s with SoftwareAES and AppleKeyStoreState active.](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/board.toml)
+- `device`: [Boot 6g booted macOS 27.3 \(26C5035r\) on XiaoMi,Xring\_o1-o2s with SoftwareAES and AppleKeyStoreState active.](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/board.toml)
   Command: <code>ioreg -rd1 -c IOPlatformExpertDevice | grep compatible &amp;&amp; sw_vers</code>. Revision: `9affa732c3be94db8e6a266560771b720ed74abc`.
 
 ## Firmware and boot {#firmware}
@@ -103,7 +103,7 @@ Components: `DarwinBoot`.
 
 ### Evidence {#firmware-evidence}
 
-- `device`: [UEFI v84 loaded Boot 6g kernel.macho \(147,996,672 B\), kernel.macho.adt \(22,528 B\), gpuaddon \(6,981,000 B\), and 33-entry trustcache directly from ESP.](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/configs/unixnu.toml.example)
+- `device`: [UEFI v84 loaded Boot 6g kernel.macho \(147,996,672 B\), kernel.macho.adt \(22,528 B\), gpuaddon \(6,981,000 B\), and 33-entry trustcache directly from ESP.](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/configs/unixnu.toml.example)
   Command: <code>Boot Mu-dijun-v84-oled-macos.img -&gt; DarwinBoot.efi -&gt; Payloads/kernel.macho</code>. Revision: `9affa732c3be94db8e6a266560771b720ed74abc`.
 
 ## CPU and interrupts {#cpu}
@@ -142,7 +142,7 @@ Components: `ArmCpu`.
 
 ### Evidence {#cpu-evidence}
 
-- `device`: [Boot 6g verified hw.ncpu=10 and hw.activecpu=10 on XiaoMi,Xring\_o1-o2s.](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/dts/dijun.dts)
+- `device`: [Boot 6g verified hw.ncpu=10 and hw.activecpu=10 on XiaoMi,Xring\_o1-o2s.](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/dts/dijun.dts)
   Command: <code>sysctl hw.ncpu hw.activecpu</code>. Revision: `9affa732c3be94db8e6a266560771b720ed74abc`.
 
 ## Memory and DMA {#memory}
@@ -181,7 +181,7 @@ Components: `RamBlock`.
 
 ### Evidence {#memory-evidence}
 
-- `device`: [Boot 6g booted with \~11.81 GiB Bank 1 RAM and zero MMIO/DMA faults.](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/tools/build_dijun_adt.py)
+- `device`: [Boot 6g booted with \~11.81 GiB Bank 1 RAM and zero MMIO/DMA faults.](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/tools/build_dijun_adt.py)
   Command: <code>sysctl hw.memsize</code>. Revision: `9affa732c3be94db8e6a266560771b720ed74abc`.
 
 ## Storage and root {#storage}
@@ -220,7 +220,7 @@ Components: `VerifiedRoot`.
 
 ### Evidence {#storage-evidence}
 
-- `device`: [Verified ok=true, device=dijun, esp\_device=/dev/rdisk3 \(FAT32 4096B, FAT1==FAT2\), os\_build=27.3\_26C5035r.](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/scripts/status/dijun_ota_updater.pl)
+- `device`: [Verified ok=true, device=dijun, esp\_device=/dev/rdisk3 \(FAT32 4096B, FAT1==FAT2\), os\_build=27.3\_26C5035r.](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/scripts/status/dijun_ota_updater.pl)
   Command: <code>sudo perl /Applications/DijunStatus.app/Contents/Resources/dijun_ota_updater.pl --status</code>. Revision: `9affa732c3be94db8e6a266560771b720ed74abc`.
 
 ## Display {#display}
@@ -259,7 +259,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#display-evidence}
 
-- `device`: [Boot 6g verified 1440x3200 120Hz OLED desktop scanout and DBV backlight control.](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/package/DijunSourceStorage.cpp)
+- `device`: [Boot 6g verified 1440x3200 120Hz OLED desktop scanout and DBV backlight control.](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/package/DijunSourceStorage.cpp)
   Command: <code>system_profiler SPDisplaysDataType</code>. Revision: `9affa732c3be94db8e6a266560771b720ed74abc`.
 
 ## Input {#input}
@@ -268,23 +268,23 @@ Components: `GopFramebuffer`.
 
 ### Hardware and dependencies {#input-inputs}
 
-- Synaptics S3910P SPI touch controller, Goodix Pacific/Tokyo ultrasonic under-display fingerprint sensor, SPMI power/volume keys.
+- Synaptics S3910P SPI touch controller, Goodix Pacific/Tokyo ultrasonic under-display fingerprint sensor, SPMI power/volume keys, macOS LoginWindow Accessibility Virtual Keyboard helper.
 
 ### Configuration {#input-configuration}
 
-- touch-hid=1 touch=1 offline-hid-input=1 offline-key-events=1; kern.jinghu\_fp\_fod kernel touch gate at \(720, 2502\) r=195px; /private/var/ngpu/libexec union mount for biometrickitd.
+- touch-hid=1 touch=1 offline-hid-input=1 offline-key-events=1; kern.jinghu\_fp\_fod kernel touch gate at \(720, 2502\) r=195px; /private/var/ngpu/libexec union mount for biometrickitd; LoginWindow LaunchAgent org.unixnu.dijun-login-keyboard running dijun-login-kb-watch.sh + dijun-login-kb.
 
 ### Procedure {#input-procedure}
 
-- Build DijunSynapticsTouch + DijunFingerprint + MinimalAppleACM into kernel; deploy dijun-biometricd in gpuaddon and DijunFodOverlay.swift as LaunchAgent.
+- Build DijunSynapticsTouch + DijunFingerprint + MinimalAppleACM into kernel; deploy dijun-biometricd in gpuaddon, DijunFodOverlay.swift, and dijun-login-kb \(16K-signed, registered in kernel.macho.trustcache\) + dijun-login-kb-watch.sh as LaunchAgents.
 
 ### Development findings {#input-findings}
 
-- Kernel FOD touch gate suppresses phantom touch clicks during fingerprint capture while feeding press/release state directly to jinghu\_goodix\_bridge.c; UsAlgo::updateBase \(1001, 22\) and tempered-glass ultrasonic calibration enable reliable enrollment and lockscreen unlock.
+- Kernel FOD touch gate suppresses phantom touch clicks during fingerprint capture while feeding press/release state directly to jinghu\_goodix\_bridge.c; UsAlgo::updateBase \(1001, 22\) and tempered-glass ultrasonic calibration enable reliable enrollment and lockscreen unlock; waiting for Installer Progress to finish before calling UniversalAccess UAVirtualKeyboardSetEnabled\(true\) via dijun-login-kb-watch.sh prevents premature dismissal during the Lock Screen transition and keeps the virtual keyboard available on touch-only Xiaomi 15S Pro.
 
 ### Completion criteria {#input-completion}
 
-- Multi-touch, physical buttons, FOD overlay ring, and native Apple Touch ID enrollment + unlock verified on hardware.
+- Multi-touch, physical buttons, FOD overlay ring, LoginWindow auto-popup virtual keyboard, and native Apple Touch ID enrollment + unlock verified on hardware.
 
 ### Current limits {#input-limits}
 
@@ -296,7 +296,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#input-evidence}
 
-- `device`: [Boot 6g verified native ultrasonic Touch ID enrollment and unlock with FOD touch gate and DijunFodOverlay active.](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/drivers/DijunTouch/DijunSynapticsTouch.cpp)
+- `device`: [Boot 6g verified native ultrasonic Touch ID enrollment and unlock with FOD touch gate and DijunFodOverlay active.](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/drivers/DijunTouch/DijunSynapticsTouch.cpp)
   Command: <code>bioutil -r &amp;&amp; sysctl kern.jinghu_fp_status kern.jinghu_fp_fod</code>. Revision: `9affa732c3be94db8e6a266560771b720ed74abc`.
 
 ## GPU {#gpu}
@@ -309,7 +309,7 @@ Components: `GopFramebuffer`.
 
 ### Configuration {#gpu-configuration}
 
-- xring-mali=1 gpu-addon=1 gpu-bundle-system=1 mali-native-v2=1; TILER\_OOM dynamic chunk growth, AFBC 16x16, hardware CSF reset recovery.
+- xring-mali=1 gpu-addon=1 gpu-bundle-system=1 mali-native-v2=1; TILER\_OOM dynamic chunk growth, AFBC 16x16, hardware CSF reset recovery; synced UniXNU-jinghu v1.0.9 Stage 2O cross-process IOSurface sync + Stage 2P-r2 unique CSG slot priority + Mali KMD V28.
 
 ### Procedure {#gpu-procedure}
 
@@ -333,7 +333,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#gpu-evidence}
 
-- `device`: [Boot 6g loaded NativeMaliMetalV2 \(11,789,668 B\) in gpuaddon with WindowServer running at 120Hz.](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/drivers/NativeMaliMetal/NativeMaliMetalV2_macos27.mm)
+- `device`: [Boot 6g loaded NativeMaliMetalV2 \(11,789,668 B\) in gpuaddon with WindowServer running at 120Hz.](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/drivers/NativeMaliMetal/NativeMaliMetalV2_macos27.mm)
   Command: <code>sysctl kern.jinghu_mali_status</code>. Revision: `9affa732c3be94db8e6a266560771b720ed74abc`.
 
 ## Network {#network}
@@ -370,7 +370,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#network-evidence}
 
-- `device`: [Boot 6g verified en0 Wi-Fi 7 UP/ACTIVE with stable SSH and OTA connectivity.](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/drivers/JinghuWifi/JinghuWifiGlue.cpp)
+- `device`: [Boot 6g verified en0 Wi-Fi 7 UP/ACTIVE with stable SSH and OTA connectivity.](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/drivers/JinghuWifi/JinghuWifiGlue.cpp)
   Command: <code>ifconfig en0</code>. Revision: `9affa732c3be94db8e6a266560771b720ed74abc`.
 
 ## Audio {#audio}
@@ -407,7 +407,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#audio-evidence}
 
-- `device`: [Boot 6g enumerated ShengAudio CoreAudio device backed by DijunAudio + DijunHaloDsp.](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/drivers/DijunAudio/DijunAudio.cpp)
+- `device`: [Boot 6g enumerated ShengAudio CoreAudio device backed by DijunAudio + DijunHaloDsp.](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/drivers/DijunAudio/DijunAudio.cpp)
   Command: <code>system_profiler SPAudioDataType</code>. Revision: `9affa732c3be94db8e6a266560771b720ed74abc`.
 
 ## Power {#power}
@@ -444,7 +444,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#power-evidence}
 
-- `device`: [Boot 6g reported live battery percentage, voltage, current, and temperature telemetry.](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/drivers/DijunPower/DijunBattery.cpp)
+- `device`: [Boot 6g reported live battery percentage, voltage, current, and temperature telemetry.](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/drivers/DijunPower/DijunBattery.cpp)
   Command: <code>pmset -g batt</code>. Revision: `9affa732c3be94db8e6a266560771b720ed74abc`.
 
 ## Image assembly {#packaging}
@@ -481,7 +481,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#packaging-evidence}
 
-- `device`: [Boot 6g payloads and DijunStatus.app v1.1 overlay packaged and validated for o1\_macospack\_v1.](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/tools/repack_dijun_touchid_addon.py)
+- `device`: [Boot 6g payloads and DijunStatus.app v1.1 overlay packaged and validated for o1\_macospack\_v1.](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/tools/repack_dijun_touchid_addon.py)
   Command: <code>python scripts/make_pack.py --device dijun &lt;stage&gt; O1-macOSPack-dijun-27.3_26C5035r-v1.0.0.zip</code>. Revision: `9affa732c3be94db8e6a266560771b720ed74abc`.
 
 ## Diagnostics {#diagnostics}
@@ -518,7 +518,7 @@ Components: `GopFramebuffer`.
 
 ### Evidence {#diagnostics-evidence}
 
-- `device`: [Boot 6g verified DijunStatus.app v1.1 live menu-bar daemon and OTA engine status probe on XiaoMi,Xring\_o1-o2s.](https://github.com/ayyy7128/UniXNU-dijun/blob/f84a91bfaf457ca168066613d3bf373af2b4dfdf/scripts/status/DijunStatus.swift)
+- `device`: [Boot 6g verified DijunStatus.app v1.1 live menu-bar daemon and OTA engine status probe on XiaoMi,Xring\_o1-o2s.](https://github.com/ayyy7128/UniXNU-dijun/blob/1205ad5c2500dc45dc3b43f817f30962ef8cfd89/scripts/status/DijunStatus.swift)
   Command: <code>perl /Applications/DijunStatus.app/Contents/Resources/dijun_ota_updater.pl --status</code>. Revision: `9affa732c3be94db8e6a266560771b720ed74abc`.
 
 </div>
