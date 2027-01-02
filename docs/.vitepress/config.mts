@@ -153,6 +153,7 @@ function taskSidebars(prefix: string, zh: boolean) {
       item('NativeIOA2Audio', 'NativeIOA2Audio', 'drivers/community-native-ioa2-audio'),
       item('Adreno830', 'Adreno830', 'drivers/community-adreno830'),
       item('MinimalAppleACM', 'MinimalAppleACM', 'drivers/community-minimal-apple-acm'),
+      item('MinimalAppleSEP', 'MinimalAppleSEP', 'drivers/community-minimal-apple-sep'),
       item('NativeAdreno (fuxi)', 'NativeAdreno (fuxi)', 'drivers/community-native-adreno-fuxi'),
       item('NativeAdreno (myron)', 'NativeAdreno (myron)', 'drivers/community-native-adreno-myron'),
       item('NativeDwc3', 'NativeDwc3', 'drivers/community-native-dwc3'),
