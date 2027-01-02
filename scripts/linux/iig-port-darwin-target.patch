@@ -8,6 +8,11 @@ The setup script defines UNIXNU_CLANG_RESOURCE_DIR from the selected clang's
 from the loaded libclang library and its version. An explicit -resource-dir
 argument takes priority.
 
+On arm64e kernel builds with upstream LLVM (which lacks Apple's
+__builtin_load_member_function_pointer), emit OSMemberFunctionCast
+for KERNEL builds so member function pointers are re-signed with the
+correct PAC discriminator instead of raw union bit-casting.
+
 --- a/iig.cpp
 +++ b/iig.cpp
 @@ -22,6 +22,11 @@
@@ -108,3 +113,13 @@ argument takes priority.
  	for (const std::string &arg : opt.clang_args) {
  		args.push_back(arg.c_str());
  	}
+
+@@ -4769,6 +4769,8 @@
+ 	out << "\n"
+ 	    << "#if __has_builtin(__builtin_load_member_function_pointer)\n"
+ 	    << "#define SimpleMemberFunctionCast(cfnty, self, func) (cfnty)__builtin_load_member_function_pointer(self, func)\n"
++	    << "#elif defined(KERNEL)\n"
++	    << "#define SimpleMemberFunctionCast(cfnty, self, func) OSMemberFunctionCast(cfnty, &(self), func)\n"
+ 	    << "#else\n"
+ 	    << "#define SimpleMemberFunctionCast(cfnty, self, func) ({ union { typeof(func) memfun; cfnty cfun; } pair; pair.memfun = func; pair.cfun; })\n"
+ 	    << "#endif\n";
